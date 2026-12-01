@@ -257,6 +257,34 @@ describe("export_design refuses a design the file cannot hold", () => {
     },
     PARSE_TIMEOUT
   );
+
+  it.skipIf(!hasFixtures).each([
+    [
+      "wired to two nets",
+      ["cadence", "labcomm-projecton", "LABCOMM_PROJECTON.DSN"],
+      "U10.4 is on 2 nets (+10V, N5769); U10.11 is on 2 nets (-10V, N5793). ",
+    ],
+    [
+      "wired on one section and unconnected on another",
+      ["cadence", "scr-236", "SCR-236.dsn"],
+      "U9.14 is on IN_VCC and also left unconnected; U9.7 is on GND_PT_IN and also left unconnected; U11.14 is on IN_VCC and also left unconnected; U11.7 is on GND_PT_IN and also left unconnected. ",
+    ],
+  ])(
+    "refuses a real design with a pin %s",
+    async (_case, fixture, pins) => {
+      const out = path.join(dir, "refused.netlist.json");
+
+      const outcome = await exportDesign(fixturePath(...fixture), "--output", out);
+
+      expect(outcome.exitCode).toBe(1);
+      expect(JSON.parse(outcome.stdout!).error).toBe(
+        pins +
+          "A Universal Netlist gives each pin one net, so this design cannot be exported until each pin is wired to one net."
+      );
+      expect(existsSync(out)).toBe(false);
+    },
+    PARSE_TIMEOUT
+  );
 });
 
 describe.skipIf(!hasFixtures)("export_design on a design with named variants", () => {

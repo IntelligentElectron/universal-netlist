@@ -1,6 +1,7 @@
 #!/usr/bin/env -S node --import tsx
 import path from "node:path";
 import { parseDesign } from "../src/parsers/index.js";
+import { exportRefusal } from "../src/cli/export-design.js";
 import { parseCadenceDatDesign } from "../src/parsers/cadence/index.js";
 import { findCadenceDatFiles } from "../src/parsers/cadence/discovery.js";
 import {
@@ -37,6 +38,11 @@ const generateOne = async (format: Format, name: string, designPath: string): Pr
   console.log(
     `  Components: ${Object.keys(result.components).length}, Nets: ${Object.keys(result.nets).length}`
   );
+  // A design with a pin on several nets has no golden: the file cannot hold it.
+  if (exportRefusal(result) !== undefined) {
+    console.log(`  Skipped: ${format}/${name} (a pin is on several nets)`);
+    return false;
+  }
   const written = await saveGolden(format, name, result, parsePath);
   console.log(
     written
