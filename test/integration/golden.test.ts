@@ -11,6 +11,7 @@
  * 4. Commit the golden JSON file to test/golden/{format}/{name}.netlist.json
  */
 
+import { exportRefusal } from "../../src/cli/export-design.js";
 import path from "node:path";
 import { describe, it, expect } from "vitest";
 import {
@@ -101,6 +102,9 @@ describe("Parser Golden Output", { timeout: PARSE_TIMEOUT }, async () => {
       describe(`${fixture.format}/${projectName}`, () => {
         it("should match golden output", async () => {
           const golden = await loadGolden(fixture.format, projectName);
+
+          // A design with a pin on several nets has no golden: the file cannot hold it.
+          if (!golden && exportRefusal(await parseDesign(designFile)) !== undefined) return;
 
           if (!golden) {
             throw new Error(
