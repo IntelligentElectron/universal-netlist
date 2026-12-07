@@ -16,7 +16,7 @@ import {
 } from "../../boards/allegro/brd.js";
 import { walkBrdBlocks, type BrdBlocks } from "../../boards/allegro/blocks.js";
 import { TYPE_NAMES } from "../../boards/allegro/names.js";
-import { isBoardFile, readBoardBytes, sameBytes } from "../../boards/load.js";
+import { alignedBuffer, isBoardFile, readBoardBytes, sameBytes } from "../../boards/load.js";
 import type { ServiceContext } from "../context.js";
 
 const MAX_WORDS = 128;
@@ -61,11 +61,7 @@ const load = async (filePath: string, files: FileReader) => {
   const bytes = await readBoardBytes(files, filePath);
   if (typeof bytes === "string") return bytes;
   if (cached && sameBytes(cached.bytes, bytes)) return cached;
-  // The block walk views the bytes as 32-bit words, which needs a 4-byte aligned start.
-  const buf =
-    bytes.byteOffset % 4
-      ? Buffer.from(bytes)
-      : Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const buf = alignedBuffer(bytes);
   const info = readBrdInfo(buf);
   if (typeof info === "string") return info;
   const blocks = walkBrdBlocks(new Uint32Array(buf.buffer, buf.byteOffset, buf.length >>> 2), info);

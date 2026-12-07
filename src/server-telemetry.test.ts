@@ -74,12 +74,27 @@ const DSN_DESIGN = join(
   "multio",
   "MULTIO.DSN"
 );
+/** An Allegro 17.4 board, whose constraint blocks are decoded. */
+const CONSTRAINTS_BOARD = join(
+  import.meta.dirname,
+  "..",
+  "test",
+  "fixtures",
+  "cadence",
+  "OSHW-Jetson-Series",
+  "reComputer Jetson carrier board",
+  "reComputer J401",
+  "Layout",
+  "reComputer J401_V1.0.brd"
+);
 const samplesFor = (tool: string): Record<string, unknown> =>
   ["list_pages", "get_page", "search_notes", "render_page"].includes(tool)
     ? { ...SAMPLES, design: DSN_DESIGN }
     : tool === "get_board_object"
       ? { ...SAMPLES, type: "0x1B" } // a block type, the nets
-      : SAMPLES;
+      : tool === "get_board_constraints"
+        ? { ...SAMPLES, board: CONSTRAINTS_BOARD } // constraint blocks are read from Allegro 17.2
+        : SAMPLES;
 
 type ListedTool = {
   name: string;

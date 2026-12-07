@@ -42,6 +42,7 @@ import {
   QUERY_BOARD_FOOTPRINT_DESCRIPTION,
   GET_BOARD_DRC_DESCRIPTION,
   GET_BOARD_OBJECT_DESCRIPTION,
+  GET_BOARD_CONSTRAINTS_DESCRIPTION,
 } from "../descriptions.js";
 import { getDesignOverview } from "../service/tools/board-overview.js";
 import { queryComponent as queryBoardComponent } from "../service/tools/board-component.js";
@@ -50,6 +51,7 @@ import { queryLayer } from "../service/tools/board-layer.js";
 import { queryFootprint } from "../service/tools/board-footprint.js";
 import { queryDrc } from "../service/tools/board-drc.js";
 import { queryObject } from "../service/tools/board-object.js";
+import { queryConstraints } from "../service/tools/board-constraints.js";
 import { exportCadenceNetlist } from "../service/tools/cadence-export.js";
 import { listComponents } from "../service/tools/list-components.js";
 import { listDesigns } from "../service/tools/list-designs.js";
@@ -676,6 +678,21 @@ export const getBoardObjectTool = defineTool({
     queryObject(board, { key, type, attachment }, context),
 });
 
+export const getBoardConstraintsTool = defineTool({
+  name: "get_board_constraints",
+  title: "Board layout constraints",
+  description: GET_BOARD_CONSTRAINTS_DESCRIPTION,
+  annotations: READ_ONLY,
+  inputSchema: z.strictObject({
+    board: z.string().describe("Path to a .tcfx, .dcf or .brd file"),
+    section: z
+      .string()
+      .optional()
+      .describe("Section name to query (e.g., 'PhysicalCSet', 'SpacingCSet'). Omit for overview."),
+  }),
+  run: ({ board, section }, context) => queryConstraints(board, section, context),
+});
+
 // =============================================================================
 // Registry
 // =============================================================================
@@ -714,6 +731,7 @@ export const TOOLS: readonly AnyToolDefinition[] = Object.freeze(
       queryBoardFootprintTool,
       getBoardDrcTool,
       getBoardObjectTool,
+      getBoardConstraintsTool,
       exportCadenceNetlistTool,
     ] as AnyToolDefinition[]
   ).filter((tool) => FEATURE_FLAGS[tool.name] ?? true)

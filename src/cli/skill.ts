@@ -175,7 +175,7 @@ export const renderSkill = (): string => {
     "3. `query_component` and `query_xnet_by_*` give detail and connectivity.",
     "4. `run_erc` runs the electrical rule checks.",
     "5. `list_pages` and `get_page` read a Cadence `.DSN` page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).",
-    "6. For a board file, `get_board_overview` first, then `query_board_component` and `query_board_net`; an Allegro `.brd` also answers `get_board_layer`, `query_board_footprint`, `get_board_drc` and `get_board_object`.",
+    "6. For a board file, `get_board_overview` first, then `query_board_component` and `query_board_net`; an Allegro `.brd` also answers `get_board_layer`, `query_board_footprint`, `get_board_drc` and `get_board_object`, and `get_board_constraints` reads its design rules, as it reads a `.dcf` or `.tcfx`.",
     "",
     "Answer questions about a design with these query tools. `export_design` writes a whole design as a `.netlist.json` file, and is only for a program that post-processes the netlist in that format; see [Command-line-only tools](#command-line-only-tools).",
     "",

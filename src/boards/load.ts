@@ -48,6 +48,13 @@ export const readBoardBytes = async (
   }
 };
 
+/**
+ * The bytes as a Buffer that starts on a 4-byte boundary, copied only when they
+ * do not: the Allegro readers view a board as 32-bit words.
+ */
+export const alignedBuffer = (bytes: Uint8Array): Buffer =>
+  bytes.byteOffset % 4 ? Buffer.from(bytes) : view(bytes);
+
 const view = (bytes: Uint8Array): Buffer =>
   Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
@@ -73,11 +80,7 @@ export const loadBoardLayout = async (
   const bytes = await readBoardBytes(files, filePath);
   if (typeof bytes === "string") return bytes;
   if (cached && sameBytes(cached.bytes, bytes)) return cached.result;
-  // The readers view the bytes as 32-bit words, which needs a 4-byte aligned start.
-  const buf =
-    bytes.byteOffset % 4
-      ? Buffer.from(bytes)
-      : Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const buf = alignedBuffer(bytes);
   const info = readBrdInfo(buf);
   if (typeof info === "string") return info;
   const layout = readBrdLayout(buf, info);
