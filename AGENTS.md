@@ -2,7 +2,14 @@
 
 ## Overview
 
-MCP server for querying EDA netlists and tracing circuit connectivity. Supports Cadence OrCAD/CIS (.DSN), Altium Designer, KiCad, and Universal Netlist formats.
+MCP server for querying EDA netlists and tracing circuit connectivity, and for reading PCB
+layouts. Schematics: Cadence OrCAD/CIS (.DSN), Altium Designer, KiCad, and Universal Netlist.
+Boards: Cadence Allegro (.brd) and IPC-2581 (.xml).
+
+Board readers live in `src/boards/`: `model.ts` is the board model every reader fills,
+`load.ts` picks the reader by file type, `allegro/` and `ipc2581/` are the readers. The
+board tools are `src/service/tools/board-*.ts`. IPC-2581 files keep their own code path:
+the tools read the XML directly and build no board model.
 
 DAT parsing and `export_cadence_netlist` are dormant in MCP, controlled by
 `src/features.ts`. Keep their implementations and regression tests. Developer
@@ -56,11 +63,14 @@ in a table about a vendor format the vendor's files decide it:
 
 ```bash
 bun install         # Prefer bun over npm
-npm run setup       # Initialize test fixture submodules
+npm run setup       # Initialize test fixture submodules, download the IPC-2581 fixtures
 npm run dev
 ```
 
-**Note:** Test fixtures are git submodules. Run `npm run setup` after clone.
+**Note:** Test fixtures are git submodules. Run `npm run setup` after clone. It also runs
+`test/fixtures/ipc2581/download-fixtures.sh`, which downloads the large IPC-2581 XML boards
+into `test/fixtures/ipc2581/` (gitignored there). Tests that need them skip when they are
+absent, so CI passes without the download.
 
 ### Dependencies
 

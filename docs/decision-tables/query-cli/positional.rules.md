@@ -1,8 +1,10 @@
 | # | When | Outcome | Next | Cells |
 |---|---|---|---|---|
-| 1 | position = later; tool_design = takes_design | usage: unexpected argument |  | 2 |
-| 2 | position = first; design_flag = present | usage: design given twice |  | 1 |
-| 3 | position = first; tool_design = takes_design; design_flag = absent | design |  | 1 |
-| else | everything else | usage: takes only flags |  | |
+| 1 | tool_design = no_design | usage: takes only flags |  | 2 |
+| 2 | position = first; tool_design = takes_board; design_flag = absent | board |  | 1 |
+| 3 | position = first; tool_design = takes_board; design_flag = present | usage: board given twice |  | 1 |
+| 4 | position = first; tool_design = takes_design; design_flag = absent | design |  | 1 |
+| 5 | position = first; tool_design = takes_design; design_flag = present | usage: design given twice |  | 1 |
+| else | everything else | usage: unexpected argument |  | |
 
-8 cells became 3 rules plus a default
+12 cells became 5 rules plus a default

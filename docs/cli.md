@@ -12,7 +12,7 @@ Options:
 Commands:
   update|upgrade       Check for updates and install if available
   uninstall            Remove the binary and its PATH entries
-  <tool> [design] --flag value ...
+  <tool> [design or board] --flag value ...
                        Run a tool and print its JSON result: any MCP tool, or
                        export_design (command line only)
 ```
@@ -20,7 +20,7 @@ Commands:
 ## Query tools
 
 ```bash
-universal-netlist <tool> [design] --flag value ...
+universal-netlist <tool> [design or board] --flag value ...
 universal-netlist <tool> --help
 ```
 
@@ -34,6 +34,7 @@ The flags are the tool's arguments, built from the same schema the MCP server re
 | boolean | `--include_dns` alone is true; `--include_dns false` or `--include_dns=false` |
 | list | the flag repeated: `--skip_types C --skip_types L` |
 | `design` | `--design board.DSN`, or the first argument: `universal-netlist search_nets board.DSN --pattern '^V'` |
+| `board` | `--board board.brd`, or the first argument: `universal-netlist query_board_net board.brd --pattern '^VCC'` |
 
 The result is the tool's JSON on stdout: indented on a terminal, one compact line otherwise.
 

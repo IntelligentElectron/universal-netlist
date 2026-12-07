@@ -46,6 +46,22 @@ const SAMPLES: Record<string, unknown> = {
   pin_name: "U1.1",
   refdes: "U1",
   page: "P1: PI",
+  board: join(
+    import.meta.dirname,
+    "..",
+    "test",
+    "fixtures",
+    "cadence",
+    "LAUNCHXL-CC1310",
+    "doc",
+    "hardware",
+    "cc1310",
+    "cc1310emk",
+    "swrc315_design_files",
+    "Cadence",
+    "CC13xxEM_5XD_7793_4L.brd"
+  ),
+  layer: ".",
 };
 
 /** Pages are read from .DSN schematics only, so the page tools get one. */
@@ -61,7 +77,9 @@ const DSN_DESIGN = join(
 const samplesFor = (tool: string): Record<string, unknown> =>
   ["list_pages", "get_page", "search_notes", "render_page"].includes(tool)
     ? { ...SAMPLES, design: DSN_DESIGN }
-    : SAMPLES;
+    : tool === "get_board_object"
+      ? { ...SAMPLES, type: "0x1B" } // a block type, the nets
+      : SAMPLES;
 
 type ListedTool = {
   name: string;

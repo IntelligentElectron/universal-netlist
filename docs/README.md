@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Universal Netlist MCP Server provides tools for querying electronic design netlists through any MCP-compatible AI assistant. Once configured, you can ask your AI assistant to analyze your circuit designs, find components, trace signal paths, and more.
+The Universal Netlist MCP Server provides tools for querying electronic design netlists and PCB layouts through any MCP-compatible AI assistant. Once configured, you can ask your AI assistant to analyze your circuit designs, find components, trace signal paths, and more.
 
 ## Supported Formats
 
@@ -12,6 +12,15 @@ The Universal Netlist MCP Server provides tools for querying electronic design n
 | Altium Designer | `.SchDoc` | Altium schematic documents, discovered and assembled through `.PrjPcb` project files: sheets are joined through ports, sheet entries and buses under the project's net identifier scope, and design variants (Not Fitted rows, alternate parts, and parameter overrides) are selectable |
 | KiCad | `.kicad_pro` (or root `.kicad_sch`) | A committed `kicadsexpr` netlist export (`.net`) beside the project is parsed directly; otherwise the [schematics are read directly](kicad-schematic-reader.md) (KiCad 6 to 10, no KiCad install needed), and `kicad-cli` generates one only when that fails (set `KICAD_CLI_PATH` for a non-standard location). A named KiCad 10 design variant is then applied from the schematic's per-instance variant blocks (`dnp` and field overrides), since kicad-cli's export does not apply them. |
 | Universal Netlist | `.netlist.json` | A versioned file with nested origin metadata, a UTC generation timestamp, and a verified SHA-256 over `nets` and `components` together in the [Universal Netlist schema](schemas/universal-netlist.md). Validated on load: the hash must match, `nets` and `components` must be exact inverses, and every refdes and pin must resolve. See [Loading a Universal Netlist file](schemas/universal-netlist.md#loading-a-universal-netlist-file). |
+
+### Board formats
+
+| Format | Input Files | Description |
+|--------|------------|-------------|
+| Cadence Allegro | `.brd` board | Reads the binary board database directly (Allegro 16.0 to 25.1), with no Cadence install: copper layers, placement, pads, routing, vias, copper shapes, drawn layers, footprint and padstack definitions, and stored DRC markers |
+| IPC-2581 | `.xml` board layout | RevA, RevB and RevC files exported from any compliant EDA tool: layer stackup, placement, BOM data, pads, routing and vias |
+
+Board tools take the board file's path in `board`, where schematic tools take a design path in `design`.
 
 ## Supported Platforms
 
@@ -58,6 +67,18 @@ The schema captures identification (MPN, description) but not electrical specifi
 | [`get_page`](tools/get_page.md) | Read one schematic page as drawn: parts, wires, labels and connectors with their nets |
 | [`search_notes`](tools/search_notes.md) | Search the text notes on every page of a Cadence `.DSN` design |
 | [`render_page`](tools/render_page.md) | Render a schematic page, or one part or net on it, as a PNG image |
+
+### Board tools
+
+| Tool | Description |
+|------|-------------|
+| [`get_board_overview`](tools/get_board_overview.md) | Get an overview of a board file: metadata, layer stackup, outline, component and net counts |
+| [`query_board_component`](tools/query_board_component.md) | Look up a single board component by exact refdes with placement, BOM, net, and pad data |
+| [`query_board_net`](tools/query_board_net.md) | Query board nets by name pattern for pin connections, routing per layer, and via info |
+| [`get_board_layer`](tools/get_board_layer.md) | List the lines, shapes and text drawn on the layers of an Allegro `.brd` (silkscreen, assembly, place bounds, keepouts, copper shapes) |
+| [`query_board_footprint`](tools/query_board_footprint.md) | Look up footprint and padstack definitions of an Allegro `.brd` by name: pins, drill, plating, pads, antipads and thermals per layer, masks |
+| [`get_board_drc`](tools/get_board_drc.md) | Report the DRC markers of an Allegro `.brd` by check, with the objects in conflict, and its DRC check settings |
+| [`get_board_object`](tools/get_board_object.md) | Inventory the binary database of an Allegro `.brd`, read any block by key and any attachment |
 
 ## Schematic Authoring
 

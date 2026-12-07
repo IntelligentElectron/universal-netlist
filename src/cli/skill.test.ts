@@ -54,11 +54,13 @@ describe("agent skill", () => {
     }
     expect(skill).toContain("`--net_name`");
     // The shared flags are described once: every tool but list_designs takes a required
-    // design, and a tool without design_variant is named where the flags are described.
+    // design, or a board tool a required board, and a tool without a shared flag is named
+    // where the flags are described.
     const sharedIntro = skill.split("\n").find((line) => line.includes("also takes `--design`"));
     for (const tool of TOOLS.filter((t) => t.name !== "list_designs")) {
       const names = flagsOf(tool).map((flag) => flag.name);
-      expect(flagsOf(tool).find((flag) => flag.name === "design")?.required, tool.name).toBe(true);
+      const target = names.includes("board") ? "board" : "design";
+      expect(flagsOf(tool).find((flag) => flag.name === target)?.required, tool.name).toBe(true);
       for (const shared of SHARED_FLAGS) {
         if (!names.includes(shared)) expect(sharedIntro, tool.name).toContain(`\`${tool.name}\``);
       }
