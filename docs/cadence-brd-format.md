@@ -149,23 +149,23 @@ Each section repeats the corrections that touch it, with more detail.
 4. Framing
 5a. Block types 0x01–0x1F
 5b. Block types 0x20 and above
-5. Geometry
-6. Text
-7. Shapes
-8. Layers
-9. Padstacks
-10. Components
-11. Connectivity
-12. Properties
-13. Constraints
-14. Manufacturing
-15. Everything else
-16. Cached versus live
-17. Pitfalls
-18. What a complete reader also needs
-19. Version change log
-20. Examples: a blank board, annotated
-21. DRC analysis modes
+6. Geometry
+7. Text
+8. Shapes
+9. Layers
+10. Padstacks
+11. Components
+12. Connectivity
+13. Properties
+14. Constraints
+15. Manufacturing
+16. Everything else
+17. Cached versus live
+18. Pitfalls
+19. What a complete reader also needs
+20. Version change log
+21. Examples: a blank board, annotated
+22. DRC analysis modes
 23. Evidence and additions from earlier notes
 
 ---
@@ -7712,7 +7712,7 @@ Each ZIP payload is a complete archive with its own end-of-central-directory rec
 | Save-time check | Allegro runs a partial database consistency check on every save. The environment variable `dbsave_full_check` forces a full check (`set dbsave_full_check = 1`, or `= N` for every Nth save). When the check finds errors, Allegro also writes `<name>.SAV`. |
 | DBDoctor | Cadence's database checker and repairer. `dbdoctor -check_only <board>` only checks. `dbdoctor <board>` repairs and keeps the original as `<board>.brd.orig`. `-no_backup -outfile <out>` writes elsewhere. |
 | `DBDOCTOR_ATTACHMENT` | DBDoctor attaches its log (`dbdoctor.log`) to the design. Often empty; otherwise plain text. |
-| Error identifiers | DBDoctor messages carry ids `SPMHA1-n`, `SPMHDB-n`, `SPMHUT-n`. Internally the id is the integer −(family × 1,000,000 + n), with family 3 = `SPMHA1`, 11 = `SPMHDB`, 34 = `SPMHUT`. |
+| Error identifiers | DBDoctor messages carry ids `SPMHA1-n`, `SPMHDB-n`, `SPMHUT-n`. The id corresponds to the integer −(family × 1,000,000 + n), with family 3 = `SPMHA1`, 11 = `SPMHDB`, 34 = `SPMHUT`. |
 
 DBDoctor behaviour worth knowing when it is used as a reference:
 
