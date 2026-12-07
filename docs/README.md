@@ -23,6 +23,18 @@ The Universal Netlist MCP Server provides tools for querying electronic design n
 
 Board tools take the board file's path in `board`, where schematic tools take a design path in `design`.
 
+## Format Specifications
+
+The project's own specifications of the vendor formats it reads. Each fact carries its evidence; open questions are marked.
+
+| Page | Format |
+|------|--------|
+| [cadence-dsn-format.md](cadence-dsn-format.md) | Cadence OrCAD Capture `.DSN` schematic |
+| [cadence-brd-format.md](cadence-brd-format.md) | Cadence Allegro `.brd` board database |
+| [cadence-constraint-manager.md](cadence-constraint-manager.md) | Cadence Constraint Manager archives (`.dcf`, and the archives inside a `.brd`) |
+| [altium-format.md](altium-format.md) | Altium Designer schematic documents |
+| [kicad-schematic-reader.md](kicad-schematic-reader.md) | How the KiCad schematic reader maps KiCad's openly specified format |
+
 ## Supported Platforms
 
 The standalone binary is released for these platforms:
