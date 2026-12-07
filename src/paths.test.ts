@@ -95,7 +95,6 @@ vi.mock("./parsers/index.js", () => ({
 let resolvePath: typeof import("./paths.js").resolvePath;
 let getDesignName: typeof import("./paths.js").getDesignName;
 let listDesigns: typeof import("./service/index.js").listDesigns;
-let exportCadenceNetlist: typeof import("./service/index.js").exportCadenceNetlist;
 let parsers: typeof import("./parsers/index.js");
 let path: typeof import("path");
 
@@ -109,7 +108,7 @@ beforeAll(async () => {
   path = await import("path");
   ({ resolvePath, getDesignName } = await import("./paths.js"));
   parsers = await import("./parsers/index.js");
-  ({ listDesigns, exportCadenceNetlist } = await import("./service/index.js"));
+  ({ listDesigns } = await import("./service/index.js"));
 });
 
 beforeEach(() => {
@@ -492,23 +491,6 @@ describe("listDesigns maxDepth", () => {
       expect.any(String),
       expect.objectContaining({ maxDepth: undefined })
     );
-  });
-});
-
-// =============================================================================
-// exportCadenceNetlist — absolute output paths
-// =============================================================================
-
-describe("exportCadenceNetlist output paths", () => {
-  it("returns absolute outputDir", async () => {
-    const result = await exportCadenceNetlist("C:\\repo\\schem\\Board.dsn");
-
-    if ("error" in result) {
-      throw new Error(`Unexpected error: ${result.error}`);
-    }
-
-    expect(result.outputDir).toBe("C:\\repo\\schem\\Allegro");
-    expect(path.isAbsolute(result.outputDir)).toBe(true);
   });
 });
 

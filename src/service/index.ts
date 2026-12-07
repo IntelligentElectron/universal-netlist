@@ -38,14 +38,6 @@ export {
 } from "./positional.js";
 export type { ListDesignsOptions } from "./tools/list-designs.js";
 export type { ErcOptions, ErcResult } from "./tools/run-erc.js";
-export {
-  exportCadenceNetlist,
-  detectCadenceVersions,
-  getLatestCadence,
-  resolveExportDir,
-  relocateLockFile,
-  restoreLockFile,
-} from "./tools/cadence-export.js";
 
 // Shared modules
 export { loadNetlist, type LoadedNetlist } from "./load-netlist.js";
@@ -67,8 +59,6 @@ export type {
   SearchNetsResult,
   QueryComponentResult,
   AggregatedCircuitResult,
-  CadenceInstall,
-  ExportNetlistResult,
   ComponentGroup,
   ComponentNote,
   AggregatedComponent,

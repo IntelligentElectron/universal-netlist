@@ -60,7 +60,7 @@ node --import tsx scripts/dsn-vs-dat-coverage.ts                   # Designs und
 node --import tsx scripts/dsn-vs-dat-coverage.ts <path> --verbose  # Per-design field mismatch breakdowns
 ```
 
-The `.dat` files are the reference the `.DSN` parser is measured against. On Windows, a design without them gets them from the dormant Cadence exporter first. The analysis and report formatting live in `scripts/lib/dsn-vs-dat-coverage.ts`, shared with `dsn-coverage-report.ts`.
+The `.dat` files are the reference the `.DSN` parser is measured against; a design without them is skipped. The analysis and report formatting live in `scripts/lib/dsn-vs-dat-coverage.ts`, shared with `dsn-coverage-report.ts`.
 
 ## dsn-coverage-report.ts
 

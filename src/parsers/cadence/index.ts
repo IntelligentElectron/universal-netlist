@@ -4,7 +4,6 @@
  */
 
 import path from "path";
-import { CADENCE_DAT_ENABLED } from "../../features.js";
 import { parsePstxnet } from "./dat/pstxnet-parser.js";
 import { parsePstxprt } from "./dat/pstxprt-parser.js";
 import { parsePstchip } from "./dat/pstchip-parser.js";
@@ -170,7 +169,8 @@ export const parseCadence = async (paths: CadenceFilePaths): Promise<CadenceRawN
 
 /**
  * Parse a Cadence design file.
- * Reads DSN schematics; the DAT dispatch stays dormant behind its feature flag.
+ * Reads DSN schematics. The `.dat` netlist reader below is for developer
+ * scripts and regression tests only.
  */
 const parseCadenceDesign = async (
   designPath: string,
@@ -184,12 +184,9 @@ const parseCadenceDesign = async (
     return parseDsnFile(await context.files.readFile(designPath), options, context.dsnPasswords);
   }
 
-  if (!CADENCE_DAT_ENABLED) {
-    throw new Error(
-      "Unsupported Cadence design format. Query the .DSN schematic returned by list_designs."
-    );
-  }
-  return parseCadenceDatDesign(designPath);
+  throw new Error(
+    "Unsupported Cadence design format. Query the .DSN schematic returned by list_designs."
+  );
 };
 
 /** Internal DAT parsing retained for golden fixtures and regression tests. */
@@ -221,7 +218,7 @@ export const parseCadenceDatDesign = async (designPath: string): Promise<ParsedN
   // which needs one, so sending it there is sending it to a refusal.
   throw new Error(
     ext === ".cpm"
-      ? `Missing netlist files for ${path.basename(designPath)}. Design Entry HDL writes them from Cadence: Tools → Create Netlist → PCB Editor format. export_cadence_netlist cannot do it, it drives pstswp, which needs a .DSN schematic.`
+      ? `Missing netlist files for ${path.basename(designPath)}. Design Entry HDL writes them from Cadence: Tools → Create Netlist → PCB Editor format.`
       : `Missing netlist files for ${path.basename(designPath)}. Query the .DSN schematic instead, which list_designs returns as the design's path.`
   );
 };

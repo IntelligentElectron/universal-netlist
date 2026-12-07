@@ -16,10 +16,8 @@
  */
 
 import { z } from "zod";
-import { CADENCE_EXPORT_ENABLED } from "../features.js";
 import type { ErrorResult } from "../types.js";
 import {
-  EXPORT_CADENCE_NETLIST_DESCRIPTION,
   LIST_COMPONENTS_DESCRIPTION,
   LIST_DESIGNS_DESCRIPTION,
   LIST_PAGES_DESCRIPTION,
@@ -54,7 +52,6 @@ import { queryDrc } from "../service/tools/board-drc.js";
 import { queryObject } from "../service/tools/board-object.js";
 import { queryConstraints } from "../service/tools/board-constraints.js";
 import { listBoards } from "../service/tools/list-boards.js";
-import { exportCadenceNetlist } from "../service/tools/cadence-export.js";
 import { listComponents } from "../service/tools/list-components.js";
 import { listDesigns } from "../service/tools/list-designs.js";
 import { listNets } from "../service/tools/list-nets.js";
@@ -71,7 +68,6 @@ import {
 import { searchNets } from "../service/tools/search-nets.js";
 import { pageField, pagePins, pageResults } from "../service/pagination.js";
 import { serviceContextFromEnvironment, type ServiceContext } from "../service/context.js";
-import { resolvePath } from "../paths.js";
 
 // =============================================================================
 // Types
@@ -141,8 +137,8 @@ export const READ_ONLY: ToolAnnotations = Object.freeze({
 });
 
 /**
- * `export_cadence_netlist` runs Cadence's own exporter, which writes a netlist
- * directory beside the schematic and overwrites an earlier export in place.
+ * `export_design`, a command-line tool, writes a `.netlist.json` file and
+ * overwrites an earlier one in place.
  */
 export const WRITES_TO_DISK: ToolAnnotations = Object.freeze({
   readOnlyHint: false,
@@ -456,18 +452,6 @@ export const runErcTool = defineTool({
     ),
 });
 
-/** Dormant: registered only when `CADENCE_EXPORT_ENABLED` is on. */
-export const exportCadenceNetlistTool = defineTool({
-  name: "export_cadence_netlist",
-  title: "Export Cadence netlist (deprecated)",
-  description: EXPORT_CADENCE_NETLIST_DESCRIPTION,
-  annotations: WRITES_TO_DISK,
-  inputSchema: z.strictObject({
-    design: z.string().describe("Path to .DSN schematic file"),
-  }),
-  run: ({ design }, context) => exportCadenceNetlist(resolvePath(design, context.root)),
-});
-
 export const listPagesTool = defineTool({
   name: "list_pages",
   title: "List pages",
@@ -729,46 +713,33 @@ export const getBoardConstraintsTool = defineTool({
 // Registry
 // =============================================================================
 
-/**
- * Tools kept in the code but offered only when their feature flag is on
- * (src/features.ts). A tool not named here is always offered.
- */
-const FEATURE_FLAGS: Readonly<Record<string, boolean>> = {
-  export_cadence_netlist: CADENCE_EXPORT_ENABLED,
-};
-
 /** Every tool this build offers, in the order clients list them. */
-export const TOOLS: readonly AnyToolDefinition[] = Object.freeze(
-  (
-    [
-      listDesignsTool,
-      listComponentsTool,
-      listNetsTool,
-      searchNetsTool,
-      searchComponentsByRefdesTool,
-      searchComponentsByMpnTool,
-      searchComponentsByDescriptionTool,
-      queryXnetByNetNameTool,
-      queryXnetByPinNameTool,
-      queryComponentTool,
-      runErcTool,
-      listPagesTool,
-      getPageTool,
-      searchNotesTool,
-      renderPageTool,
-      listBoardsTool,
-      getBoardOverviewTool,
-      queryBoardComponentTool,
-      queryBoardNetTool,
-      getBoardLayerTool,
-      queryBoardFootprintTool,
-      getBoardDrcTool,
-      getBoardObjectTool,
-      getBoardConstraintsTool,
-      exportCadenceNetlistTool,
-    ] as AnyToolDefinition[]
-  ).filter((tool) => FEATURE_FLAGS[tool.name] ?? true)
-);
+export const TOOLS: readonly AnyToolDefinition[] = Object.freeze([
+  listDesignsTool,
+  listComponentsTool,
+  listNetsTool,
+  searchNetsTool,
+  searchComponentsByRefdesTool,
+  searchComponentsByMpnTool,
+  searchComponentsByDescriptionTool,
+  queryXnetByNetNameTool,
+  queryXnetByPinNameTool,
+  queryComponentTool,
+  runErcTool,
+  listPagesTool,
+  getPageTool,
+  searchNotesTool,
+  renderPageTool,
+  listBoardsTool,
+  getBoardOverviewTool,
+  queryBoardComponentTool,
+  queryBoardNetTool,
+  getBoardLayerTool,
+  queryBoardFootprintTool,
+  getBoardDrcTool,
+  getBoardObjectTool,
+  getBoardConstraintsTool,
+] as AnyToolDefinition[]);
 
 /** The tool with this exact name, or undefined when this build offers none. */
 export const findTool = (name: string): AnyToolDefinition | undefined =>

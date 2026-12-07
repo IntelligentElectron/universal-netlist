@@ -216,23 +216,6 @@ ${paged("pins")} A duplicated refdes counts its parts' pins together. \
 If the refdes is not found, \`search_components_by_refdes\` finds it; \
 errors include guidance and suggestions.`;
 
-export const EXPORT_CADENCE_NETLIST_DESCRIPTION = `\
-DEPRECATED. This tool is kept for backward compatibility and will eventually be \
-removed. You do not need it to query a Cadence design: every tool reads the .DSN \
-schematic directly, which is what \`list_designs\` returns as \`path\`. Call it only \
-when the exported netlist files are themselves the goal, such as handing them to \
-Allegro. Do not call it to make a design queryable. \
-Exports a Cadence schematic netlist to Allegro PCB format. \
-Windows only. Requires Cadence SPB installation. \
-Calls are queued internally so it is safe to call in parallel \
-for multiple designs, but serialize calls if you encounter \
-license or timeout errors. DSN lock files are handled automatically. \
-Output goes to \`<design>_netlist/\` beside the .DSN, so several designs \
-in one folder no longer overwrite each other's netlist; a folder holding a \
-single design that already has an \`allegro/\` directory keeps using it. \
-After a successful export the netlist sits beside the design; \
-\`list_designs\` keeps reporting the .DSN, which is what to query.`;
-
 export const RUN_ERC_DESCRIPTION = `\
 Run electrical rule checks (ERC) on a design's netlist and return findings grouped \
 by severity (\`errors\`, \`warnings\`) then rule id. ${paged("findings")} Findings are \

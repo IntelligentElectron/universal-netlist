@@ -2,19 +2,16 @@
  * DSN vs DAT Coverage (dev script)
  *
  * Compares DSN parser output against DAT netlist exports for every Cadence design under a
- * directory that has both, and writes a markdown report to the working directory. On
- * Windows, a design without exports gets them from the Cadence exporter first.
+ * directory that has both, and writes a markdown report to the working directory.
  *
  * Usage:
  *   node --import tsx scripts/dsn-vs-dat-coverage.ts [path] [--verbose]
  */
 
 import { writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { parseDsnFile, parseCadence, buildCadencePinMap } from "../src/parsers/cadence/index.js";
 import { discoverCadenceDesignsWithDat } from "../src/parsers/cadence/discovery.js";
-import { exportCadenceNetlist } from "../src/service/index.js";
-import { isErrorResult } from "../src/types.js";
 import {
   analyzeCoverage,
   formatCoverageReport,
@@ -39,25 +36,7 @@ console.error(`Found ${dsnDesigns.length} DSN design(s) in ${resolvedPath}`);
 const results: CoverageResult[] = [];
 
 for (const design of dsnDesigns) {
-  let { datFiles } = design;
-
-  // On Windows, attempt export if .dat files are missing
-  if (!datFiles.pstxnet && process.platform === "win32") {
-    console.error(`Exporting netlist for ${design.name}...`);
-    const exportResult = await exportCadenceNetlist(design.sourcePath);
-    if (isErrorResult(exportResult)) {
-      console.error(`  Export failed: ${exportResult.error}`);
-    } else {
-      // The export already reports the directory it wrote, and it has verified
-      // all three files came from this run. Re-deriving the location instead
-      // could land on a different directory than the one just written.
-      datFiles = {
-        pstxnet: join(exportResult.outputDir, "pstxnet.dat"),
-        pstxprt: join(exportResult.outputDir, "pstxprt.dat"),
-        pstchip: join(exportResult.outputDir, "pstchip.dat"),
-      };
-    }
-  }
+  const { datFiles } = design;
 
   if (!datFiles.pstxnet || !datFiles.pstxprt) {
     console.error(`Skipping ${design.name}: no .dat files found`);

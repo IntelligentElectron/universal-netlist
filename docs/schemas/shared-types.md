@@ -567,7 +567,7 @@ Variant selection happens first, and `include_dns` then filters the resulting as
 
 **Limitation (Cadence):** Graphical-only text annotations such as "DNP" or "DNM" placed near a component do not set a structured component property or variant flag. They are not used for DNS detection.
 
-The Cadence schematic parser reads both markers and variants. The regression suite also retains an independent DAT reference for designs that include one; DAT parsing is dormant in MCP. See [How Cadence Records Do Not Install](../cadence-dni.md) for the two mechanisms and what each leaves on disk.
+The Cadence schematic parser reads both markers and variants. The regression suite also retains an independent DAT reference for designs that include one; DAT parsing is not offered over MCP. See [How Cadence Records Do Not Install](../cadence-dni.md) for the two mechanisms and what each leaves on disk.
 
 ## Power/Ground Stop Nets
 
