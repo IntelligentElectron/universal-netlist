@@ -300,6 +300,13 @@ so it is not a source of truth and is not required reading. Treat it as read-onl
 - **Cadence schemas**: `docs/olb.xsd`
 - **Coverage scripts**: `scripts/dsn-vs-dat-coverage.ts`, `scripts/dsn-coverage-report.ts`, `scripts/dsn-definition-check.ts`, `scripts/dsn-inspect.ts` (see `scripts/AGENTS.md`)
 
+## Board Reader Reference
+
+**`docs/cadence-brd-format.md` is the authority for the Allegro `.brd` format**, and
+`docs/cadence-constraint-manager.md` for Constraint Manager archives. The same rules apply as
+for the DSN spec: change `src/boards/allegro/` and `src/boards/cadence-cm.ts` only toward what
+the spec states, verify an open point on real files first, and record the result in the spec.
+
 ## Git Guidelines
 
 See the [release skill](.claude/skills/release/SKILL.md) for commit, push, PR, and
