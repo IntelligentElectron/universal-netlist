@@ -1,0 +1,108 @@
+/**
+ * Board discovery: the board files under a directory, each recognised by its
+ * content as well as its extension. `.brd` is also Eagle's extension (XML and
+ * binary) and old KiCad's, and `.xml` is everyone's, so the extension alone
+ * would list files no board tool reads.
+ *
+ * The rule is the table in docs/decision-tables/board-recognition: an Allegro
+ * board by its magic word, an IPC-2581 file by its root element. Directories
+ * named `node_modules` or starting with `.` are not walked, as in design
+ * discovery.
+ */
+
+import path from "node:path";
+import { listDir, readPrefix, type DirEntry, type FileReader } from "../parsers/context.js";
+
+/** A board format as list_boards names it. */
+export type BoardFileFormat = "Cadence Allegro" | "IPC-2581";
+
+export interface DiscoveredBoard {
+  readonly name: string;
+  readonly path: string;
+  readonly format: BoardFileFormat;
+}
+
+/** How many leading bytes recognition reads; an IPC-2581 root element sits within them. */
+const PREFIX_BYTES = 4096;
+
+const SKIPPED_DIRECTORIES = new Set(["node_modules"]);
+
+/**
+ * An Allegro magic word: a u32 whose top byte is 0 and whose generation byte
+ * (bits 16 to 23) is 0x01 to 0x16, the generations docs/cadence-brd-format.md
+ * §1.1 lists (g≤12 to g16). Every Allegro board read so far has one; Eagle
+ * binaries put 0x45 or more in that byte, and text formats put a character there.
+ */
+const isAllegroMagic = (bytes: Uint8Array): boolean =>
+  bytes.length >= 4 && bytes[3] === 0 && bytes[2] >= 0x01 && bytes[2] <= 0x16;
+
+/** An IPC-2581 document: its root element appears in the first bytes. */
+const isIpc2581 = (bytes: Uint8Array): boolean =>
+  Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    .toString("latin1")
+    .includes("<IPC-2581");
+
+/** The extensions the board tools read; `.xml` is matched as they match it, in lowercase only. */
+const candidate = (name: string): "brd" | "xml" | undefined =>
+  path.extname(name).toLowerCase() === ".brd" ? "brd" : name.endsWith(".xml") ? "xml" : undefined;
+
+/**
+ * The format of a board file from its name and first bytes, or undefined when
+ * no board tool reads it.
+ */
+export const recognizeBoard = (name: string, prefix: Uint8Array): BoardFileFormat | undefined => {
+  const kind = candidate(name);
+  if (kind === "brd") return isAllegroMagic(prefix) ? "Cadence Allegro" : undefined;
+  if (kind === "xml") return isIpc2581(prefix) ? "IPC-2581" : undefined;
+  return undefined;
+};
+
+/** Every board file under `rootDir`, sorted by name, then path. */
+export const discoverBoards = async (
+  files: FileReader,
+  rootDir: string,
+  maxDepth?: number
+): Promise<DiscoveredBoard[]> => {
+  const boards: DiscoveredBoard[] = [];
+
+  const walk = async (dir: string, depth: number): Promise<void> => {
+    let entries: DirEntry[];
+    try {
+      entries = await listDir(files, dir);
+    } catch (error) {
+      const code = (error as { code?: unknown } | null)?.code;
+      // The root's own failure is the caller's to report; a subdirectory that
+      // vanished or is unreadable is skipped, as design discovery skips it.
+      if (depth > 0 && (code === "EACCES" || code === "ENOENT" || code === "ENOTDIR")) return;
+      throw error;
+    }
+    for (const entry of entries) {
+      // macOS AppleDouble sidecars (`._name`) are metadata, never boards.
+      if (entry.name.startsWith("._")) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name.startsWith(".") || SKIPPED_DIRECTORIES.has(entry.name)) continue;
+        if (maxDepth === undefined || depth < maxDepth) await walk(full, depth + 1);
+        continue;
+      }
+      if (!entry.isFile() || !candidate(entry.name)) continue;
+      let prefix: Uint8Array;
+      try {
+        prefix = await readPrefix(files, full, PREFIX_BYTES);
+      } catch {
+        continue; // unreadable: no tool could read it either
+      }
+      const format = recognizeBoard(entry.name, prefix);
+      if (format) {
+        boards.push({
+          name: path.basename(entry.name, path.extname(entry.name)),
+          path: full,
+          format,
+        });
+      }
+    }
+  };
+
+  await walk(rootDir, 0);
+  return boards.sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
+};

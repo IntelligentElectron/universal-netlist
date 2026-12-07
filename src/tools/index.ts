@@ -43,6 +43,7 @@ import {
   GET_BOARD_DRC_DESCRIPTION,
   GET_BOARD_OBJECT_DESCRIPTION,
   GET_BOARD_CONSTRAINTS_DESCRIPTION,
+  LIST_BOARDS_DESCRIPTION,
 } from "../descriptions.js";
 import { getDesignOverview } from "../service/tools/board-overview.js";
 import { queryComponent as queryBoardComponent } from "../service/tools/board-component.js";
@@ -52,6 +53,7 @@ import { queryFootprint } from "../service/tools/board-footprint.js";
 import { queryDrc } from "../service/tools/board-drc.js";
 import { queryObject } from "../service/tools/board-object.js";
 import { queryConstraints } from "../service/tools/board-constraints.js";
+import { listBoards } from "../service/tools/list-boards.js";
 import { exportCadenceNetlist } from "../service/tools/cadence-export.js";
 import { listComponents } from "../service/tools/list-components.js";
 import { listDesigns } from "../service/tools/list-designs.js";
@@ -540,6 +542,36 @@ const ANY_BOARD = z
   .describe("Path to an IPC-2581 XML file or an Allegro .brd file (Allegro 16.0 to 25.1)");
 const ALLEGRO_BOARD = z.string().describe("Path to an Allegro .brd file (Allegro 16.0 to 25.1)");
 
+export const listBoardsTool = defineTool({
+  name: "list_boards",
+  title: "List boards",
+  description: LIST_BOARDS_DESCRIPTION,
+  annotations: READ_ONLY,
+  inputSchema: z.strictObject({
+    path: z.string().optional().describe("Path to directory to search for boards"),
+    pattern: z.string().optional().describe("Regex pattern to filter board names"),
+    max_depth: z
+      .number()
+      .int()
+      .min(0)
+      .optional()
+      .describe("Max directory recursion depth (0 = no recursion). Omit for unlimited."),
+    max_results: maxResults("boards"),
+    offset: z
+      .number()
+      .int()
+      .min(0)
+      .optional()
+      .default(0)
+      .describe("Index of the first boards entry to return. Default: 0."),
+  }),
+  run: ({ path, pattern, max_depth, max_results, offset }, context) =>
+    listBoards(
+      { searchPath: path, pattern, maxDepth: max_depth, maxResults: max_results, offset },
+      context
+    ),
+});
+
 export const getBoardOverviewTool = defineTool({
   name: "get_board_overview",
   title: "Board overview",
@@ -724,6 +756,7 @@ export const TOOLS: readonly AnyToolDefinition[] = Object.freeze(
       getPageTool,
       searchNotesTool,
       renderPageTool,
+      listBoardsTool,
       getBoardOverviewTool,
       queryBoardComponentTool,
       queryBoardNetTool,

@@ -1,0 +1,36 @@
+{
+  "name": "recognition",
+  "rules": [
+    {
+      "when": {
+        "extension": [
+          "brd",
+          "BRD"
+        ],
+        "content": [
+          "allegro_magic"
+        ]
+      },
+      "outcome": "Cadence Allegro",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
+        "extension": [
+          "xml"
+        ],
+        "content": [
+          "ipc2581_root"
+        ]
+      },
+      "outcome": "IPC-2581",
+      "next": "",
+      "cells": 1
+    }
+  ],
+  "default": {
+    "outcome": "not listed",
+    "next": ""
+  }
+}
