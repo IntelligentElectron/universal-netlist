@@ -35,7 +35,21 @@ import {
   SEARCH_COMPONENTS_BY_MPN_DESCRIPTION,
   SEARCH_COMPONENTS_BY_REFDES_DESCRIPTION,
   SEARCH_NETS_DESCRIPTION,
+  GET_BOARD_OVERVIEW_DESCRIPTION,
+  QUERY_BOARD_COMPONENT_DESCRIPTION,
+  QUERY_BOARD_NET_DESCRIPTION,
+  GET_BOARD_LAYER_DESCRIPTION,
+  QUERY_BOARD_FOOTPRINT_DESCRIPTION,
+  GET_BOARD_DRC_DESCRIPTION,
+  GET_BOARD_OBJECT_DESCRIPTION,
 } from "../descriptions.js";
+import { getDesignOverview } from "../service/tools/board-overview.js";
+import { queryComponent as queryBoardComponent } from "../service/tools/board-component.js";
+import { queryNet as queryBoardNet } from "../service/tools/board-net.js";
+import { queryLayer } from "../service/tools/board-layer.js";
+import { queryFootprint } from "../service/tools/board-footprint.js";
+import { queryDrc } from "../service/tools/board-drc.js";
+import { queryObject } from "../service/tools/board-object.js";
 import { exportCadenceNetlist } from "../service/tools/cadence-export.js";
 import { listComponents } from "../service/tools/list-components.js";
 import { listDesigns } from "../service/tools/list-designs.js";
@@ -516,6 +530,153 @@ export const renderPageTool = defineTool({
 });
 
 // =============================================================================
+// Board tools
+// =============================================================================
+
+const ANY_BOARD = z
+  .string()
+  .describe("Path to an IPC-2581 XML file or an Allegro .brd file (Allegro 16.0 to 25.1)");
+const ALLEGRO_BOARD = z.string().describe("Path to an Allegro .brd file (Allegro 16.0 to 25.1)");
+
+export const getBoardOverviewTool = defineTool({
+  name: "get_board_overview",
+  title: "Board overview",
+  description: GET_BOARD_OVERVIEW_DESCRIPTION,
+  annotations: READ_ONLY,
+  inputSchema: z.strictObject({ board: ANY_BOARD }),
+  run: ({ board }, context) => getDesignOverview(board, context),
+});
+
+export const queryBoardComponentTool = defineTool({
+  name: "query_board_component",
+  title: "Board component by refdes",
+  description: QUERY_BOARD_COMPONENT_DESCRIPTION,
+  annotations: READ_ONLY,
+  inputSchema: z.strictObject({
+    board: ANY_BOARD,
+    refdes: z.string().describe("Exact component reference designator (e.g., 'U5', 'C10', 'R22')"),
+    detail: z
+      .enum(["summary", "full"])
+      .default("summary")
+      .describe(
+        "How much to return. 'summary' (default) gives the pad count and distinct pad shapes. 'full' additionally returns the exact coordinate of each pad; components with very many pads are sampled. Use 'full' only when you need exact pad positions, since responses are larger."
+      ),
+  }),
+  run: ({ board, refdes, detail }, context) => queryBoardComponent(board, refdes, detail, context),
+});
+
+export const queryBoardNetTool = defineTool({
+  name: "query_board_net",
+  title: "Board nets by pattern",
+  description: QUERY_BOARD_NET_DESCRIPTION,
+  annotations: READ_ONLY,
+  inputSchema: z.strictObject({
+    board: ANY_BOARD,
+    pattern: z
+      .string()
+      .describe("Regex pattern for net name (e.g., '^DDR_D0$', 'CLK', '^VCC_3V3$')"),
+    detail: z
+      .enum(["summary", "full"])
+      .default("summary")
+      .describe(
+        "How much to return. 'summary' (default) gives the per-layer routing summary and via counts. 'full' additionally returns exact geometry: every via coordinate and the full shape of each routed trace (its vertices, width, and arc data for curved traces); large nets are sampled and the response is marked truncated. Use 'full' only when you need exact coordinates, since responses are larger."
+      ),
+  }),
+  run: ({ board, pattern, detail }, context) => queryBoardNet(board, pattern, detail, context),
+});
+
+export const getBoardLayerTool = defineTool({
+  name: "get_board_layer",
+  title: "Items on a board layer",
+  description: GET_BOARD_LAYER_DESCRIPTION,
+  annotations: READ_ONLY,
+  inputSchema: z.strictObject({
+    board: ALLEGRO_BOARD,
+    layer: z
+      .string()
+      .describe(
+        "Case-insensitive regex on CLASS/SUBCLASS layer names (e.g. 'SILKSCREEN_TOP', '^PACKAGE_GEOMETRY/PLACE_BOUND', 'KEEPOUT')"
+      ),
+    refdes: z.string().optional().describe("Only items drawn by this component (exact refdes)"),
+    within: z
+      .string()
+      .optional()
+      .describe("Only items overlapping this box: 'minX,minY,maxX,maxY' in microns"),
+    detail: z
+      .enum(["summary", "full"])
+      .default("summary")
+      .describe(
+        "'summary' (default) gives counts, filled area and extent per layer. 'full' adds every item's geometry and text, sampled across layers when there are very many."
+      ),
+  }),
+  run: ({ board, layer, refdes, within, detail }, context) =>
+    queryLayer(board, layer, { refdes, within, detail }, context),
+});
+
+export const queryBoardFootprintTool = defineTool({
+  name: "query_board_footprint",
+  title: "Board footprint and padstack definitions",
+  description: QUERY_BOARD_FOOTPRINT_DESCRIPTION,
+  annotations: READ_ONLY,
+  inputSchema: z.strictObject({
+    board: ALLEGRO_BOARD,
+    pattern: z
+      .string()
+      .describe(
+        "Case-insensitive regex on footprint and padstack names (e.g. '^SOIC', 'QFN48', 'VIA')"
+      ),
+    detail: z
+      .enum(["summary", "full"])
+      .default("summary")
+      .describe(
+        "'summary' (default) describes each definition. 'full' adds footprint pins and template drawing, capped."
+      ),
+  }),
+  run: ({ board, pattern, detail }, context) => queryFootprint(board, pattern, detail, context),
+});
+
+export const getBoardDrcTool = defineTool({
+  name: "get_board_drc",
+  title: "Board DRC markers and checks",
+  description: GET_BOARD_DRC_DESCRIPTION,
+  annotations: READ_ONLY,
+  inputSchema: z.strictObject({
+    board: z.string().describe("Path to an Allegro .brd file (Allegro 17.2 to 25.1)"),
+    check: z
+      .string()
+      .optional()
+      .describe(
+        "Only checks whose name matches this case-insensitive regex (e.g. 'SPACING', 'PACKAGE')"
+      ),
+    detail: z
+      .enum(["summary", "full"])
+      .default("summary")
+      .describe(
+        "'summary' (default) gives counts. 'full' adds each marker (sampled across checks) and the checks that are on."
+      ),
+  }),
+  run: ({ board, check, detail }, context) => queryDrc(board, check, detail, context),
+});
+
+export const getBoardObjectTool = defineTool({
+  name: "get_board_object",
+  title: "Raw board database objects",
+  description: GET_BOARD_OBJECT_DESCRIPTION,
+  annotations: READ_ONLY,
+  inputSchema: z.strictObject({
+    board: ALLEGRO_BOARD,
+    key: z.string().optional().describe("A block key, decimal or hex (e.g. '81234' or '0x13d52')"),
+    type: z.string().optional().describe("A block type number, e.g. '0x1B' (nets) or '0x21'"),
+    attachment: z
+      .string()
+      .optional()
+      .describe("An attachment name, e.g. 'ALLEGRO_DESIGN_WAS_LAST_SAVED'"),
+  }),
+  run: ({ board, key, type, attachment }, context) =>
+    queryObject(board, { key, type, attachment }, context),
+});
+
+// =============================================================================
 // Registry
 // =============================================================================
 
@@ -546,6 +707,13 @@ export const TOOLS: readonly AnyToolDefinition[] = Object.freeze(
       getPageTool,
       searchNotesTool,
       renderPageTool,
+      getBoardOverviewTool,
+      queryBoardComponentTool,
+      queryBoardNetTool,
+      getBoardLayerTool,
+      queryBoardFootprintTool,
+      getBoardDrcTool,
+      getBoardObjectTool,
       exportCadenceNetlistTool,
     ] as AnyToolDefinition[]
   ).filter((tool) => FEATURE_FLAGS[tool.name] ?? true)

@@ -10,29 +10,34 @@
 export const SERVER_INSTRUCTIONS = `
 # Netlist MCP Server
 
-Tools to query EDA netlists for circuit design review.
+Tools to query EDA netlists and PCB layouts for design review.
 
 Supported formats:
-- **Cadence OrCAD/CIS**: .DSN binary schematics, parsed directly.
-- **Altium Designer**: .SchDoc schematics, found through their .PrjPcb project.
-- **KiCad**: .kicad_pro projects, or a root .kicad_sch.
-- **Universal Netlist**: .netlist.json files in a supported schema version, validated on load.
+- **Cadence OrCAD/CIS**: .DSN schematics.
+- **Altium Designer**: .PrjPcb projects and their .SchDoc schematics.
+- **KiCad**: .kicad_pro projects or a root .kicad_sch.
+- **Universal Netlist**: .netlist.json, validated on load.
+- **Boards**: Allegro .brd (16.0 to 25.1) and IPC-2581 .xml.
 
 ## Example Workflow
 
-1. \`list_designs\` first: the designs, the path to query for each, and its \`design_variants\`
+1. \`list_designs\` first: each design's path to query, and its \`design_variants\`
 2. \`search_nets\` and \`search_components_by_*\` to find things by pattern
 3. \`query_component\` and \`query_xnet_*\` for detail and connectivity
 4. \`run_erc\` for electrical rule checks
-5. \`list_pages\` and \`get_page\` to read a Cadence, KiCad or Altium page as drawn: what sits where, and its nets; \`render_page\` to see it as an image
+5. \`list_pages\` and \`get_page\` to read a page as drawn; \`render_page\` to see it as an image
+
+## Board Workflow
+
+Board tools take a board file in \`board\`; schematic tools take a design in \`design\`. Start with \`get_board_overview\`; an Allegro .brd also answers \`get_board_layer\`, \`query_board_footprint\`, \`get_board_drc\` and \`get_board_object\`.
 
 ## Conventions
 
 - Read designs only through these tools. The \`universal-netlist\` binary is this server; its command line is for agents without MCP, so do not run it from a shell
-- Pass absolute design paths: a relative one resolves against this process's working directory, which a plugin may set to its own folder
-- Every result describes, and echoes, one \`design_variant\` of a design. A design with named variants requires \`design_variant\` on every query, one of the names \`list_designs\` lists: those are its only builds, and \`<Default>\` is refused. A design with no variants has one build, \`<Default>\` (alias \`default\`), with each part's own Do Not Stuff state
+- Pass absolute paths: a relative one resolves against this process's working directory, which a plugin may set to its own folder
+- Every result echoes one \`design_variant\`. A design with named variants requires one of the names \`list_designs\` lists on every query and refuses \`<Default>\`; a design with none has one build, \`<Default>\` (alias \`default\`), with each part's own Do Not Stuff state
 - DNS (Do Not Stuff) parts are flagged \`dns: true\`: listing and search include them, traversal and ERC only with \`include_dns=true\`
-- A part the selected variant substitutes for the base part is flagged \`alternate_part: true\`
+- A part the selected variant substitutes is flagged \`alternate_part: true\`
 - A result with an \`error\` field failed; its message names the tool that finds what you wanted
 - A net named with leading or trailing whitespace comes with \`net_name_warnings\`; its \`netlist_name\` is the name an Allegro export or another board uses
 `.trim();
@@ -254,3 +259,28 @@ Test points have the \`TP\` refdes prefix. Findings key each net to its \
 Do-Not-Stuff ones. \`include_rules\`/\`exclude_rules\` scope the run, \`include_dns\` counts \
 Do-Not-Stuff parts; an unknown rule id returns an error. Other unconnected pins are not \
 checked: they cannot be told apart from intentional no-connects.`;
+
+// =============================================================================
+// Board Tool Descriptions
+// =============================================================================
+
+export const GET_BOARD_OVERVIEW_DESCRIPTION =
+  "Get a high-level overview of a PCB design file: file metadata, the layer stackup, design units, the board outline (its width, height and extent, and its edge and cutout contours), and the total component and net counts. Use this first to understand a design's size and layers before querying specific components or nets. For an Allegro .brd the layers are the copper layers, top to bottom, and drawingLayers lists every CLASS/SUBCLASS layer that holds lines, shapes or text (silkscreen, assembly, place bounds, keepouts, copper shapes...) with its item count; get_board_layer reads them.";
+
+export const QUERY_BOARD_COMPONENT_DESCRIPTION =
+  "Look up a single component by its exact reference designator (refdes). Returns its placement (position, rotation, layer), package and BOM details, the nets connected to each pin, and a summary of its pads (count and the distinct pad shapes). The refdes must match exactly; it is not a pattern. Set detail='full' to additionally get the exact coordinate of every pad (sampled for components with very many pads).";
+
+export const QUERY_BOARD_NET_DESCRIPTION =
+  "Look up nets in a PCB layout by name and inspect their connectivity and routing. Provide a net-name pattern (a regular expression); for each matching net you get the connected component pins (grouped by component), the layers the net uses, a per-layer routing summary (trace widths, number of routed segments, and total routed length), and a via summary (count per drill size). All distances are in microns. Copper that is filled as a pour or plane instead of drawn as a trace is reported as routed on its layer but without a width or length, so a net can be fully routed yet show no trace width. A net that returns pins but no routing was most likely exported without its routed-copper data. Use a specific pattern: one that matches every net in the design is rejected. Set detail='full' to additionally return exact geometry: every via coordinate and the full point-by-point shape of each routed trace (including arcs for curved traces); for very large nets this geometry is sampled and the response is marked truncated.";
+
+export const GET_BOARD_LAYER_DESCRIPTION =
+  "List what is drawn on the layers of an Allegro .brd whose CLASS/SUBCLASS name matches a pattern: lines, rectangles, shapes (copper pours, keepouts, place bounds, soldermask openings, outlines) and text (refdes and value labels, pin numbers, notes). Layers are named as Allegro names them, e.g. 'BOARD_GEOMETRY/SILKSCREEN_TOP', 'PACKAGE_GEOMETRY/PLACE_BOUND_TOP', 'ETCH/TOP'; get_board_overview lists the layers that hold items. The summary gives per-layer counts, filled area and extent. Set detail='full' for each item's geometry and text. Routed tracks and vias are reported by query_board_net.";
+
+export const QUERY_BOARD_FOOTPRINT_DESCRIPTION =
+  "Look up footprint (package symbol) and padstack definitions of an Allegro .brd by name pattern. A footprint gives its kind, the components placed with it, its pin count, the padstacks its pins use, its extent and properties; detail='full' adds each pin's position, rotation and padstack in the footprint's own frame, and its template drawing (silkscreen, assembly, place bound). A padstack gives its drill, slot, plating and type (smd, through, blind/buried), the pad, antipad and thermal figure on each copper layer, the soldermask and pastemask openings, custom pad outlines and the drill symbol. query_board_component gives a component's footprint name (packageRef) and each pad's padstack.";
+
+export const GET_BOARD_DRC_DESCRIPTION =
+  "Report the DRC markers an Allegro .brd holds from its last DRC run, counted by check (e.g. LINE_TO_LINE_SPACING, PACKAGE_PACKAGE), and how many DRC checks the board has on, off or in batch mode. Set detail='full' for each marker's position, layer, constraint set and the two objects in conflict (pins as REFDES.PIN, vias, tracks and shapes with their net and layer), and the list of checks that are on. Markers are what the last DRC run found; edits since then are not reflected.";
+
+export const GET_BOARD_OBJECT_DESCRIPTION =
+  "Look inside the binary database of an Allegro .brd, for data the other tools do not cover. Without arguments: every block type with Allegro's name and count, and the attachments (embedded files such as the last-save record, Constraint Manager archives, 3D models, DBDoctor logs). With 'type': the keys of the blocks of that type. With 'key': that block's words, each word that names another block or a string resolved, and the blocks whose words hold this key. With 'attachment': that attachment's text, decompressed when zlib. Use the named tools first; this is the backstop.";

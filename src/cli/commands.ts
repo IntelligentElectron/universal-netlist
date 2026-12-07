@@ -55,12 +55,13 @@ ${BINARY_NAME} v${VERSION}
 
 Usage: ${BINARY_NAME} [options] [command]
 
-MCP server for querying EDA netlists: Cadence, Altium Designer, KiCad, and Universal Netlist JSON.
+MCP server for querying EDA netlists (Cadence, Altium Designer, KiCad, and Universal Netlist JSON)
+and PCB layouts (Cadence Allegro .brd and IPC-2581 .xml).
 An MCP client runs the binary with no command and speaks to it over stdio. Every MCP tool is
 also a command, for a shell or an agent without MCP, and export_design writes a whole design
 as Universal Netlist JSON for post-processing:
 
-  ${BINARY_NAME} <tool> [design] --flag value ...
+  ${BINARY_NAME} <tool> [design or board] --flag value ...
   ${BINARY_NAME} <tool> --help        that tool's description and flags
 
 Tools:

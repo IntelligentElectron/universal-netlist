@@ -2,7 +2,7 @@
 
 # Universal Netlist MCP Server
 
-The **Universal Netlist MCP Server** gives AI agents the tools to understand and analyze your electrical schematics, for powerful and comprehensive design reviews through natural conversations.
+The **Universal Netlist MCP Server** gives AI agents the tools to understand and analyze your electrical schematics and PCB layouts, for powerful and comprehensive design reviews through natural conversations.
 
 It reads Cadence, Altium, and KiCad design files directly on macOS, Linux, and Windows, with no Cadence or Altium installation and no EDA license required.
 
@@ -14,6 +14,8 @@ It reads Cadence, Altium, and KiCad design files directly on macOS, Linux, and W
 | Altium Designer | `.SchDoc` |
 | KiCad | `.kicad_pro` (or root `.kicad_sch`) |
 | Universal Netlist Format | `.netlist.json` |
+| Cadence Allegro | `.brd` board (Allegro 16.0 to 25.1) |
+| IPC-2581 | `.xml` board layout (RevA, RevB, RevC) |
 
 ## Install
 

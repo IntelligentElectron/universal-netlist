@@ -611,3 +611,6 @@ export interface ExportNetlistResult {
   /** List of generated files in outputDir */
   generatedFiles?: string[];
 }
+
+/** Result types of the board tools. */
+export type * from "./boards/types.js";

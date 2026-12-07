@@ -106,24 +106,36 @@ describe("golden table: positional", () => {
   const dims = ["position", "tool_design", "design_flag"];
   for (const row of readTable(TABLES, "positional").filter((r) => r.outcome !== "n/a")) {
     it(cellName(row, dims), () => {
-      const takesDesign = row.tool_design === "takes_design";
-      const tool = takesDesign ? fixture() : findTool("list_designs")!;
-      const flags = row.design_flag === "present" ? ["--design", "other.DSN"] : [];
-      const filler = takesDesign ? ["--text", "x"] : ["--path", "x"];
+      const target =
+        row.tool_design === "takes_design"
+          ? "design"
+          : row.tool_design === "takes_board"
+            ? "board"
+            : undefined;
+      const tool =
+        target === "design"
+          ? fixture()
+          : target === "board"
+            ? findTool("query_board_net")!
+            : findTool("list_designs")!;
+      const flags = row.design_flag === "present" ? [`--${target}`, "other.DSN"] : [];
+      const filler =
+        target === "design" ? ["--text", "x"] : target ? ["--pattern", "x"] : ["--path", "x"];
       const tokens =
         row.position === "first"
           ? ["board.DSN", ...flags, ...filler]
           : [...flags, ...filler, "board.DSN"];
       const parsed = parseQueryArgs(tool, tokens);
-      if (row.outcome === "design") {
-        expect(parsed).toMatchObject({ kind: "run", args: { design: "board.DSN" } });
+      if (row.outcome === "design" || row.outcome === "board") {
+        expect(parsed).toMatchObject({ kind: "run", args: { [row.outcome]: "board.DSN" } });
         return;
       }
       expect(parsed.kind).toBe("usage");
       const fragment = {
         "usage: takes only flags": "takes only flags",
         "usage: unexpected argument": "Unexpected argument",
-        "usage: design given twice": "given twice",
+        "usage: design given twice": "design is given twice",
+        "usage: board given twice": "board is given twice",
       }[row.outcome]!;
       expect(parsed.kind === "usage" && parsed.message).toContain(fragment);
     });

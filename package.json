@@ -27,7 +27,7 @@
     "universal-netlist": "./dist/index.js"
   },
   "scripts": {
-    "setup": "git submodule update --init --recursive",
+    "setup": "git submodule update --init --recursive && bash test/fixtures/ipc2581/download-fixtures.sh",
     "build": "tsc",
     "start": "node dist/index.js",
     "dev": "node --import tsx src/index.ts",
@@ -59,7 +59,10 @@
     "cadence",
     "altium",
     "kicad",
-    "eda"
+    "eda",
+    "pcb",
+    "allegro",
+    "ipc-2581"
   ],
   "author": "Valentino Zegna <valentino.zegna@gmail.com> (https://github.com/IntelligentElectron)",
   "license": "Apache-2.0",

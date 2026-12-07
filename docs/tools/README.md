@@ -17,3 +17,10 @@
 | [`get_page`](get_page.md) | Read one schematic page as drawn: parts, wires, labels and connectors with their nets |
 | [`search_notes`](search_notes.md) | Search the text notes on every page of a Cadence `.DSN` design |
 | [`render_page`](render_page.md) | Render a schematic page, or one part or net on it, as a PNG image |
+| [`get_board_overview`](get_board_overview.md) | Get an overview of a board file: metadata, layer stackup, outline, component and net counts |
+| [`query_board_component`](query_board_component.md) | Look up a single board component by exact refdes with placement, BOM, net, and pad data |
+| [`query_board_net`](query_board_net.md) | Query board nets by name pattern for pin connections, routing per layer, and via info |
+| [`get_board_layer`](get_board_layer.md) | List the lines, shapes and text drawn on the layers of an Allegro `.brd` (silkscreen, assembly, place bounds, keepouts, copper shapes) |
+| [`query_board_footprint`](query_board_footprint.md) | Look up footprint and padstack definitions of an Allegro `.brd` by name: pins, drill, plating, pads, antipads and thermals per layer, masks |
+| [`get_board_drc`](get_board_drc.md) | Report the DRC markers of an Allegro `.brd` by check, with the objects in conflict, and its DRC check settings |
+| [`get_board_object`](get_board_object.md) | Inventory the binary database of an Allegro `.brd`, read any block by key and any attachment |

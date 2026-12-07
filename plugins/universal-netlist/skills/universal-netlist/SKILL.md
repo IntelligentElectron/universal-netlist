@@ -1,6 +1,6 @@
 ---
 name: "universal-netlist"
-description: "Query EDA netlists from the shell with the universal-netlist command line: Cadence OrCAD .DSN, Altium .PrjPcb, KiCad .kicad_pro and Universal Netlist .netlist.json. Finds designs, searches nets and components, traces connectivity across passives (XNETs), and runs electrical rule checks. Use when reviewing a schematic or circuit and no universal-netlist MCP server is connected, as in a sandbox or container."
+description: "Query EDA netlists and PCB layouts from the shell with the universal-netlist command line: Cadence OrCAD .DSN, Altium .PrjPcb, KiCad .kicad_pro and Universal Netlist .netlist.json schematics, and Cadence Allegro .brd and IPC-2581 .xml boards. Finds designs, searches nets and components, traces connectivity across passives (XNETs), runs electrical rule checks, and reads a board's layers, placement, routing, footprints and DRC markers. Use when reviewing a schematic, circuit or PCB layout and no universal-netlist MCP server is connected, as in a sandbox or container."
 license: "Apache-2.0"
 compatibility: "Requires a shell and the universal-netlist command line (the standalone binary, or Node.js 22.15+ for npx)."
 ---
@@ -24,13 +24,13 @@ or run it through npm without installing, writing `npx -y @intelligentelectron/u
 ## Usage
 
 ```bash
-universal-netlist <tool> [design] --flag value ...
+universal-netlist <tool> [design or board] --flag value ...
 universal-netlist <tool> --help     # the tool's description and every flag
 universal-netlist --help            # every tool
 ```
 
 - The tool is its name below, in snake_case. Flags are its arguments, spelled exactly: `--net_name`, not `--net-name`.
-- The design may be the first argument, or `--design`.
+- The design may be the first argument, or `--design`; a board tool's board, or `--board`.
 - A flag takes the next word, or `--flag=value`. A value that starts with a dash needs `=`: `--net_name=-12V`.
 - A boolean flag alone means true: `--include_dns`. `--include_dns false` and `--include_dns=false` turn it off.
 - A list repeats its flag: `--skip_types C --skip_types L`.
@@ -57,6 +57,7 @@ Parsing a large design takes a second or two; a query on a parsed design takes m
 3. `query_component` and `query_xnet_by_*` give detail and connectivity.
 4. `run_erc` runs the electrical rule checks.
 5. `list_pages` and `get_page` read a Cadence `.DSN` page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).
+6. For a board file, `get_board_overview` first, then `query_board_component` and `query_board_net`; an Allegro `.brd` also answers `get_board_layer`, `query_board_footprint`, `get_board_drc` and `get_board_object`.
 
 Answer questions about a design with these query tools. `export_design` writes a whole design as a `.netlist.json` file, and is only for a program that post-processes the netlist in that format; see [Command-line-only tools](#command-line-only-tools).
 
@@ -68,10 +69,10 @@ universal-netlist query_xnet_by_net_name hardware/board.DSN --net_name SPI_CLK -
 
 ## Conventions
 
-- Pass absolute design paths: a relative one resolves against this process's working directory, which a plugin may set to its own folder
-- Every result describes, and echoes, one `design_variant` of a design. A design with named variants requires `design_variant` on every query, one of the names `list_designs` lists: those are its only builds, and `<Default>` is refused. A design with no variants has one build, `<Default>` (alias `default`), with each part's own Do Not Stuff state
+- Pass absolute paths: a relative one resolves against this process's working directory, which a plugin may set to its own folder
+- Every result echoes one `design_variant`. A design with named variants requires one of the names `list_designs` lists on every query and refuses `<Default>`; a design with none has one build, `<Default>` (alias `default`), with each part's own Do Not Stuff state
 - DNS (Do Not Stuff) parts are flagged `dns: true`: listing and search include them, traversal and ERC only with `--include_dns`
-- A part the selected variant substitutes for the base part is flagged `alternate_part: true`
+- A part the selected variant substitutes is flagged `alternate_part: true`
 - A result with an `error` field failed; its message names the tool that finds what you wanted
 - A net named with leading or trailing whitespace comes with `net_name_warnings`; its `netlist_name` is the name an Allegro export or another board uses
 - Read design files only through these commands, not by parsing them yourself, and never run `universal-netlist update` or `universal-netlist uninstall`: they replace or remove the binary
@@ -80,7 +81,7 @@ universal-netlist query_xnet_by_net_name hardware/board.DSN --net_name SPI_CLK -
 
 Each description is the MCP tool's own.
 
-Every tool but `list_designs` also takes `--design`, and every tool but `list_designs`, `list_pages`, `get_page`, `search_notes` and `render_page` also takes `--design_variant`; neither is repeated below, and `--design` may be the first argument instead:
+Every tool but `list_designs`, `get_board_overview`, `query_board_component`, `query_board_net`, `get_board_layer`, `query_board_footprint`, `get_board_drc` and `get_board_object` also takes `--design`, and every tool but `list_designs`, `list_pages`, `get_page`, `search_notes`, `render_page`, `get_board_overview`, `query_board_component`, `query_board_net`, `get_board_layer`, `query_board_footprint`, `get_board_drc` and `get_board_object` also takes `--design_variant`; neither is repeated below, and `--design` may be the first argument instead:
 
 - `--design` (required; string). Path to design file, as returned by list_designs.
 - `--design_variant` (string). Design variant name from list_designs' design_variants. Required when the design records named variants, which are its only builds. <Default> (alias: default) is the one build of a design that records none.
@@ -217,6 +218,63 @@ Render one schematic page of a Cadence .DSN, KiCad or Altium design as a PNG ima
 - `--page` (required; string). Page as list_pages names it.
 - `--focus` (string). A refdes or net name on the page: crop to that part, or to everything on that net. Omit for the whole page.
 - `--output` (string). PNG path to write. Default: <page>.png in the working directory.
+
+### get_board_overview
+
+Get a high-level overview of a PCB design file: file metadata, the layer stackup, design units, the board outline (its width, height and extent, and its edge and cutout contours), and the total component and net counts. Use this first to understand a design's size and layers before querying specific components or nets. For an Allegro .brd the layers are the copper layers, top to bottom, and drawingLayers lists every CLASS/SUBCLASS layer that holds lines, shapes or text (silkscreen, assembly, place bounds, keepouts, copper shapes...) with its item count; get_board_layer reads them.
+
+- `--board` (required; string). Path to an IPC-2581 XML file or an Allegro .brd file (Allegro 16.0 to 25.1).
+
+### query_board_component
+
+Look up a single component by its exact reference designator (refdes). Returns its placement (position, rotation, layer), package and BOM details, the nets connected to each pin, and a summary of its pads (count and the distinct pad shapes). The refdes must match exactly; it is not a pattern. Set detail='full' to additionally get the exact coordinate of every pad (sampled for components with very many pads).
+
+- `--board` (required; string). Path to an IPC-2581 XML file or an Allegro .brd file (Allegro 16.0 to 25.1).
+- `--refdes` (required; string). Exact component reference designator (e.g., 'U5', 'C10', 'R22').
+- `--detail` (string; default "summary"). How much to return. 'summary' (default) gives the pad count and distinct pad shapes. 'full' additionally returns the exact coordinate of each pad; components with very many pads are sampled. Use 'full' only when you need exact pad positions, since responses are larger.
+
+### query_board_net
+
+Look up nets in a PCB layout by name and inspect their connectivity and routing. Provide a net-name pattern (a regular expression); for each matching net you get the connected component pins (grouped by component), the layers the net uses, a per-layer routing summary (trace widths, number of routed segments, and total routed length), and a via summary (count per drill size). All distances are in microns. Copper that is filled as a pour or plane instead of drawn as a trace is reported as routed on its layer but without a width or length, so a net can be fully routed yet show no trace width. A net that returns pins but no routing was most likely exported without its routed-copper data. Use a specific pattern: one that matches every net in the design is rejected. Set detail='full' to additionally return exact geometry: every via coordinate and the full point-by-point shape of each routed trace (including arcs for curved traces); for very large nets this geometry is sampled and the response is marked truncated.
+
+- `--board` (required; string). Path to an IPC-2581 XML file or an Allegro .brd file (Allegro 16.0 to 25.1).
+- `--pattern` (required; string). Regex pattern for net name (e.g., '^DDR_D0$', 'CLK', '^VCC_3V3$').
+- `--detail` (string; default "summary"). How much to return. 'summary' (default) gives the per-layer routing summary and via counts. 'full' additionally returns exact geometry: every via coordinate and the full shape of each routed trace (its vertices, width, and arc data for curved traces); large nets are sampled and the response is marked truncated. Use 'full' only when you need exact coordinates, since responses are larger.
+
+### get_board_layer
+
+List what is drawn on the layers of an Allegro .brd whose CLASS/SUBCLASS name matches a pattern: lines, rectangles, shapes (copper pours, keepouts, place bounds, soldermask openings, outlines) and text (refdes and value labels, pin numbers, notes). Layers are named as Allegro names them, e.g. 'BOARD_GEOMETRY/SILKSCREEN_TOP', 'PACKAGE_GEOMETRY/PLACE_BOUND_TOP', 'ETCH/TOP'; get_board_overview lists the layers that hold items. The summary gives per-layer counts, filled area and extent. Set detail='full' for each item's geometry and text. Routed tracks and vias are reported by query_board_net.
+
+- `--board` (required; string). Path to an Allegro .brd file (Allegro 16.0 to 25.1).
+- `--layer` (required; string). Case-insensitive regex on CLASS/SUBCLASS layer names (e.g. 'SILKSCREEN_TOP', '^PACKAGE_GEOMETRY/PLACE_BOUND', 'KEEPOUT').
+- `--refdes` (string). Only items drawn by this component (exact refdes).
+- `--within` (string). Only items overlapping this box: 'minX,minY,maxX,maxY' in microns.
+- `--detail` (string; default "summary"). 'summary' (default) gives counts, filled area and extent per layer. 'full' adds every item's geometry and text, sampled across layers when there are very many.
+
+### query_board_footprint
+
+Look up footprint (package symbol) and padstack definitions of an Allegro .brd by name pattern. A footprint gives its kind, the components placed with it, its pin count, the padstacks its pins use, its extent and properties; detail='full' adds each pin's position, rotation and padstack in the footprint's own frame, and its template drawing (silkscreen, assembly, place bound). A padstack gives its drill, slot, plating and type (smd, through, blind/buried), the pad, antipad and thermal figure on each copper layer, the soldermask and pastemask openings, custom pad outlines and the drill symbol. query_board_component gives a component's footprint name (packageRef) and each pad's padstack.
+
+- `--board` (required; string). Path to an Allegro .brd file (Allegro 16.0 to 25.1).
+- `--pattern` (required; string). Case-insensitive regex on footprint and padstack names (e.g. '^SOIC', 'QFN48', 'VIA').
+- `--detail` (string; default "summary"). 'summary' (default) describes each definition. 'full' adds footprint pins and template drawing, capped.
+
+### get_board_drc
+
+Report the DRC markers an Allegro .brd holds from its last DRC run, counted by check (e.g. LINE_TO_LINE_SPACING, PACKAGE_PACKAGE), and how many DRC checks the board has on, off or in batch mode. Set detail='full' for each marker's position, layer, constraint set and the two objects in conflict (pins as REFDES.PIN, vias, tracks and shapes with their net and layer), and the list of checks that are on. Markers are what the last DRC run found; edits since then are not reflected.
+
+- `--board` (required; string). Path to an Allegro .brd file (Allegro 17.2 to 25.1).
+- `--check` (string). Only checks whose name matches this case-insensitive regex (e.g. 'SPACING', 'PACKAGE').
+- `--detail` (string; default "summary"). 'summary' (default) gives counts. 'full' adds each marker (sampled across checks) and the checks that are on.
+
+### get_board_object
+
+Look inside the binary database of an Allegro .brd, for data the other tools do not cover. Without arguments: every block type with Allegro's name and count, and the attachments (embedded files such as the last-save record, Constraint Manager archives, 3D models, DBDoctor logs). With 'type': the keys of the blocks of that type. With 'key': that block's words, each word that names another block or a string resolved, and the blocks whose words hold this key. With 'attachment': that attachment's text, decompressed when zlib. Use the named tools first; this is the backstop.
+
+- `--board` (required; string). Path to an Allegro .brd file (Allegro 16.0 to 25.1).
+- `--key` (string). A block key, decimal or hex (e.g. '81234' or '0x13d52').
+- `--type` (string). A block type number, e.g. '0x1B' (nets) or '0x21'.
+- `--attachment` (string). An attachment name, e.g. 'ALLEGRO_DESIGN_WAS_LAST_SAVED'.
 
 ## Command-line-only tools
 

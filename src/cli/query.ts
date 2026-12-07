@@ -10,7 +10,7 @@
  * same arguments as the MCP tool and applies the same defaults. A string or
  * number flag takes the next token or `=value`; a value starting with a dash
  * needs `=`. A boolean flag alone means true, and takes `true` or `false` after
- * it or after `=`. An array flag repeats. `design` may also come first, as a
+ * it or after `=`. An array flag repeats. `design` (or a board tool's `board`) may also come first, as a
  * positional argument.
  *
  * The result is the tool's JSON on stdout, indented on a terminal and compact
@@ -92,6 +92,14 @@ const BOOLEAN_WORDS: Record<string, boolean> = { true: true, false: false };
 /** A number in the form a person types: an optional sign, digits, an optional fraction. */
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
 
+/** The argument a tool takes without its flag, first: a schematic's design or a board file. */
+const positionalOf = (tool: AnyToolDefinition): "design" | "board" | undefined =>
+  flagsOf(tool).some((flag) => flag.name === "design")
+    ? "design"
+    : flagsOf(tool).some((flag) => flag.name === "board")
+      ? "board"
+      : undefined;
+
 /**
  * Parse the tokens after a tool's name. Errors name the flag and say how to
  * write it; they are usage errors, and nothing runs.
@@ -100,6 +108,7 @@ export const parseQueryArgs = (tool: AnyToolDefinition, tokens: readonly string[
   if (tokens.some((token) => token === "--help" || token === "-h")) return { kind: "help" };
 
   const flags = new Map(flagsOf(tool).map((flag) => [flag.name, flag]));
+  const first = positionalOf(tool);
   const args: Record<string, unknown> = {};
   let cache = false;
   const usage = (message: string): ParsedQuery => ({ kind: "usage", message });
@@ -108,14 +117,14 @@ export const parseQueryArgs = (tool: AnyToolDefinition, tokens: readonly string[
     const token = tokens[i];
 
     if (!token.startsWith("-") || token === "-") {
-      // The one positional argument is the design, and only in first place.
-      if (i === 0 && flags.has("design")) {
-        args.design = token;
+      // The one positional argument is the design or board, and only in first place.
+      if (i === 0 && first) {
+        args[first] = token;
         continue;
       }
       return usage(
-        flags.has("design")
-          ? `Unexpected argument '${token}'. Only the design may be given without a flag, and only first.`
+        first
+          ? `Unexpected argument '${token}'. Only the ${first} may be given without a flag, and only first.`
           : `Unexpected argument '${token}'. ${tool.name} takes only flags.`
       );
     }
@@ -144,8 +153,8 @@ export const parseQueryArgs = (tool: AnyToolDefinition, tokens: readonly string[
     }
     if (flag.kind !== "array" && name in args) {
       return usage(
-        name === "design"
-          ? `The design is given twice. Give it first or as --design, once.`
+        name === first
+          ? `The ${first} is given twice. Give it first or as --${first}, once.`
           : `--${name} is given twice. Only an array flag repeats.`
       );
     }
@@ -204,9 +213,10 @@ const placeholder = (flag: FlagSpec): string =>
 export const usageLine = (tool: AnyToolDefinition): string => {
   const flags = flagsOf(tool);
   const parts = [`${BINARY_NAME} ${tool.name}`];
-  if (flags.some((flag) => flag.name === "design")) parts.push("<design>");
+  const first = positionalOf(tool);
+  if (first) parts.push(`<${first}>`);
   for (const flag of flags) {
-    if (flag.name === "design") continue;
+    if (flag.name === first) continue;
     const text = `--${flag.name}${placeholder(flag)}${flag.kind === "array" ? " ..." : ""}`;
     parts.push(flag.required ? text : `[${text}]`);
   }
@@ -222,7 +232,7 @@ export const toolHelp = (tool: AnyToolDefinition): string => {
     if (flag.kind === "array") notes.push("repeat for more than one");
     if (flag.kind === "boolean") notes.push("alone means true");
     if (flag.default !== undefined) notes.push(`default ${JSON.stringify(flag.default)}`);
-    if (flag.name === "design") notes.push("may be given first, without the flag");
+    if (flag.name === positionalOf(tool)) notes.push("may be given first, without the flag");
     lines.push(`  --${flag.name}${placeholder(flag)}`);
     if (flag.description) lines.push(`      ${flag.description}`);
     if (notes.length > 0) lines.push(`      (${notes.join("; ")})`);
