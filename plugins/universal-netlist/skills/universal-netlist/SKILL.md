@@ -57,7 +57,7 @@ Parsing a large design takes a second or two; a query on a parsed design takes m
 3. `query_component` and `query_xnet_by_*` give detail and connectivity.
 4. `run_erc` runs the electrical rule checks.
 5. `list_pages` and `get_page` read a Cadence `.DSN` page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).
-6. For a board file, `get_board_overview` first, then `query_board_component` and `query_board_net`; an Allegro `.brd` also answers `get_board_layer`, `query_board_footprint`, `get_board_drc` and `get_board_object`, and `get_board_constraints` reads its design rules, as it reads a `.dcf` or `.tcfx`.
+6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` first, then `query_board_component` and `query_board_net`; an Allegro `.brd` also answers `get_board_layer`, `query_board_footprint`, `get_board_drc` and `get_board_object`, and `get_board_constraints` reads its design rules, as it reads a `.dcf` or `.tcfx`.
 
 Answer questions about a design with these query tools. `export_design` writes a whole design as a `.netlist.json` file, and is only for a program that post-processes the netlist in that format; see [Command-line-only tools](#command-line-only-tools).
 
@@ -72,7 +72,7 @@ universal-netlist query_xnet_by_net_name hardware/board.DSN --net_name SPI_CLK -
 - Pass absolute paths: a relative one resolves against this process's working directory, which a plugin may set to its own folder
 - Every result echoes one `design_variant`. A design with named variants requires one of the names `list_designs` lists on every query and refuses `<Default>`; a design with none has one build, `<Default>` (alias `default`), with each part's own Do Not Stuff state
 - DNS (Do Not Stuff) parts are flagged `dns: true`: listing and search include them, traversal and ERC only with `--include_dns`
-- A part the selected variant substitutes is flagged `alternate_part: true`
+- A variant's substitute part is flagged `alternate_part: true`
 - A result with an `error` field failed; its message names the tool that finds what you wanted
 - A net named with leading or trailing whitespace comes with `net_name_warnings`; its `netlist_name` is the name an Allegro export or another board uses
 - Read design files only through these commands, not by parsing them yourself, and never run `universal-netlist update` or `universal-netlist uninstall`: they replace or remove the binary
@@ -81,7 +81,7 @@ universal-netlist query_xnet_by_net_name hardware/board.DSN --net_name SPI_CLK -
 
 Each description is the MCP tool's own.
 
-Every tool but `list_designs`, `get_board_overview`, `query_board_component`, `query_board_net`, `get_board_layer`, `query_board_footprint`, `get_board_drc`, `get_board_object` and `get_board_constraints` also takes `--design`, and every tool but `list_designs`, `list_pages`, `get_page`, `search_notes`, `render_page`, `get_board_overview`, `query_board_component`, `query_board_net`, `get_board_layer`, `query_board_footprint`, `get_board_drc`, `get_board_object` and `get_board_constraints` also takes `--design_variant`; neither is repeated below, and `--design` may be the first argument instead:
+Every tool but `list_designs`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `get_board_layer`, `query_board_footprint`, `get_board_drc`, `get_board_object` and `get_board_constraints` also takes `--design`, and every tool but `list_designs`, `list_pages`, `get_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `get_board_layer`, `query_board_footprint`, `get_board_drc`, `get_board_object` and `get_board_constraints` also takes `--design_variant`; neither is repeated below, and `--design` may be the first argument instead:
 
 - `--design` (required; string). Path to design file, as returned by list_designs.
 - `--design_variant` (string). Design variant name from list_designs' design_variants. Required when the design records named variants, which are its only builds. <Default> (alias: default) is the one build of a design that records none.
@@ -218,6 +218,20 @@ Render one schematic page of a Cadence .DSN, KiCad or Altium design as a PNG ima
 - `--page` (required; string). Page as list_pages names it.
 - `--focus` (string). A refdes or net name on the page: crop to that part, or to everything on that net. Omit for the whole page.
 - `--output` (string). PNG path to write. Default: <page>.png in the working directory.
+
+### list_boards
+
+List the PCB board files in a directory, one path each: a Cadence Allegro .brd or an IPC-2581 .xml. That path is what every board tool takes in `board`; use this tool instead of searching the filesystem. A file is recognised by its content as well as its extension, so an Eagle or old KiCad .brd, or an .xml that is not IPC-2581, is not listed.
+
+`path` is optional. Omitted or blank, it searches the server's working directory, so check `root` for the directory actually searched. `pattern` is a regex on board names. `boards` holds `max_results` entries (default 50) from `offset`; when a page comes back full, ask for the next one with `offset` raised by `max_results`.
+
+Each board gives its `name`, `path` and `format` (`Cadence Allegro` or `IPC-2581`). Schematic designs are found by list_designs.
+
+- `--path` (string). Path to directory to search for boards.
+- `--pattern` (string). Regex pattern to filter board names.
+- `--max_depth` (number). Max directory recursion depth (0 = no recursion). Omit for unlimited.
+- `--max_results` (number; default 50). Max boards entries to return. Default: 50.
+- `--offset` (number; default 0). Index of the first boards entry to return. Default: 0.
 
 ### get_board_overview
 

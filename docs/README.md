@@ -85,6 +85,7 @@ The schema captures identification (MPN, description) but not electrical specifi
 
 | Tool | Description |
 |------|-------------|
+| [`list_boards`](tools/list_boards.md) | Find the Cadence Allegro `.brd` and IPC-2581 `.xml` board files in a directory, recognised by their content |
 | [`get_board_overview`](tools/get_board_overview.md) | Get an overview of a board file: metadata, layer stackup, outline, component and net counts |
 | [`query_board_component`](tools/query_board_component.md) | Look up a single board component by exact refdes with placement, BOM, net, and pad data |
 | [`query_board_net`](tools/query_board_net.md) | Query board nets by name pattern for pin connections, routing per layer, and via info |

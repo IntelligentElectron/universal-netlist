@@ -21,7 +21,7 @@ Supported formats:
 
 ## Example Workflow
 
-1. \`list_designs\` first: each design's path to query, and its \`design_variants\`
+1. \`list_designs\` first: each design's path and \`design_variants\`
 2. \`search_nets\` and \`search_components_by_*\` to find things by pattern
 3. \`query_component\` and \`query_xnet_*\` for detail and connectivity
 4. \`run_erc\` for electrical rule checks
@@ -29,7 +29,7 @@ Supported formats:
 
 ## Board Workflow
 
-Board tools take a board file in \`board\`, schematic tools a design in \`design\`. Start with \`get_board_overview\`. Allegro .brd only: \`get_board_layer\`, \`query_board_footprint\`, \`get_board_drc\`, \`get_board_object\`, and \`get_board_constraints\`, also for .dcf and .tcfx.
+Board tools take a board file in \`board\`, schematic tools a design in \`design\`. \`list_boards\` finds them; start with \`get_board_overview\`. Allegro .brd only: \`get_board_layer\`, \`query_board_footprint\`, \`get_board_drc\`, \`get_board_object\`, and \`get_board_constraints\`, also for .dcf and .tcfx.
 
 ## Conventions
 
@@ -37,7 +37,7 @@ Board tools take a board file in \`board\`, schematic tools a design in \`design
 - Pass absolute paths: a relative one resolves against this process's working directory, which a plugin may set to its own folder
 - Every result echoes one \`design_variant\`. A design with named variants requires one of the names \`list_designs\` lists on every query and refuses \`<Default>\`; a design with none has one build, \`<Default>\` (alias \`default\`), with each part's own Do Not Stuff state
 - DNS (Do Not Stuff) parts are flagged \`dns: true\`: listing and search include them, traversal and ERC only with \`include_dns=true\`
-- A part the selected variant substitutes is flagged \`alternate_part: true\`
+- A variant's substitute part is flagged \`alternate_part: true\`
 - A result with an \`error\` field failed; its message names the tool that finds what you wanted
 - A net named with leading or trailing whitespace comes with \`net_name_warnings\`; its \`netlist_name\` is the name an Allegro export or another board uses
 `.trim();
@@ -287,3 +287,17 @@ export const GET_BOARD_OBJECT_DESCRIPTION =
 
 export const GET_BOARD_CONSTRAINTS_DESCRIPTION =
   "Query layout constraints from a Cadence .tcfx file, a Constraint Manager .dcf file, or an Allegro .brd board (read directly, no Cadence install needed). Without a section name, returns an overview of all sections and object counts. With a section name, returns all constraint objects with their attributes, references, members and children. Common sections: PhysicalCSet, SpacingCSet, ElectricalCSet, NetClass, MatchGroup, DiffPair, Design (stackup), Region. A .brd also has Brd* sections decoded from its binary database (BrdPhysicalCSet, BrdNetClass, BrdNet, BrdStackup, ...): these are the board's live rules, while the XML sections are embedded Constraint Manager snapshots whose 'source' says where they came from.";
+
+export const LIST_BOARDS_DESCRIPTION = `\
+List the PCB board files in a directory, one path each: a Cadence Allegro .brd or an \
+IPC-2581 .xml. That path is what every board tool takes in \`board\`; use this tool instead \
+of searching the filesystem. A file is recognised by its content as well as its extension, \
+so an Eagle or old KiCad .brd, or an .xml that is not IPC-2581, is not listed.
+
+\`path\` is optional. Omitted or blank, it searches the server's working directory, so \
+check \`root\` for the directory actually searched. \`pattern\` is a regex on board names. \
+\`boards\` holds \`max_results\` entries (default 50) from \`offset\`; when a page comes back \
+full, ask for the next one with \`offset\` raised by \`max_results\`.
+
+Each board gives its \`name\`, \`path\` and \`format\` (\`Cadence Allegro\` or \`IPC-2581\`). \
+Schematic designs are found by list_designs.`;

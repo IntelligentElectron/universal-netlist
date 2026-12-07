@@ -364,3 +364,20 @@ export interface ConstraintsSectionResult {
   units?: string;
   objects: ConstraintObject[];
 }
+
+/**
+ * One board file list_boards found. `design` names the project file that lists
+ * the board (an Altium .PrjPcb or a KiCad .kicad_pro), when one does.
+ */
+export interface BoardEntry {
+  name: string;
+  path: string;
+  format: "IPC-2581" | "Cadence Allegro" | "Altium PcbDoc" | "KiCad";
+  design?: string;
+}
+
+/** Result of list_boards: the directory searched and the boards in it. */
+export interface ListBoardsResult {
+  root: string;
+  boards: BoardEntry[];
+}

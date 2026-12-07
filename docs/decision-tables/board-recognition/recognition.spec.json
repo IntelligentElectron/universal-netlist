@@ -1,0 +1,11 @@
+{
+  "name": "recognition",
+  "assumes": [
+    "a regular file found by list_boards' walk, outside node_modules and dot directories",
+    "its first 4096 bytes could be read"
+  ],
+  "dimensions": {
+    "extension": ["brd", "BRD", "xml", "XML", "other"],
+    "content": ["allegro_magic", "ipc2581_root", "eagle_xml", "eagle_binary", "kicad_legacy_text", "empty"]
+  }
+}
