@@ -48,12 +48,16 @@ export const readBoardBytes = async (
   }
 };
 
+const view = (bytes: Uint8Array): Buffer =>
+  Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
 /** Equal byte for byte. */
 export const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
-  a.byteLength === b.byteLength && Buffer.from(a).equals(Buffer.from(b));
+  a.byteLength === b.byteLength && view(a).equals(view(b));
 
-// shortcut: only the last board read is kept in memory; move to the context's
-// CacheStore if repeat queries over several boards turn out to matter.
+// shortcut: only the last board read is kept in memory, and a hit still reads the file
+// to compare it (the FileReader has no stat); move to the context's CacheStore if repeat
+// queries over several boards turn out to matter.
 let cached: { bytes: Uint8Array; result: LoadedBoard } | undefined;
 
 /**

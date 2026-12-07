@@ -9,7 +9,7 @@ import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
 import type { DesignOverview, LayerInfo, OutlineContour, SectionInfo } from "../../boards/types.js";
 import { attr, streamAllLines } from "../../boards/ipc2581/xml-utils.js";
-import { isBoardFile, loadBoardLayout, readBoardBytes } from "../../boards/load.js";
+import { isBoardFile, loadBoardLayout } from "../../boards/load.js";
 import { boardOutline } from "../../boards/geometry.js";
 import { extractMicronFactor, validateFile } from "../../boards/ipc2581/shared.js";
 import type { ServiceContext } from "../context.js";
@@ -112,8 +112,7 @@ export const getDesignOverview = async (
   const err = await validateFile(files, filePath);
   if (err) return err;
 
-  const fileBytes = await readBoardBytes(files, filePath);
-  const fileSize = typeof fileBytes === "string" ? 0 : fileBytes.byteLength;
+  const fileSize = (await files.readFile(filePath)).byteLength;
 
   let ipc2581Revision: string | undefined;
   let stepName: string | undefined;

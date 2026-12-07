@@ -507,7 +507,7 @@ export const queryNet = async (
       // describes only that primitive; the per-trace fallback width
       // (currentSetLineDescId / currentSetInlineWidth, used at </Set> for a
       // trace with no descriptor of its own) must come ONLY from a true
-      // set-level descriptor — a direct child of the <Set> with no primitive
+      // set-level descriptor: a direct child of the <Set> with no primitive
       // open. `<Line ...>` carries its descriptor on the same physical line, so
       // a line containing `<Line ` is inside a primitive even after the line was
       // already flushed (inLine reset). The width still feeds the rollup
