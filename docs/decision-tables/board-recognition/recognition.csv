@@ -1,7 +1,7 @@
 extension,content,outcome,next,status,note
-brd,allegro_magic,Cadence Allegro,,decided,"221 real .brd files with this magic (210 corpus, 11 fixtures), all Allegro boards; the generation byte is 0x13 to 0x16 on every one"
+brd,allegro_magic,Cadence Allegro,,decided,"273 real .brd files with this magic (262 corpus, 11 fixtures), all Allegro boards; the generation byte is 0x13 to 0x16 on every one"
 brd,ipc2581_root,not listed,,draft,not an Allegro magic: byte 3 is not 0 or the generation byte is outside 0x01-0x16 (src/boards/discovery.ts isAllegroMagic)
-brd,eagle_xml,not listed,,decided,74 corpus .brd files are Eagle XML; no board tool reads them
+brd,eagle_xml,not listed,,decided,76 corpus .brd files are Eagle XML; no board tool reads them
 brd,eagle_binary,not listed,,decided,"115 corpus .brd files are Eagle binary (byte 0 is 0x10, byte 2 is 0x45 or more); no board tool reads them"
 brd,kicad_legacy_text,not listed,,decided,1 corpus .brd starts PCBNEW-BOARD (KiCad before 4.0); no board tool reads it
 brd,empty,not listed,,draft,an empty file has no magic and no root element
@@ -12,7 +12,7 @@ BRD,eagle_binary,not listed,,draft,"src/boards/discovery.ts candidate(): .brd is
 BRD,kicad_legacy_text,not listed,,draft,"src/boards/discovery.ts candidate(): .brd is matched case-insensitively, as the board loader matches it; no real upper-case file seen"
 BRD,empty,not listed,,draft,"src/boards/discovery.ts candidate(): .brd is matched case-insensitively, as the board loader matches it; no real upper-case file seen"
 xml,allegro_magic,not listed,,draft,an .xml without <IPC-2581 in its first 4096 bytes is not a board file the tools read
-xml,ipc2581_root,IPC-2581,,decided,"12 real IPC-2581 files (11 fixtures, 1 corpus) carry <IPC-2581 within their first 44 bytes"
+xml,ipc2581_root,IPC-2581,,decided,"13 real IPC-2581 files (11 fixtures, 2 corpus) carry <IPC-2581 in their first 4096 bytes, at byte 40 or 44 on the 12 measured"
 xml,eagle_xml,not listed,,draft,an .xml without <IPC-2581 in its first 4096 bytes is not a board file the tools read
 xml,eagle_binary,not listed,,draft,an .xml without <IPC-2581 in its first 4096 bytes is not a board file the tools read
 xml,kicad_legacy_text,not listed,,draft,an .xml without <IPC-2581 in its first 4096 bytes is not a board file the tools read
