@@ -2,7 +2,7 @@
 
 This is universal-netlist's specification of the OrCAD Capture design file (`.DSN`), and the golden reference for the parser. It states only what we verified on real files, says plainly what is unverified or unknown, and records every disproved claim with the evidence against it.
 
-Every fact here was checked against the parser and the files. Where an earlier description of the format, ours or another, said something the files do not bear out, the claim is recorded with the evidence against it.
+Every fact here was checked against the parser and the files. Where an earlier description of the format said something the files do not bear out, the claim is recorded with the evidence against it.
 
 ## Evidence levels
 
@@ -13,18 +13,16 @@ Every fact here was checked against the parser and the files. Where an earlier d
 | **T** | **Test.** A unit or integration test in universal-netlist reproduces it. A test on synthetic data proves our implementation, not Capture's behaviour; such facts stay unverified until a real file confirms them.                       |
 | **O** | **Observed.** Holds on every case in our data, with a stated count, but is not tied to an export or a full-stream read.                                                                                                                 |
 
-Checks cited as `checks/<area>/<script>` belong to our private verification harness, which runs on the corpus below. They are named so each fact can be traced to the check that produced it.
+## Files examined
 
-## Corpus
+Counts are over these files unless a fact says otherwise:
 
-Counts are over these files unless a fact says otherwise (checked 2026-11-20):
-
-- **Paths.** 191 `.dsn` paths in `test-fixtures/cadence` (18 designs) and `designs-dataset/cadence-corpus`. 71 are not OrCAD files (Proteus ISIS, Specctra, Allegro text and others) and are excluded.
+- **Paths.** 191 `.dsn` paths: the public test fixtures (18 designs) and further design files. 71 are not OrCAD files (Proteus ISIS, Specctra, Allegro text and others) and are excluded.
 - **OrCAD files.** 120 compound files: 105 with Library version 3.x (98 at 3.2, 7 at 3.3) and 15 below 3 (14 at 2.0, 1 at 1.1). 27 more `.OLB` part libraries are read where a chapter says so.
 - **Version-3 scope** (the default for layout facts): 105 files, 451 page streams, 105 Cache streams, 109 Hierarchy streams, 595,686 framed records. 17 of the 18 fixtures are version 3.
-- **Distinct files.** Some corpus files are byte copies of fixtures. Counts that deduplicate by content say so (the version-3 scope has 89 distinct files).
-- **Exports.** 16 fixtures and 89 corpus designs ship `pstxnet.dat`; 42 designs ship `pstchip.dat`. Exports older than their design are reported apart.
-- **Public survey** (checked 2026-11-25). A second set, apart from the corpus above: 774 `.dsn` paths, the 20 fixture designs and 754 files from public GitHub repositories. 767 open as compound files, 669 have a readable Library and Cache, and 659 parse to a netlist. `scripts/dsn-definition-check.ts` reads 640 of the public files and 21 fixture designs, 661 in all. A count over it says "survey". Designs it names (`PROIECT_TIE1`, `PROIECT-PCB`, `LAB10COMM`, `SCR-236`) are in neither the fixtures nor the corpus unless a fixture is named.
+- **Distinct files.** Some of the further files are byte copies of fixtures. Counts that deduplicate by content say so (the version-3 scope has 89 distinct files).
+- **Exports.** 16 fixtures and 89 further designs ship `pstxnet.dat`; 42 designs ship `pstchip.dat`. Exports older than their design are reported apart.
+- **Public survey.** A second set, drawn from public repositories and apart from the files above: 774 `.dsn` paths, the 20 fixture designs and 754 files from public GitHub repositories. 767 open as compound files, 669 have a readable Library and Cache, and 659 parse to a netlist. `scripts/dsn-definition-check.ts` reads 640 of the public files and 21 fixture designs, 661 in all. A count over it says "survey".
 
 ## Reading a chapter
 
@@ -62,9 +60,9 @@ Each chapter opens with the structures it describes, verified facts first. Then,
 
 A `.DSN` file is a Compound File Binary (CFB, also called OLE2 or structured storage, MS-CFB) container of major version 3. Every byte of schematic data lives in named streams inside its directory tree; storages only group streams. **S** (120/120 OrCAD files open as CFB major version 3 with an independent reader, every stream reachable from the root).
 
-The parser opens the container with `OleReader` (`src/parsers/ole-reader/`) and reads streams by path. **O** (`checks/base/code_check.ts` reads Library and pages by path from MULTIO.DSN).
+The parser opens the container with `OleReader` (`src/parsers/ole-reader/`) and reads streams by path. **O** (Library and pages read by path from MULTIO.DSN).
 
-Counts in this chapter cover the 120 OrCAD files of the check set (the version-3 fixtures and corpus designs plus the 15 designs below Library version 3, §17). Where a count says "3.x files" it covers the 105 files at Library version 3.2 or 3.3.
+Counts in this chapter cover the 120 OrCAD files of the check set (the version-3 fixtures and further designs plus the 15 designs below Library version 3, §17). Where a count says "3.x files" it covers the 105 files at Library version 3.2 or 3.3.
 
 ### 1.1 CFB header
 
@@ -93,7 +91,7 @@ The header is the general CFB header with these fixed values. Every structure no
 
 The file length is a whole number of 512-byte sectors. **S** (120/120).
 
-A general CFB reader reads every file: a 150-line reader (`checks/base/cfb.py`) decodes all 120. Nothing in the decoded streams depends on the sector size, but every file uses 512-byte sectors, so a different sector size is untested. **S** (120/120).
+A general CFB reader reads every file: a 150-line reader decodes all 120. Nothing in the decoded streams depends on the sector size, but every file uses 512-byte sectors, so a different sector size is untested. **S** (120/120).
 
 ### 1.2 Directory entries
 
@@ -143,7 +141,7 @@ A stream is identified by its path: the names of its ancestor storages and its o
 - The escape applies to `Views/<s>/Pages/<p>` page streams. **O** (89 escaped page names). It is untested for the `Views/<s>` storage and the CIS per-page stream (_unverified_, see Unverified below).
 - Inside streams a name keeps its logical form with `/` and `:` unescaped: the page record holds the logical page name. **O** (89/89 escaped pages). The Views Directory and Schematic stream forms, and the exception for the page-name list of `SchematicInfoStream`, are untested because no escaped folder name occurs.
 
-**Name clashes.** A design-chosen name can equal a fixed name at the same level: a schematic folder named `Schematic` (storage `Views/Schematic`, holding the stream `Views/Schematic/Schematic`) occurs in 3 files (BeagleBoard-xM twice, ONYXPSU). No page named `Schematic` or `Library` and no CIS name clash occurs. **O** (3 files).
+**Name clashes.** A design-chosen name can equal a fixed name at the same level: a schematic folder named `Schematic` (storage `Views/Schematic`, holding the stream `Views/Schematic/Schematic`) occurs in 3 files (BeagleBoard-xM twice, one further design). No page named `Schematic` or `Library` and no CIS name clash occurs. **O** (3 files).
 
 Classify a stream by its position in the path, never by its leaf name alone: a stream directly under `Views/<s>/Pages/` is a page whatever its name, and the root `Library` is matched by its full path. **O** (the `Views/Schematic` folder in 3 files reads correctly).
 
@@ -157,11 +155,11 @@ The root of the container holds these entries. Presence counts are over the 120 
 | ----------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------- |
 | `Library`                           | stream          | always (120/120)                                                                                                                        | Database header, version, fonts, defaults, design string table (§4). Decodes alone to its exact end on 105/105 3.x files. | **S**           |
 | `Cache`                             | stream          | always (120/120)                                                                                                                        | Cached library symbols, packages and devices (§5); five tables read to the exact end on 105/105.                          | **S**           |
-| `DsnStream`                         | stream          | 102 of 120: absent in 3 Library-3.2 files (BeagleBoard-xM fixture, its corpus copy, REMOTE_DIMMING) and in all 15 files below Library 3 | Design-level property record (§12.3)                                                                                      | **O**           |
+| `DsnStream`                         | stream          | 102 of 120: absent in 3 Library-3.2 files (BeagleBoard-xM fixture, a byte copy of it, one further design) and in all 15 files below Library 3 | Design-level property record (§12.3)                                                                                      | **O**           |
 | `HSObjects`                         | stream          | all 105 3.x files; absent in 11 of the 15 files below 3 (the 1.1 file and 10 of 14 at 2.0)                                              | Two counted tables (§12.4, §15)                                                                                           | **O**           |
 | `NetBundleMapData`                  | stream          | 102 of 120: absent in the same 3 Library-3.2 files as `DsnStream` and in all 15 files below 3                                           | Net-bundle definitions (§12.5, §17.3)                                                                                     | **O**           |
 | `AdminData`                         | stream          | all 105 3.x files; absent in 11 of the 15 files below 3, including fixture GPR_LF.DSN (2.0)                                             | 6 opaque bytes (§12.6)                                                                                                    | **O**           |
-| `BundleMapData`                     | stream, 4 bytes | 15 files (11 at Library 3.2, 4 at 3.3), e.g. HB1A-AAFM.DSN, nixie.dsn, reComputer J401_V1.0.DSN                                         | Not decoded                                                                                                               | **O**           |
+| `BundleMapData`                     | stream, 4 bytes | 15 files (11 at Library 3.2, 4 at 3.3), e.g. HB1A-AAFM.DSN, one further design, reComputer J401_V1.0.DSN                                         | Not decoded                                                                                                               | **O**           |
 | `AnnotateCtrl`                      | stream          | optional (1 of 120)                                                                                                                     | Annotation reference ranges (§12.7)                                                                                       | **O**           |
 | `Views Directory`                   | stream          | always                                                                                                                                  | Schematic folders with time stamps (§12.2)                                                                                | **S**           |
 | `Symbols Directory`                 | stream          | always                                                                                                                                  | Standalone symbol list (§12.2)                                                                                            | **S**           |
@@ -209,8 +207,8 @@ The deepest path observed has 5 components (5 files); 115 files reach 4. **O** (
 
 | Claim                                | What the files show                                                                                                                                           | Evidence         |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| No other entry occurs at the root    | The root stream `BundleMapData` (4 bytes) occurs in 15 files (11 at 3.2, 4 at 3.3); our earlier spec lists it                                                 | **O** (15 files) |
-| `DsnStream` is always present        | Absent in 3 Library-3.2 files (BeagleBoard-xM fixture and corpus copy, REMOTE_DIMMING) and all 15 files below 3; our earlier spec's "some designs only" holds | **O** (18 files) |
+| No other entry occurs at the root    | The root stream `BundleMapData` (4 bytes) occurs in 15 files (11 at 3.2, 4 at 3.3)                                                 | **O** (15 files) |
+| `DsnStream` is always present        | Absent in 3 Library-3.2 files (BeagleBoard-xM fixture and a byte copy of it, one further design) and all 15 files below 3; it is present in some designs only | **O** (18 files) |
 | `NetBundleMapData` is always present | Absent in the same 18 files as `DsnStream`                                                                                                                    | **O** (18 files) |
 
 ### Unverified
@@ -224,12 +222,12 @@ The deepest path observed has 5 components (5 files); 115 files reach 4. **O** (
 - _unverified_: a variant or group name in the CIS tree may equal a fixed storage name of that tree. No CIS name clash occurs.
 - _unverified_: the authored page order of a folder is stored in its Schematic stream, not in the container. The Schematic stream was not decoded here (§10 owns it).
 - _unverified_: `DsnStream` properties depend on the Library string table. Its property pairs were not decoded here.
-- _unverified_ (no `CCSStorage` in any of 120 files; the checker in `check_base.py` ran on 0 instances): `CCSStorage` is an optional storage holding exactly two streams.
+- _unverified_ (no `CCSStorage` in any of 120 files): `CCSStorage` is an optional storage holding exactly two streams.
   - `CCSStorage/___IndexInfoForMiscStorage` uses the envelope of the constraint index streams (§13.2) with one row: +0x00 `u32 count`, always 1; +0x04 `l32bytes name`, the name of the sibling data stream; then `l32bytes descr`, a description text, where the stream ends.
   - `descr` has exactly the shape `{ "FileName": <token>,` / `"Descr": <word> <word>,` / `"CreationTime": "dd/dd/dddd  dd:dd:dd" ` / `}`. Lines end in LF, each continuation line starts with a tab and a space, two spaces separate date and time, and one space precedes the last LF.
   - In `descr`, `<token>` and the two words are unquoted, so `descr` is not strict JSON, and `<token>` differs from `name`.
   - `CCSStorage/<n>` is printable-ASCII Base64 with LF line breaks, at most 72 characters per line, no CR. Decoded, it is a SQLite 3 database file: it starts with `SQLite format 3\0`, has page size 8192 and is 2,097,152 bytes long.
-- _unverified_ (no `Views/<s>/Constraint` storage, hence no `DCF` stream, in any of 120 files; the ZIP checker `check_zip` in `check_base.py` ran on 0 instances): `Views/<s>/Constraint/DCF` is a ZIP archive. It starts with `50 4B 03 04`; local file records come first from offset 0, contiguous, then the central directory in the same member order, then the end-of-central-directory record, and nothing follows. Grammar: `DCF := LocalRecord[n] CentralHeader[n] EndRecord`; `LocalRecord := LocalHeader name[name_len] payload[size]`. Every member is stored (method 0, compressed size equals uncompressed size); each member's CRC-32 (reflected polynomial `0xEDB88320`, initial value and final XOR `0xFFFFFFFF`) is in both headers and matches the payload; DOS time and date words are 0; members are in ascending byte order of name. The three header layouts follow the list.
+- _unverified_ (no `Views/<s>/Constraint` storage, hence no `DCF` stream, in any of 120 files): `Views/<s>/Constraint/DCF` is a ZIP archive. It starts with `50 4B 03 04`; local file records come first from offset 0, contiguous, then the central directory in the same member order, then the end-of-central-directory record, and nothing follows. Grammar: `DCF := LocalRecord[n] CentralHeader[n] EndRecord`; `LocalRecord := LocalHeader name[name_len] payload[size]`. Every member is stored (method 0, compressed size equals uncompressed size); each member's CRC-32 (reflected polynomial `0xEDB88320`, initial value and final XOR `0xFFFFFFFF`) is in both headers and matches the payload; DOS time and date words are 0; members are in ascending byte order of name. The three header layouts follow the list.
 - _unverified_ (no DCF): the archive members. `FileType.txt` (always; the 6 bytes `Design`, no newline); `FormatVersion.txt` (always; ASCII `<major>.<minor>`, no newline, §17.1); `Header.xml` (always; §13.4.2); `objects/Design.xml` (always; §13.4.10); `objects/DiffPair.xml` (optional; §13.4.7); `objects/Gate.xml` (always; §13.4.9); `objects/Net.xml` (always; §13.4.4); `objects/NetClass.xml` (optional; §13.4.8); `objects/Pin.xml` (always; §13.4.5); `objects/Xnet.xml` (optional; §13.4.6); `userPropertyDefinitions.xml` (always; §13.4.11). An archive has 8, 9, 10 or 11 members. A reader locates members by name through the central directory, assumes no fixed member count or list, and accepts version strings beyond the four known.
 
 DCF local file header (_unverified_, no DCF in the data):
@@ -347,19 +345,19 @@ The Library font table holds 60-byte LOGFONTA rows. **S** (the Library decodes t
 
 - A Windows-1252 byte such as `B5` (µ in `0.1µF`) occurs in the data and reads as written under Windows-1252. **O** (1 file holds `B5 46`). That Capture writes the ANSI code page of the saving machine is not provable from the files (Open questions below).
 - The parser decodes every string as Windows-1252, a byte-to-character bijection on 0 to 255 in its decoder, so a design saved under another code page (GBK, for example) reads as the Windows-1252 form of its bytes and re-encoding as Windows-1252 recovers the original bytes. **T** (`binary-reader.ts:28`; 804 GBK-valid strings exist).
-- Another description advises Latin-1 (each byte to the code point of the same value) when the code page is unknown. Latin-1 and the parser's Windows-1252 both preserve every byte; the parser keeps Windows-1252 (Parser divergences, Resolved). **T** (`binary-reader.test.ts` 'decodes every byte to its own character, so none is lost').
+- Another description advises Latin-1 (each byte to the code point of the same value) when the code page is unknown. Latin-1 and the parser's Windows-1252 both preserve every byte; the parser keeps Windows-1252 (Parser divergences). **T** (`binary-reader.test.ts` 'decodes every byte to its own character, so none is lost').
 
-**Parser string helpers.** `BinaryReader` (`binary-reader.ts`) had three string readers, ported from the C++ reference:
+**Parser string helpers.** The C++ reference has three string readers; `BinaryReader` (`binary-reader.ts`) keeps two:
 
 | Reader                  | Form                           | Cap                                                                                         | Use                                                  |
 | ----------------------- | ------------------------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `readStringLenZeroTerm` | `lstr`                         | any `u16` length (the 400-byte cap was removed 2026-11-21); throws on a non-`00` terminator | every DSN string, the Library's included             |
+| `readStringLenZeroTerm` | `lstr`                         | any `u16` length; throws on a non-`00` terminator | every DSN string, the Library's included             |
 | `readStringZeroTerm`    | NUL-terminated, no length      | 3500 characters                                                                             | not called by any DSN parser                         |
-| `readStringLenTerm`     | length-prefixed, no terminator | 400 characters                                                                              | was not called by any DSN parser; deleted 2026-11-21 |
+| `readStringLenTerm`     | length-prefixed, no terminator | 400 characters                                                                              | not in the parser; nothing called it |
 
-The caps, the terminator check and the absence of callers are **O**: `checks/base/code_check.ts` reads a 400-byte `lstr`, throws on 401 bytes and on a non-`00` terminator, and finds 0 call sites of the other two readers in `src/` and `scripts/`.
+The terminator check and the absence of callers are **O**: `readStringLenZeroTerm` throws on a non-`00` terminator, and the other two readers have 0 call sites in `src/` and `scripts/`.
 
-The 400-byte cap and `readStringLenTerm` are now removed (Parser divergences, Resolved).
+The parser has no 400-byte cap and no `readStringLenTerm` (Parser divergences).
 
 ### 2.3 String-table references
 
@@ -471,7 +469,7 @@ A primitive list entry starts with its primitive kind code. **S** (first byte = 
 
 - For kinds other than 46, the body ends at +0x02 + length; the 8-byte wrapper and the extension follow outside `length`, and the entry is 2 + length + 8 + E bytes. **S** (22,636 entries).
 - For kind 46 (CommentText) the wrapper sits inside the body after the text; `length` counts from +0x02 to the end of the extension minus the wrapper's own 8 bytes, and the entry is 2 + length + 8 bytes with no wrapper after it. **S** (4,682/4,682 wrapped).
-- A second entry form, the bare form of §8.3, exists: across all primitive lists of all containers, 8,204 non-46 entries in 19 distinct file names (e.g. HB1A-AAFM.DSN, BeagleBoard-xM_ORCAD.DSN, parallella_schematic.dsn) and 3,304 kind-46 entries carry no `PREAMBLE` wrapper; their `length` is 8 smaller (Line 24, Rect and Ellipse 32, Arc 40), and the entry still ends at +0x02 + length + 8. §8 gives this form in full. So the wrapper is not universal: test for `PREAMBLE` at +0x02 + length before reading it. A kind-46 entry ends at +0x02 + length + 8 in both forms. **S** (7,986/7,986 kind 46).
+- A second entry form, the bare form of §8.3, exists: across all primitive lists of all containers, 8,204 non-46 entries in 19 distinct file names (e.g. HB1A-AAFM.DSN, BeagleBoard-xM_ORCAD.DSN, one further design) and 3,304 kind-46 entries carry no `PREAMBLE` wrapper; their `length` is 8 smaller (Line 24, Rect and Ellipse 32, Arc 40), and the entry still ends at +0x02 + length + 8. §8 gives this form in full. So the wrapper is not universal: test for `PREAMBLE` at +0x02 + length before reading it. A kind-46 entry ends at +0x02 + length + 8 in both forms. **S** (7,986/7,986 kind 46).
 - The extension is empty on every entry, CommentText included. **S** (38,826 entries, 7,986 CommentText). No primitive carries an extension record of any kind, so neither listed kind (6/6, 8/6) occurs and the rule that only Polyline carries end shapes holds vacuously. **O** (0 of 38,826; both kinds stay under Unverified below).
 
 **SymbolVector children.** Inside a SymbolVector (§8.8) each child starts with a `u16` selector in place of the kind byte. **S** (15 SymbolVectors, 10 Cache and 5 Packages, 30 children).
@@ -490,7 +488,7 @@ A primitive list entry starts with its primitive kind code. **S** (first byte = 
 
 | Claim                    | What the files show                                                                                                                                                             | Evidence |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| No 64-bit integers occur | Every `* Directory` entry carries two `u64` FILETIMEs (6,806 entries, 13,612 values, all plausible dates); our earlier spec's claim holds only for the streams the parser reads | **S**    |
+| No 64-bit integers occur | Every `* Directory` entry carries two `u64` FILETIMEs (6,806 entries, 13,612 values, all plausible dates); the claim holds only for the streams the parser reads | **S**    |
 
 ### Unverified
 
@@ -518,9 +516,9 @@ A primitive list entry starts with its primitive kind code. **S** (first byte = 
 
 None.
 
-Resolved (2026-11-21): the parser keeps Windows-1252, the reading the files support. The two decodings differ only on bytes 0x80 to 0x9F. In the Library string tables, which hold a design's names and values, one entry in the corpus holds such a byte: `CALEIDOSCOP.DSN` writes `96 20 43 41 50 31 39 36`, which Windows-1252 reads as `– CAP196` (an en dash) and Latin-1 as the C1 control U+0096 followed by ` CAP196`. **O** (1 entry in the Library string tables of 191 files; no other byte in that range occurs there; Cache, page and Hierarchy strings were not scanned; `checks/base/c1_bytes.py`). Another description's Latin-1 advice applies when the code page is unknown; a Capture design is written by a Windows ANSI application, and the one in-range byte reads as text only under Windows-1252. **T** (`binary-reader.test.ts` 'decodes bytes above 0x7F as Windows-1252': `96` reads as `–`).
+The parser keeps Windows-1252, the reading the files support. The two decodings differ only on bytes 0x80 to 0x9F. In the Library string tables, which hold a design's names and values, one entry in the files examined holds such a byte: one further design writes `96 20 43 41 50 31 39 36`, which Windows-1252 reads as `– CAP196` (an en dash) and Latin-1 as the C1 control U+0096 followed by ` CAP196`. **O** (1 entry in the Library string tables of 191 files; no other byte in that range occurs there; Cache, page and Hierarchy strings were not scanned). Another description's Latin-1 advice applies when the code page is unknown; a Capture design is written by a Windows ANSI application, and the one in-range byte reads as text only under Windows-1252. **T** (`binary-reader.test.ts` 'decodes bytes above 0x7F as Windows-1252': `96` reads as `–`).
 
-Resolved (2026-11-21): `readStringLenZeroTerm` accepts any `u16` length and keeps the terminator check, the Library reads its strings with it (its separate uncapped reader is gone), and `readStringLenTerm`, which nothing called, is deleted. **O**: instrumented across all 192 corpus and fixture DSNs, in the netlist and the drawn-page paths, the 400-byte cap never fired once the Cache was read by its tables (PR 299), so it guarded nothing; removing it leaves every design's nets identical. **T** (`binary-reader.test.ts`: a 1,421-byte `lstr` reads; a non-`00` terminator still throws).
+`readStringLenZeroTerm` accepts any `u16` length and keeps the terminator check, the Library reads its strings with it, and the parser has no `readStringLenTerm`. **O**: instrumented across all 192 fixture and further DSNs, in the netlist and the drawn-page paths, a 400-byte cap never fires when the Cache is read by its tables, so it guards nothing; without it every design's nets are identical. **T** (`binary-reader.test.ts`: a 1,421-byte `lstr` reads; a non-`00` terminator still throws).
 
 Parser coverage: the parser reads integers, `lstr` strings, string-table references, `i16`/`i32` coordinates (with the y-first bbox) and the transform word's rotation and mirror bits, and applies the pin-word threshold. It skips every primitive list to its boundary (`structures.ts:534-536`), so the primitive entry header, kinds, SymbolVector children and extensions are not read, and it does not decode `filetime64`, `unixtime32`, `fixstr`, `l32bytes`, `l32str` or `dstr`.
 
@@ -530,7 +528,7 @@ Parser coverage: the parser reads integers, `lstr` strings, string-table referen
 
 A framed record is the unit of every structured binary stream in a `.DSN`: a chain of nested length prefixes that all carry the record's structure type id, a short prefix with the record's user properties, a preamble with optional extension sub-records, and then the type-specific body. This chapter gives that framing, the rules that find each part, the prefix count of every type, and the table of structure type ids.
 
-Evidence basis of this chapter: 120 OLE files (the 18 version-3 fixture designs plus the version-3 designs of `designs-dataset/cadence-corpus`). An independent layout reader walked 451 page streams and 105 Cache streams to their exact last byte with 0 aborts, framing 352,000 records (323,658 with a short prefix, 28,342 of types 52 and 53). A layout-free scan of all 4,253 streams found 243,686 further short-prefixed records (Packages 77,815, Hierarchy 155,532, nested in Cache 3,798, nested in pages 6,140, Symbols 129, Schematic 162, DsnStream 102, NetBundleMapData 8). Together: 595,686 records (567,344 with a short prefix, 28,342 of types 52 and 53), plus 18,708 type-66 Hierarchy frames (18,599 derived, 109 root).
+Evidence basis of this chapter: 120 OLE files (the 18 version-3 fixture designs plus the version-3 designs among the other files examined). An independent layout reader walked 451 page streams and 105 Cache streams to their exact last byte with 0 aborts, framing 352,000 records (323,658 with a short prefix, 28,342 of types 52 and 53). A layout-free scan of all 4,253 streams found 243,686 further short-prefixed records (Packages 77,815, Hierarchy 155,532, nested in Cache 3,798, nested in pages 6,140, Symbols 129, Schematic 162, DsnStream 102, NetBundleMapData 8). Together: 595,686 records (567,344 with a short prefix, 28,342 of types 52 and 53), plus 18,708 type-66 Hierarchy frames (18,599 derived, 109 root).
 
 All integers are little-endian, and no padding sits between fields: little-endian reads frame all 595,686 records and consume every walked stream exactly. **S** A string written `lstr` is `[u16 len][len bytes][00]`; the terminating NUL was present on every `lstr` of the page and Cache walk. **S**
 
@@ -538,7 +536,7 @@ All integers are little-endian, and no padding sits between fields: little-endia
 
 Framed records occur in page streams, `Views/*/Schematic`, the Hierarchy streams, `Cache`, `Packages/*`, `Symbols/*`, `DsnStream` and `NetBundleMapData`. No framed record occurs in `Library`, `Graphics/*`, the `* Directory` streams, `AdminData`, `HSObjects`, `BundleMapData` or the CIS streams. **O** (another description lists the streams without the negative half; the stream list was observed by scan, not by a full layout walk of every stream.)
 
-The `SchematicInfoStream` lists page names in the container's escaped form: a `/` or `:` in a name is stored as byte `0x02` or `0x03`, exactly as in the stream name, and the bytes `/` and `:` never occur in the list. **O** (1 stream in the corpus: 23 names, 4 with `0x02`/`0x03`, every name matching a sibling stream)
+The `SchematicInfoStream` lists page names in the container's escaped form: a `/` or `:` in a name is stored as byte `0x02` or `0x03`, exactly as in the stream name, and the bytes `/` and `:` never occur in the list. **O** (1 stream in the files examined: 23 names, 4 with `0x02`/`0x03`, every name matching a sibling stream)
 
 ### 3.2 Record anatomy
 
@@ -568,7 +566,7 @@ A record has up to four consecutive parts:
 | +0x05  | u32  | `reserved`   | always 0                                                                                               | **S** (595,686 records, plus 18,599 derived and 109 root frames) |
 
 - A full prefix at stream offset P opens the region [P+9, P+9+`end_offset`); its stop is P+9+`end_offset`, and every stop lies inside the stream. Each stop matches a layout boundary on every walked type. **S** The region of the first (outermost) prefix is R1, the next R2, and so on.
-- The reserved field is 0 in all 1,449 `Packages/*` streams of the corpus (77,815 records) and is never a copy of `end_offset`. **S**
+- The reserved field is 0 in all 1,449 `Packages/*` streams of the files examined (77,815 records) and is never a copy of `end_offset`. **S**
 - The parser skips the reserved four bytes without reading them (`generic-parser.ts:111`). OpenOrCadParser treats them as unknown data, with its assertion that they are zero commented out. (parser code)
 
 ### 3.4 Short prefix (3 + 8n bytes)
@@ -583,7 +581,7 @@ A record has up to four consecutive parts:
 - `prop_count` -1 occurs only on types 2 (385 records; the other 5,755 have 0), 6 (4,167), 32 (4,395), 39 (76,941), 48 (15) and 49 (16,165); on 6, 32, 39, 48 and 49 it is always -1. **S**
 - Observed `prop_count` values are -1 and 0..45; the maximum, 45, is on type 13. No value outside -1..55 occurs. **S** Positive counts are 1..45 (55 never seen); counts are always positive on types 13 (15,009 records) and 65 (443). Several per-type ranges another description gives are exceeded; §3.9 gives the observed values. **S**
 - Types 16, 20, 21, 23, 37, 38 have count 0 or a small positive number of user property pairs. **S** Types 29, 55-62, 89 and 77 have count 0 on every record; type 12 has count 0 on 165 records and 1 on 9 (of 174). **S**
-- Each pair is two string indices, name and value, 0-based into the `Library` string table: `name_idx` lies inside the table on 174,325/174,325 pairs. `value_idx` lies inside on 174,262; the other 63 are `0xFFFFFFFF` (type 20, `SPICE_MULTIVIBRATOR.DSN`, past a 266-entry table). **S** The property meaning per name was not checked against Capture.
+- Each pair is two string indices, name and value, 0-based into the `Library` string table: `name_idx` lies inside the table on 174,325/174,325 pairs. `value_idx` lies inside on 174,262; the other 63 are `0xFFFFFFFF` (type 20, one further design, past a 266-entry table). **S** The property meaning per name was not checked against Capture.
 - Reader guidance: a pair whose `value_idx` points past the table is absent; keep reading the record. The 63 such records still frame correctly. **O**
 
 ### 3.5 Preamble (8 + len bytes)
@@ -611,7 +609,7 @@ A non-empty preamble extension is a sequence of sub-records with no gaps and no 
 
 The same header opens a sub-record in a preamble extension and in a primitive extension (4,583 sub-records). **S** Each kind has exactly one version: kind 0 is always version 2, kinds 2, 5, 6 and 7 always version 6. **S** No kind other than 0, 2, 5, 6, 7 occurs in any stream. **S**
 
-| Kind / version | Name             | Occurs on (corpus)                                             | Payload                                   | Evidence |
+| Kind / version | Name             | Occurs on (files examined)                                             | Payload                                   | Evidence |
 | -------------- | ---------------- | -------------------------------------------------------------- | ----------------------------------------- | -------- |
 | 0 / 2          | Flag             | type 55 only: 2 records                                        | 7 bytes `05 00 00 00 00 00 00`; length 19 | **S**    |
 | 2 / 6          | Attribute locks  | 12 (56), 13 (3,309), 66 links (972), and 21 WireBus (32)       | text rows (below)                         | **S**    |
@@ -619,7 +617,7 @@ The same header opens a sub-record in a preamble extension and in a primitive ex
 | 6 / 6          | Justification    | type 39 (202); never in a primitive extension                  | text                                      | **S**    |
 | 7 / 6          | Design metadata  | type 4 (9 of 102 DsnStreams)                                   | JSON text                                 | **S**    |
 
-Another description lists the Flag record on types 4, 10, 13, 39, 55, 56, 77; only 55 has one in the corpus. Another description lists Attribute locks on 12, 13 and 66; type 21 also carries them. Another description lists Reference ranges on 66 links and root data, and Justification also in CommentText primitive extensions; neither second location occurs.
+Another description lists the Flag record on types 4, 10, 13, 39, 55, 56, 77; only 55 has one in the files examined. Another description lists Attribute locks on 12, 13 and 66; type 21 also carries them. Another description lists Reference ranges on 66 links and root data, and Justification also in CommentText primitive extensions; neither second location occurs.
 
 Cache records have an empty preamble except 19 type-39 displays with a kind 6/6 sub-record. **S** Page graphic instances (55-62, 89) have an empty extension on 6,138 records; 2 boxes (type 55) carry the 19-byte kind-0 Flag record, and no line (56) does. **S** The 27,343 preambles found outside framed records (primitive and root-data preambles) are all empty except the one Hierarchy root-data kind 5/6; that one matches the sub-record layout. **S**
 
@@ -633,7 +631,7 @@ Cache records have an empty preamble except 19 type-39 displays with a kind 6/6 
 | +0x0D  | u16  | `reserved` | 0 on 2/2                | **S**    |
 | +0x0F  | u32  | `flag`     | 0 on 2/2 (1 never seen) | **S**    |
 
-**Attribute-lock rows (kind 2/6).** The payload is text: a decimal row count, then per row a name, flags, owner and value, tokens separated by spaces, ending in three `00`. 4,369 payloads parse to their exact end. **S** Name, owner and value are `dstr` strings: a decimal byte length, one space, then that many bytes. Integers are decimal digits after optional spaces. **S** (4,369 texts) The row count is 1 on 4,369/4,369. **S** Flags are 0 on 2,774 rows, 128 on 1,594 rows, and 13 on 1 row (row `__NG_OWNER`, `STM32F746NGH V1.1_last.DSN`, page `MCU`, text `1 10 __NG_OWNER 13 0  0  `). **S** The meaning of the flag values was not checked.
+**Attribute-lock rows (kind 2/6).** The payload is text: a decimal row count, then per row a name, flags, owner and value, tokens separated by spaces, ending in three `00`. 4,369 payloads parse to their exact end. **S** Name, owner and value are `dstr` strings: a decimal byte length, one space, then that many bytes. Integers are decimal digits after optional spaces. **S** (4,369 texts) The row count is 1 on 4,369/4,369. **S** Flags are 0 on 2,774 rows, 128 on 1,594 rows, and 13 on 1 row (row `__NG_OWNER`, one further design, page `MCU`, text `1 10 __NG_OWNER 13 0  0  `). **S** The meaning of the flag values was not checked.
 
 ### 3.7 Regions and layers
 
@@ -667,7 +665,7 @@ Four frames have exactly one full prefix and no short prefix or preamble after i
 | 66 derived frame | Hierarchy | 18,599  | one full prefix (reserved 0); the byte after it is not 66 |
 
 - None of 52, 53 or the derived frame has a preamble after its prefix. The root data of a root frame ends with a preamble on only 28 of 109 root frames. **S**
-- Reader guidance: read exactly one full prefix for these frames. The first body byte can equal the type byte: it is 52 on 88 SchematicNets and 53 on 6 NetBus records, and one SchematicNet (`MYLIBRARY.DSN`, `PAGE1`, offset 861) would pass the zero and nesting tests of §3.10 as a second full prefix. **S**
+- Reader guidance: read exactly one full prefix for these frames. The first body byte can equal the type byte: it is 52 on 88 SchematicNets and 53 on 6 NetBus records, and one SchematicNet (one further design, `PAGE1`, offset 861) would pass the zero and nesting tests of §3.10 as a second full prefix. **S**
 
 ### 3.9 Prefix counts and region ends per type
 
@@ -766,7 +764,7 @@ Let T be the type byte at the record start. From the cursor: **S**
 
 The nesting test is required. A short prefix shows zeros at +5..+8 when its first pair has `name_idx` < 65,536 and `value_idx` = 0 mod 65,536 (for example an empty value), so it passes the zero test; its candidate stop lies beyond the previous stop. This happens on 3,188 records (types 12: 9, 13: 1,888, 20: 6, 24: 686, 26: 288, 64: 6, 65: 78, 66: 225, 67: 2). **S** Counting by the zero test alone therefore miscounts records of types 12, 13, 20, 24, 26, 64, 65, 66 and 67; no miscount occurs on 16, 35 or 82, which another description also lists. **S**
 
-A reader may instead read exactly F full prefixes (from §3.9) and then the short prefix: fixed-F reading equals the zero-and-nesting chain on all 567,344. **S** The parser auto-detects the count by trying 10 down to 1 and keeping the first count that parses (`generic-parser.ts:187`), the same brute-force method as OpenOrCadParser (`maxPrefixes` = 10). Emulated, it yields the structural F on 567,344/567,344 records. **S** Our earlier spec rates this auto-detection a low-risk heuristic, and it holds: it never picks a wrong count on our data. **S**
+A reader may instead read exactly F full prefixes (from §3.9) and then the short prefix: fixed-F reading equals the zero-and-nesting chain on all 567,344. **S** The parser auto-detects the count by trying 10 down to 1 and keeping the first count that parses (`generic-parser.ts:187`), the same brute-force method as OpenOrCadParser (`maxPrefixes` = 10). Emulated, it yields the structural F on 567,344/567,344 records. **S** This auto-detection never picks a wrong count on the files examined. **S**
 
 ### 3.11 Record ends and skipping
 
@@ -794,7 +792,7 @@ Id 0 is used where nothing is referenced: pin wire id 0 on 4,265 isolated pins, 
 
 ### 3.14 Structure type ids
 
-The structure type id is the first byte of every prefix of a framed record. **S** Every record found (595,686) has a type listed below; scan hits of unlisted values 0 and 46 are false positives (zero runs, pairs outside the string table). A byte not in the table is not a known structure type. **S** F comes from §3.9. "Records" counts records across the corpus; 0 means no real file has one.
+The structure type id is the first byte of every prefix of a framed record. **S** Every record found (595,686) has a type listed below; scan hits of unlisted values 0 and 46 are false positives (zero runs, pairs outside the string table). A byte not in the table is not a known structure type. **S** F comes from §3.9. "Records" counts records across the files examined; 0 means no real file has one.
 
 | Id  | Hex  | Name                      | Role                                                                                                                                               | F                  | Records (streams)                                                                | Evidence                            |
 | --- | ---- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------- | ----------------------------------- |
@@ -876,7 +874,7 @@ Kinds seen in Cache primitive lists: 40: 1,660, 41: 13,688, 42: 1,361, 43: 1,014
 | Kind 6/6 justification sub-records are 20-25 bytes                | lengths 16 (112 records), 20, 21, 22, 23                                                                                                                                                            | **S**    |
 | Page objects other than 12, 13, 39, 23, 77 have an empty preamble | 21 WireBus carries a kind 2/6 extension on 32 records                                                                                                                                               | **S**    |
 | The rule governing the prefix count is unknown                    | F is fixed per type (§3.9) and the chain ends where the zero and nesting tests say, 0 exceptions on 595,686 records                                                                                 |
-| Attribute-lock flags take only 0 and 128                          | flags 13 on 1 row (type-13 PlacedInstance, STM32F746NGH V1.1_last.DSN, page MCU, row `1 10 __NG_OWNER 13 0  0  `); the row has the same token shape as the 4,368 others and parses to its exact end | **S**    |
+| Attribute-lock flags take only 0 and 128                          | flags 13 on 1 row (type-13 PlacedInstance, one further design, page MCU, row `1 10 __NG_OWNER 13 0  0  `); the row has the same token shape as the 4,368 others and parses to its exact end | **S**    |
 
 ### Unverified
 
@@ -888,7 +886,7 @@ Kinds seen in Cache primitive lists: 40: 1,660, 41: 13,688, 42: 1,361, 43: 1,014
 - _unverified_: type 76 BookMarkSymbol has F = 4, a short prefix and preamble, region ends as type 33, `prop_count` 0, and sits in Cache table 1 with the cached-symbol layout. No real file has a type-76 record.
 - _unverified_: type 57 is GraphicArcInst (arc graphic) and type 88 GraphicBezierInst (Bezier graphic), both page graphic instances with F = 2. No real file has a type-57 or type-88 record.
 - _unverified_: type 76 is BookMarkSymbol, a bookmark symbol definition in Cache and `Symbols/*`. No real file has one.
-- _unverified_: type 11 PartInstance is a type id that never appears as a page-list record; our earlier spec names it "part instance (unused by us)". No real file has a type-11 record.
+- _unverified_: type 11 PartInstance is a type id that never appears as a page-list record. No real file has a type-11 record.
 - _unverified_: type 98 is PinShapeSymbol, a pin shape symbol definition. No real file has a type-98 record.
 - _unverified_: a reader should keep undecoded bytes inside a region for byte-exact rewriting, and a writer must recompute the `end_offset` (prefix bytes +1..+4) of every enclosing full prefix when a region's length changes. Writer guidance; needs a round trip through Capture.
 - _unverified_: records carry three independent `u32` identifier spaces. The id-space semantics are outside what framing checks can show.
@@ -906,7 +904,7 @@ Kinds seen in Cache primitive lists: 40: 1,660, 41: 13,688, 42: 1,361, 43: 1,014
 
 ### Open questions
 
-- What the 4 reserved bytes of a full prefix mean. They are 0 on every full prefix in our data.
+- What the 4 reserved bytes of a full prefix mean. They are 0 on every full prefix in the files examined.
 - What `prop_count` -1 means as distinct from 0. Both mean zero pairs; -1 occurs only on types 2, 6, 32, 39, 48 and 49.
 - What the kind-0 payload `05 00 00 00 00 00 00` means outside ports (another description's theory: locked, on 4, 13, 39, 55, 56), and what `01 00 00 00 00 00 00` on the Page record means. The 05 payload occurs only on type 55 (2 records); the 01 payload never occurs (0/451 Page records have an extension); another description's (0, 2) lock form never appears on 13, 39 or 56.
 - The layout and meaning of types 11 (PartInstance; another description also calls it the part-instance layer shared by 12 and 13), 78 (BookMarkSymbolInst), 98 (PinShapeSymbol) and 111 (unnamed). No real file has a record of any of them, so their name, F, short prefix and region ends are unknown.
@@ -917,7 +915,7 @@ Parser coverage: the parser reads full prefixes, short prefixes and their proper
 
 ## 4. The Library stream
 
-`Library` is a stream at the root of the compound file. Every design (`.DSN`, 120 of 120) and every part library (`.OLB`, 27 of 27) in our data has one. **S** (147 containers) It holds the file-format version, the font table, the default font of each text category, default instance flags, default part fields, default page settings, the global string table that every property pair and every name or library index elsewhere refers to, the part aliases and, in a design, the name of the root schematic. **S** (146 streams read in this order to the exact end)
+`Library` is a stream at the root of the compound file. Every design (`.DSN`, 120 of 120) and every part library (`.OLB`, 27 of 27) in the files examined has one. **S** (147 containers) It holds the file-format version, the font table, the default font of each text category, default instance flags, default part fields, default page settings, the global string table that every property pair and every name or library index elsewhere refers to, the part aliases and, in a design, the name of the root schematic. **S** (146 streams read in this order to the exact end)
 
 The stream is not framed: it carries no prefix chain and no preamble. It is one flat run of little-endian fields read front to back with no padding. **S** (146 streams)
 
@@ -968,7 +966,7 @@ The database type is given by the prefix of the introduction. **S** (147)
 | 3.2         | 123 (98 designs, 25 libraries) |
 | 3.3         | 7                              |
 | 2.0         | 16 (14 designs, 2 libraries)   |
-| 1.1         | 1 (`a3640.dsn`)                |
+| 1.1         | 1 (one further design)         |
 
 `version_major` is 3 in 130 files, 2 in 16 and 1 in one; `version_minor` is 2 or 3 at major 3, 0 at major 2 and 1 at major 1. **S** (147; the 1.1 file read at +0x20 only)
 
@@ -1038,7 +1036,7 @@ Another description describes two forms of the default block: a common form with
 | +2           | len bytes | payload    | Never contains `00`; bytes ≥ 0x80 occur in 28 files, control bytes below 0x20 in 19 | **S** (271,291 payloads) |
 | +2+len       | u8        | terminator | Always `00`                                                                         | **S** (271,291)          |
 
-The 271,291 entries are 251,960 in 130 v3 files and 19,331 in 16 v2.0 files. The count is a `u32` at v3 and a `u16` at 2.0: every 2.0 Library overruns its stream when read with a `u32` count and ends exactly with a `u16` count. **S** (all 16 v2.0 files, including fixture `gprino-lf`; `u32` on all 130 v3 files) OpenOrCadParser reads a `u16` count for its file-format version "A" and a `u32` otherwise, so its "version A" is Library major 2 on this corpus. **S**
+The 271,291 entries are 251,960 in 130 v3 files and 19,331 in 16 v2.0 files. The count is a `u32` at v3 and a `u16` at 2.0: every 2.0 Library overruns its stream when read with a `u32` count and ends exactly with a `u16` count. **S** (all 16 v2.0 files, including fixture `gprino-lf`; `u32` on all 130 v3 files) OpenOrCadParser reads a `u16` count for its file-format version "A" and a `u32` otherwise, so its "version A" is Library major 2 on the files examined. **S**
 
 - A string reference is a `u32` index into this table. **S** (103 DsnStream pairs resolve)
 - Entry 0 is the empty string and is the only empty entry, so index 0 also means "no string". **S** (146)
@@ -1065,11 +1063,11 @@ The suffix is present in every design and absent in every library. **S** (119 de
 
 Nothing follows the root name. **S** (119) Every design at 3.2 and 3.3 (105) ends with it at the stream end. **S**
 
-The root name equals one Views Directory entry (§12.2). **S** (119 of 119) It is the schematic Capture's netlist starts from: on 45 of 46 designs with a Capture `pstxprt.dat`, the export's `C_PATH='@design.<schematic>(sch_1):...'` names it, including the multi-view designs SENSOR_BOARD (6 views), EEM2TTL (4), SENSORS EXPO DEMO (3), ROHM_SENSOR_PLATFORM_BASE_BOARD, STRAIN GAUGE BOARD and SEQUENTIALTIMER (2 each). **E** The one exception is `nixie.dsn`: its root is `SIM1` while its export's path starts at `NIXIE`. **E** Our earlier spec explains this by a save one day after the export with a simulation sheet made root; the date story is not checked.
+The root name equals one Views Directory entry (§12.2). **S** (119 of 119) It is the schematic Capture's netlist starts from: on 45 of 46 designs with a Capture `pstxprt.dat`, the export's `C_PATH='@design.<schematic>(sch_1):...'` names it, including the multi-view designs SENSOR_BOARD (6 views) and 5 further designs (one with 4 views, one with 3, three with 2 each). **E** The one exception is one further design: its root is `SIM1` while its export's path starts at another schematic. **E**
 
 ### 4.13 Validity rules
 
-A Library stream is malformed when any rule below fails. Every rule holds on every well-formed file in our data, with the one exception noted.
+A Library stream is malformed when any rule below fails. Every rule holds on every well-formed file examined, with the one exception noted.
 
 | Rule                                                                           | Holds on                |
 | ------------------------------------------------------------------------------ | ----------------------- |
@@ -1091,7 +1089,7 @@ A part library (`.OLB`) uses the same container and the same Library layout (25 
 
 A Library 2.0 stream has the v3 layout with a `u16` string count (§4.10). **S** (16) A protected design's version is encrypted and is read after decryption (Container chapter).
 
-The single 1.1 file, `a3640.dsn`, has the design introduction and version 1.1 at +0x20; the rest of its stream reads to the end with neither a `u32` nor a `u16` string count, so this chapter quotes no field values from it (§Open questions).
+The single 1.1 file, a design, has the design introduction and version 1.1 at +0x20; the rest of its stream reads to the end with neither a `u32` nor a `u16` string count, so this chapter quotes no field values from it (§Open questions).
 
 ### 4.16 Definition storages: `Packages/<p>` and `Symbols/<s>`
 
@@ -1109,10 +1107,10 @@ Another description names the two type-list streams `Types`; their real name is 
 
 The `Packages`, `Cells` and `Parts` directories (§12.2) index these storages:
 
-- Packages Directory lists the `Packages/<p>` streams: 1,372 v3 and 186 v2.0 streams are listed. The exceptions are 36 `_pDboPackage_Copy_` streams in 4 v3 files (17 in each of the two `BeagleBoard-xM_ORCAD.DSN` copies, fixture and corpus; 1 each in `parallella_schematic.dsn` and `parallella_e16_z7020_schematic.dsn`; 19 in 3 files after deduplication by content) and `Packages/STM32_Bluepill` in `PRIVATE_LIB.OLB`, which have no entry. **S**
-- Cells Directory lists the part cells inside the `Packages/<p>` streams, and Parts Directory their views, in 129 of 130 v3 files; `PRIVATE_LIB.OLB` has a cell in an unlisted stream. **S**
+- Packages Directory lists the `Packages/<p>` streams: 1,372 v3 and 186 v2.0 streams are listed. The exceptions are 36 `_pDboPackage_Copy_` streams in 4 v3 files (17 in each of the two `BeagleBoard-xM_ORCAD.DSN` copies, the fixture and a byte copy of it; 1 each in 2 further designs; 19 in 3 files after deduplication by content) and one package stream in a part library, which have no entry. **S**
+- Cells Directory lists the part cells inside the `Packages/<p>` streams, and Parts Directory their views, in 129 of 130 v3 files; the remaining file, a part library, has a cell in an unlisted stream. **S**
 - These directories may list further packages, cells or views that have no stream (10 files list packages with no stream). Every Symbols Directory entry has its stream. **S** (130)
-- A package held only in Cache can be listed: `BEAGLEBONEBLK_C3.DSN` (fixture, corpus copy and the `_BEAGLEBOARD` variant) lists 20 of its 88 packages that have no `Packages/<p>` stream and exist only in Cache. **S** (Refuted table)
+- A package held only in Cache can be listed: `BEAGLEBONEBLK_C3.DSN` (the fixture, a byte copy of it and the `_BEAGLEBOARD` variant) lists 20 of its 88 packages that have no `Packages/<p>` stream and exist only in Cache. **S** (Refuted table)
 
 #### `Packages/<p>` stream
 
@@ -1173,10 +1171,10 @@ A LibraryPart is a schematic symbol view: its name, its primitives, its pin slot
 | 10        | u8            | Always `00` (another description reads parts 9 and 10 as one `u16`; both readings fit) | **S** (4,313)                |
 |           |               | Boundary 1 (record end)                                                                | **S** (4,313)                |
 
-- The trailer (parts 8 to 10) is present in all 4,313 records and is never preceded by a preamble. Our earlier spec calls it an optional GeneralProperties block; it is never absent. **S** (4,313)
-- Our earlier spec and another description name the trailer strings differently (`implementation_path`, `implementation`, `ref_des` against `contents_library`, `contents_view`, `reference`); the layout is the same.
-- Our earlier spec reads bits 0 to 2 of part 9 as pin-name visible, pin-name rotate and pin-number visible (inverted: 0 = visible); another description names bit 2 PinNumbersHidden, consistent with that. The bit meanings are per name only.
-- A pin slot holding a single `00` byte occurs in 14 of 4,313 records (2 Cache, 12 Packages). **O** Our earlier spec, after OpenOrCadParser, reads it as a convert-view pin; not checked.
+- The trailer (parts 8 to 10) is present in all 4,313 records and is never preceded by a preamble; it is never absent, so it is not an optional block. **S** (4,313)
+- The trailer strings also go by other names (`implementation_path`, `implementation`, `ref_des` against `contents_library`, `contents_view`, `reference`); the layout is the same.
+- One reading takes bits 0 to 2 of part 9 as pin-name visible, pin-name rotate and pin-number visible (inverted: 0 = visible); another description names bit 2 PinNumbersHidden, consistent with that. The bit meanings are per name only.
+- A pin slot holding a single `00` byte occurs in 14 of 4,313 records (2 Cache, 12 Packages). **O** OpenOrCadParser reads it as a convert-view pin; not checked.
 
 universal-netlist reads the record as follows. **T** It skips the primitives by reading the count and jumping to boundary 3, which lands correctly because boundary 3 is the end of the primitives and bbox; on a `00` pin slot it consumes the byte and records an empty pin name so later names stay aligned with their pin numbers; it reads the trailer inside a `try` and keeps the LibraryPart if the trailer read fails.
 
@@ -1193,7 +1191,7 @@ universal-netlist reads the record as follows. **T** It skips the primitives by 
 | Claim                                                      | What the files show                                                                | Evidence           |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------ |
 | The string count is `u32` in every version                 | `u16` in all 16 Library 2.0 files; `u32` in all 130 v3 files                       | **S**              |
-| `version_major` is always 3                                | 2 in 16 files (for example `VIDEO.DSN`, `GPR_LF.DSN`, `AVR.OLB`), 1 in `a3640.dsn` | **S** (147)        |
+| `version_major` is always 3                                | 2 in 16 files (for example `GPR_LF.DSN`, one further design and one part library), 1 in one further design | **S** (147)        |
 | `lfWidth` known values are 0 to 12                         | 0 to 58 at v3; 13 (37 rows), 14, 15, 16, 19, 22, 23, 29 and 58 occur               | **S** (2,717 rows) |
 | `lfOrientation` is always 0                                | 900 on 7 v3 rows                                                                   | **S**              |
 | `lfCharSet` takes 0, 1, 2, 129, 134                        | 0, 1, 238, 255, 177 at v3 and 161 at 2.0; 2, 129, 134 never                        | **S**              |
@@ -1201,7 +1199,7 @@ universal-netlist reads the record as follows. **T** It skips the primitives by 
 | Second default-flag word is always 1                       | 0 in 29 v3 files and 2 v2.0 files                                                  | **S**              |
 | Default flags hold 0 and 1                                 | (0, 1) in 100 of 130 v3 files, (0, 0) in 29, (1, 1) in 1                           | **S**              |
 | The default page settings hold `IsMetric` 0                | `IsMetric` 1 in 8 of 130 v3 files                                                  | **S**              |
-| `OrCAD Windows Library` does not occur in real files       | 27 real part libraries (for example `LED_SCHLIB.OLB`) start with it                | **S** (27)         |
+| `OrCAD Windows Library` does not occur in real files       | 27 real part libraries start with it                | **S** (27)         |
 | The directories never list a definition held only in Cache | `BEAGLEBONEBLK_C3.DSN` (3 copies) lists 20 of 88 packages that exist only in Cache | **S**              |
 
 ### Unverified
@@ -1224,7 +1222,7 @@ universal-netlist reads the record as follows. **T** It skips the primitives by 
 - What the default part fields control beyond their names. Data: the eight names are identical in all 146 v2/v3 files, so the common form's bytes are fully known.
 - The role of `Packages/<p>` against the Cache. Data: the copies mostly equal the Cache records but diverge independently (§4.16), which fits a design-resident library copy kept apart from the Cache.
 - The meaning of the LibraryPart `u32` after boundary 4. Data: 48 in all 4,313 records; another description calls it the symbol colour.
-- The 1.1 Library: `a3640.dsn` reads to its end with neither a `u32` nor a `u16` string count (an `lstr` terminator fails at offset 2,788). Its layout after the version is unknown, so no field values are taken from it.
+- The 1.1 Library: the one 1.1 design reads to its end with neither a `u32` nor a `u16` string count (an `lstr` terminator fails at offset 2,788). Its layout after the version is unknown, so no field values are taken from it.
 
 ### Parser divergences
 
@@ -1246,7 +1244,7 @@ A design carries its own copy of every library definition it uses or once used: 
 
 ### 5.1 Cache stream layout
 
-The Cache is five directory tables back to back, in fixed order, with no stream header, no record count, no checksum and no trailer. **S** (89/89). The earlier pass read the same layout to the exact end in all 106 Cache streams of the 18 fixture and 88 corpus version-3 designs.
+The Cache is five directory tables back to back, in fixed order, with no stream header, no record count, no checksum and no trailer. **S** (89/89). The same layout also reads to the exact end in all 106 Cache streams of 18 fixture and 88 further version-3 designs.
 
 | Offset  | Table | Contents                                                                                                                           | Evidence         |
 | ------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
@@ -1256,7 +1254,7 @@ The Cache is five directory tables back to back, in fixed order, with no stream 
 | after 2 | 3     | Part cells, type 6 only (2,112).                                                                                                   | **S**            |
 | after 3 | 4     | Packages, type 31 only (1,959); ends exactly at the end of the stream.                                                             | **S** (89/89)    |
 
-The first `u16` of the stream is 0 in every file; our earlier spec reads it as the start of a 4-byte header. Bytes 2-3, which our earlier spec calls unknown, are the table-1 `group_count` in 89/89 files, so there is no 4-byte header. **S** (89/89).
+The first `u16` of the stream is 0 in every file. Bytes 2-3 are the table-1 `group_count` in 89/89 files, so there is no 4-byte header. **S** (89/89).
 
 Each table has this layout:
 
@@ -1300,7 +1298,7 @@ Each table has this layout:
 #### 5.1.4 Groups with zero variants
 
 - A zero-variant group is only `[lstr name][00 00]`, with no body. **S** (walk ends exactly on 89/89).
-- Tables 1-4 all contain them: table 1 in 31 files, tables 2-4 in 54 files. **S**. (The earlier pass counted 28,167 across its 106 streams.)
+- Tables 1-4 all contain them: table 1 in 31 files, tables 2-4 in 54 files. **S**. (Across 106 streams, 28,167 occur.)
 - They also occur after the last variant of table 4: 20 of 89 streams end with zero-variant table-4 groups, 66 end in a variant, 3 end in table 1 (tables 2-4 empty). **S**.
 - Every empty table-2 group's base name (suffix removed) is a table-3 group name (7,411/7,411), and that table-3 group is empty in 7,410. **S**.
 - 6,183 of 6,468 empty table-4 groups (95.6%) have an empty table-3 group of the same name and an empty table-2 group `<name>.Normal`. **S**.
@@ -1454,13 +1452,13 @@ Pin `shape` bits:
 | 7      | 0x0080 | Global. Set on hidden global power pins (92/92); never on listed pins (8,036/8,037).                                                                                                         | **E**          |
 | 8      | 0x0100 | Never set (another description: IsNoConnect).                                                                                                                                                | **S** (76,180) |
 | 9      | 0x0200 | Never set (another description: NumberHidden).                                                                                                                                               | **S** (76,180) |
-| 10     | 0x0400 | Set on 19 type-24 pins (for example `nixie.dsn` `555B.Normal` pins `GND`, `TRIGGER`, shape 0x421). Meaning unknown.                                                                          | **S**          |
+| 10     | 0x0400 | Set on 19 type-24 pins (for example `555B.Normal` in one further design, pins `GND`, `TRIGGER`, shape 0x421). Meaning unknown.                                                                          | **S**          |
 
 Shape bits 5 and 7 and `pin_type` by symbol type:
 
 | Type | Bit 7                                                                                                                                          | Bit 5             | `pin_type`                    | Evidence      |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ----------------------------- | ------------- |
-| 24   | Set with bit 5 clear on hidden power pins: 106 Cache (for example `nixie.dsn` `AND2.Normal` `GND`, shape 0x81, type 7) and 73 `Packages/` pins | Set on all others | 4, 7, 1, 0, 2, 5, 3 (never 6) | **S**         |
+| 24   | Set with bit 5 clear on hidden power pins: 106 Cache (for example `AND2.Normal` `GND` in one further design, shape 0x81, type 7) and 73 `Packages/` pins | Set on all others | 4, 7, 1, 0, 2, 5, 3 (never 6) | **S**         |
 | 33   | Set 253/255                                                                                                                                    | Clear 253/255     | 7 in 254/255 (one 2)          | **S** (255)   |
 | 34   | Clear                                                                                                                                          | Set               | 0, 1, 2, 4                    | **S** (98/98) |
 | 35   | Set 78/89                                                                                                                                      | Clear 89/89       | 0, 4 (89/89)                  | **S** (89)    |
@@ -1511,7 +1509,7 @@ A Package is one part's physical package and its sections. **S** (2,953 records:
 | +0x26  | `name`               | `lstr`   | Package name, never empty.                                                                                     | **S** (2,953)       |
 |        | `source_library`     | `lstr`   | Equals the variant library in the Cache; empty in `Packages/` (994).                                           | **S**               |
 |        | `refdes_prefix`      | `lstr`   | Reference-designator prefix (`U`, `R`); non-empty in 2,946/2,953, empty in 6 Cache and 1 `Packages/` packages. | **S**               |
-|        | `pcb_library`        | `lstr`   | Always empty (our earlier spec: unknown string).                                                               | **S** (2,953/2,953) |
+|        | `pcb_library`        | `lstr`   | Always empty.                                                               | **S** (2,953/2,953) |
 |        | `pcb_footprint`      | `lstr`   | PCB footprint name; empty in 1,225/1,959 Cache (63%) and 659/994 `Packages/`; non-empty in 734 Cache packages. | **S**               |
 |        | `device_count`       | `u16`    | Number of devices (sections); 1-13 observed.                                                                   | **S** (2,953)       |
 |        | `devices`            | Device[] | `device_count` Device records; the record ends here.                                                           | **S** (2,953/2,953) |
@@ -1576,10 +1574,10 @@ PartCell.view[1] ──> LibraryPart (24) "<cell>.Convert" (optional)
 - Devices that share a cell are adjacent in the device list (1,959/1,959). **S**.
 - No field stores whether a package is homogeneous or how its sections are numbered: every byte of the Package and Device records is accounted for by the fields above. Both follow from the device cells and `unit_ref` values. **S**.
 - On the Cache side, the view, cell and package names a placement would use match byte for byte (2,261 joins). **S**.
-- A placed part joins its package by package name and source library. The string its record's library index names (§7.4) is, byte for byte, the `source_library` of a Cache package of its package name on 64,244 of 64,251 placed parts in 661 designs (survey and fixtures); the other 7 are in one design whose string table does not read. **O**. Capture's export states the same join on every node, as `INS<id>@<library>.<view>(CHIPS)`: `INS350@ANALOG.R.NORMAL` for a resistor placed from `ANALOG.OLB`. Of the 87 designs of the survey and the fixtures with a `pstxnet.dat` beside them, 61 have an export that corresponds to the design (every node names a placed instance, by its `INS` name, that draws the view the node names); on those, all 28,015 nodes name the library the part's record names. **E**.
-- Where a name has several definitions, the instance's own library's is the one Capture netlists. `PROIECT_TIE1` holds `R` from `DISCRETE.OLB` (map `1, 2`) and from `PSPICE\ANALOG.OLB` (map `2, 1`): reading each resistor from its own library, 19 of 19 export nets have the export's pins, against 3 of 19 reading the first `R`. `DIGITAL_CONVERTOR` has the same pair the other way round: all 42 export nodes are on the export's net, against 24. **E**. The survey has 9,583 placed parts under a name with several definitions, in 117 designs; for 491 of them, in 21 designs, the first definition's pin map differs from their own library's. **O**.
-- Within its package, a placed part's view names the Device that draws with that view's cell. For a heterogeneous package this is one device (798 of 798 instances, survey) and it is the device at the record's device index on 797; the other is the fixture edited to differ (`opencellular-sdr-reused-refdes` U9, §5.10). A homogeneous package's devices share the cell, and the device index alone tells them apart (1,108 of 1,108 instances have the pin count of the device at their index). **O**.
-- Read by these links alone (the package by name and library, the device by the view's cell and then the device index, the view by name and library), every placed pin has the number, the Pin Ignore flag and the name the parser resolves: 220,197 pins on 64,244 placed parts, 0 differ; 469 of them sit on a slot with no number. **O** (`scripts/dsn-definition-check.ts`, survey and fixtures), **T** (`test/integration/cadence-definitions.test.ts`, every fixture).
+- A placed part joins its package by package name and source library. The string its record's library index names (§7.4) is, byte for byte, the `source_library` of a Cache package of its package name on 64,244 of 64,251 placed parts in 661 designs (the files examined and the test fixtures); the other 7 are in one design whose string table does not read. **O**. Capture's export states the same join on every node, as `INS<id>@<library>.<view>(CHIPS)`: `INS350@ANALOG.R.NORMAL` for a resistor placed from `ANALOG.OLB`. Of the 87 designs among the files examined and the test fixtures with a `pstxnet.dat` beside them, 61 have an export that corresponds to the design (every node names a placed instance, by its `INS` name, that draws the view the node names); on those, all 28,015 nodes name the library the part's record names. **E**.
+- Where a name has several definitions, the instance's own library's is the one Capture netlists. One further design holds `R` from `DISCRETE.OLB` (map `1, 2`) and from `PSPICE\ANALOG.OLB` (map `2, 1`): reading each resistor from its own library, 19 of 19 export nets have the export's pins, against 3 of 19 reading the first `R`. `DIGITAL_CONVERTOR` has the same pair the other way round: all 42 export nodes are on the export's net, against 24. **E**. The files examined have 9,583 placed parts under a name with several definitions, in 117 designs; for 491 of them, in 21 designs, the first definition's pin map differs from their own library's. **O**.
+- Within its package, a placed part's view names the Device that draws with that view's cell. For a heterogeneous package this is one device (798 of 798 instances in the files examined) and it is the device at the record's device index on 797; the other is the fixture edited to differ (`opencellular-sdr-reused-refdes` U9, §5.10). A homogeneous package's devices share the cell, and the device index alone tells them apart (1,108 of 1,108 instances have the pin count of the device at their index). **O**.
+- Read by these links alone (the package by name and library, the device by the view's cell and then the device index, the view by name and library), every placed pin has the number, the Pin Ignore flag and the name the parser resolves: 220,197 pins on 64,244 placed parts, 0 differ; 469 of them sit on a slot with no number. **O** (`scripts/dsn-definition-check.ts`, the files examined and the test fixtures), **T** (`test/integration/cadence-definitions.test.ts`, every fixture).
 
 #### 5.6.1 Pin positions and physical pin numbers
 
@@ -1596,7 +1594,7 @@ PartCell.view[1] ──> LibraryPart (24) "<cell>.Convert" (optional)
 - `device_count` is the number of sections, and `unit_ref` names each one; pstchip's section-ordered `PIN_NUMBER` lists match. **E**.
 - A package with one device has an empty `unit_ref` (1,854/1,854). **S**.
 - A package with several devices uses `A, B, C, ...` or `-1, -2, -3, ...` in device order (105/105; letters in 99, dashes in 6). **S**.
-- A cell's suffix is not its device's `unit_ref`. A package numbered `-1, -2, ...` names its cells `<package>-N` or `<package><letter>`, and can mix them: `BeagleBone-AI.dsn` `AM57X` (29 devices) has cells `AM57XA` to `AM57XY` for `-1` to `-25` and `AM57X-26` to `AM57X-29` for the rest; `SYMBOL_GOST.DSN` `PHOTOCOUPLER_3010_H_TEMP` has cells `…TEMPA`, `…TEMPB` for `-1`, `-2`. Of 184 placed sections of dash-numbered heterogeneous packages in the survey, 54 draw a lettered cell. A lettered package can double the letter: `OMAP3730ES1_0_CBPAA` is the cell of unit `A` on BeagleBoard-xM (48 such placed sections in the survey). **S**.
+- A cell's suffix is not its device's `unit_ref`. A package numbered `-1, -2, ...` names its cells `<package>-N` or `<package><letter>`, and can mix them: `BeagleBone-AI.dsn` `AM57X` (29 devices) has cells `AM57XA` to `AM57XY` for `-1` to `-25` and `AM57X-26` to `AM57X-29` for the rest; one further design's `PHOTOCOUPLER_3010_H_TEMP` has cells `…TEMPA`, `…TEMPB` for `-1`, `-2`. Of 184 placed sections of dash-numbered heterogeneous packages in the files examined, 54 draw a lettered cell. A lettered package can double the letter: `OMAP3730ES1_0_CBPAA` is the cell of unit `A` on BeagleBoard-xM (48 such placed sections in the files examined). **S**.
 - Homogeneous multi-section packages have 2 (28), 4 (13), 6 (15) or 8 (1) devices. **S**.
 
 #### 5.6.4 `id` relations
@@ -1631,7 +1629,7 @@ Framed `Packages/` streams against `Packages Directory` entries on the fixtures.
 | Design                      | Streams | Directory entries |
 | --------------------------- | ------- | ----------------- |
 | BeagleBoard-xM              | 161     | 161               |
-| BB-Black (two copies)       | 0       | 88                |
+| BeagleBone-Black (two copies) | 0       | 88                |
 | CutiePi                     | 67      | 67                |
 | CC13xx                      | 5       | 5                 |
 | LAUNCHXL-CC1310             | 14      | 16                |
@@ -1639,7 +1637,7 @@ Framed `Packages/` streams against `Packages Directory` entries on the fixtures.
 | reServer J401               | 11      | 99                |
 | reServer J2032              | 29      | 29                |
 
-Both BB-Black copies take every pin map from the Cache. The four Jetson carriers have 11 streams for 99 directory packages and 56-87 Cache packages, so most of their pin maps come from the Cache. **S**.
+Both BeagleBone-Black copies take every pin map from the Cache. The four Jetson carriers have 11 streams for 99 directory packages and 56-87 Cache packages, so most of their pin maps come from the Cache. **S**.
 
 #### 5.7.2 `Packages/` copies against the Cache
 
@@ -1663,19 +1661,19 @@ The `u8 flag` after each physical pin number (Capture's `bitMapPinGrpCfg`) holds
 
 Values observed: 0x7F (77,551), 0x01 (74), 0xFF (44). **S** (77,669 slots).
 
-**PACK_SHORT names the sibling.** The sibling a single-section ignored pin joins is named by the library part's `PACK_SHORT` property: a (name, value) pair in the LibraryPart's short prefix (§5.3), both string-list indices. The value lists pins shorted inside the package, one group per parentheses, `(VDD,VDD1,VDD2)(GND,GND1,GND2)`, or a bare list for one group, `S1,S2,S3`, by pin name and case-insensitively (`(PAD,VIN)` names the pin `Vin`). **S**: across the 106 readable corpus and fixture designs, 25 placed parts carry it in 33 groups; every group has exactly one pin without bit 7 and the rest with it (21 groups of 3, 10 of 2, 2 of 9). **E**: putting each ignored group member on its group's other pin's net matches Capture's export on 46 of 46 pins (`ONYXPSU.DSN` 14, each `CLAYR6.DSN` 16), including `PAD` → `Vin`, the case no name-stem rule fits. An ignored pin no `PACK_SHORT` names is left out, as the exports leave the RJ45 sections without the pad (pstchip `PIN_NUMBER='(0,0,0,S5)'`) and the `ANTENNA` pin `NC` (pstchip `NC_PINS='(2)'`, absent from pstxnet). The decision table `pin-ignore` in `docs/decision-tables/dsn-net-assignment` states the rule.
+**PACK_SHORT names the sibling.** The sibling a single-section ignored pin joins is named by the library part's `PACK_SHORT` property: a (name, value) pair in the LibraryPart's short prefix (§5.3), both string-list indices. The value lists pins shorted inside the package, one group per parentheses, `(VDD,VDD1,VDD2)(GND,GND1,GND2)`, or a bare list for one group, `S1,S2,S3`, by pin name and case-insensitively (`(PAD,VIN)` names the pin `Vin`). **S**: across 106 readable designs among the fixtures and the other files examined, 25 placed parts carry it in 33 groups; every group has exactly one pin without bit 7 and the rest with it (21 groups of 3, 10 of 2, 2 of 9). **E**: putting each ignored group member on its group's other pin's net matches Capture's export on 46 of 46 pins (14 in one further design, 16 in each copy of `CLAYR6.DSN`), including `PAD` → `Vin`, the case no name-stem rule fits. An ignored pin no `PACK_SHORT` names is left out, as the exports leave the RJ45 sections without the pad (pstchip `PIN_NUMBER='(0,0,0,S5)'`) and the `ANTENNA` pin `NC` (pstchip `NC_PINS='(2)'`, absent from pstxnet). The decision table `pin-ignore` in `docs/decision-tables/dsn-net-assignment` states the rule.
 
 ### 5.9 Choosing a device pin map
 
-A placed part's pin map is its package's in the Cache, from the library the part was placed from (§5.6). **E**: besides the two designs of §5.6, `PROIECT-PCB` (survey) places `Q5` to `Q8` from a library whose map is `1, 2, 3` (`1, 3, 2` for the PNP) while the design's `Packages/` streams hold `1, 3, 2` (`1, 2, 3`), all three pins long; reading the library's map, 30 of 30 export nets and 37 of 37 pin names match the export, against 24 of 30 and 29 of 37 reading the `Packages/` map. Across the 54 survey designs the coverage script pairs with a Capture export, nets with the export's pins go from 1,341 to 1,392 of 1,706, pin numbers from 6,622 to 6,626 of 6,629 and pin names from 2,935 to 2,957 of 3,158. 38 of those exports hold every net and part of their design; none of them loses a net, a pin number or a pin name, and 4 reach all their nets (`PROIECT_TIE1`, `PROIECT-PCB`, `PROIECT_APD_SCHEMATIC_ANALOG` from 4.2%, `LIDARPROJECT` from 95.7%). One export scores lower on pin names, `PROIECT1`: it is of another revision, none of its 135 nodes naming an instance of the design. The decision table `part-definition` in `docs/decision-tables/dsn-net-assignment` states the order.
+A placed part's pin map is its package's in the Cache, from the library the part was placed from (§5.6). **E**: besides the two designs of §5.6, one further design places `Q5` to `Q8` from a library whose map is `1, 2, 3` (`1, 3, 2` for the PNP) while the design's `Packages/` streams hold `1, 3, 2` (`1, 2, 3`), all three pins long; reading the library's map, 30 of 30 export nets and 37 of 37 pin names match the export, against 24 of 30 and 29 of 37 reading the `Packages/` map. Across the 54 designs among the files examined that the coverage script pairs with a Capture export, nets with the export's pins go from 1,341 to 1,392 of 1,706, pin numbers from 6,622 to 6,626 of 6,629 and pin names from 2,935 to 2,957 of 3,158. 38 of those exports hold every net and part of their design; none of them loses a net, a pin number or a pin name, and 4 reach all their nets (the first design of §5.6, the design above, and two further designs, one from 4.2% and one from 95.7%). One export, of one further design, scores lower on pin names: it is of another revision, none of its 135 nodes naming an instance of the design. The decision table `part-definition` in `docs/decision-tables/dsn-net-assignment` states the order.
 
 The rest of this section is what the parser does when the Cache holds no package of the part's name from its library, which 7 placed parts of 64,251 lack, all in one design whose string table does not read, so that they name no library: it then chooses between the `Packages/` stream and the first Cache definition under the name.
 
 When `Packages/<p>` and the Cache both provide a component, the `Packages/` map takes priority and the Cache is the fallback for components without a dedicated stream. **T** (tests "falls back to the Cache map when the Packages/ lookup misses entirely", "maps the pin index through the Packages/ pin map").
 
-A `Packages/` map can describe the physical package, whose pad count differs from the symbol's pin count: a 4-pad crystal with 2 schematic pins (`XTAL-CM200S`) has `Packages/` map `1, 3, 2, 4` and Cache map `1, 2`. It can also be shorter than the pin list and transposed: `CON_HDMI_RA` (23 pins) has a 20-entry `Packages/` map with entries 17 and 18 swapped, while the Cache map has 23 entries in order. **E** (earlier pass).
+A `Packages/` map can describe the physical package, whose pad count differs from the symbol's pin count: a 4-pad crystal with 2 schematic pins (`XTAL-CM200S`) has `Packages/` map `1, 3, 2, 4` and Cache map `1, 2`. It can also be shorter than the pin list and transposed: `CON_HDMI_RA` (23 pins) has a 20-entry `Packages/` map with entries 17 and 18 swapped, while the Cache map has 23 entries in order. **E**.
 
-Rule: a placed pin's physical number is `map[ordinal − 1]`. Use the map whose length equals the instance's pin count. When the `Packages/` length differs and the Cache length matches, use the Cache. When neither matches, use the Cache only if `Packages/` is longer. When the chosen map has no entry or an empty slot at the position, try the other map. Only then use the ordinal itself. **E** (earlier pass) and **T** (tests "pin map selection by symbol pin count").
+Rule: a placed pin's physical number is `map[ordinal − 1]`. Use the map whose length equals the instance's pin count. When the `Packages/` length differs and the Cache length matches, use the Cache. When neither matches, use the Cache only if `Packages/` is longer. When the chosen map has no entry or an empty slot at the position, try the other map. Only then use the ordinal itself. **E** and **T** (tests "pin map selection by symbol pin count").
 
 - A null (empty) entry in a map counts as "no entry here", and the other stream's map is tried. **T** (test "falls back to the Cache map when the Packages/ map has a null at the index").
 
@@ -1695,20 +1693,20 @@ This section records the parser's reading strategy, checked by replaying it; the
 - Per entry it probes for one of three "metadata variants" and runs a sub-loop on a `u16 someVal`. In the table model, `someVal` is a `variant_count`: 0 is a zero-variant group in any of tables 1-4 (the next string is the next group name, a symbol, view, cell or package name), and any non-zero count (1-3 mostly, up to 50 observed) means that many variants follow, each starting with its source library. **S** (parser code, `cache-parser.ts:262-290`).
 - It then peeks 8 bytes as twin ids (`cache-parser.ts:258-262`), reads them as `id` and `id_copy` (equal in 7,167/7,167), the `u16` structure type (= body first byte, 7,167/7,167) and the framed body. **S**.
 - It decodes only Package (31, for pin maps) and LibraryPart (24, for pin names); every other type is skipped by its prefix chain. (parser code, `cache-parser.ts:300-307`)
-- A Cache of 10 bytes or fewer is treated as empty; no corpus Cache is that small (smallest 1,314 bytes). (parser code, `cache-parser.ts:228`)
+- A Cache of 10 bytes or fewer is treated as empty; no Cache in the files examined is that small (smallest 1,314 bytes). (parser code, `cache-parser.ts:228`)
 - When the walk throws, a scanner finds each preamble magic `FF E4 5C 39` and works back to the record start (`cache-parser.ts:143-198`). It tries pair counts 0-64, checking that the byte at `magic − 3 − 8 × pairs` is 0x1F or 0x18 and the following `i16` equals the count (`:159-166`). It then steps back in 9-byte strides over up to 10 full prefixes of the same type byte and parses from there (`:170-188`), letting the prefix reader reject wrong candidates (`:184-186`). (parser code)
 - The scanner's bounds are wide enough: the largest LibraryPart short-prefix `n` is 14 (< 64), and F is 5 for type 24 and 3 for type 31 (≤ 10). **S**.
 - A short prefix is `type + i16 n + 8n bytes`, preceded by F full prefixes of 9 bytes. **S** (every record). It sits exactly 3 bytes before the preamble magic when n = 0: all 2,953 Packages and 883 of 2,141 Cache LibraryParts (41%). Every such record also has 3 or 5 full prefixes. **S**. A fixed 3-byte assumption therefore finds every Package and a minority of LibraryParts overall, though a majority in some files (`BeagleBoard-xM` 49/85, `HB1A` 31/42, `MULTIO` 17/17). **S**.
-- Survey of LibraryParts with n = 0: CutiePi 17 of 57; BeagleBoard-xM 49 of 85; LAUNCHXL-CC1310 13 of 47 (our earlier spec counted 45 LibraryParts); reComputer J201 1 of 95 (our earlier spec counted 96). **S**. Our earlier spec's survey counts sit within one of the recovery counts (45/46, 57/56, 96/95, 85/85). **O**.
+- Survey of LibraryParts with n = 0: CutiePi 17 of 57; BeagleBoard-xM 49 of 85; LAUNCHXL-CC1310 13 of 47 (another count: 45 LibraryParts); reComputer J201 1 of 95 (another count: 96). **S**. Those other counts sit within one of the recovery counts (45/46, 57/56, 96/95, 85/85). **O**.
 
-Structure types reached by the sequential walk on the 11 fixture designs (BB-Black counted twice). **O** (replay). Counts stop where the walk stops, so on scanner designs they describe the head of the stream only (CutiePi walk reaches 11 entries of 182 variants, LAUNCHXL 12 of 143, J2032 151 of 211).
+Structure types reached by the sequential walk on the 11 fixture designs (BeagleBone-Black counted twice). **O** (replay). Counts stop where the walk stops, so on scanner designs they describe the head of the stream only (CutiePi walk reaches 11 entries of 182 variants, LAUNCHXL 12 of 143, J2032 151 of 211).
 
 | Type                                               | Count                                                                                                |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | 24 LibraryPart                                     | 640                                                                                                  |
 | 6 PartCell                                         | 615                                                                                                  |
 | 31 Package                                         | 521                                                                                                  |
-| 75 ErcSymbol (our earlier spec: unidentified 0x4B) | 342                                                                                                  |
+| 75 ErcSymbol (0x4B) | 342                                                                                                  |
 | 33 GlobalSymbol                                    | 74                                                                                                   |
 | 35 OffPageSymbol                                   | 62                                                                                                   |
 | 64 TitleBlockSymbol                                | 12                                                                                                   |
@@ -1716,12 +1714,12 @@ Structure types reached by the sequential walk on the 11 fixture designs (BB-Bla
 
 Type 75 is identifiable as the ErcSymbol: one 43 or 44 primitive, no pins, and `Symbols/ERC` streams of type 75 listed in `$Types$`. **S**.
 
-Per-design replay of the parser's Cache read. **O**. Where our earlier spec's entry count is one higher, the walk ends inside the sub-loop at the end of the stream; all other counts are exact.
+Per-design replay of the parser's Cache read. **O**. Where the other count in parentheses is one higher, the walk ends inside the sub-loop at the end of the stream; all other counts are exact.
 
-| Design                 | Cache bytes | Walk entries (earlier count) | Scanner        | LibraryParts / Packages recovered |
+| Design                 | Cache bytes | Walk entries (other count) | Scanner        | LibraryParts / Packages recovered |
 | ---------------------- | ----------- | ---------------------------- | -------------- | --------------------------------- |
 | BeagleBoard-xM         | 315,514     | 306 (307)                    | no             | 85 / 79                           |
-| BB-Black (both copies) | 282,889     | 262 (263)                    | no             | 75 / 72                           |
+| BeagleBone-Black (both copies) | 282,889     | 262 (263)                    | no             | 75 / 72                           |
 | CutiePi                | 111,506     | 11                           | yes, at 4848   | 56 / 57 (true 57 / 57)            |
 | CC13xx                 | 32,827      | 49 (50)                      | no             | 14 / 12                           |
 | LAUNCHXL-CC1310        | 141,722     | 12                           | yes, at 43997  | 46 / 41 (true 47 / 41)            |
@@ -1731,11 +1729,11 @@ Per-design replay of the parser's Cache read. **O**. Where our earlier spec's en
 | reServer J401          | 787,193     | 385                          | yes, at 787191 | 96 / 87                           |
 | reServer J2032         | 639,194     | 151                          | yes, at 616594 | 70 / 59 (true 70 / 60)            |
 
-- Six designs (BB-Black counted twice) walk the whole Cache; five need the scanner. **O**.
+- Six designs (BeagleBone-Black counted twice) walk the whole Cache; five need the scanner. **O**.
 - For reComputer J401 and reServer J401 the walk fails only on the last two bytes: the 8-byte peek meets the final zero-variant group's 2-byte count. **O**.
 - CutiePi (4848), LAUNCHXL-CC1310 (43997) and reServer J2032 (616594) break mid-stream, and the scanner recovers the rest. **O**.
 - The 400-byte string cap ends the walk on CutiePi (a length of 17152 at offset 4846) and reServer J2032 (65312 at 616592). LAUNCHXL-CC1310 stops for a different reason: a missing NUL after a 33-byte string at 43997. **O**.
-- Every design yields LibraryParts from the Cache, the scanner designs included (CutiePi 56/57, LAUNCHXL 46/47); our earlier spec's pin-name coverage was not rechecked here. **O**.
+- Every design yields LibraryParts from the Cache, the scanner designs included (CutiePi 56/57, LAUNCHXL 46/47). **O**.
 - In `Packages/<p>`, a LibraryPart that fails to parse is rewound and skipped, losing only its pin names (`page-parser.ts:217-224`); the trailing Package is parsed without that guard, because losing it would lose the pin map (`page-parser.ts:227`). (parser code)
 - Device slots: the parser peeks an `i16` and, on -1, consumes 2 bytes and stores a null placeholder (`structures.ts:442-447`), so `pin_map` always has `pin_count` entries. OpenOrCadParser's `StructDevice.cpp:58` skips the entry instead, giving a dense array. The parallel ignore array gets `false` at that position. (parser code)
 - SymbolPin: only `name` is kept; the 28 bytes from `start_x` through `tail_opaque` are skipped (`structures.ts:501-503`). (parser code)
@@ -1767,16 +1765,16 @@ Per-design replay of the parser's Cache read. **O**. Where our earlier spec's en
 | Device field 2 is `ref_des`                                            | It is the part cell name (2,261/2,261 resolve); it equals the refdes prefix in only 93.                                                                                              | **S**                       |
 | Homogeneous multi-section packages have two devices                    | 2 (28), 4 (13), 6 (15) or 8 (1) devices.                                                                                                                                             | **S**                       |
 | A `.Convert` view's `id` always equals its cell's                      | Equal in 26 of 28.                                                                                                                                                                   | **S**                       |
-| A `Packages/` map of the symbol's pin count outranks the Cache         | Capture's export follows the Cache package of the instance's own library: `PROIECT-PCB` `Q5`-`Q8`, 30 of 30 nets against 24 (§5.9).                                                  | **E**                       |
-| The first Cache definition under a name is the part's                  | The Cache keeps one per source library, and the instance names its own: `PROIECT_TIE1` 19 of 19 nets against 3 (§5.6).                                                               | **E**                       |
+| A `Packages/` map of the symbol's pin count outranks the Cache         | Capture's export follows the Cache package of the instance's own library: one further design's `Q5`-`Q8`, 30 of 30 nets against 24 (§5.9).                                                  | **E**                       |
+| The first Cache definition under a name is the part's                  | The Cache keeps one per source library, and the instance names its own: one further design, 19 of 19 nets against 3 (§5.6).                                                               | **E**                       |
 | A section's symbol name ends in its `unit_ref`                         | It is the view of the device's cell, named apart from the unit: `AM57XC` draws unit `-3` (§5.6.3).                                                                                   | **S**                       |
 
 ### Unverified
 
 - _unverified_: Listed values that never occur in the files: type-24 short-prefix `n` 15-52 (stated range 0-52); `device_count` 14-31 (stated range 1-31); pin lengths 6, 7, 15 with shape bit 0 set and 15 with it clear; type 76 in the symbol-type lists (types sharing the layout, 4 full prefixes, table 1, `n` = 0); types 33 and 76 as `Symbols/<s>` streams.
 - _unverified_: An empty physical-pin slot is `FF FF` (`i16` -1, 2 bytes) where a number `lstr` would start, meaning no physical pin at this position. No such slot occurs in 77,669 slots (25,450 Cache + 52,219 `Packages/`).
-- _unverified_: An empty Cache is ten zero bytes, five tables each with `group_count` 0. No corpus Cache is that small (smallest 1,314 bytes).
-- _unverified_: Pages do not embed their definitions, and a placed part's view is joined by view name and source library as its package is. The package side holds (§5.6: 63,550 of 63,550 placed parts, survey); the view side was checked only through the pin names it yields (§11.11).
+- _unverified_: An empty Cache is ten zero bytes, five tables each with `group_count` 0. No Cache in the files examined is that small (smallest 1,314 bytes).
+- _unverified_: Pages do not embed their definitions, and a placed part's view is joined by view name and source library as its package is. The package side holds (§5.6: 63,550 of 63,550 placed parts in the files examined); the view side was checked only through the pin names it yields (§11.11).
 - _unverified_: A placed pin carries a one-based position, and its physical pin is `device.pin_numbers[position − 1]`. The placed-pin side was not checked here (the parser applies it, `pin-resolver.ts:104`; §5.9).
 - _unverified_: For packages, cells and views with a `* Directory` entry, after removing the local-time offset (whole quarter hours) from the entry FILETIMEs, `id` lies 0-15 s after the entry's `created` time; for symbols, `id` sometimes equals the entry's `created` or `modified` time within 2 s. The FILETIME comparison was not run.
 - _unverified_: A part-library `Symbols/<symbol>` holds one symbol record of type 33, 34, 35 or 64. Part-library `.olb` files were not decoded.
@@ -1786,19 +1784,19 @@ Per-design replay of the parser's Cache read. **O**. Where our earlier spec's en
 - _unverified_: `pin_type` 6 is OpenEmitter (open-emitter output). The value never occurs in 76,180 pins.
 - _unverified_: `part_flags` bit 0 IsPinNamesVisible (1 = pin names drawn), bit 1 IsPinNamesRotated (1 = pin names rotated), bit 2 PinNumbersHidden (1 = pin numbers hidden). All values 0-7 except 5 occur in bits 0-2; the meanings need Capture.
 - _unverified_: A PCB footprint can also be stored as a user property named "PCB Footprint" on a view, in its short prefix or display list. Property names were not resolved against the string table.
-- _unverified_: With the old fixed 3-byte scanner, LAUNCHXL-CC1310 and CutiePi yielded 0 LibraryParts and 41 and 57 Packages: pin numbers for all components, pin names for none. That code is gone, so the behaviour cannot be replayed.
+- _unverified_: With a fixed 3-byte scanner, LAUNCHXL-CC1310 and CutiePi yield 0 LibraryParts and 41 and 57 Packages: pin numbers for all components, pin names for none. The parser has no such scanner, so the behaviour cannot be replayed.
 
 ### Unresolved conflicts
 
-**Device pin flag bit 7 (Pin Ignore).** Our earlier spec reads bit 7 of the device pin flag as Capture's Pin Ignore property (Pin Properties → Ignore): the netlister leaves the pin out of that section, and the parser drops such pins from every net (`net-pins.ts:150`; `component-builder.ts:235` and `:310` only keep them out of pin-name lookup). Another description lists the byte as unknown.
+**Device pin flag bit 7 (Pin Ignore).** One reading takes bit 7 of the device pin flag as Capture's Pin Ignore property (Pin Properties → Ignore): the netlister leaves the pin out of that section, and a parser following it drops such pins from every net (`net-pins.ts:150`; `component-builder.ts:235` and `:310` only keep them out of pin-name lookup). Another description lists the byte as unknown.
 
-What the exports show (`checks/cache/ignore-pins.ts`, `page-pins.ts`, cache check `bit-7 device pin slot`):
+What the exports show:
 
 - Multi-section: `RJ45_1x4_LPJE104-0BENL` (reServer J401, fixture), slot 14 (pin `SHD2`) has numbers `SS1`, `SS2`, `SS3` with flag 0xFF on sections 1-3 and `S5` with 0x7F on section 4. pstchip writes `PIN_NUMBER='(0,0,0,S5)'` and pstxnet has no `SS1`-`SS3`: the slot is not a pad of those sections. Dropping it matches the export.
-- Single-section: in every other 0xFF slot the pin is a real pad. pstchip lists it with its number and pstxnet places it on the net of a sibling pin of the same part, although the pin has no wire on the page: `ONYXPSU.DSN` `SI7617DN`/`SIS412DN` `S2`, `S3` on the net of `S1`; `NCP45521IMNTWG-H_5` `PAD` (pin `TH`) on the net of `Vin`; `CLAYR6.DSN` `GPIO_3X3_100` `VDD1`, `VDD2` on `VDD`'s net and `GND1`, `GND2` on `GND`'s; on the Clay board, `MPU9250` `NC2`-`NC9` share pin 6 `NC`'s net, `TPS61201` `PGND2` shares `PGND`'s and `CRYSTAL_4` `GND4` shares `GND`'s. No pin property, pin group, wire or shared hot point names the sibling; a name-stem rule fits every case except `PAD` → `Vin`.
-- Parser loss: the parser drops these real pins. `ONYXPSU.DSN` loses 14 pins on 9 parts (`A0_SW`-`A3_SW` pin `TH`; `BATDRV_Q`, `DC_Q1`, `DC_Q2`, `HIDRV_Q`, `LOWDRV_Q` pins 2 and 3); `CLAYR6.DSN` (both copies) loses pins 5-8 of `J3`-`J6` (16 pins). Fixture coverage does not show it: the `clay-r6` fixture holds only the `MK64FN1M0VLL12` block and the board export, not `CLAYR6.DSN`, so no fixture pairs the board with its export; `ONYXPSU.DSN` is corpus only; the one fixture with 0xFF slots (reServer J401) has only the multi-section case, where dropping is right.
+- Single-section: in every other 0xFF slot the pin is a real pad. pstchip lists it with its number and pstxnet places it on the net of a sibling pin of the same part, although the pin has no wire on the page: one further design's `SI7617DN`/`SIS412DN` `S2`, `S3` on the net of `S1`; `NCP45521IMNTWG-H_5` `PAD` (pin `TH`) on the net of `Vin`; `CLAYR6.DSN` `GPIO_3X3_100` `VDD1`, `VDD2` on `VDD`'s net and `GND1`, `GND2` on `GND`'s; on the Clay board, `MPU9250` `NC2`-`NC9` share pin 6 `NC`'s net, `TPS61201` `PGND2` shares `PGND`'s and `CRYSTAL_4` `GND4` shares `GND`'s. No pin property, pin group, wire or shared hot point names the sibling; a name-stem rule fits every case except `PAD` → `Vin`.
+- Parser loss: dropping these real pins loses them. One further design loses 14 pins on 9 parts (`A0_SW`-`A3_SW` pin `TH`; `BATDRV_Q`, `DC_Q1`, `DC_Q2`, `HIDRV_Q`, `LOWDRV_Q` pins 2 and 3); `CLAYR6.DSN` (both copies) loses pins 5-8 of `J3`-`J6` (16 pins). Fixture coverage does not show it: the `clay-r6` fixture holds only the `MK64FN1M0VLL12` block and the board export, not `CLAYR6.DSN`, so no fixture pairs the board with its export; that further design is not among the test fixtures; the one fixture with 0xFF slots (reServer J401) has only the multi-section case, where dropping is right.
 
-So bit 7 marks a pin with no schematic connection of its own: in a multi-section part it is absent from that section; in a single-section part Capture's export still writes it and ties it to a sibling pin. Settled: the sibling is the other pin of the ignored pin's `PACK_SHORT` group (§5.8). **E** (46 of 46 export pins, `PAD` → `Vin` included). The parser no longer drops these pins (Parser divergences, Resolved).
+So bit 7 marks a pin with no schematic connection of its own: in a multi-section part it is absent from that section; in a single-section part Capture's export still writes it and ties it to a sibling pin. Settled: the sibling is the other pin of the ignored pin's `PACK_SHORT` group (§5.8). **E** (46 of 46 export pins, `PAD` → `Vin` included). The parser places these pins on the sibling's net (Parser divergences).
 
 ### Open questions
 
@@ -1806,7 +1804,7 @@ So bit 7 marks a pin with no schematic connection of its own: in a multi-section
 - The order of groups within a table and of variants within a group. Groups are unsorted (§5.1.3); variants are mostly in non-increasing `id` order (183/213).
 - What zero-variant groups record. Another description's reading, the residual name of a definition no longer cached, is not testable from file content; the data fits it (empty table-2/3/4 groups come in matching sets, §5.1.4).
 - Whether `id` is a Unix time in seconds (UTC) recording when the definition was stored. Consistent: 7,166/7,167 decode to 2000-2030 and all are ≤ Library `modified` + 2 s; unproven. Why a `.Normal` id is sometimes lower than its cell's (2 cells, by 1-12) and a `.Convert` id differs in 2.
-- Whether pin `opaque_word`, pin `tail_opaque` and the display opaque byte mean anything. They differ between copies of one definition; no meaning found. Our earlier spec's unknown 2 bytes after `pin_shape` are `opaque_word`; its unknown 4 bytes after `port_type` are `tail_tag` (26 in 76,180) plus the 3 `tail_opaque` bytes. Our earlier spec's pin enum came from OpenOrCadParser: `pin_type` 0-5 and 7 are now confirmed by export, and shape bits 5 and 7 differ from that source.
+- Whether pin `opaque_word`, pin `tail_opaque` and the display opaque byte mean anything. They differ between copies of one definition; no meaning found. The 2 bytes after `pin_shape` are `opaque_word`; the 4 bytes after `port_type` are `tail_tag` (26 in 76,180) plus the 3 `tail_opaque` bytes. Of OpenOrCadParser's pin enum, `pin_type` 0-5 and 7 are confirmed by export, and shape bits 5 and 7 differ from that source.
 - The meaning of ContentsViewType (`part_flags >> 3`): values 0, 1, 5, 6, 7 occur (1 in 16 + 4 records, 5 in 65 + 7). Whether a part-trailer preamble can occur: none in 3,417 records.
 - A part's implementation (another description: `contents_library`, `contents_view` and `part_flags >> 3` in each view's trailer). The contents fields are usually empty (2,137/2,141), so the meaning is not testable.
 - Which PCB footprint governs a placement when the package `pcb_footprint` and a view "PCB Footprint" property are both set. Not tested.
@@ -1814,19 +1812,19 @@ So bit 7 marks a pin with no schematic connection of its own: in a multi-section
 - Whether a physical pin number can be 65,535 bytes long, colliding with the `FF FF` empty-slot form. No number comes near; not testable.
 - The meaning of the `.olb` suffix in `source_library` (another description: a part library). `.olb` occurs in 5,629 variants; the meaning is not testable from the files.
 - The meaning of shape bit 10 (19 type-24 pins).
-- How far the parser's metadata probing misreads the Cache: 3 of 15 fixture designs need the scanner mid-stream, while the five-table read has no heuristic and ends exactly on 89/89. Our earlier spec rated the risk Medium.
+- How far the parser's metadata probing misreads the Cache: 3 of 15 fixture designs need the scanner mid-stream, while the five-table read has no heuristic and ends exactly on 89/89.
 
 ### Parser divergences
 
 None.
 
-Resolved (2026-11-25): a placed part reads its pin map, its Pin Ignore flags and its pin names from the Cache definition of its own library, where the parser took the first definition under the name or the `Packages/` stream's (`selectPinMap` in `pin-resolver.ts`, `findCachedPart` in `component-builder.ts`, `parseCacheStream` in `cache-parser.ts`; the record's library index is read in `parsePlacedInstance`). **E**: against Capture's exports, `PROIECT_TIE1` goes from 3 to 19 of 19 nets, `DIGITAL_CONVERTOR` from 24 to 42 of 42 nodes, `PROIECT-PCB` from 24 to 30 of 30 nets; every fixture compared with its own Capture export keeps all its nets, pin numbers and pin names. Three fixtures change, in pin names only: BeagleBoard-xM `Y3.2` loses the name `3` its `Packages/` copy gave it (pstchip names the pin `2`), and both OpenCellular copies take their own library's names on 6 parts (`U33` `A0_N`, `A1_N` and `U7146` `IN_4` to `IN_1` on pins 1 to 4, as the schematic PDF prints them). Of the 15 survey designs that listed a pin under two nets, 3 no longer do for this reason. **T** (`net-assignment.table.test.ts` replays the table `part-definition`; `pin-resolver.test.ts` "a part's definition comes from the library it was placed from"; `test/integration/cadence-references.test.ts`).
+A placed part reads its pin map, its Pin Ignore flags and its pin names from the Cache definition of its own library, not the first definition under the name or the `Packages/` stream's (`selectPinMap` in `pin-resolver.ts`, `findCachedPart` in `component-builder.ts`, `parseCacheStream` in `cache-parser.ts`; the record's library index is read in `parsePlacedInstance`). **E**: against Capture's exports, the first design of §5.6 matches 19 of 19 nets (3 under the first-definition reading), `DIGITAL_CONVERTOR` 42 of 42 nodes (24), the design of §5.9 30 of 30 nets (24); every fixture compared with its own Capture export matches all its nets, pin numbers and pin names. Three fixtures differ from the first-definition reading, in pin names only: BeagleBoard-xM `Y3.2` takes the name `2`, not the name `3` its `Packages/` copy gives (pstchip names the pin `2`), and both OpenCellular copies take their own library's names on 6 parts (`U33` `A0_N`, `A1_N` and `U7146` `IN_4` to `IN_1` on pins 1 to 4, as the schematic PDF prints them). Of the 15 designs among the files examined that list a pin under two nets under the first-definition reading, 3 do not under this one. **T** (`net-assignment.table.test.ts` replays the table `part-definition`; `pin-resolver.test.ts` "a part's definition comes from the library it was placed from"; `test/integration/cadence-references.test.ts`).
 
-Resolved (2026-11-21): the parser names the Device's second string `cellName`, the part cell name (§5.4), where it was named `refDes` (`parseDevice` in `structures.ts`). Nothing reads the value, so netlist output is unchanged.
+The parser names the Device's second string `cellName`, the part cell name (§5.4) (`parseDevice` in `structures.ts`). Nothing reads the value, so netlist output does not depend on it.
 
-Resolved: an ignored pin that its part's `PACK_SHORT` names joins the net of its group's placed pin (`packShortGroups` in `pin-resolver.ts`, `collectPins` in `net-pins.ts`); an ignored pin no group names, or one on a section of a package with several devices (`isMultiSection`), is still left out. **E**: 68 pins on 11 corpus designs gain a net and none moves or is lost; all 46 of them on designs with an export (`ONYXPSU.DSN`, both `CLAYR6.DSN`) match it. **T** (`net-assignment.table.test.ts` replays the table `pin-ignore`; `pin-resolver.test.ts` 'packShortGroups').
+An ignored pin that its part's `PACK_SHORT` names joins the net of its group's placed pin (`packShortGroups` in `pin-resolver.ts`, `collectPins` in `net-pins.ts`); an ignored pin no group names, or one on a section of a package with several devices (`isMultiSection`), is still left out. **E**: 68 pins on 11 designs among the files examined gain a net against dropping them, and none moves or is lost; all 46 of them on designs with an export (one further design, both `CLAYR6.DSN`) match it. **T** (`net-assignment.table.test.ts` replays the table `pin-ignore`; `pin-resolver.test.ts` 'packShortGroups').
 
-Resolved: the parser reads the Cache as its five directory tables (`walkCacheTables`, `cache-parser.ts`), the same walk the page renderer uses; the magic scan remains only for a stream whose tables will not walk, which no version-3 file in the corpus is. Netlist output is unchanged: exported netlists are identical on all 90 exportable corpus designs, and coverage against Capture's exports is unchanged on the fixtures and the corpus. **T** (`cache-tables.test.ts`: every version-3 fixture Cache ends exactly at its stream end).
+The parser reads the Cache as its five directory tables (`walkCacheTables`, `cache-parser.ts`), the same walk the page renderer uses; the magic scan serves only a stream whose tables will not walk, which no version-3 file among the files examined is. Exported netlists are identical to those of the magic-scan read on all 90 exportable designs among the files examined, and coverage against Capture's exports is the same on the fixtures and the other files examined. **T** (`cache-tables.test.ts`: every version-3 fixture Cache ends exactly at its stream end).
 
 Parser coverage: the parser reads Package and Device records (name, refdes prefix, footprint, `unit_ref`, pin numbers, pin flag) and LibraryPart pin names and short-prefix properties (`PACK_SHORT`) from both the Cache and `Packages/<p>`, and applies the pin-map choice and duplicate-refdes rules; it reads each LibraryPart pin's `pin_type` and shape bit 5 and gives every netlist pin its electrical type (`input`, `bidirectional`, `output`, `open_collector`, `passive`, `tristate`, `open_emitter`, `power` for values 0 to 7) and `hidden` when bit 5 is clear (`libraryPinDetails` in `component-builder.ts`; **E**: 25,763 pins on every design with a Capture export match the export's pin attributes, 0 differ; `pin-types.test.ts`), a pin no placed symbol draws having no type; it skips PartCells, terminal symbols, the primitive list and bbox, pin geometry, the other shape bits, the part trailer flags, `Symbols/<s>`, `Symbols/$Types$` and the `_pDboPackage_Copy_` streams.
 
@@ -1838,7 +1836,7 @@ Page rendering (`render_page`) additionally reads the Cache's five tables (`read
 
 A schematic page is one stream, `Views/<schematic>/Pages/<page>`, that holds exactly one Page record (type 10) and nothing after it. **S** (451 page streams in 105 files, Library 3.2/3.3).
 
-All counts in this chapter come from the page check of 2026-11-20 (`checks/page/page-check.ts`), which read every page stream of the 105 files to its exact last byte with 0 failures. The earlier pass behind the previous golden spec read 485 page streams in 106 designs; where its counts differ from this chapter, this chapter follows the newer check.
+All counts in this chapter come from reading every page stream of the 105 files to its exact last byte, with 0 failures. A separate reading covered 485 page streams in 106 designs; where its counts differ from this chapter, this chapter follows the 105-file reading.
 
 ### 6.1 Stream name and page order
 
@@ -1873,7 +1871,7 @@ The stream ends exactly after the last byte of list 14, which is its `u16` count
 ### 6.3 Page name and page size name
 
 - The page name is a non-empty `lstr` and equals the mapped stream leaf (§6.1). **S** (451/451).
-- The page size name is a free-text `lstr` naming the sheet size. It is never empty in the corpus. **S** (451/451).
+- The page size name is a free-text `lstr` naming the sheet size. It is never empty in the files examined. **S** (451/451).
 - Forms seen: one letter (`A`, `B`, ...) on 256 pages, all IsMetric 0; one letter and one digit (`A3`, `A4`) on 192 pages, all IsMetric 1; the six-letter `Custom` on 3 pages, all IsMetric 0. **O** (451 pages).
 - A metric page whose width and height are an ISO A size in micrometres carries the matching ISO name: A3 on 144/144, A4 on 42/42, A2 on 6/6. **O**.
 
@@ -1936,7 +1934,7 @@ Widths and heights seen in pages:
 
 The three `Custom` pages have the non-standard sizes 20000 × 18000, 23000 × 17000 and 20200 × 10200. **O**.
 
-Every page in the corpus has label colour 48, horizontal labels are characters 0, vertical labels are characters 1, title block printed 1 and ANSI grid references 1, with a non-empty page size name. **O** (451/451).
+Every page in the files examined has label colour 48, horizontal labels are characters 0, vertical labels are characters 1, title block printed 1 and ANSI grid references 1, with a non-empty page size name. **O** (451/451).
 
 Every field that is constant across pages has the same value in the 105 Library default blocks, title block displayed included (1 in all). Pin-to-pin and IsMetric vary in both pages and default blocks. **O**.
 
@@ -1947,7 +1945,7 @@ Width, height, pin-to-pin and the two band widths are in page units, and the pag
 | IsMetric | Page unit         | Pin-to-pin                                                                                                            | Page units per coordinate unit | Evidence |
 | -------- | ----------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------ | -------- |
 | 0        | 1/1000 inch (mil) | 100 (0.1 in) on 259/259 pages                                                                                         | 10                             | **O**    |
-| 1        | 1 µm              | 2540 (2.54 mm) on 183/192 pages; 1000 on 9 pages (`8MICS.DSN`, `STM32F746NGH V1.1_last.DSN`, `MIC_ARRAY_RELEASE.DSN`) | 254                            | **O**    |
+| 1        | 1 µm              | 2540 (2.54 mm) on 183/192 pages; 1000 on 9 pages (three further designs) | 254                            | **O**    |
 
 - Pins of a part are spaced at multiples of 10 coordinate units (0.1 in) on both kinds of page: 14014/14023 placed instances and 168/168 drawn instances with at least two pins; 9 placed instances are the exceptions. **O**.
 - Under this scale, objects lie within `0 ≤ x ≤ width / u` and `0 ≤ y ≤ height / u` (u = 10 or 254, x along the width), apart from 2 to 3% of points beyond the border: outside are 4561 of 170978 wire ends, 1648 of 63616 pins, 435 of 15183 instance locations and 250 of 14833 connector locations. **O**.
@@ -2045,20 +2043,20 @@ List 4 maps net ids to names. Each row is an unframed `lstr name` followed by a 
 
 | Claim                                                      | What the files show                                                                                                                                                                        | Evidence |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| Library default pin-to-pin is always 100                   | 100 on 97 of 105 default blocks, 2540 on 5 (for example `SENSOR_BOARD.DSN`, `CutiePi_V2.3-20210409.DSN`), 1000 on 3 (`8MICS.DSN`, `STM32F746NGH V1.1_last.DSN`); 2540 goes with IsMetric 1 | **O**    |
+| Library default pin-to-pin is always 100                   | 100 on 97 of 105 default blocks, 2540 on 5 (for example `SENSOR_BOARD.DSN`, `CutiePi_V2.3-20210409.DSN`), 1000 on 3 (two further designs); 2540 goes with IsMetric 1 | **O**    |
 | Library default IsMetric is always 0                       | 0 on 97 of 105, 1 on 8                                                                                                                                                                     | **O**    |
 | NetBus member count is 0                                   | 1212/1212 lists are non-empty, 12130 members (§6.7)                                                                                                                                        | **O**    |
 | Bus nets have no net-name row                              | 1212 rows name a NetBus (§6.8)                                                                                                                                                             | **O**    |
 | Lists 2 and 3 hold graphical primitives (`T0x34`, `T0x35`) | The layout holds, but type 52 and 53 records are the SchematicNet and NetBus net headers (§6.6, §6.7)                                                                                      | **S**    |
 
-The partial claims behind the "known values" columns above also overstate their lists: another description gives page width, height, zone-count and band-width value sets and list count ranges that the corpus exceeds (42200, 20000, 23000 wide pages; heights 32200, 18000, 17000, 10200; horizontal count 4; band widths 10000, 5000, 3048; list counts far above another description's ranges). The tables state the values seen.
+The partial claims behind the "known values" columns above also overstate their lists: another description gives page width, height, zone-count and band-width value sets and list count ranges that the files examined exceed (42200, 20000, 23000 wide pages; heights 32200, 18000, 17000, 10200; horizontal count 4; band widths 10000, 5000, 3048; list counts far above another description's ranges). The tables state the values seen.
 
 ### Unverified
 
 - _Unverified._ The page size name is a label only, and the page dimensions are the width and height in PageSettings. The three `Custom` pages, with non-standard sizes, are consistent with this, but confirming it needs Capture.
 - _Unverified._ The `u16` at PageSettings +0x2A is alignment padding the writer leaves uninitialised. Its values (0, printable bytes, other) fit that reading, but intent cannot be read from files.
 - _Unverified._ Label colour 12 occurs together with horizontal labels are characters 1, vertical labels are characters 0, title block printed 0, ANSI grid references 0 and an empty page size name. No page has label colour 12.
-- _Unverified._ A SchematicNet's colour, line style and line width are the net's display defaults: a wire whose own colour is 48, width 3 or style 5 is drawn with the net's value for that attribute. Every net in the corpus is 48 / 5 / 3, so no override can be observed.
+- _Unverified._ A SchematicNet's colour, line style and line width are the net's display defaults: a wire whose own colour is 48, width 3 or style 5 is drawn with the net's value for that attribute. Every net in the files examined is 48 / 5 / 3, so no override can be observed.
 - _Unverified._ A net whose three format words are 48 / 5 / 3 has no override. All 27130 nets have those values; the meaning needs Capture.
 - _Unverified._ For a PageSettings flag that always has the same value, its meaning is its name. Not testable from files.
 - _Unverified_ (writer guidance). To write PageSettings, copy the 156 bytes from the source and change only the modelled fields, keeping +0x24 and +0x2A as they are. A round-trip test would need Capture.
@@ -2080,7 +2078,7 @@ Parser coverage: the parser reads the frame, page name and size name, the PageSe
 
 ## 7. Page objects
 
-Page objects are the records in the page lists of chapter 6: part instances with their pins, wires with their aliases, ports, Globals, off-page connectors, bus entries, title blocks and ERC objects. Counts come from the page check of 2026-11-20 over 451 page streams in 105 files (`checks/page/page-check.ts`); fixture comparisons use the Capture exports of the Cadence fixture designs (`scripts/dsn-vs-dat-coverage.ts`).
+Page objects are the records in the page lists of chapter 6: part instances with their pins, wires with their aliases, ports, Globals, off-page connectors, bus entries, title blocks and ERC objects. Counts are over 451 page streams in 105 files; fixture comparisons use the Capture exports of the Cadence fixture designs (`scripts/dsn-vs-dat-coverage.ts`).
 
 ### 7.1 Object ids
 
@@ -2184,7 +2182,7 @@ The primitive word is a `u16` that ends the part-instance fields of both placed 
 
 | Bits | Field                                     | Values seen                                                                                                                                | Evidence |
 | ---- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| 0–1  | IsPrimitive                               | 2 on 15177 of 15183 instances; 1 on 4 placed (word 0x0001, `ELEMENT-DVT.DSN` C84, C85); 0 on 2 drawn (word 0x0004, `EEM2TTL.DSN` IO1, IO2) | **O**    |
+| 0–1  | IsPrimitive                               | 2 on 15177 of 15183 instances; 1 on 4 placed (word 0x0001, one design's C84, C85); 0 on 2 drawn (word 0x0004, another design's IO1, IO2) | **O**    |
 | 2–6  | contents view type                        | drawn: 1 on 174/174; placed: 0 ×14922, 1 ×29, 5 ×58                                                                                        | **O**    |
 | 7–14 | unused                                    | always 0 (15183/15183)                                                                                                                     | **O**    |
 | 15   | power pins visible (meaning by name only) | set on 81 placed, never on drawn                                                                                                           | **O**    |
@@ -2227,11 +2225,11 @@ A pin instance is nested inside a placed or drawn instance, one per cached-symbo
 | clear         | 58142                              | 1402          | 830                      |
 | set           | 369                                | 2863          | 10                       |
 
-Scope of the table: all 63616 part and block pins on 451 pages in 105 files, with "wired" meaning `wire_id` names a wire ending at the pin. Chapter 11 counts 367 / 1401 / 3217 by the same definition over 104 of those files (62873 pins): its connectivity check skips `SENSORS EXPO DEMO_12MAY2016_1200.DSN`, whose root Hierarchy stream it cannot decode, and that file holds 743 pins, 25 flagged (2 flagged wired, 1 unflagged with `wire_id` 0). **S**.
+Scope of the table: all 63616 part and block pins on 451 pages in 105 files, with "wired" meaning `wire_id` names a wire ending at the pin. Chapter 11 counts 367 / 1401 / 3217 by the same definition over 104 of those files (62873 pins): its connectivity check skips one design, whose root Hierarchy stream it cannot decode, and that file holds 743 pins, 25 flagged (2 flagged wired, 1 unflagged with `wire_id` 0). **S**.
 
-**Connection fields.** `net_id` is non-zero only on pins with no wire in `wire_id`: the 840 pins with `wire_id = 0xFFFFFFFF` (every one of them) and 94 pins with `wire_id = 0`. Of these 934, 933 have no scalar wire at the pin point and 1 sits at a scalar wire end (`DECADECOUNTER.DSN` PAGE1, pin at (400,140)). **S**. No pin names a wire that does not end at it, and none holds a non-wire id in `wire_id`. **S**. `wire_id = 0` means no wire touches the pin on 4262 of 4265 such pins; the exceptions are that same `DECADECOUNTER.DSN` pin at a scalar wire end and 2 pins on a wire body (`reServer industrial J401 Carrier Board v11.DSN` pages 27 and 28). **S**.
+**Connection fields.** `net_id` is non-zero only on pins with no wire in `wire_id`: the 840 pins with `wire_id = 0xFFFFFFFF` (every one of them) and 94 pins with `wire_id = 0`. Of these 934, 933 have no scalar wire at the pin point and 1 sits at a scalar wire end (one design's PAGE1, pin at (400,140)). **S**. No pin names a wire that does not end at it, and none holds a non-wire id in `wire_id`. **S**. `wire_id = 0` means no wire touches the pin on 4262 of 4265 such pins; the exceptions are that same pin at a scalar wire end and 2 pins on a wire body (`reServer industrial J401 Carrier Board v11.DSN` pages 27 and 28). **S**.
 
-A pin with no wire is on the SchematicNet its `net_id` names. Where a page wire carries that id, the pin is on that wire's net; where none does, the pins sharing the `net_id` form one net. **E** (Capture's exports on 31 corpus designs: every such pin on a multi-pin export net is on that net, including hidden power pins such as `SENSOR_BOARD.DSN` U1.18 on 5V and U1.20 on 3V3).
+A pin with no wire is on the SchematicNet its `net_id` names. Where a page wire carries that id, the pin is on that wire's net; where none does, the pins sharing the `net_id` form one net. **E** (Capture's exports on 31 further designs: every such pin on a multi-pin export net is on that net, including hidden power pins such as `SENSOR_BOARD.DSN` U1.18 on 5V and U1.20 on 3V3).
 
 ### 7.6 DrawnInstance (12)
 
@@ -2253,7 +2251,7 @@ A DrawnInstance is a hierarchical block drawn on a page, one placement of a chil
 | next   | u8            | symbol kind             | 24 on 174/174                                                                                                                 | **S**           |
 | next   | record 24     | inline LibraryPart      | the block symbol, F = 5; its symbol pins stand for the hierarchical ports in pin order; R2 ends after it                      | **S** (174/174) |
 | next   | lstr          | reference               | the instance name, for example the `BLK1` of flat net name `N00439_BLK1`; non-empty on 174/174                                | **S**           |
-| next   | u32           | value index             | non-zero on 173 of 174; 0 on `ROHM_SENSOR_PLATFORM_BASE_BOARD_SCH_REV02_20140918.DSN` `FTDI IC`                               | **O**           |
+| next   | u32           | value index             | non-zero on 173 of 174; 0 on one design's `FTDI IC`                               | **O**           |
 | +4     | u32           | contents library index  | 0 on 155; non-zero on 19 (for example `CLAYR6.DSN` IMU, I2C_PULL_UP), and on those 19 the contents view index is non-zero too | **O**           |
 | +12    | u16           | primitive word (§7.4.1) |                                                                                                                               | **S** (174)     |
 | +14    | u16           | pin count               | equals the inline part's pin-slot count; pin record types match by position (16 with 26, 17 with 27)                          | **S** (174/174) |
@@ -2267,16 +2265,16 @@ A DrawnInstance is a hierarchical block drawn on a page, one placement of a chil
 
 A symbol point `(x, y)` reaches the page through the transform word (§7.3): mirror negates x first, then rotation `r = 1` maps the point to `(y, −x)`, `r = 2` to `(−x, −y)`, `r = 3` to `(−y, x)`. The page point is the transformed point plus an offset `(ox, oy)` that makes the transformed placement box start at the stored location: `ox = loc x − min x`, `oy = loc y − min y`, over the four transformed corners of the placement box. On each axis with box extent `(lo, hi)`, the placement extent is `(0, snap(lo + hi))` if `lo ≥ 0`, otherwise `(lo, lo + snap(hi − lo))`, where `snap` rounds up to a multiple of 10. **O (partial)**.
 
-The box to use is the symbol's stored `bbox` field, not the box of its primitives. Both checks agree on that; their counts differ because they ran on different corpora:
+The box to use is the symbol's stored `bbox` field, not the box of its primitives. Both checks agree on that; their counts differ because they ran on different sets of files:
 
-| Box used            | 2026-11-19 pass, 106 designs: connectors (pin lands on its trailer wire's endpoint) | 2026-11-19 pass: placed parts (every stored pin point reproduced) | 2026-11-20 page check, 105 files: placed parts with a cached symbol |
+| Box used            | First check, 106 designs: connectors (pin lands on its trailer wire's endpoint) | First check: placed parts (every stored pin point reproduced) | Second check, 105 files: placed parts with a cached symbol |
 | ------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
 | Stored `bbox` field | 17,596 of 17,604                                                                    | 16,003 of 16,087                                                  | 14757 of 14841                                                      |
 | Primitives          | 17,212 of 17,604                                                                    | 15,261 of 16,087                                                  | 14053 of 14841 (788 miss)                                           |
 
 A placed part's stored pin points follow this anchoring rule on 14053/14841 instances; 788 miss under the primitive box (84 miss under the stored box, which hits 14757/14841). **O**. Pins of a placed part are spaced by multiples of 10 coordinate units on both kinds of page, apart from 9 exceptions: 14014/14023 placed and 168/168 drawn instances with at least two pins. One unit is 254 µm, so the metric pin-to-pin pitch of 2540 µm is 10 units. **O**.
 
-The rule is not fully verified: 8 connectors and 84 parts in the first pass, and 84 parts in the second, do not fit, and why is not established.
+The rule is not fully verified: 8 connectors and 84 parts in the first check, and 84 parts in the second, do not fit, and why is not established.
 
 The page renderer places every symbol by this rule with the stored box, and the parser places each connector's single pin by it to find the connector's connection point (§11.4). A test (`render-page.test.ts`) puts every cached pin's hot point exactly on the page pin it draws for every placed part with a cached symbol on the `MULTIO.DSN` and `meta_carrier_sch_rev1.dsn` fixtures. **T**.
 
@@ -2302,9 +2300,9 @@ A wire is type 20 (scalar, 82605) or type 21 (bus, 2884). **S**. Its preamble is
 | +4     | u32             | line style        | 5 on 85489; R1 ends here                                                                                                         | **S**                  |
 
 - Wires store line width before line style; net headers (§6.6) store style before width. **S** (85489 wires, 27130 net headers).
-- Junction flags: bits 2–7 are 0 on all 85489 wires. Scalar wires take 0 ×66733, 1 ×5501, 2 ×7717, 3 ×2654. Bus wires take 0 on 2882 of 2884 and 2 on 2 (wire 24022190 on page `09-PL BANKS 34 & 35` of `parallella_schematic.dsn` and `parallella_e16_z7020_schematic.dsn`). **S**.
+- Junction flags: bits 2–7 are 0 on all 85489 wires. Scalar wires take 0 ×66733, 1 ×5501, 2 ×7717, 3 ×2654. Bus wires take 0 on 2882 of 2884 and 2 on 2 (wire 24022190 on page `09-PL BANKS 34 & 35` of two further designs). **S**.
 - Geometry: scalar wires are horizontal (49100), vertical (33497) or diagonal (8); bus wires are horizontal (1992) or vertical (892, for example `HB1A-AAFM.DSN` wire 5267866). **O**.
-- 109 wires carry type-39 display records (for example `trs80_power.dsn` PAGE1 wire 14138). **O**.
+- 109 wires carry type-39 display records (for example PAGE1 wire 14138 of one design). **O**.
 
 ### 7.9 Alias (49)
 
@@ -2329,7 +2327,7 @@ A Port is a hierarchical port. Its body is the graphic-instance base (name index
 | +4             | u8   | flag      | 0 ×1773, 1 ×362                                     | **O**    |
 | +5             | u32  | port type | 0 ×567, 1 ×642, 2 ×668, 4 ×196, 7 ×62; R1 ends here | **S**    |
 
-The port type uses the pin-type codes of §5.2.5 (0 input, 1 bidirectional, 2 output, 4 passive, 7 power): power ports are named like supplies (`VIN`), output ports like outputs (`PGOOD`, `OUT_P[8:1]`, `UL_CCLK_P`), input ports like inputs (`EEPROM_SEL`, `REFA`, `CLKPD_B`) and bidirectional ports like buses (`SDA` on every `SDA` port with a type). **O** (port names against types over the corpus).
+The port type uses the pin-type codes of §5.2.5 (0 input, 1 bidirectional, 2 output, 4 passive, 7 power): power ports are named like supplies (`VIN`), output ports like outputs (`PGOOD`, `OUT_P[8:1]`, `UL_CCLK_P`), input ports like inputs (`EEPROM_SEL`, `REFA`, `CLKPD_B`) and bidirectional ports like buses (`SDA` on every `SDA` port with a type). **O** (port names against types over the files examined).
 
 The port flag is 1 on all 276 ports whose trailer wire is a bus wire and on 86 of the 293 ports with `wire_id` 0, and 0 on all 1566 ports whose trailer wire is scalar. **O**.
 
@@ -2366,7 +2364,7 @@ A bus entry body is exactly 28 bytes; it has F = 2, a short-prefix count of 0 an
 
 ### 7.13 TitleBlock (65)
 
-A page has zero or one TitleBlock record in list 1 (0 on 8 pages, 1 on 443; 2 not seen). **S**. It uses three full prefixes (443). **S**. The body is the graphic-instance base (name index = the `Name` property, library index = source library, symbol name = cached TitleBlockSymbol): symbol kind 64, mirror 0, colour 48, 5–12 displays, and R2 ends after the kind byte on 443/443; rotation 0 on all but one (`buddy_sch_rev1.dsn` DUT_PARALLEL, rotation 1); the `Name` equals the symbol name on 434 of 443. **O**. The TitleBlock's short prefix carries the title-block fields as `(name, value)` string-table pairs: the names resolve to field names on every title block, among them `RevCode` (417 of 417 distinct title blocks), `Page Count` (341), `Page Number` (335), `OrgName` (303), `Title` (281), `Cage Code` (243), `OrgAddr1` to `OrgAddr4` (about 235 each), `Doc` (169) and `Drawing` (116). **O** (new; 417 distinct pages, duplicate copies counted once).
+A page has zero or one TitleBlock record in list 1 (0 on 8 pages, 1 on 443; 2 not seen). **S**. It uses three full prefixes (443). **S**. The body is the graphic-instance base (name index = the `Name` property, library index = source library, symbol name = cached TitleBlockSymbol): symbol kind 64, mirror 0, colour 48, 5–12 displays, and R2 ends after the kind byte on 443/443; rotation 0 on all but one (one design's DUT_PARALLEL, rotation 1); the `Name` equals the symbol name on 434 of 443. **O**. The TitleBlock's short prefix carries the title-block fields as `(name, value)` string-table pairs: the names resolve to field names on every title block, among them `RevCode` (417 of 417 distinct title blocks), `Page Count` (341), `Page Number` (335), `OrgName` (303), `Title` (281), `Cage Code` (243), `OrgAddr1` to `OrgAddr4` (about 235 each), `Doc` (169) and `Drawing` (116). **O** (417 distinct pages, duplicate copies counted once).
 
 A 12-byte trailer follows:
 
@@ -2383,7 +2381,7 @@ The parser skips title blocks by their prefix chain; a full decode of all 443 co
 An ErcObject body is the graphic-instance base followed by three `lstr`. **S** (2066).
 
 - Base: symbol name = cached ErcSymbol, never empty; symbol kind 75; no displays; rotation 0, mirror 0, colour 48; bbox all zero on 1; library index names a non-empty string; R2 ends after the kind byte. All on 2066/2066. **S**. All ERC objects use three full prefixes (2066). **S**.
-- ErcObject (77) is a marker left by Capture's design rules check, and its three strings are the message, the detail and the location. The message is Capture's own ERC text with its level and code, such as `WARNING(ORCAP-1600): Net has fewer than two connections` (2,542 of the markers the page tools read), `ERROR(ORCAP-1628): Possible pin type conflict`, `WARNING(ORCAP-1600): Unconnected pin` or `WARNING(ORCAP-36050): No pins are present in …`; the detail names the net or pin (`SO_DATA_OUT_N13`, `U252,OUT Output Connected to Output`); the location, when not empty, is `<schematic>, <page>  (x, y)` with x and y in inches, equal to the record's location divided by 100 (`TOP, 02-META-CONNECTORS  (6.60, 3.90)` at location (660, 390)). 71 markers, 70 of them in `MAIN_CONTROL_BOARD.DSN`, have all three strings empty. **O**.
+- ErcObject (77) is a marker left by Capture's design rules check, and its three strings are the message, the detail and the location. The message is Capture's own ERC text with its level and code, such as `WARNING(ORCAP-1600): Net has fewer than two connections` (2,542 of the markers the page tools read), `ERROR(ORCAP-1628): Possible pin type conflict`, `WARNING(ORCAP-1600): Unconnected pin` or `WARNING(ORCAP-36050): No pins are present in …`; the detail names the net or pin (`SO_DATA_OUT_N13`, `U252,OUT Output Connected to Output`); the location, when not empty, is `<schematic>, <page>  (x, y)` with x and y in inches, equal to the record's location divided by 100 (`TOP, 02-META-CONNECTORS  (6.60, 3.90)` at location (660, 390)). 71 markers, 70 of them in one design, have all three strings empty. **O**.
 - Then: `lstr` error message (empty on 30), `lstr` detail text (empty on 30), `lstr` location text (empty on 107); R1 ends after the location on 2066/2066. **S**.
 
 ### 7.15 Net headers as records
@@ -2404,11 +2402,11 @@ SchematicNet (52) and NetBus (53) are specified in §6.6 and §6.7. As records:
 | Pin-word bit 15 is a no-connect flag                                     | 369 flagged pins are wired; 1402 unwired pins are unflagged (§7.5)                                                                           | **O**    |
 | Only type 16 pin instances occur                                         | 996 type-17 pins on drawn instances (§7.5)                                                                                                   | **S**    |
 | The 4 bytes before the displays are rotation, mirror and 2 unknown bytes | A `u16` transform (colour, rotation bits 8–9, mirror bit 10), then the type echo and a reserved byte (§7.3)                                  | **S**    |
-| The bbox is four i16 as x1, y1, x2, y2                                   | The order is y1, x1, y2, x2: read that way 14630/14638 placed boxes contain the location and every pin; read as our earlier spec says, 63 do | **S**    |
+| The bbox is four i16 as x1, y1, x2, y2                                   | The order is y1, x1, y2, x2: read that way 14630/14638 placed boxes contain the location and every pin; read as x1, y1, x2, y2, 63 do | **S**    |
 | PlacedInstance has 1..N full prefixes; DrawnInstance has 1..N            | Always 4 for placed (15009/15009) and 3 for drawn (174/174)                                                                                  | **S**    |
 | Wire, pin, alias, placed and drawn preambles are optional                | Always present on every record                                                                                                               | **S**    |
 | Drawn S+0x12 is the word 0x000C (echo 12, reserved 0)                    | The echo is 12, but the reserved byte is non-zero on 57 of 174 (for example `meta_carrier_sch_rev1.dsn` db 9396350, word 0x370C)             | **O**    |
-| A wire's display count is always 0                                       | 1 on 79 wires, 2 on 30 (for example `trs80_power.dsn` wire 14138)                                                                            | **S**    |
+| A wire's display count is always 0                                       | 1 on 79 wires, 2 on 30 (for example wire 14138 of one design)                                                                            | **S**    |
 | Wire display records are not seen in real files                          | 109 wires carry 139 of them                                                                                                                  | **O**    |
 | Port trailer byte +4 is always 0                                         | 1 on 362 of 2135 ports, tied to bus trailer wires (§7.10)                                                                                    | **O**    |
 | Global/off-page tail byte +4 is always 0                                 | 1 on the 226 off-page connectors with a bus tail wire (§7.11)                                                                                | **O**    |
@@ -2416,13 +2414,13 @@ SchematicNet (52) and NetBus (53) are specified in §6.6 and §6.7. As records:
 | Bus wires are horizontal                                                 | 892 of 2884 are vertical                                                                                                                     | **O**    |
 | A placement box comes from the symbol's primitives                       | The stored `bbox` field fits far better (§7.7)                                                                                               | **O**    |
 
-Partial claims whose value lists the corpus exceeds are stated with the values seen in the tables above: IsPrimitive "always 2" and the known primitive words (§7.4.1); placed bits 2–6 values 0 and 1 (5 also occurs); port rotation 0 or 2 and mirror 0 (§7.10); title-block rotation 0 (§7.13); off-page display counts 1–2 and Global colour 43 (§7.11); drawn display count 2, value index non-zero and contents library index 0 (§7.6); placed bbox containing every pin (§7.4); pin points following the anchoring rule (788 of 14841 miss, §7.7); drawn all-zero bbox fallback (never observed); the font word as a plain index (§7.9).
+Partial claims whose value lists the files examined exceed are stated with the values seen in the tables above: IsPrimitive "always 2" and the known primitive words (§7.4.1); placed bits 2–6 values 0 and 1 (5 also occurs); port rotation 0 or 2 and mirror 0 (§7.10); title-block rotation 0 (§7.13); off-page display counts 1–2 and Global colour 43 (§7.11); drawn display count 2, value index non-zero and contents library index 0 (§7.6); placed bbox containing every pin (§7.4); pin points following the anchoring rule (788 of 14841 miss, §7.7); drawn all-zero bbox fallback (never observed); the font word as a plain index (§7.9).
 
 ### Parser divergences
 
-Resolved: the parser reads pin +0x06 as `wireId` and +0x0A as `netId` (`structures.ts`). A pin no wire reaches joins the net its `net_id` names (the golden table `pin-net` in `docs/decision-tables/dsn-net-assignment`, replayed by `net-assignment.table.test.ts`): the net a page wire with that id carries, or for `wire_id = 0` a net shared with the pins of the same `net_id`; a sentinel pin with no such wire keeps the pin-to-pin rule (§13). **E**: on the 31 corpus designs with Capture exports, every such pin the export puts on a multi-pin net is on a net (4 were left unconnected before, `SENSOR_BOARD` U1.18, U1.20, U1.38, U1.40 on 5V and 3V3); across all 192 corpus and fixture DSNs, 19 designs change, each only by pins leaving NC for a net, and no pin moves between nets.
+The parser reads pin +0x06 as `wireId` and +0x0A as `netId` (`structures.ts`). A pin no wire reaches joins the net its `net_id` names (the golden table `pin-net` in `docs/decision-tables/dsn-net-assignment`, replayed by `net-assignment.table.test.ts`): the net a page wire with that id carries, or for `wire_id = 0` a net shared with the pins of the same `net_id`; a sentinel pin with no such wire keeps the pin-to-pin rule (§13). **E**: on the 31 further designs with Capture exports, every such pin the export puts on a multi-pin net is on a net (among them 4 that the pin-to-pin rule alone leaves unconnected, `SENSOR_BOARD` U1.18, U1.20, U1.38, U1.40 on 5V and 3V3); across all 192 DSNs of the fixtures and the other files examined, 19 designs differ from the pin-to-pin rule alone, each only by pins leaving NC for a net, and no pin moves between nets.
 
-Resolved: `parseGraphicInstBase` (`structures.ts`) now reads the box corners y1, x1, y2, x2 and then the location x, y, so ports, Globals and off-page connectors carry their stored box and true location. `symbol-attachment.ts`, `net-pins.ts` and `page-groups.ts` therefore test the stored box. **E**: netlist coverage against Capture's exports is unchanged by the fix (fixtures 100% on every measure; corpus designs with exports unchanged). |
+`parseGraphicInstBase` (`structures.ts`) reads the box corners y1, x1, y2, x2 and then the location x, y, so ports, Globals and off-page connectors carry their stored box and true location. `symbol-attachment.ts`, `net-pins.ts` and `page-groups.ts` therefore test the stored box. **E**: netlist coverage against Capture's exports is the same under either box reading (fixtures 100% on every measure; the further designs with exports the same). |
 
 ### Unverified
 
@@ -2439,7 +2437,7 @@ Resolved: `parseGraphicInstBase` (`structures.ts`) now reads the box corners y1,
 ### Open questions
 
 - **Pin-word flag.** What the high bit means. It is set on 3242 pins, 88% of them unwired, and is unrelated to cached shape bits (§7.5).
-- **Pin `net_id`.** Whether it is the net of a wireless connection (pin on pin, symbol on pin). It is non-zero only on pins with no wire in `wire_id` (840 `0xFFFFFFFF`, 94 `wire_id` 0); 1 of them sits at a scalar wire end (`DECADECOUNTER.DSN`).
+- **Pin `net_id`.** Whether it is the net of a wireless connection (pin on pin, symbol on pin). It is non-zero only on pins with no wire in `wire_id` (840 `0xFFFFFFFF`, 94 `wire_id` 0); 1 of them sits at a scalar wire end (in one design).
 - **Placed contents fields.** Whether bits 2–6 of a placed instance's primitive word, and its contents library and view indices, mean what they mean on a drawn instance. Placed bits 2–6 = 5 on 58 records, exactly the 58 placed records with a non-zero contents view index; the contents library index is non-zero on 4 placed records.
 - **IsPrimitive value 3.** Its meaning; it never occurs.
 - **Short-prefix count −1.** What −1 means against 0. It is −1 on every type 39, 49 and 6 record and on 385 GraphicObjects; 0 or positive elsewhere.
@@ -2451,7 +2449,7 @@ Resolved: `parseGraphicInstBase` (`structures.ts`) now reads the box corners y1,
 - **Placed bbox derivation.** How a placed instance's box follows from its symbol, transform, pins and text. 8 of 14638 boxes miss a pin (`CLAYR6.DSN` J3, J6); the claim that the box is larger than the transformed symbol box was not checked.
 - **Bus-entry header and ends.** Whether the header word (48 on 1688/1688, the default colour value) is a colour, and whether the first point is the bus end. The first point lies on a bus wire and the second on a scalar wire end on 1311; reversed on 375; neither on 2.
 - **Reserved byte S+0x13.** Whether it is uninitialised padding. Every record type mixes 0, printable and other values.
-- **Fields our earlier spec listed as unknown, now identified.** The 8 bytes before the placed symbol name are the name and library indices; the 8 bytes after the `db_id` are the bbox; the 4 bytes before the displays are the transform, type echo and reserved byte; the byte after the displays is the symbol kind; the 10 bytes after the value index are the contents library index, contents view index and primitive word; the 2 bytes after the source package are the device index; pin `unknown_int` is the `net_id`; the base's second `u32` is the library index (its constancy per design was not tested); the Port's 9 trailer bytes and the Global/off-page 5 tail bytes are as in §7.10 and §7.11.
+- **Fields with an identified layout.** The 8 bytes before the placed symbol name are the name and library indices; the 8 bytes after the `db_id` are the bbox; the 4 bytes before the displays are the transform, type echo and reserved byte; the byte after the displays is the symbol kind; the 10 bytes after the value index are the contents library index, contents view index and primitive word; the 2 bytes after the source package are the device index; pin `unknown_int` is the `net_id`; the base's second `u32` is the library index (its constancy per design was not tested); the Port's 9 trailer bytes and the Global/off-page 5 tail bytes are as in §7.10 and §7.11.
 
 Parser coverage: the parser reads placed and drawn instances (name and symbol strings, `db_id`, location, displays, reference, value index, pins with ordinal, point and +0x06, source package, device index, property pairs), wires (scalar or bus, ids and end points; colour, junction byte, displays, width and style read and discarded) with their aliases, the base of ports, Globals and off-page connectors with their trailers (the port type, given to `get_page` as each port's `type`), the bbox and transform (rotation and mirror) of placed instances and connectors, title blocks (property pairs and the page count and number of the trailer) and bus entries; ERC objects (the base and the three strings, given to `get_page` as `erc_markers`, leaving out markers whose three strings are empty, and to `run_erc` as `capture.erc_error` and `capture.erc_warning`); it skips pin +0x0A and the primitive word, and does not read page graphics.
 
@@ -2461,7 +2459,7 @@ Parser coverage: the parser reads placed and drawn instances (name and symbol st
 
 A graphic primitive is one drawable shape: a rectangle, line, arc, ellipse, polygon, polyline, Bezier curve, comment text, bitmap, OLE object or named group of shapes. Primitives live in primitive lists. A primitive list is the drawing of a cached or library symbol (types 24, 33, 34, 35, 64, 75, 76), and the single shape of a page graphic, where the list sits inside a nested GraphicObject (type 2).
 
-Primitive entries are not framed records. Each entry starts with a one-byte kind code from its own code space (40-48, 87, 90), separate from the structure type ids: kind codes sit only where no framed record is read, and the values 87 and 90 coincide with structure ids 87 and 90 by value alone. **S** (38,841 entries in 11,820 lists in the Cache, `Packages/*`, `Symbols/*`, the inline parts of drawn instances and page GraphicObjects, each decoded by kind-byte framing to the exact list boundary). The count excludes 36 unframed `Packages/*_pDboPackage_Copy_*` streams (17 in each BeagleBoard-xM_ORCAD.DSN copy, 1 in each of two parallella files), which the check could not decode ("no full prefix type 6 @2").
+Primitive entries are not framed records. Each entry starts with a one-byte kind code from its own code space (40-48, 87, 90), separate from the structure type ids: kind codes sit only where no framed record is read, and the values 87 and 90 coincide with structure ids 87 and 90 by value alone. **S** (38,841 entries in 11,820 lists in the Cache, `Packages/*`, `Symbols/*`, the inline parts of drawn instances and page GraphicObjects, each decoded by kind-byte framing to the exact list boundary). The count excludes 36 unframed `Packages/*_pDboPackage_Copy_*` streams (17 in each BeagleBoard-xM_ORCAD.DSN copy, 1 in each of two further files), which the check could not decode ("no full prefix type 6 @2").
 
 Kind 48 is the one exception: its entry is the byte 48 followed by a framed SymbolVector record of structure type 48 (§8.7). **S** (all 15 kind-48 entries: F = 2, short count -1, E = 0, ending at their first-prefix stop)
 
@@ -2508,14 +2506,14 @@ Where lists occur:
 | Owner                               | Stored in                                                                      | Kinds seen (count)                                                                             | Evidence      |
 | ----------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | ------------- |
 | LibraryPart (24)                    | Cache (2,604), `Packages/*` (1,609), inline part of a DrawnInstance (12) (174) | 40, 41, 42, 43, 44, 45, 46, 47, 48, 87                                                         | **S**         |
-| GlobalSymbol (33)                   | Cache; no type-33 `Symbols/*` stream exists in the corpus                      | 41 (938), 43 (61), 46 (1)                                                                      | **S**         |
+| GlobalSymbol (33)                   | Cache; no type-33 `Symbols/*` stream exists in the files examined                      | 41 (938), 43 (61), 46 (1)                                                                      | **S**         |
 | PortSymbol (34)                     | Cache only                                                                     | 41 (646)                                                                                       | **S**         |
 | OffPageSymbol (35)                  | Cache and `Symbols/*`                                                          | 41 (775), 46 (20)                                                                              | **S**         |
 | TitleBlockSymbol (64)               | Cache and `Symbols/*`                                                          | 40, 41, 43 (11), 46, 47                                                                        | **S**         |
 | ErcSymbol (75)                      | Cache and `Symbols/*`                                                          | exactly one 43 (549 bodies) or one 44 (28)                                                     | **S**         |
 | GraphicObject (2) in a page graphic | `Views/<schematic>/Pages/<page>`                                               | exactly one entry, of the kind matching the instance type (§8.9), in absolute page coordinates | **S** (6,140) |
 
-The kind lists above are what the corpus holds. GlobalSymbol also holds a CommentText (1) beyond another description's 41, 43; OffPageSymbol holds CommentText (20) and no Polygon; TitleBlockSymbol holds Ellipses (11) and no Polygon.
+The kind lists above are what the files examined hold. GlobalSymbol also holds a CommentText (1) beyond another description's 41, 43; OffPageSymbol holds CommentText (20) and no Polygon; TitleBlockSymbol holds Ellipses (11) and no Polygon.
 
 ### 8.3 Entry framing: two forms
 
@@ -2691,7 +2689,7 @@ Polyline and Bezier share one body. **S** (318 Polylines and 3 Beziers decode to
 | after DIB | 8 bytes    | wrapper      | `PREAMBLE`, `u32 E` = 0. Present on 41; absent on 4 bare Bitmaps.  |
 
 - The 20 bytes from `raster_x` to `dib_length` are the raster wrapper: location, pixel size and DIB length. **S** (45 of 45)
-- Every bitmap in the corpus uses this corner layout. A bare-form Bitmap has length 36 + dib_length, which differs from the 24 + dib_length of the cornerless layout another description also defines (see Unverified). **S** (45)
+- Every bitmap in the files examined uses this corner layout. A bare-form Bitmap has length 36 + dib_length, which differs from the 24 + dib_length of the cornerless layout another description also defines (see Unverified). **S** (45)
 
 #### 8.4.8 OLE object (90)
 
@@ -2755,7 +2753,7 @@ Raster wrapper values:
 
 ### 8.7 SymbolVector (kind 48)
 
-A SymbolVector groups child primitives under a name and an origin. Every one in the corpus is a top-level entry of a LibraryPart (24) body, has two Polyline children, and contains no nested SymbolVector. **S** (15 vectors: Cache 10, `Packages/*` 5)
+A SymbolVector groups child primitives under a name and an origin. Every one in the files examined is a top-level entry of a LibraryPart (24) body, has two Polyline children, and contains no nested SymbolVector. **S** (15 vectors: Cache 10, `Packages/*` 5)
 
 | Offset         | Type      | Field        | Meaning                                                           |
 | -------------- | --------- | ------------ | ----------------------------------------------------------------- |
@@ -2772,7 +2770,7 @@ A SymbolVector groups child primitives under a name and an origin. Every one in 
 
 - Every row holds on all 15 vectors, each decoded to its outer boundary. **S** (15)
 - No extension wrapper follows a SymbolVector entry; the next entry starts at the vector's outer stop. **S** (15)
-- In another description's grammar a SymbolVector that is itself a vector child starts with the `u16` selector 48 in place of the kind byte; that case never occurs in the corpus.
+- In another description's grammar a SymbolVector that is itself a vector child starts with the `u16` selector 48 in place of the kind byte; that case never occurs in the files examined.
 
 ### 8.8 Graphic-instance base
 
@@ -2886,12 +2884,12 @@ GraphicOleEmbedInst (89):
 
 ### Unverified
 
-- _unverified_: Listed values that never occur in the corpus: list colour 0 before a type-24 primitive list; OLE hdr1 5-10 and 12; DIB bit count 4; a SymbolVector with one child, and the u16-selector vector-child form; Polygon n 7, 9, 12; Polyline n 1, 8, 18, 29; Bezier n 4, 13; kind 44 in OffPageSymbol and TitleBlockSymbol lists.
+- _unverified_: Listed values that never occur in the files examined: list colour 0 before a type-24 primitive list; OLE hdr1 5-10 and 12; DIB bit count 4; a SymbolVector with one child, and the u16-selector vector-child form; Polygon n 7, 9, 12; Polyline n 1, 8, 18, 29; Bezier n 4, 13; kind 44 in OffPageSymbol and TitleBlockSymbol lists.
 - _unverified_: Type 57 GraphicArcInst carries one kind-42 Arc, and type 88 GraphicBezierInst carries one kind-87 Bezier. No type-57 or type-88 record exists in any of the 451 page streams; a fixture with a page Arc and a page Bezier graphic is needed.
 - _unverified_: Coordinates (corners, points, locations, boxes) are in units of 1/100 inch. The unit cannot be shown from the bytes without Capture; coordinates are multiples of a 10-unit grid on lines and pins.
 - _unverified_: BookMarkSymbol (76) holds a primitive list, stored in the Cache and `Symbols/*`, in symbol coordinates, with kind 40. No type-76 body exists in any Cache or `Symbols/*` stream; a fixture with a bookmark is needed.
-- _unverified_: A cornerless Bitmap layout without placement corners: +0x0A `i32 raster_x` (also the placement location), +0x0E `i32 raster_y`, +0x12 `u32 pixel_width` (also the placement width), +0x16 `u32 pixel_height` (also the placement height), +0x1A `u32 dib_length`, +0x1E `dib`; length 24 + dib_length. A reader would tell it from the corner layout by the length rule (44 + dib_length against 24 + dib_length), not by comparing raster location with corners. No bitmap in the corpus uses it (45 of 45 use corners).
-- _unverified_: SymbolVector nesting is limited to 64 levels. No nested SymbolVector exists in the corpus.
+- _unverified_: A cornerless Bitmap layout without placement corners: +0x0A `i32 raster_x` (also the placement location), +0x0E `i32 raster_y`, +0x12 `u32 pixel_width` (also the placement width), +0x16 `u32 pixel_height` (also the placement height), +0x1A `u32 dib_length`, +0x1E `dib`; length 24 + dib_length. A reader would tell it from the corner layout by the length rule (44 + dib_length against 24 + dib_length), not by comparing raster location with corners. No bitmap in the files examined uses it (45 of 45 use corners).
+- _unverified_: SymbolVector nesting is limited to 64 levels. No nested SymbolVector exists in the files examined.
 - _unverified_: Extension sub-record kind 8, version 6 (line endings) occurs only in primitive extensions, never in a preamble. Its text is three decimal `i32` values, `"<startShape> <endShape> <arrowHeadSize> "`, the Polyline end shapes; when all three are 0 (the default) the record is omitted. No kind-8 record exists in any of the 38,826 entries: every non-CommentText wrapper has E = 0, and all 318 Polylines have none.
 
 ### Open questions
@@ -2899,8 +2897,8 @@ GraphicOleEmbedInst (89):
 - Arc sweep direction from start to end: not decidable from the bytes; needs rendering.
 - Whether a Polygon whose last point differs from its first is closed back to the first point: 227 of 963 polygons do not repeat the first point; closure is not decidable from the bytes.
 - Whether a Bezier is a start point followed by k cubic segments of two control points and an end point each: the 3 Beziers (n = 10) cannot decide the segment structure.
-- Polyline end shapes: which numbers denote which arrow shapes, and whether other kinds may carry them. No end-shape record exists in the corpus.
-- Bytes after the pixel rows of a DIB without a CI_IMAGE trailer: another description says such bytes may exist, start with zeros, and have unknown meaning. No DIB in the corpus has them (31 of 31).
+- Polyline end shapes: which numbers denote which arrow shapes, and whether other kinds may carry them. No end-shape record exists in the files examined.
+- Bytes after the pixel rows of a DIB without a CI_IMAGE trailer: another description says such bytes may exist, start with zeros, and have unknown meaning. No DIB in the files examined has them (31 of 31).
 - The CI_IMAGE id byte: 0 on 14 of 14; meaning unknown.
 - The raster location of page bitmaps: never equal to the corners, non-zero, positive x (11 of 11); meaning unknown.
 - The OLE opaque words and `hdr1`: small integers, words 2 and 3 equal the corner width and height on 6 of 9; `hdr1` is 1 to 4.
@@ -2917,16 +2915,16 @@ GraphicOleEmbedInst (89):
 | A page graphic's location is non-zero except comment text and bitmaps | Location 0, 0 on 150 CommentText, 5 Rects and 2 OLE graphics; on no Bitmap.                                                                                                                        | **O**    |
 | An OLE instance has a non-zero location                               | Location 0, 0 on 2 of 9 OLE instances (box zero on 9 of 9).                                                                                                                                        | **O**    |
 | Only page bitmaps carry a CI_IMAGE trailer                            | 7 trailers sit in TitleBlockSymbol (64) bitmaps in the Cache, besides 7 page bitmaps.                                                                                                              | **O**    |
-| Base S+0x04 is `loc_y` and S+0x06 is `loc_x`                          | S+0x04 is bbox y1 and S+0x06 bbox x1. Read our earlier spec's way, the location lies outside the box on all 14,638 placed instances, 3,048 Globals, 3,463 off-page connectors, 1,141 Ports (§8.8). | **S**    |
+| Base S+0x04 is `loc_y` and S+0x06 is `loc_x`                          | S+0x04 is bbox y1 and S+0x06 bbox x1. Read the claim's way, the location lies outside the box on all 14,638 placed instances, 3,048 Globals, 3,463 off-page connectors, 1,141 Ports (§8.8). | **S**    |
 | Base S+0x0C is bbox x1 and S+0x0E is bbox y1                          | S+0x0C is loc_x and S+0x0E loc_y (§8.8).                                                                                                                                                           | **S**    |
 
 ### Parser divergences
 
-Resolved: `parseGraphicInstBase` (`structures.ts`) now reads the box corners y1, x1, y2, x2 and then the location x, y, so ports, Globals and off-page connectors carry their stored box and true location. `symbol-attachment.ts`, `net-pins.ts` and `page-groups.ts` therefore test the stored box. **E**: netlist coverage against Capture's exports is unchanged by the fix (fixtures 100% on every measure; corpus designs with exports unchanged). |
+`parseGraphicInstBase` (`structures.ts`) reads the box corners y1, x1, y2, x2 and then the location x, y, so ports, Globals and off-page connectors carry their stored box and true location. `symbol-attachment.ts`, `net-pins.ts` and `page-groups.ts` therefore test the stored box. **E**: netlist coverage against Capture's exports is the same under either box reading (fixtures 100% on every measure; the further designs with exports the same). |
 
-Parser coverage: the parser reads the graphic-instance base of Globals, Ports and off-page connectors (name and library indices, symbol name, db_id, box and location under our earlier spec's field names, display records, symbol kind) and the 9-byte Port and 5-byte Global/off-page tails; it reads a primitive list's count and skips the list by its boundary without decoding any primitive, skips the transform word, and does not read page graphic instances, GraphicObjects, bitmaps, OLE objects or SymbolVectors (the page parser stops before list 12).
+Parser coverage: the parser reads the graphic-instance base of Globals, Ports and off-page connectors (name and library indices, symbol name, db_id, box and location, display records, symbol kind) and the 9-byte Port and 5-byte Global/off-page tails; it reads a primitive list's count and skips the list by its boundary without decoding any primitive, skips the transform word, and does not read page graphic instances, GraphicObjects, bitmaps, OLE objects or SymbolVectors (the page parser stops before list 12).
 
-Page rendering (`render_page`) additionally decodes every primitive kind it draws (Rect, Ellipse, Line, Arc, Polygon, Polyline, Bezier, CommentText, SymbolVector) in both entry forms by the common end rule, and the page-graphics list (list 12); Bitmap and OLE entries are skipped by length and not drawn. The page tools return each non-blank CommentText of list 12 as a text note (`get_page` `text_notes`, `search_notes`), with its position and its CR LF or bare CR line ends written as LF; 4,337 notes in 60 corpus designs.
+Page rendering (`render_page`) additionally decodes every primitive kind it draws (Rect, Ellipse, Line, Arc, Polygon, Polyline, Bezier, CommentText, SymbolVector) in both entry forms by the common end rule, and the page-graphics list (list 12); Bitmap and OLE entries are skipped by length and not drawn. The page tools return each non-blank CommentText of list 12 as a text note (`get_page` `text_notes`, `search_notes`), with its position and its CR LF or bare CR line ends written as LF; 4,337 notes in 60 further designs.
 
 ---
 
@@ -3124,7 +3122,7 @@ LineStyle 4 occurs on 3 page Lines and 2 page Polylines.
 Fill (`u32`) and Hatch (`i32`) are stored on Rect, Ellipse and Polygon only; every other kind decodes without them. **S**
 
 - Fill values: 0 (2,052), 1 (6,160), 2 (143); 3 and above never occur. **O**
-- Fill 0 is solid and fill 1 hollow: drawing with that reading (the names another description gives) reproduces the symbols as Capture shows them on the rendered fixture pages, with IC, connector and title-block outlines hollow and arrowheads and diode bodies filled, while the opposite reading fills every IC body. **O** (new; rendered pages of `MULTIO.DSN` and `meta_carrier_sch_rev1.dsn`). Fill 2 is drawn hollow; its meaning stays open.
+- Fill 0 is solid and fill 1 hollow: drawing with that reading (the names another description gives) reproduces the symbols as Capture shows them on the rendered fixture pages, with IC, connector and title-block outlines hollow and arrowheads and diode bodies filled, while the opposite reading fills every IC body. **O** (rendered pages of `MULTIO.DSN` and `meta_carrier_sch_rev1.dsn`). Fill 2 is drawn hollow; its meaning stays open.
 - Fill 2 always pairs with hatch 3, 4 or 5 (2/3: 2, 2/4: 124, 2/5: 17). **O** (143 of 143). Another description's name "Hatched" for it is unconfirmed.
 - Hatch values: -1 (132, with fill 0 or 1), 0 (8,069), 2 (4 Polygons in the Cache, fill 0), 3 (2), 4 (131), 5 (17); nothing outside -1 to 6, and 6 never occurs. **O**
 
@@ -3194,11 +3192,11 @@ Anchor point (second and third numbers):
 
 ### 9.9 Net colour and style overrides
 
-Hierarchy nets carry their display overrides as text properties, not as binary fields. In the corpus: 13 `Color` properties, all `Default`; `Line Width` values `Thin` (2 nets) and `Default` (11); `Line Style` values `Solid` (2 Hierarchy nets) and `Default` (11). `Wide`, `Medium`, `Dash`, `Dot`, `Dash Dot` and `Dash Dot Dot` never occur. Every page net header keeps style 5 and width 3 regardless, so no text-to-enum mapping is testable. **O**
+Hierarchy nets carry their display overrides as text properties, not as binary fields. In the files examined: 13 `Color` properties, all `Default`; `Line Width` values `Thin` (2 nets) and `Default` (11); `Line Style` values `Solid` (2 Hierarchy nets) and `Default` (11). `Wide`, `Medium`, `Dash`, `Dot`, `Dash Dot` and `Dash Dot Dot` never occur. Every page net header keeps style 5 and width 3 regardless, so no text-to-enum mapping is testable. **O**
 
 ### Unverified
 
-- _unverified_: Listed values that never occur in the corpus: symbol-body colour 0; display extensions with two sub-records; display E 19, 24, 25, 39-42; justification record lengths 24, 25; justification code 2; cached symbol display colours 8, 37 and pin display colours 36, 47; cached symbol display modes 0, 3, 4; display colours 5, 13, 15, 18, 19, 25-27, 29, 31, 35, 37-39, 43-45, 47; placed-instance colours 2, 3, 5, 8, 18, 26; Global colour 43; page-graphic colours 0-5, 7, 10-14, 17, 20-23, 27, 29-33, 35, 37-39, 41-44, 47; wire colours 15, 16, 23-29, 31-34, 37, 40, 44; alias colours 3, 5, 15, 24, 25, 30, 31; net-header colours 0, 2-20, 22-26, 28, 29, 31-34, 36-41, 44; LineStyle 2, 5 on Ellipses, 5 on Rects and Lines, 1, 2 on Polygons, 0, 1, 2 on wires, 0, 1 on net headers; LineWidth 2 on Polygons and 0, 1 on net headers; fill/hatch pairs Rect 0/-1, 0/5, Ellipse 0/6, 1/6, 2/3, Polygon 2/3; default-font zero-slot patterns 'none' and 'slot 10 only'; transform words on types 57 and 88.
+- _unverified_: Listed values that never occur in the files examined: symbol-body colour 0; display extensions with two sub-records; display E 19, 24, 25, 39-42; justification record lengths 24, 25; justification code 2; cached symbol display colours 8, 37 and pin display colours 36, 47; cached symbol display modes 0, 3, 4; display colours 5, 13, 15, 18, 19, 25-27, 29, 31, 35, 37-39, 43-45, 47; placed-instance colours 2, 3, 5, 8, 18, 26; Global colour 43; page-graphic colours 0-5, 7, 10-14, 17, 20-23, 27, 29-33, 35, 37-39, 41-44, 47; wire colours 15, 16, 23-29, 31-34, 37, 40, 44; alias colours 3, 5, 15, 24, 25, 30, 31; net-header colours 0, 2-20, 22-26, 28, 29, 31-34, 36-41, 44; LineStyle 2, 5 on Ellipses, 5 on Rects and Lines, 1, 2 on Polygons, 0, 1, 2 on wires, 0, 1 on net headers; LineWidth 2 on Polygons and 0, 1 on net headers; fill/hatch pairs Rect 0/-1, 0/5, Ellipse 0/6, 1/6, 2/3, Polygon 2/3; default-font zero-slot patterns 'none' and 'slot 10 only'; transform words on types 57 and 88.
 - _unverified_: A display record draws one property of its owner (name, value or both) at a position relative to the owner. What is drawn needs Capture; the position fields hold small relative values.
 - _unverified_: Display body x, y is the position of the text box's first corner relative to the owner's location. The field layout holds; "first corner" is per name only.
 - _unverified_: DisplayMode names 0 DoNotDisplay (nothing drawn), 1 ValueOnly (value drawn), 2 NameAndValue (`name=value` drawn), 3 NameOnly (name drawn), 4 BothIfValued (`name=value` only when the value is non-empty). Meanings per name only; mode 4 never occurs.
@@ -3227,7 +3225,7 @@ Hierarchy nets carry their display overrides as text properties, not as binary f
 - The opaque display byte at body +0x0B: padding or a packed field. It takes all 256 values, 55% zero, 32% printable ASCII; no correlation with the display mode was found, which fits another description's theory of uninitialised alignment padding.
 - The flag payload `05 00 00 00 00 00 00` (another description's theory: locked): it never occurs on displays or placed instances; it occurs on 2 page Rects only.
 - How the flag record's `mode` byte relates to the value-if-exists flag: no flag record exists.
-- Display modes of 16 and above, their meaning and whether they are stray values: none exist in the corpus.
+- Display modes of 16 and above, their meaning and whether they are stray values: none exist in the files examined.
 - Which text categories default-font slots 0-9, 11 and 15-23 serve. Slots 3, 4 and 17-23 are 0 in all 105 files; slots 0-2, 5-9, 11, 15 and 16 are non-zero.
 - The upper 16 bits of CommentText and alias font references: many distinct values on both.
 - The RGB value of each colour index: no palette is stored in any of the 105 files.
@@ -3249,7 +3247,7 @@ Hierarchy nets carry their display overrides as text properties, not as binary f
 
 ### Parser divergences
 
-Resolved: `parseSymbolDisplayProp` reads +0x0B as an opaque byte and +0x0C as the `u16` display mode, which the page renderer uses. |
+`parseSymbolDisplayProp` reads +0x0B as an opaque byte and +0x0C as the `u16` display mode, which the page renderer uses. |
 
 Parser coverage: the parser decodes every SymbolDisplayProp (name index, x, y, font reference, rotation, colour) and attaches it to its owner, but nothing downstream reads those fields; it does not read the display mode, extensions, attribute-lock records, the transform word, wire or net style and width fields, the Library font table or default slots, or any fill and hatch.
 
@@ -3261,7 +3259,7 @@ Page rendering (`render_page`) additionally reads the display mode and draws a d
 
 A design is a set of schematic folders under `Views/`, each an ordered list of pages, with one folder as the root. The root folder's `Hierarchy` stream is Capture's flattened occurrence tree: one occurrence per placed part, per placement of a hierarchical block and per pin, plus the design net list and the title-block and off-page occurrences.
 
-Evidence in this chapter: **S** means the connectivity check's decoder, built from the layout below, read the Hierarchy stream to its exact last byte. It did so on 108 of 109 Hierarchy streams in 105 readable files; the one failure (`SENSORS EXPO DEMO_12MAY2016_1200.DSN`) holds a type-76 record inside a pin list and defeats both our parser and the check. **E** counts compare against `pstxnet.dat` / `pstxprt.dat` exports or Allegro netlists; **T** is a universal-netlist test; **O** is an observed count.
+Evidence in this chapter: **S** means the connectivity check's decoder, built from the layout below, read the Hierarchy stream to its exact last byte. It did so on 108 of 109 Hierarchy streams in 105 readable files; the one failure (one further design) holds a type-76 record inside a pin list and defeats both our parser and the check. **E** counts compare against `pstxnet.dat` / `pstxprt.dat` exports or Allegro netlists; **T** is a universal-netlist test; **O** is an observed count.
 
 ### 10.1 Folders, `Views Directory` and the Schematic stream
 
@@ -3269,20 +3267,20 @@ Evidence in this chapter: **S** means the connectivity check's decoder, built fr
 - A folder holds at most one Hierarchy stream, at `Views/<s>/Hierarchy/Hierarchy`; no other stream name occurs under `Hierarchy/`. **S** (162 folders)
 - The root folder always has a Hierarchy stream. **S** (105 of 105 files)
 - Most other folders have none. 53 listed folders have no Hierarchy stream; 46 of them are child schematics placed by blocks, and 5 are placed by no block (for example `SENSOR_BOARD`'s test-point sheet). **S**
-- A non-root folder can carry a Hierarchy stream of its own: 3 files list 2 or 3 folders with one (`EEM2TTL.DSN`: TOP and IO; `nixie.dsn`: NIXIE and SIM1; `trs80_power.dsn`: PSUPPLY, PSUPPLY-REV2 and SCHEMATIC1). Each such extra stream is the stale tree of a schematic that was once a root, or the tree of another root candidate (§10.2). **S** (102 files with one stream, 2 with two, 1 with three)
+- A non-root folder can carry a Hierarchy stream of its own: 3 files list 2 or 3 folders with one (the eight-buffer design below: TOP and IO; the SIM1 design: its root and SIM1; the three-root design: PSUPPLY, PSUPPLY-REV2 and SCHEMATIC1). Each such extra stream is the stale tree of a schematic that was once a root, or the tree of another root candidate (§10.2). **S** (102 files with one stream, 2 with two, 1 with three)
 - Every folder of every readable file is listed in `Views Directory`; no file has an unlisted folder. **S** (105 files)
-- A child schematic placed by several blocks is stored once (`EEM2TTL`: BUFFER placed 8 times; `SEQUENTIALTIMER`: monostable placed twice). **S**
+- A child schematic placed by several blocks is stored once (the eight-buffer design: BUFFER placed 8 times; the two-monostable design: monostable placed twice). **S**
 
-Reader rule: accept a file with more than one Hierarchy stream; the design's occurrence tree is the one in the root folder. With only the root stream read, `EEM2TTL` (two listed streams) matches its export on 100% of nets. **E**
+Reader rule: accept a file with more than one Hierarchy stream; the design's occurrence tree is the one in the root folder. With only the root stream read, the eight-buffer design (two listed streams) matches its export on 100% of nets. **E**
 
 ### 10.2 Choosing the root
 
 - The root is the schematic the `Library` stream's design suffix names. The suffix name is never empty and matches a folder (case-insensitively, after the folder-name mapping) in 105 of 105 files; that folder exists, is listed in `Views Directory` and carries `Hierarchy/Hierarchy` in all 105. **S**
 - The suffix name usually equals the first `Views Directory` entry: 98 of 105 files. The 7 others list it later (for example `HB1A-AAFM`, root `TOP-LEVEL` listed fifth). **S**
 - The Hierarchy stream's own `name` field equals its folder name. **S** (108 of 108)
-- A folder that another folder's occurrence tree places as a block is a child schematic; its own Hierarchy stream is a stale former root and is not read (`EEM2TTL`'s IO is placed by TOP; reading TOP alone matches the export 100%). **E**
-- Several unplaced folders can be root candidates: earlier revisions and simulation sheets (`trs80_power.dsn` holds PSUPPLY, SCHEMATIC1 and PSUPPLY-REV2). Capture netlists only the suffix-named one; reading all would list each revision's parts over the others' (one refdes on two nets). When the suffix names none of the candidates, every candidate is read. **S**
-- From the earlier golden pass: on every fixture with an export, the export's `C_PATH='@design.<schematic>(sch_1):…'` starts from the suffix-named schematic, including designs with 2 to 6 folders. One design that differs was saved after its export with a simulation sheet made root. **E**
+- A folder that another folder's occurrence tree places as a block is a child schematic; its own Hierarchy stream is a stale former root and is not read (the eight-buffer design's IO is placed by TOP; reading TOP alone matches the export 100%). **E**
+- Several unplaced folders can be root candidates: earlier revisions and simulation sheets (the three-root design holds PSUPPLY, SCHEMATIC1 and PSUPPLY-REV2). Capture netlists only the suffix-named one; reading all would list each revision's parts over the others' (one refdes on two nets). When the suffix names none of the candidates, every candidate is read. **S**
+- On every fixture with an export, the export's `C_PATH='@design.<schematic>(sch_1):…'` starts from the suffix-named schematic, including designs with 2 to 6 folders. One design that differs was saved after its export with a simulation sheet made root. **E**
 - The root scope's pages are the root folder's `Pages`. **S** (105 of 105)
 - A folder no root reaches is a sheet the design no longer uses and is left out, as Capture's netlist leaves it out; only a file with no usable root has every page read as is. 5 listed folders are reached by no block; no export covers them, so the rule is **S** for the structure and unconfirmed against an export.
 - A design with no Hierarchy stream is read flat, pages unchanged. Every decoded design has a root stream; the parser's flat path is covered by a test. **S**
@@ -3349,7 +3347,7 @@ For every record except the root and the derived frame, the first full prefix bo
 | Field  | Type | Meaning                                                                                                  | Evidence |
 | ------ | ---- | -------------------------------------------------------------------------------------------------------- | -------- |
 | frame  | 68   | Full prefix, short prefix, preamble                                                                      | S (630)  |
-| `id`   | u32  | `0xFFFFxxxx`, counting down by one per port (`EEM2TTL`: 4294967191, 4294967190, …); not an occurrence id | S (630)  |
+| `id`   | u32  | `0xFFFFxxxx`, counting down by one per port (the eight-buffer design: 4294967191, 4294967190, …); not an occurrence id | S (630)  |
 | `name` | lstr | Port name                                                                                                | S (630)  |
 
 - The port list sits before the net list and does not shift the occurrence tree. **S**
@@ -3380,7 +3378,7 @@ Both use the occurrence link layout. **S** (104 streams)
 | `occurrence_id` | u32      | In the occurrence id space                                   | S (104)  |
 | `instance_id`   | u32      | `db_id` of the title block or off-page connector on a page   | S (104)  |
 
-- The 8 bytes our earlier spec called unknown after each 0x52 and 0x5B structure are these two ids. **S** (104 of 104)
+- The 8 bytes after each 0x52 and 0x5B structure are these two ids. **S** (104 of 104)
 - There is exactly one type-82 record per title block on the root folder's pages, and exactly one type-91 record per off-page connector; the `instance_id` multisets equal the page `db_id`s. **S** (104 of 104 files)
 - Both lists are normally in ascending `occurrence_id` order, not page order: type 82 on 102 of 104, type 91 on 104 of 104. **O**
 - Type-82 properties seen: `Page Number`, `Page Count`, `Schematic Page Number`, `Schematic Page Count`, `Title`, `Name`, `Color`, `Doc`, `OrgName`, `OrgAddr1` to `OrgAddr4`, `RevCode`, `Cage Code`, `Page Contents:`. **O**
@@ -3449,9 +3447,9 @@ A part occurrence and a block occurrence are one record type; which it is follow
 | `trailing_data`    | scope    | Part: 8 zero bytes (the three scope counts at zero). Block: the placement's nested scope, `u16` nets (67), `u16` type-82 links, `u32` type-91 links, ending exactly at the derived boundary; lengths 127 to 27,445 bytes | S (17,985 parts, 336 blocks) |
 | `child_count`      | u16      | At the derived boundary                                                                                                                                                                                                  | S (18,321)                   |
 
-- The type byte 0x42 and the two u32 our earlier spec reads after `instance_id` are the derived frame's full prefix (type, length, zero word). **S** (18,321)
-- The 8 bytes our earlier spec called unknown after `db_id` are that prefix, and the 4 after the two strings are `designator_index`. **S**
-- Block occurrences carry references too (`EEM2TTL`: BUFFER2, SW6). `reference` is empty only when the occurrence was never annotated. **S**
+- The type byte 0x42 and the two u32 after `instance_id` are the derived frame's full prefix (type, length, zero word). **S** (18,321)
+- The 8 bytes after `db_id` are that prefix, and the 4 after the two strings are `designator_index`. **S**
+- Block occurrences carry references too (the eight-buffer design: BUFFER2, SW6). `reference` is empty only when the occurrence was never annotated. **S**
 - The occurrence id and the instance id sit next to each other in the link, which is how a CIS entry ties to a placed instance. **S** (18,321)
 - A part occurrence has empty `contents` and `child_count = 0` (17,933 of 17,933). **S** A block occurrence has non-empty `contents` and `child_count > 0` (336 of 336). **S**
 - Root-level occurrences follow neither page order nor id order: ascending by id on only 12 of 104 streams. **O**
@@ -3467,7 +3465,7 @@ A part occurrence and a block occurrence are one record type; which it is follow
 | `pin_index`     | u16      | Zero-based pin position                               | S          |
 
 - A pin occurrence records pin identity only: occurrence id, index and properties, never a net. **S**
-- **Bus pins** (new layout order): one type-68 record, then one type-69 record per bus member, all with the bus pin's `pin_index`. The member count equals the range width of the block pin name on 1,212 of 1,212 bus pins. **S**
+- **Bus pins**: one type-68 record, then one type-69 record per bus member, all with the bus pin's `pin_index`. The member count equals the range width of the block pin name on 1,212 of 1,212 bus pins. **S**
 - **Part occurrences.** `pin_count` equals the placed part's pin count on 17,653 of 17,685; the 32 others are in `reServer industrial J401` (for example 13 against 14). **S**
 - `pin_index` is the page pin's ordinal minus 1: page pins are stored in ordinal order on 17,685 of 17,685 parts, and the indices form a permutation of 0..n-1 on 17,671 of 17,685 (14 fail in `CLAYR6`, for example 0, 1, 2, 3, 8). **S**
 - Pin occurrences are in ascending `pin_index` order on 17,589 of 17,685 parts; the other orders have no known meaning. **O**
@@ -3482,7 +3480,7 @@ A part occurrence and a block occurrence are one record type; which it is follow
 - The occurrence watermark is the u32 at Library design suffix +0x04, after a reserved word that is 0 on 105 of 105. Observed range 1 to 188,680. **S**
 - It is one u32; its upper 16 bits are non-zero on 15 of 104. **O**
 - It is at least the largest root occurrence id on 100 of 104 files (equal on 67, greater on 33) and below it on 4 (for example BeagleBoard-xM: watermark 128,608, largest id 128,907). **O**
-- The root schematic's `max_id` exceeds every occurrence id of its Hierarchy stream on 103 of 104 (`nixie`: `max_id` 1,238 against id 1,961). Every listed schematic's `max_id` exceeds the watermark on 147 of 162 (15 fail, for example `SENSOR_BOARD` LDR-D-Unit 5,308 against 6,404). **S**
+- The root schematic's `max_id` exceeds every occurrence id of its Hierarchy stream on 103 of 104 (the SIM1 design: `max_id` 1,238 against id 1,961). Every listed schematic's `max_id` exceeds the watermark on 147 of 162 (15 fail, for example `SENSOR_BOARD` LDR-D-Unit 5,308 against 6,404). **S**
 - Writer rule: the watermark can lag the ids present (4 of 104 files), so allocate a new occurrence id above both the watermark and every id in use, then store the last id allocated. **O**
 
 ### 10.12 Occurrence properties
@@ -3490,7 +3488,7 @@ A part occurrence and a block occurrence are one record type; which it is follow
 - Every framed Hierarchy record can carry properties in its short prefix as `(u32 name_index, u32 value_index)` pairs into the Library string table; all 10,743 pairs on 66, 67, 68, 82 and 91 records resolve. **S**
 - Occurrence properties are values of that occurrence layered over the page object's own: the pin `Number` property overrides the pin number, and with it our parser matches export pin numbers 100% on the fixtures. **E**
 - Design net (67) properties seen: `DIFFERENTIAL_PAIR` (1,338), `VOLTAGE` (10), `Color`, `Line Width`, `Line Style` (4 each). **O**
-- A design net's `DIFFERENTIAL_PAIR` and `VOLTAGE` properties are the net properties Capture's Allegro netlister exports: on `MIC_ARRAY_RELEASE.DSN`, all 7 non-empty ones (`VOLTAGE` on 2.5V, 3.3V, 5V, 12V and 5V_EXT, `DIFFERENTIAL_PAIR='USB_OTG_FS'` on USB_OTG_FS_DP and USB_OTG_FS_DM) appear on the same nets with the same values in its `pstxnet.dat`, and the one with an empty value (`U5V_USB`) does not. `DIFFERENTIAL_PAIR` names a pair: every value names exactly two nets (794 pairs in 4 designs). A property of a net inside a block belongs to the net named with the block's placement suffix (`OSC_IN` in block CLOCK0 is `OSC_IN_CLOCK0`); all 368 such properties land on a netlist net. **E** (export), **O** (pairs, block nets).
+- A design net's `DIFFERENTIAL_PAIR` and `VOLTAGE` properties are the net properties Capture's Allegro netlister exports: on one design, all 7 non-empty ones (`VOLTAGE` on 2.5V, 3.3V, 5V, 12V and 5V_EXT, `DIFFERENTIAL_PAIR='USB_OTG_FS'` on USB_OTG_FS_DP and USB_OTG_FS_DM) appear on the same nets with the same values in its `pstxnet.dat`, and the one with an empty value (`U5V_USB`) does not. `DIFFERENTIAL_PAIR` names a pair: every value names exactly two nets (794 pairs in 4 designs). A property of a net inside a block belongs to the net named with the block's placement suffix (`OSC_IN` in block CLOCK0 is `OSC_IN_CLOCK0`); all 368 such properties land on a netlist net. **E** (export), **O** (pairs, block nets).
 - Instance link (66) properties seen include `Value` (35) and `PCB Footprint`, with many user properties (`BuildOptions`, `Assembly`, `Part Number`, `Manufacturer`, `DNP`, …). **O**
 - Pin occurrence (68) properties seen: only `Number` (27). **S**
 - **Net format properties.** A design net carrying one of `Color`, `Line Width`, `Line Style` carries all three as short-prefix pairs (4 of 4 nets). **O**
@@ -3505,7 +3503,7 @@ A part has an instance reference in its page record and an optional occurrence r
 Displayed reference, in order:
 
 1. If `designator_index` is non-zero, the Library string at that index. All 24 non-zero indices are in range and name a non-empty string, and that string differs from both `reference` and the instance reference (24 of 24). **S** for the structure; no export covers these 24.
-2. Else, a non-empty `reference`. This reproduces the export refdes on 7,199 of 7,203 parts; the 4 others differ only in case (`ONYXPSU`). **E**
+2. Else, a non-empty `reference`. This reproduces the export refdes on 7,199 of 7,203 parts; the 4 others differ only in case (one design). **E**
 3. Else, the page instance reference: 6,998 of 7,002 empty occurrence references (4 case-only). **E**
 
 - Annotation by instance: the drawing carries the reference (R5, BLK1) and the occurrence carries the same or nothing. Annotation by occurrence: the drawing keeps a placeholder (R?, BLK?) and only the occurrence carries the reference, for parts and blocks alike. Our parser reads the occurrence reference first and the drawing's where the occurrence has none. **E** (7,199 of 7,203)
@@ -3524,23 +3522,23 @@ Displayed reference, in order:
 - Every placed part and every block on the root folder's pages has exactly one root-level occurrence (multiset equality). **S** (104 of 104)
 - A block occurrence's direct children equal, as a multiset of `instance_id`, the placed parts (and blocks) of the child folder's pages on 317 of 336 blocks; the 19 others are the `CLAYR6` blocks above. **S**
 - Child schematic pages carry hierarchical ports (type 23) whose names equal the block's port names as a set on 303 pages, form a subset on 35, and are absent on 22. **S**
-- **Block pin positions.** For an unrotated, unmirrored block, a port's connection point is the block location plus the stored port hotpoint: 4,548 of 4,548 pins. For rotated or mirrored blocks the plain sum fails on 134 of 136 pins (for example `buddy_sch_rev1.dsn`, transform 0x730); location plus the transformed hotpoint matches 34 of them. **S**
+- **Block pin positions.** For an unrotated, unmirrored block, a port's connection point is the block location plus the stored port hotpoint: 4,548 of 4,548 pins. For rotated or mirrored blocks the plain sum fails on 134 of 136 pins (for example a block with transform 0x730); location plus the transformed hotpoint matches 34 of them. **S**
 - Block pins carry wire ids as part pins do: 3,096 wired (900 of them on bus wires) and 204 unwired. An unwired block pin binds nothing, and the port's net stays local. **S**
-- A block pin's `net_id` (+0x0A, §7.4) is always 0, wired or not: 4,462 wired and 222 unwired block pins across the expanded pages of the 106 readable corpus and fixture designs. An unwired block pin therefore names no SchematicNet, and the parser binds a port from the block pin's `wire_id` alone. **S**
+- A block pin's `net_id` (+0x0A, §7.4) is always 0, wired or not: 4,462 wired and 222 unwired block pins across the expanded pages of the 106 readable designs examined (fixtures and further files). An unwired block pin therefore names no SchematicNet, and the parser binds a port from the block pin's `wire_id` alone. **S**
 - **Port type** (the u32 in the port trailer): values 0 (555), 1 (624), 2 (579), 4 (196) and 7 (62); 3, 5 and 6 never occur on 2,016 ports. **O** It equals the same-named block pin's type on 4,368 of 4,412, and the pin type of the port's cached PortSymbol on only 1,240 of 2,016. **S**
 
 ### 10.15 Expanding blocks: page copies and placement-local nets
 
-A child schematic is stored once; each block occurrence instantiates all of its pages. Our parser copies the child's pages once per block occurrence; `EEM2TTL` and `SEQUENTIALTIMER` (repeated blocks) match their exports 100%. **E**
+A child schematic is stored once; each block occurrence instantiates all of its pages. Our parser copies the child's pages once per block occurrence; the eight-buffer design and the two-monostable design (repeated blocks) match their exports 100%. **E**
 
 Expansion (verified one level and three levels deep against Allegro netlist exports, and for bus members and nested ports against the designs' own root net lists): **T**
 
-- For each DrawnInstance on a page, the block occurrence of the current scope whose `instance_id` equals the block's `db_id` names the child schematic and opens its scope; the child's pages are copied once per placement and the copy's DrawnInstances are expanded in turn. **E** (`EEM2TTL`, `SEQUENTIALTIMER` 100%)
+- For each DrawnInstance on a page, the block occurrence of the current scope whose `instance_id` equals the block's `db_id` names the child schematic and opens its scope; the child's pages are copied once per placement and the copy's DrawnInstances are expanded in turn. **E** (the eight-buffer design and the two-monostable design, 100%)
 - Two blocks are passed over: one with no occurrence in the stream, and one whose schematic is already open above it on the same path (a reference to another design file's schematic of the same name; `CLAYR6`'s 19 blocks name its root `SCHEMATIC1`). **S**
 
 A placement's page copies differ from the drawing in four ways:
 
-1. Reference designators are those the placement's scope annotates; an instance whose occurrence annotates none keeps its inline reference. **E** (flat: 7,199 of 7,203; hierarchical: `EEM2TTL`, `SEQUENTIALTIMER` components 100%)
+1. Reference designators are those the placement's scope annotates; an instance whose occurrence annotates none keeps its inline reference. **E** (flat: 7,199 of 7,203; hierarchical: the eight-buffer design and two-monostable design components 100%)
 2. Pin numbers are those the placement's occurrence assigns through its pins' `Number` properties where it assigns any; otherwise the page's pin map answers. **T** A multi-section part shared by several placements is drawn once in one section, so its page record holds only that section's pin numbers; annotation gives each placement its own section, and the pin record holds that assignment. A hex inverter drawn once in a block placed twice is one component, reporting pins 1 to 4 from one placement and 5 to 9 from the other, as Capture's netlist does. **T**
 3. Pin net ids move into a range of their own, a multiple of 2^32 above the file's 32-bit ids, so a pin drawn once never shares a net-id group across placements; the two sentinel values are left alone. **T**
 4. Hierarchical ports bind to the parent page: the child's port symbol, named through `strLst[pairingId]`, is matched by name to the DrawnInstance's symbol pin, and that pin's position and net id on the parent page are recorded on the copy. **T**
@@ -3549,16 +3547,16 @@ Net classification in a placement:
 
 - A wire group attached to a bound hierarchical port takes the parent's net (its pins join the parent's net-id group under the parent page and block pin coordinate); nothing is reported under the port's own name. **T**
 - A group named as a member of a bound bus port is on that port's member: port `DATA[7:0]` has groups `DATA7` to `DATA0`. Capture joins bus members by name, so bus entries are not needed. **T**
-- A group that carries a bound scalar port's name, or another name of a group on that port, is on that port even on a page that does not draw the port symbol: Capture joins a schematic's same-named nets across its pages. On the two corpus designs this changes (`HB1A-AAFM`, `meta_module_sch_rev1`), the 138 board nets their moved pins sit on match the Allegro boards exactly, against none before (for example `meta_module` C25.1 on `Q0_VDDIO`, U3.F8 on `MVDD0`). **E**
-- A group attached to a Global keeps its bare name, so a power net is one net across the design (`SEQUENTIALTIMER`: `GND`, `VCC` unsuffixed in the export). **E**
-- Every other group is local to the placement and is suffixed with `_` plus the placement path, so two placements of one drawing report two nets (`SEQUENTIALTIMER`: `N00439_MV1`, `N00439_MV2`; `EEM2TTL`: `DIR_BUFFER1` to `DIR_BUFFER8`). This holds for every placement, repeated or not. **E**
-- In another description's terms: on the parent page the net at a block port's connection point is the port's outside net; on the child page the net at a hierarchical port's connection point is its inside net, ports matching block ports by trimmed, case-insensitive name. The inside net takes the outside net's name on that occurrence's child pages, and a child net that only shares a name with a parent net is not joined to it. **T** When the outside net is unknown (an unwired block pin), the inside net stays local with the placement suffix; another description writes `<inside>_<occurrence path>` only for copies of repeated blocks, while our earlier spec and the exports suffix every placement, and the two agree where the path is the occurrence reference. **E**
+- A group that carries a bound scalar port's name, or another name of a group on that port, is on that port even on a page that does not draw the port symbol: Capture joins a schematic's same-named nets across its pages. On the two designs examined where this joins nets (`HB1A-AAFM` and one further design), the 138 board nets their moved pins sit on match the Allegro boards exactly, and none match without the join (for example the further design's C25.1 on `Q0_VDDIO`, U3.F8 on `MVDD0`). **E**
+- A group attached to a Global keeps its bare name, so a power net is one net across the design (the two-monostable design: `GND`, `VCC` unsuffixed in the export). **E**
+- Every other group is local to the placement and is suffixed with `_` plus the placement path, so two placements of one drawing report two nets (the two-monostable design: `N00439_MV1`, `N00439_MV2`; the eight-buffer design: `DIR_BUFFER1` to `DIR_BUFFER8`). This holds for every placement, repeated or not. **E**
+- In another description's terms: on the parent page the net at a block port's connection point is the port's outside net; on the child page the net at a hierarchical port's connection point is its inside net, ports matching block ports by trimmed, case-insensitive name. The inside net takes the outside net's name on that occurrence's child pages, and a child net that only shares a name with a parent net is not joined to it. **T** When the outside net is unknown (an unwired block pin), the inside net stays local with the placement suffix; another description writes `<inside>_<occurrence path>` only for copies of repeated blocks, while the exports suffix every placement, and the two agree where the path is the occurrence reference. **E**
 - A pin on a port symbol with no wire, marked with the sentinel net id, is on that port's group; a pin on a Global is on the Global's net. **T**
 
 Placement path:
 
 - The suffix is `_` plus the path elements from the root down, joined with `_`, upper-cased: `_BLK1` one level down, `_BLK1_SUB2_UNIT3` three levels down. One level is **E** (`_MV1`, `_BUFFER7` in the exports); three levels is **T** against an Allegro export.
-- Each path element is the reference the block occurrence annotates, or the name drawn on the block where the occurrence annotates none: `EEM2TTL`'s export names `DIR_BUFFER7`, `DIR_BUFFER8` after the references BUFFER7, BUFFER8, not the block names BUFFER14, BUFFER15. **E**
+- Each path element is the reference the block occurrence annotates, or the name drawn on the block where the occurrence annotates none: the eight-buffer design's export names `DIR_BUFFER7`, `DIR_BUFFER8` after the references BUFFER7, BUFFER8, not the block names BUFFER14, BUFFER15. **E**
 
 Chains and buses across ports:
 
@@ -3567,15 +3565,15 @@ Chains and buses across ports:
 - When no wire on the parent page carries a member (a bus running straight from one block pin to another), the parent bus passes it on: the member gets a net id of its own under the parent, named as the parent's member, and the chain continues upward. **T**
 - A block pin that is not wired, or is wired to something other than a bus, leaves the port's members local to the placement. **T**
 
-Repeated-block naming in another description's terms agrees: a copy of a child schematic instantiated more than once follows these page-copy rules (`EEM2TTL`, `SEQUENTIALTIMER` 100%). **E** Every page net name that is not a port or Global name on the page gets `_<occurrence path>`; Global and port names keep design scope. **E** Generated `N<digits>` names take the same suffix (`N00439_MV1`, `N00454_MV1`). **E**
+Repeated-block naming in another description's terms agrees: a copy of a child schematic instantiated more than once follows these page-copy rules (the eight-buffer design and the two-monostable design, 100%). **E** Every page net name that is not a port or Global name on the page gets `_<occurrence path>`; Global and port names keep design scope. **E** Generated `N<digits>` names take the same suffix (`N00439_MV1`, `N00454_MV1`). **E**
 
 ### Refuted
 
 | Claim                                                                                                                        | What the files show                                                                                          | Evidence |
 | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------- |
-| With several folders listed, only the root's folder has a Hierarchy stream                                                   | 3 of 16 such files have 2 or 3 listed streams (`EEM2TTL`, `nixie`, `trs80_power`)                            | S        |
+| With several folders listed, only the root's folder has a Hierarchy stream                                                   | 3 of 16 such files have 2 or 3 listed streams (the eight-buffer design, the SIM1 design and the three-root design)                            | S        |
 | A second Hierarchy stream lives in an unlisted folder that is never root                                                     | Second streams exist only in listed folders; no unlisted folder in 105 files                                 | S        |
-| Of two Hierarchy streams, the other belongs to a folder neither suffix-named nor listed                                      | Both folders listed in the two-stream files; `trs80_power` has three listed                                  | S        |
+| Of two Hierarchy streams, the other belongs to a folder neither suffix-named nor listed                                      | Both folders listed in the two-stream files; the three-root design has three listed                                  | S        |
 | Every schematic folder has a Hierarchy stream                                                                                | 53 listed folders have none                                                                                  | S        |
 | Header `port_count` is always 0                                                                                              | Non-zero on 32 of 108 streams (630 records)                                                                  | S        |
 | Header port `id` is `0xFFFFFFFF`                                                                                             | 0 of 630; all `0xFFFFxxxx`, counting down per port                                                           | S        |
@@ -3610,7 +3608,7 @@ Repeated-block naming in another description's terms agrees: a copy of a child s
 
 ### Unresolved conflicts
 
-- **Link preamble extension (37 or 39 bytes).** Our earlier spec reads it as a display-property block for the occurrence reference; another description reads it as a kind-2 attribute-lock sub-record. The data fix only the layout (972 kind-2 sub-records, `m = 37` on 3 and 39 on 969) and that the body follows the preamble length. Settled by locking or moving a reference's display in Capture and diffing the extension.
+- **Link preamble extension (37 or 39 bytes).** One reading takes it as a display-property block for the occurrence reference; another description reads it as a kind-2 attribute-lock sub-record. The data fix only the layout (972 kind-2 sub-records, `m = 37` on 3 and 39 on 969) and that the body follows the preamble length. Settled by locking or moving a reference's display in Capture and diffing the extension.
 
 ### Open questions
 
@@ -3626,20 +3624,20 @@ Repeated-block naming in another description's terms agrees: a copy of a child s
 - The order of root-level occurrences: not id order on 92 of 104 streams, not page order.
 - How an instance link (66) property relates to the part's own property of the same name. They occur in 8 designs (footprint, part number, manufacturer, value, DNP and others), and the parser does not apply them. They are not plain overrides: in the OpenCellular SDR fixture, U9's link `Part Number` is `XC7A100T-3FGG484E`, while the part's own property and the design's assembly BOM both say `XC7A100T-2FGG484I7006`, so a link property can be stale. Data needed: every design with both link properties and a Capture part export (`pstxprt.dat`), compared property by property.
 - Which ids the Schematic `id_registry` holds beyond page objects: belongs to the directories chapter.
-- DrawnInstance unknown bytes (our earlier spec counts 30): another description names them; the page chapter owns the layout.
-- Our earlier spec's heuristics, with what the data now show:
+- DrawnInstance unknown bytes (one reading counts 30): another description names them; the page chapter owns the layout.
+- Reader heuristics, with what the data show:
   - Top-level layout chosen by reading to the exact end: holds on 108 of 109 streams, and only one layout ever fits.
   - Pin ordinal = `pin_index` + 1: page pins are in ordinal order on 17,685 of 17,685 parts; indices are a permutation on 17,671 of 17,685.
   - Bus members matched by position: member counts equal range widths on 1,212 of 1,212 bus pins; member order is not checkable.
   - A schematic no root reaches is left out: 5 listed folders are unreached; no export covers them.
-  - Only the suffix-named root is read among several unplaced roots: `trs80_power` and `nixie` hold several.
-  - A view another view places is not a root: `EEM2TTL`'s IO is placed by TOP, and reading TOP matches the export 100%.
+  - Only the suffix-named root is read among several unplaced roots: the three-root and SIM1 designs hold several.
+  - A view another view places is not a root: the eight-buffer design's IO is placed by TOP, and reading TOP matches the export 100%.
 
 ### Parser divergences
 
 None in this chapter: no verdict found the parser contradicting the files here.
 
-Resolved: a bus port member that follows the parent's member wire took the wire group's lowest SchematicNet id (`Wire.id`) as its net-group key, while every pin keys by the wire `db_id` its `wire_id` names (76,727 of 76,727 wired pins on the 106 readable designs match a page wire's `db_id`, none a `Wire.id`). The two id spaces overlap, so the member could join an unrelated wire's group. The group key is now the group's lowest wire `db_id` (`page-groups.ts`). **T** (`hierarchy-connectivity.test.ts`: the TOPCLK wire's `db_id` equals the X_D1 wire's SchematicNet id, and C6.1 lands on TOPCLK under the old key); nets are identical on every readable corpus and fixture design, so none hit the overlap. The same walk, when the parent's member has no wire, added the parent placement's offset to a block pin wire id the expander had already shifted; it now keeps that id (`net-pins.test.ts`).
+A bus port member that follows the parent's member wire takes the group's lowest wire `db_id` as its net-group key (`page-groups.ts`), as every pin keys by the wire `db_id` its `wire_id` names (76,727 of 76,727 wired pins on the 106 readable designs match a page wire's `db_id`, none a `Wire.id`). The two id spaces overlap, so a key of the group's lowest SchematicNet id (`Wire.id`) could join the member to an unrelated wire's group. **T** (`hierarchy-connectivity.test.ts`: the TOPCLK wire's `db_id` equals the X_D1 wire's SchematicNet id, and C6.1 lands on TOPCLK under a `Wire.id` key); nets are identical under both keys on every readable design examined, fixtures included, so none hit the overlap. When the parent's member has no wire, the same walk keeps the block pin wire id the expander already shifted, without adding the parent placement's offset again (`net-pins.test.ts`).
 
 Parser coverage: `hierarchy-parser.ts` reads the root name, header port names, the scope lists (design net ids, names and properties; it skips 82 and 91 bodies), the occurrence tree with references, `contents`, pin occurrences and their `Number` properties, and the nested block scopes, and `hierarchy-expander.ts` implements root choice and §10.15 and names each design net property's net with its placement suffix; `resolveNetProperties` in `dsn-parser.ts` gives the netlist every non-empty design net property but the net format properties (`Color`, `Line Width`, `Line Style`), under the net's netlist name, which `search_nets` and the XNET queries return as `net_properties`. The parser skips `designator_index` as unknown, and does not read root data, link extensions beyond their length, the watermark, header port ids or IREF.
 
@@ -3687,7 +3685,7 @@ Evidence in this chapter: **S** counts come from the connectivity check over the
 - One SchematicNet id may span several geometric nodes (islands): 1,549 ids do. They are one page net sharing the id and its name; each fresh export puts them on one net. **E**
 - Wire `db_id`s are named by pin wire ids (57,816), connector tails (14,478) and port trailers (1,725), all on the same page. Net ids are named by wires (84,521), pin net ids (910), bus member lists (12,130) and net-name rows (25,414). **S**
 - An Alias (49) is a net-name label owned by one wire; its name is one of its net's row names on 15,772 of 16,163 aliases (391 have no row). **S**
-- **Junctions.** There is no junction record; a dot is bit 0 or 1 of a wire's flags, at that wire's start or end. **S** At most one scalar wire owns a junction point on 18,125 of 18,243 points; 118 points are owned by two (`parallella-aafm` FMC). **S** Wire ends at flagged points: 3 on 16,624, 2 on 1,012, 4 on 607. **O** A flagged point has at least three connections (wire ends, pins, connector points) on 18,241 of 18,243, and a point where three or more wire ends meet is flagged on 17,231 of 17,235. **S** Bus wires have flags 0 on 2,882 of 2,884; 2 have value 2 (`parallella_schematic.dsn`, `parallella_e16_z7020_schematic.dsn`). **S**
+- **Junctions.** There is no junction record; a dot is bit 0 or 1 of a wire's flags, at that wire's start or end. **S** At most one scalar wire owns a junction point on 18,125 of 18,243 points; 118 points are owned by two (`parallella-aafm` FMC). **S** Wire ends at flagged points: 3 on 16,624, 2 on 1,012, 4 on 607. **O** A flagged point has at least three connections (wire ends, pins, connector points) on 18,241 of 18,243, and a point where three or more wire ends meet is flagged on 17,231 of 17,235. **S** Bus wires have flags 0 on 2,882 of 2,884; 2 have value 2 (two parallella designs). **S**
 - Junction flags are display data: naming by coincidence alone reproduces the exports. **E**
 
 ### 11.3 Pin connection fields
@@ -3703,18 +3701,18 @@ The high bit does not mark connection. Over 105 decoded design files (all pages 
 | Value          | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                              | Evidence |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | a wire `db_id` | A scalar wire on the same page ends exactly at the hotpoint; the pin's `net_id` is then 0 (57,816 of 57,816). Block pins also name bus wires ending at the pin (900).                                                                                                                                                                                                                                                                                | S        |
-| `0xFFFFFFFF`   | No wire touches the pin; a Global or off-page connector's connection point lies on it, or another pin's hotpoint equals it. Holds on 5,052 unwired pins; exceptions: 900 block pins name a bus wire ending at the pin, and 4 abutting part pins of `SPICE_DIFFCIRCUIT` have `wire_id` 0. Every such pin has a non-zero `net_id` (816 of 816). The pin's net is fixed by that coincidence; a sentinel pin never sits on a wire endpoint or wire body. | S        |
-| 0              | The pin touches nothing: no wire end, connector point or pin. One exception (`DECADECOUNTER`, a pin at a wire end).                                                                                                                                                                                                                                                                                                                                  | S        |
+| `0xFFFFFFFF`   | No wire touches the pin; a Global or off-page connector's connection point lies on it, or another pin's hotpoint equals it. Holds on 5,052 unwired pins; exceptions: 900 block pins name a bus wire ending at the pin, and 4 abutting part pins of one design have `wire_id` 0. Every such pin has a non-zero `net_id` (816 of 816). The pin's net is fixed by that coincidence; a sentinel pin never sits on a wire endpoint or wire body. | S        |
+| 0              | The pin touches nothing: no wire end, connector point or pin. One exception (a pin at a wire end in one design).                                                                                                                                                                                                                                                                                                                                  | S        |
 
-- A pin is wired exactly when a scalar wire endpoint equals its hotpoint, and its `wire_id` then names such a wire: 59,572 of 59,573 part pins (1 exception: `DECADECOUNTER` pin at (400,140) has `wire_id` 0 at a wire end). **S**
+- A pin is wired exactly when a scalar wire endpoint equals its hotpoint, and its `wire_id` then names such a wire: 59,572 of 59,573 part pins (1 exception: that design's pin at (400,140) has `wire_id` 0 at a wire end). **S**
 - No pin hotpoint lies strictly inside a wire segment on 62,871 of 62,873 pins; the 2 exceptions are in `reServer industrial J401` at (1610, 290) and (1610, 300). **S**
 - An unwired pin's `wire_id` is 0 (4,241) or `0xFFFFFFFF` (816). **S**
-- Unwired-pin rule (`0xFFFFFFFF` exactly when a connector point or another pin is there, else 0): holds on 5,052 pins; 900 block pins instead name a bus wire ending at the pin (the bus extends the rule), and 4 part pins of `SPICE_DIFFCIRCUIT.DSN` (two corpus copies, at (140,350) and (140,390)) abut another pin yet have `wire_id` 0 with a non-zero `net_id`. **S**
+- Unwired-pin rule (`0xFFFFFFFF` exactly when a connector point or another pin is there, else 0): holds on 5,052 pins; 900 block pins instead name a bus wire ending at the pin (the bus extends the rule), and 4 part pins of one design (a file and a byte copy of it, at (140,350) and (140,390)) abut another pin yet have `wire_id` 0 with a non-zero `net_id`. **S**
 
 **`net_id`** (pin +0x0A):
 
 - When non-zero it names a SchematicNet on the same page (910 of 910): the same id space as `Wire.id`. **S**
-- It is non-zero only on pins that no wire touches, on 909 of 910; the exception is `DECADECOUNTER`. **S**
+- It is non-zero only on pins that no wire touches, on 909 of 910; the exception is in the design of the `wire_id` 0 exception above. **S**
 - It is set on wireless connections (pin on pin, connector on pin), and also on 89 pins that touch nothing at all (`wire_id` 0). **O**
 
 ### 11.4 Connectors: names and connection points
@@ -3757,8 +3755,8 @@ This reproduces the tail-wire endpoint on 8,013 of 8,013 Globals, 6,273 of 6,465
 ### 11.6 Unconnected pins
 
 - A pin that touches no wire, connector point or other pin is unconnected (`wire_id` 0). The export lists such pins under the pseudo-net `NC` (1,542 pins), which is not a design net; 22 isolated pins are absent from the export. **E** Our parser infers `NC` the same way (`net_id` 0 and no wire, symbol or overlapping pin at the coordinate) and reproduces the export's pin sets exactly on the fixtures, `NC` included. **E**
-- Floating power pin: 2 unconnected pins whose symbol pin type is 7 (Power) appear in the export on the net named by their pin name, upper-cased; 19 others are absent from the export (6 in fresh designs, for example `DECADECOUNTER` INS30 VCC). **E**
-- 14 isolated pins of `ONYXPSU` (stale export) sit on real nets through physical pins shared across sections (S2, S3), consistent with a physical pin drawn in several sections taking the connected drawing's net; not separately proven. **E** (stale)
+- Floating power pin: 2 unconnected pins whose symbol pin type is 7 (Power) appear in the export on the net named by their pin name, upper-cased; 19 others are absent from the export (6 in fresh designs, for example INS30 VCC in the design of the §11.3 `wire_id` 0 exception). **E**
+- 14 isolated pins of one design (stale export) sit on real nets through physical pins shared across sections (S2, S3), consistent with a physical pin drawn in several sections taking the connected drawing's net; not separately proven. **E** (stale)
 
 ### 11.7 Page net naming
 
@@ -3768,12 +3766,12 @@ A page node's name is decided in this order. With the H-priority of step 3, the 
 2. **Off-page connector.** Else, the off-page connector's name. **E** (2,921 of 2,921 fresh) Where an off-page name and another drawn name, neither in H, meet on one node, the export takes the off-page name (14 nodes).
 3. **Drawn names.** Else, the names drawn on the page net (its net-name rows and its wires' aliases). With several, a name in the root Hierarchy net list H wins; within the set that applies, the alphabetically first (upper-cased) wins. The export takes the one name in H on 76 of 82 nodes with several drawn names, and the alphabetically first only on 31 of 82; with two names in H the alphabetical rule applies on 2 of 3 nodes; 3 nodes take a name not drawn on them. **E** Example: rows `CLKQ1_P` and `DPCIE1_REFCLK1_P`, only the second in H: the node is `DPCIE1_REFCLK1_P`.
 4. **Generated.** Else the node has at least one wire and is `N` followed by its smallest wire `db_id` in decimal, zero-padded to at least 5 digits (`N01234`); part ids do not count. **E** (1,072 of 1,072 across all exports, 907 on fresh)
-5. **Pin-to-pin.** Else the node has no wire and two or more pins meet at one point (each with `wire_id` `0xFFFFFFFF`). It is `N`, the `db_id` of the placed part with the smallest `db_id` among the node's pins, zero-padded to at least 5 digits, then that pin's index minus 1, in decimal; when that part has several pins at the point, its lowest pin index counts. In a placed block the placement suffix follows, as for other local names. Examples: `ROHM_SENSOR_PLATFORM_BASE_BOARD` R14 (`db_id` 355290) pin 1 meets D8 (355472): `N3552900`; `HEARINGDEVICE` R1 (1503) pin 2 meets J1: `N015031`; `ONYXPSU` A0_SW (153177) pin 5 meets A0_RBLEED: `N1531774`. **E**: the rule gives the export's name for 56 of 56 pin-to-pin nodes across all exports, and, applied by the parser, 70 of 70 renamed pins on 3 exported designs match their export (none did before); on the designs without an export, every new name is in the design's own Hierarchy stream.
+5. **Pin-to-pin.** Else the node has no wire and two or more pins meet at one point (each with `wire_id` `0xFFFFFFFF`). It is `N`, the `db_id` of the placed part with the smallest `db_id` among the node's pins, zero-padded to at least 5 digits, then that pin's index minus 1, in decimal; when that part has several pins at the point, its lowest pin index counts. In a placed block the placement suffix follows, as for other local names. Examples from three further designs: R14 (`db_id` 355290) pin 1 meets D8 (355472): `N3552900`; R1 (1503) pin 2 meets J1: `N015031`; A0_SW (153177) pin 5 meets A0_RBLEED: `N1531774`. **E**: the rule gives the export's name for 56 of 56 pin-to-pin nodes across all exports, and, applied by the parser, 70 of 70 renamed pins on 3 exported designs match their export; on the designs without an export, every new name is in the design's own Hierarchy stream.
 
 - **H is authoritative.** A connector name not in H is a page-local link label: it does not rename a node that carries another name in H, and the H name applies. **E** (22 of 22 nodes) Example: a node with alias X and Global GND attached is `GND` (step 1). **E**
 - Names are compared trimmed and upper-cased; the stored spelling is kept for output. **E**
 - The design net list in H is the authority for final names on flat designs (several-drawn ties resolve to the H name, 76 of 78). On hierarchical designs the placement-local names live in each placement's nested scope, not in the root list (§10.6, §10.15). **E**
-- On flat designs the root net list is the flattened design net list: names unique case-insensitively, so two page nets resolving to one name are one design net, and every export name is in it except `NC`. On hierarchical designs the root list lacks placement-local nets (`SEQUENTIALTIMER`: 14 of 32 export names, `N00439_MV1` and others, come from nested scopes). **E**
+- On flat designs the root net list is the flattened design net list: names unique case-insensitively, so two page nets resolving to one name are one design net, and every export name is in it except `NC`. On hierarchical designs the root list lacks placement-local nets (the two-monostable design: 14 of 32 export names, `N00439_MV1` and others, come from nested scopes). **E**
 
 ### 11.8 Design-level merging
 
@@ -3809,7 +3807,7 @@ These rules turn the stored records into the parser's netlist. They are applicat
 
 **Pin numbers.**
 
-- Pin number = `Device.pinMap[pinIndex − 1]`, where `pinIndex` is the page pin's ordinal (`pinIndex 5`, `pinMap[4] = A5` gives `A5`). **E** (22,234 of 22,234 fixture pins; 4,996 of 5,010 corpus)
+- Pin number = `Device.pinMap[pinIndex − 1]`, where `pinIndex` is the page pin's ordinal (`pinIndex 5`, `pinMap[4] = A5` gives `A5`). **E** (22,234 of 22,234 fixture pins; 4,996 of 5,010 in the other files examined)
 - If the selected map has no entry at that index (no match or a null placeholder), the other stream's map is tried; only if both are empty is `pinIndex` itself the number, a last resort that equals the physical number only when symbol order matches package numbering. **T**
 - The `Packages/` map describes the physical package, whose pad count need not equal the symbol's pin count; one package may serve symbols exposing different subsets. When its length differs from the instance's pin count, the Cache stream's Device is consulted. A Cache map whose length equals the pin count settles the choice either way; otherwise only the longer-package case prefers the Cache. **T**
 - A mismatched map can be transposed, not only short: CutiePi `CON_HDMI_RA` is a 23-pin symbol whose `Packages/` map has 20 entries with the 17th and 18th swapped, which put HDMI SCL and SDA on each other's pins; its Cache map has exactly 23 entries in order. **E** (CutiePi pin numbers and connectivity 100%)
@@ -3819,18 +3817,18 @@ These rules turn the stored records into the parser's netlist. They are applicat
 
 - Pin name = `LibraryPart.symbolPins[pinIndex − 1].name`, the LibraryPart found from `PlacedInstance.pkgName` by `findCachedPart`: (1) `pkgName` is a cached key; (2) `sourcePackage` plus the variant suffix of `pkgName` (`.Normal`); (3) `sourcePackage` with a trailing `_\d+` stripped, plus the variant. **E** (7,300 of 7,300 pins on 10 fixtures)
 - Each of the three is tried first among the views of the library the part was placed from (§5.6), since another library, or the `Packages/` copy, can hold a view of the same name with other pins. **E**: BeagleBoard-xM `Y3` is a 2-pin crystal whose `Packages/` copy is a 4-pin part naming position 2 `3`; pstchip names its pins `1` and `2`. OpenCellular `U7146` has three cached views; its own library's reads `IN_4, IN_3, IN_2, IN_1` on pins 1 to 4, as the schematic PDF prints them, and the `Packages/` copy reads them in the opposite order.
-- Cache LibraryPart names carry a numeric suffix from the originating Package stream (`RES_0.Normal` for `RES.Normal`); the index strips `/_\d+(?=\.)/`. **T** Each LibraryPart is registered under its own name and the stripped name, and a part's own name outranks an alias derived from another variant. CutiePi carries `RES_0.Normal` (pins 1, 2) and `RES.Normal` (pins A, B); first-writer-wins gave every plain resistor the other variant's names and left 75 components without pin names. **E** (CutiePi 100%)
+- Cache LibraryPart names carry a numeric suffix from the originating Package stream (`RES_0.Normal` for `RES.Normal`); the index strips `/_\d+(?=\.)/`. **T** Each LibraryPart is registered under its own name and the stripped name, and a part's own name outranks an alias derived from another variant. CutiePi carries `RES_0.Normal` (pins 1, 2) and `RES.Normal` (pins A, B); first-writer-wins registration would give every plain resistor the other variant's names and leave 75 components without pin names. **E** (CutiePi 100%)
 - Post-processing: pin names are upper-cased; duplicates on one component get `#pinNum` (`GND#10`, `GND#11`); a name equal to its pin number counts as absent. **E**
 
 **Package lookup.** `PlacedInstance.sourcePackage` names the Package with the pin map, not always directly.
 
 - The lookup below runs first among the Cache packages of the library the part was placed from, and only when that library holds none over the `Packages/` streams and every cached package (§5.6, §5.9). **E**
 - The outer loop walks three spellings, stopping at the first that yields a key: as written; normalized (`_N_` to `_N.0_`); stripped of a trailing `_\d+`. The inner loop tries: (1) the base is a Package key; (2) base plus the unit letter from the `pkgName` suffix, and for a doubled letter (`AA`) its first character; (3) for multi-section parts with no unit suffix, base plus the unit letter at `sectionIndex`. **E** for the loops and step 1, **T** for steps 2 and 3.
-- After both loops with no key, base + `A` is tried for each spelling, for packages whose devices are not listed in `deviceUnitRefs`; it runs only after every spelling had its positional lookup, and steps 3 and 4 apply only when no unit letter was extracted. **T** With the fallback inside the inner loop, `LM324_0A` matched before `LM324` reached step 3, so sections B to D of U3 on `DIGITALCONVERTOR.DSN` read section A's pins (issue #247); sections are now listed in `deviceUnitRefs` under every name their maps are stored under, in both indexes. **E**
+- After both loops with no key, base + `A` is tried for each spelling, for packages whose devices are not listed in `deviceUnitRefs`; it runs only after every spelling had its positional lookup, and steps 3 and 4 apply only when no unit letter was extracted. **T** With the fallback inside the inner loop, `LM324_0A` would match before `LM324` reached step 3, so sections B to D of U3 in one design would read section A's pins; sections are listed in `deviceUnitRefs` under every name their maps are stored under, in both indexes. **E**
 - Multi-unit `pkgName` is `{sourcePackage}{unitLetter}.Normal` (`OMAP_CBP_1AA.Normal`); Cadence sometimes doubles the letter while the Device unit ref is single. **T**
 - The suffix is the name of the section's cell, which need not end in the section's `unit_ref` (§5.6.3). When no map is stored under any spelling plus the suffix, the section is the one at the record's device index (§7.4), read from the unit list as step 3 reads it; a suffix that does name a map is tried under every spelling first and wins. **E**: `BeagleBone-AI.dsn` `U4` (AM5729, 29 sections `-1` to `-29`, 25 of them drawn as `AM57XA` to `AM57XY`) read 85 of its 760 balls by the suffix alone, the other pins taking their position in the symbol; by the device index all 760 are read, and against the netlist of the board laid out from the design 3,124 of the schematic's 3,135 pins are on the board's net. The other 11 are `U4` balls on rails the schematic names `1V8_PLLB`, `1V8_PHY_PCIE` and `1V8_PHY_USB`, as its PDF prints them, and the board joins to `1V8_PLLA`, `1V8_PHY_HDMI` and `1V8_PHY_SATA`. The decision table `section-pin-map` in `docs/decision-tables/dsn-net-assignment` states the lookup.
 - Multi-section parts with no unit suffix (`RP1`, package `RPAK_10_8RES`, 8 sections, 16 pins) are several PlacedInstances sharing `(refdes, pkgName)`, each naming its Device through `section_index`. `deviceIndexMap` covers instances with no unit suffix; `deviceUnitRefs` is keyed by the package name and its `_N`-stripped form and holds the ordered unit letters; `findPinMap` selects `pinMaps.get(base + unitRefs[sectionIndex])`. **E** (BeagleBoard-xM 100%) for the data and selection, **T** for the map construction.
-- An earlier heuristic sorted each group by `dbId`; `dbId` order is not section order. On BeagleBoard-xM the eight RP3 sections are allocated with adjacent pairs transposed, so six of sixteen pins went to wrong nets while coverage stayed at 100%; only a per-net `{refdes.pin}` comparison exposed it. **E**
+- `dbId` order is not section order, so sorting each group by `dbId` is wrong. On BeagleBoard-xM the eight RP3 sections are allocated with adjacent pairs transposed, so that sort puts six of sixteen pins on wrong nets while coverage stays at 100%; only a per-net `{refdes.pin}` comparison exposes it. **E**
 
 **Components.** Multi-unit components are several PlacedInstances sharing one refdes, each with its own pins; the parser merges them into one component. **E** (6,360 of 6,360 fixture components)
 
@@ -3859,37 +3857,37 @@ These rules turn the stored records into the parser's netlist. They are applicat
 - _unverified_: Link rules: links are collected from every page as (node name, connector name) pairs plus the shorts above; a link between two H names is ignored; links between labels not in H join them into groups mapping to the smallest H name any member reaches; a label with several candidate H names takes the lexicographically smallest; within one page a local name linked to exactly one off-page name that is another design net is renamed to it. Consistent with the 22 H-name nodes, not isolated.
 - _unverified_: Displaced names, for a name displaced onto exactly one target resolved through the link rules: old in H and target in H, no merge; old in H, target not, the target maps to the old name's spelling; old not in H, target in H, the old name maps to the target's spelling; neither in H, the old name maps to the target; a name displaced onto two targets joins neither. No isolated case.
 - _unverified_: Inside repeated block copies, each page net's name is the first drawn name in H, else a port or Global name on the page, else the alphabetically first; off-page names on such a copy are scoped like other local names unless also a Global on that page. Not isolated; no off-page connector on a repeated child page has an export.
-- _unverified_: Bus indices are signed 32-bit and may be negative (`D[-1..1]` gives `D-1`, `D0`, `D1`; `D[3:0]` gives `D3` to `D0`), with at most 65,535 members. No negative index exists in the corpus.
+- _unverified_: Bus indices are signed 32-bit and may be negative (`D[-1..1]` gives `D-1`, `D0`, `D1`; `D[3:0]` gives `D3` to `D0`), with at most 65,535 members. No negative index exists in the files examined.
 - _unverified_: Testing only five off-page points, not every edge point, stops dense sheets with vertically overlapping boxes from fusing nets. Design rationale.
 - _unverified_: A symbol's location lies outside its own box on 1,405 of 3,971 fixture symbols (35.4%). Not recomputed.
-- _unverified_: Section-index assignment cut nets disagreeing with the export from 79 to 24 (98.4% to 99.5%), and geometric orderings did worse (locY 81, locX 103, descending 131 and 139). Historical counts of an earlier parser state.
+- _unverified_: Section-index assignment leaves 24 nets disagreeing with the export (99.5%) where `dbId` order leaves 79 (98.4%), and geometric orderings do worse (locY 81, locX 103, descending 131 and 139). Counts not recomputed against the current parser.
 
 ### Unresolved conflicts
 
-None: every conflict between earlier readings in this chapter was decided by the data.
+None: every conflict between readings in this chapter is decided by the data.
 
 ### Open questions
 
-- **The 10 pin-to-pin nodes.** On fresh designs, 10 page nodes with no wire and no name (pins joined pin-on-pin, carrying a pin `net_id`) are named `N<digits>` by the export, and the digits equal neither a wire id nor the pins' net id (23 such nodes across all exports, for example CutiePi `N1308043429`, `N132243780`). The numbers appear nowhere in the `.DSN` except as H names, so our parser matches these nets to H's `N<digits>` names by sort order, a heuristic of stated medium risk. Answered: the digits are the smallest part `db_id` among the node's pins and that pin's index minus 1 (§11.7 step 5). The parser now names these nodes by that rule (`pinToPinNames`, `net-pins.ts`), and the sort-order matching is deleted.
+- **The 10 pin-to-pin nodes.** On fresh designs, 10 page nodes with no wire and no name (pins joined pin-on-pin, carrying a pin `net_id`) are named `N<digits>` by the export, and the digits equal neither a wire id nor the pins' net id (23 such nodes across all exports, for example CutiePi `N1308043429`, `N132243780`). The numbers appear nowhere in the `.DSN` except as H names. Answered: the digits are the smallest part `db_id` among the node's pins and that pin's index minus 1 (§11.7 step 5). The parser names these nodes by that rule (`pinToPinNames`, `net-pins.ts`).
 - Which copy of a repeated page-local name keeps the bare name: in `reServer J401` it is the copy whose page net has the smallest id, and our parser's walk agrees. One design only.
 - A Global and an off-page connector with different names, both design nets, on one node: not observed on fresh designs.
 - Connection points of connectors whose cached symbol has zero or several pins, or no unique cached symbol: 434 off-page and 368 port connection points touch nothing.
 - How bus entries attach bus members to scalar wires: not parsed. Members join by name, which tests confirm; bus entry geometry is unused by the export-verified naming.
 - Bus wires are read and named by their alias; nothing is traced along them.
 - The meaning of pin-word bit 15: not connection (§11.3).
-- **One physical pin on two nets.** A part can draw one pin on several sections (the supply pins of an LM324 or a 7414) and wire the copies differently. Capture's design check reports it: `ERROR(ORCAP-1604): Same Pin Number connected to more than one net. /YELLOW/1 Nets: 'RXLED' and 'TXLED'.` (`ARDUINO_UNO.DRC`, survey). No design in our data pairs such a pin with a netlist export, so what Capture's netlister writes for it is unknown. In the survey, after the fixes of 2026-11-25, 10 of 659 designs list a pin under two nets. On 5 the copies are on two or more real nets, each a schematic drawn with PSpice library parts that powers its sections apart (`LABCOMM_PROJECTON` `U10.4` on `+10V` and `N5769`). On 1 a copy is wired and the others are left unconnected (`SCR-236` `U9.14`, a 74HC14 drawn on three sections). The other 4 are the next two items. The parser lists the pin under every net that reaches a copy, `NC` included, and the part's record holds the net of the copy read last; `export_design` refuses the design and names the pins.
-- **A wire across a pin that names no wire.** On 3 of those 10 designs a hidden supply pin (`wire_id` 0, `net_id` set) sits where a signal wire passes, and the parser puts it on the wire's net (table `pin-net`: a net at the pin's point is never overridden), so `U2.14` is on both `CARRY` and its own supply net (`lab1.dsn`). Capture's design check says of the same pins `ERROR(ORCAP-1606): Wire crosses pin but is not connected U2,VCC` (`LAB1.DRC`). No export covers the case; the `pin-net` cells for `wire_id` zero with a net at the point are drafted from the code.
-- **A pin with no physical number.** A device slot can be empty (§5.4), and the pin then takes its position in the symbol as its number, which another pin of the part may already have: `FULL_ADD.DSN` `DSTM1` has the map `2, 3, <empty>`, so its third pin is numbered `3` beside the second. It is the last of those 10 designs; the part is a simulation stimulus with no package.
+- **One physical pin on two nets.** A part can draw one pin on several sections (the supply pins of an LM324 or a 7414) and wire the copies differently. Capture's design check reports it: `ERROR(ORCAP-1604): Same Pin Number connected to more than one net. /YELLOW/1 Nets: 'RXLED' and 'TXLED'.` (a design-check report among the files examined). No design examined pairs such a pin with a netlist export, so what Capture's netlister writes for it is unknown. Of 659 designs examined, 10 list a pin under two nets. On 5 the copies are on two or more real nets, each a schematic drawn with PSpice library parts that powers its sections apart (`LABCOMM_PROJECTON` `U10.4` on `+10V` and `N5769`). On 1 a copy is wired and the others are left unconnected (`SCR-236` `U9.14`, a 74HC14 drawn on three sections). The other 4 are the next two items. The parser lists the pin under every net that reaches a copy, `NC` included, and the part's record holds the net of the copy read last; `export_design` refuses the design and names the pins.
+- **A wire across a pin that names no wire.** On 3 of those 10 designs a hidden supply pin (`wire_id` 0, `net_id` set) sits where a signal wire passes, and the parser puts it on the wire's net (table `pin-net`: a net at the pin's point is never overridden), so `U2.14` is on both `CARRY` and its own supply net (one design). Capture's design check says of the same pins `ERROR(ORCAP-1606): Wire crosses pin but is not connected U2,VCC` (that design's check report). No export covers the case; the `pin-net` cells for `wire_id` zero with a net at the point are drafted from the code.
+- **A pin with no physical number.** A device slot can be empty (§5.4), and the pin then takes its position in the symbol as its number, which another pin of the part may already have: in one design, `DSTM1` has the map `2, 3, <empty>`, so its third pin is numbered `3` beside the second. It is the last of those 10 designs; the part is a simulation stimulus with no package.
 
 ### Parser divergences
 
 None.
 
-Resolved (2026-11-25): a section whose symbol suffix names no stored pin map resolves by the record's device index (`findPinMapKey` and `buildDeviceIndexMap` in `pin-resolver.ts`), where it resolved to no map and every pin took its position in the symbol. **E**: `BeagleBone-AI.dsn` goes from 2,460 to 3,124 of the board's 3,135 pins, and its 356 pins listed under two nets to none. Three survey netlists change (both BeagleBone AI revisions and `SYMBOL_GOST.DSN`) and no fixture's. **T** (`net-assignment.table.test.ts` replays the table `section-pin-map`; `pin-resolver.test.ts`; `test/integration/cadence-references.test.ts`).
+A section whose symbol suffix names no stored pin map resolves by the record's device index (`findPinMapKey` and `buildDeviceIndexMap` in `pin-resolver.ts`); given no map, every pin would take its position in the symbol. **E**: by the device index `BeagleBone-AI.dsn` has 3,124 of the board's 3,135 pins and no pin listed under two nets; with no map it has 2,460, and 356 pins listed under two nets. The rule changes the netlists of three designs examined (both BeagleBone AI revisions and one further design) and of no fixture. **T** (`net-assignment.table.test.ts` replays the table `section-pin-map`; `pin-resolver.test.ts`; `test/integration/cadence-references.test.ts`).
 
-Resolved (2026-11-21): `parseBusName` (`bus-name.ts`) reads signed indices, so `D[-1..1]` lists `D-1`, `D0`, `D1` and `D[1:-1]` lists them in reverse. It still accepts `-` as a separator (`A[7-4]`, and `D[0--2]` for 0 to −2): a name the files never show, accepted beside the two they do, contradicts no fact. A range wider than 65,535 members (another description's bound) is not read as a bus, so a damaged name cannot expand without limit. Every corpus bus name has non-negative indices and a narrow range, so nets are unchanged. **T** (`bus-name.test.ts` 'reads the signed indices').
+`parseBusName` (`bus-name.ts`) reads signed indices, so `D[-1..1]` lists `D-1`, `D0`, `D1` and `D[1:-1]` lists them in reverse. It still accepts `-` as a separator (`A[7-4]`, and `D[0--2]` for 0 to −2): a name the files never show, accepted beside the two they do, contradicts no fact. A range wider than 65,535 members (another description's bound) is not read as a bus, so a damaged name cannot expand without limit. Every bus name in the files examined has non-negative indices and a narrow range, so no net depends on this. **T** (`bus-name.test.ts` 'reads the signed indices').
 
-Resolved: ports, Globals and off-page connectors join the wire their trailer `wire_id` names (`page-groups.ts`); a trailer `wire_id` of 0 attaches the connector to no wire, and a pin sitting on such a connector is still matched by the connector's box (`page-groups.ts`, `net-pins.ts`). Connector-to-wire attachment no longer uses the box ranking (`symbol-attachment.ts`) or the five fixed off-page points. Resolved too: an unwired pin joins the connector whose computed connection point (§11.4, by the §7.7 rule with the stored box) it sits on (`pinOnSymbol`, `pinOnOffPage`); the box and edge midpoints remain only for a connector with no single-pin cached symbol, which no corpus connector lacks. **E**: of 414 unwired pins the box matched, 83 went to the wrong neighbour; on the three designs with Capture exports among the four that change (`STRAIN GAUGE BOARD`, `ONYXPSU`, `ROHM_SENSOR_PLATFORM_BASE_BOARD`), all 17 changed pins now match the export and none did before. **T** (`connection-point.test.ts`: every fixture connector with a trailer wire has its connection point on that wire's end, except the 8 known OpenCellular GND symbols). **S**: across all 192 corpus and fixture DSNs one pin changes, `CC1310LAUNCHPAD.DSN` (SmartGarden) R32.2 from `N75036` to `5V`: its 5V Global has `wire_id` 0, and the box ranking had joined it to the neighbouring LED wire, bridging a GPIO net into the resistor. **O**: the rendered page shows R32 drawn like its two sibling LED and resistor pairs, whose resistor pin 2 sits on a 5V symbol and is on 5V. No design with a Capture export changes.
+Ports, Globals and off-page connectors join the wire their trailer `wire_id` names (`page-groups.ts`); a trailer `wire_id` of 0 attaches the connector to no wire, and a pin sitting on such a connector is still matched by the connector's box (`page-groups.ts`, `net-pins.ts`). Connector-to-wire attachment uses neither the box ranking (`symbol-attachment.ts`) nor the five fixed off-page points. An unwired pin joins the connector whose computed connection point (§11.4, by the §7.7 rule with the stored box) it sits on (`pinOnSymbol`, `pinOnOffPage`); the box and edge midpoints remain only for a connector with no single-pin cached symbol, which no connector examined lacks. **E**: of 414 unwired pins the box matches, it puts 83 on the wrong neighbour; on the three designs with Capture exports among the four where the two rules differ (three further designs), all 17 pins they differ on match the export by the connection point and none by the box. **T** (`connection-point.test.ts`: every fixture connector with a trailer wire has its connection point on that wire's end, except the 8 known OpenCellular GND symbols). **S**: across all 192 DSNs examined, fixtures included, the trailer rule and the box ranking differ on one pin, R32.2 of one further design: `5V` by the trailer rule, `N75036` by the box ranking. Its 5V Global has `wire_id` 0, and the box ranking joins it to the neighbouring LED wire, bridging a GPIO net into the resistor. **O**: the rendered page shows R32 drawn like its two sibling LED and resistor pairs, whose resistor pin 2 sits on a 5V symbol and is on 5V. No design with a Capture export differs.
 
 Parser coverage: the parser reads net-name rows, wires (net ids, endpoints, aliases), pin `wire_id`, `net_id` and ordinals, connector names, block pins and NetBus aliases, and implements page grouping, naming (H first, alphabetical, `N` generation, `BASE_<id>` by its own walk), merging and pin resolution; it does not read junction flags, pin-word bit 15, bus entries, NetBus member lists, or compute connector connection points from cached symbol geometry.
 
@@ -3941,7 +3939,7 @@ Another description names the last two `Symbols/Types` and `Graphics/Types`; the
 
 All of the following are code facts. **T**
 
-- Page streams: `dsn-parser` matches `/^Views\/([^/]+)\/Pages\//` (one folder level) and `variant-store` matches `/^Views\/.*\/Pages\//`; both require a stream entry (type 2). Our earlier spec states the second pattern for both.
+- Page streams: `dsn-parser` matches `/^Views\/([^/]+)\/Pages\//` (one folder level) and `variant-store` matches `/^Views\/.*\/Pages\//`; both require a stream entry (type 2).
 - Hierarchy streams: `/^Views\/[^/]+\/Hierarchy\/Hierarchy$/`, stream entries only.
 - Package streams: `/^Packages\//`, stream entries only, excluding names containing `_pDboPackage_Copy_` (41 such streams in 7 files: 36 in 4 v3 files, 5 in 3 Library 2.0 files, all in another encoding).
 - Library: only the root path exactly `Library`. A page named `Library` (`Views/<s>/Pages/Library`) is deliberately not taken.
@@ -3957,7 +3955,7 @@ All of the following are code facts. **T**
 | +0x04  | u16          | `count`   | Number of entries                   | **S** (1,029 streams) |
 | +0x06  | entry[count] | `entries` | Back to back                        | **S** (1,029)         |
 
-The entries end exactly at the end of the stream. **S** (1,029) Our earlier spec calls the first 6 bytes a header of unknown meaning; they are `saved` and `count`.
+The entries end exactly at the end of the stream. **S** (1,029) The first 6 bytes are `saved` and `count`.
 
 An entry is n + 25 bytes. **S** (7,770 entries)
 
@@ -3972,9 +3970,9 @@ An entry is n + 25 bytes. **S** (7,770 entries)
 | +0x15+n      | u16   | `tail_a`   | First of the version pair                             | **S** (7,770) |
 | +0x17+n      | u16   | `tail_b`   | Second of the version pair                            | **S** (7,770) |
 
-The first three fields form an `lstr` (u16 length, bytes, `00`). **S** (7,770) In the Packages Directory our earlier spec reads `kind` as a `u8` `1F` marker followed by a `u8` `00`; the two bytes are `u16` 31. **S** (2,179 of 2,179 entries) The fixed tail after the name is 22 bytes, as another description says of the Views Directory.
+The first three fields form an `lstr` (u16 length, bytes, `00`). **S** (7,770) In the Packages Directory the two `kind` bytes `1F 00` are one `u16`, 31. **S** (2,179 of 2,179 entries) The fixed tail after the name is 22 bytes, as another description says of the Views Directory.
 
-The Packages Directory holds no offsets into the Cache: an entry is a name, a kind, two FILETIMEs and two `u16`, so it confirms which packages exist but cannot locate them. **S** The BeagleBone-Black fixture, its corpus copy and its `_BEAGLEBOARD` variant each list 88 packages. **S**
+The Packages Directory holds no offsets into the Cache: an entry is a name, a kind, two FILETIMEs and two `u16`, so it confirms which packages exist but cannot locate them. **S** The BeagleBone-Black fixture, a byte copy of it and its `_BEAGLEBOARD` variant each list 88 packages. **S**
 
 #### Kinds
 
@@ -3994,18 +3992,18 @@ Another description also lists Symbols kinds 33 (GlobalSymbol) and 76 (BookMarkS
 
 | Directory              | Pairs seen                                                                                                                                                                                                                                                                                                                       | Evidence |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Views                  | (3, 2) on 157 v3 entries; (2, 0) on 5 entries in v3.2 files (`trs80_power.dsn`, two parallella designs, BeagleBoard-xM fixture and corpus copy) and on all 16 v2.0 entries; (1, 0) in the 1.1 file                                                                                                                               | **S**    |
+| Views                  | (3, 2) on 157 v3 entries; (2, 0) on 5 entries in v3.2 files (one further design, two parallella designs, the BeagleBoard-xM fixture and a byte copy of it) and on all 16 v2.0 entries; (1, 0) in the 1.1 file                                                                                                                               | **S**    |
 | Symbols                | (3, 2) on 78 v3 entries; (2, 0) on 4 `ERC` entries in v3.2 files (BeagleBoard-xM twice, two parallella designs) and 4 in v2.0 files                                                                                                                                                                                              | **S**    |
 | Packages, Cells, Parts | Over 6,863 v3 Packages, Cells and Parts entries: (3, 2) 3,248; (2, 0) 1,444; (1300, 2) 645; (1360, 2) 570; (2080, 2) 403; (1720, 2) 225; (1450, 2) 145; (2260, 2) 57; (1660, 2) 54; (1240, 2) 39; (2140, 2) 33. The three pairs another description gives together cover 1,105. A file uses 1 (80 files) or 2 (9) distinct pairs | **S**    |
 
-In the v3 Packages Directory, `tail_a` is 3 on 988 of 1,993 entries and also takes 2, 1240, 1300, 1360, 1450, 1660, 1720, 2080, 2140 and 2260 **S**; `tail_b` is 2 on 1,589 and 0 on 404 (the (2, 0) pairs). **S** Our earlier spec records only 3 and 2.
+In the v3 Packages Directory, `tail_a` is 3 on 988 of 1,993 entries and also takes 2, 1240, 1300, 1360, 1450, 1660, 1720, 2080, 2140 and 2260 **S**; `tail_b` is 2 on 1,589 and 0 on 404 (the (2, 0) pairs). **S**
 
 A cell, its part views and the package of the same name carry the same pair. **S** (2,441 of 2,441 views equal their cell; 1,789 of 1,789 cells equal the same-name package) The pair need not equal the Library version: v3 files carry (2, 0) and other pairs.
 
 #### Times
 
 - `saved` is a `u32` Unix time equal to `Library.modified` or later. **S** (146 of 146; 0 s later in 126, 1 to 5 s in 18, 6 to 60 s in 2)
-- The seven headers of a file hold the same `saved` in 141 of 147 files; in 6 they differ by 1 second (for example `IGRID.DSN` 1164283263 and 1164283264, BeagleBoard-xM 1296824343 and 1296824342). **S**
+- The seven headers of a file hold the same `saved` in 141 of 147 files; in 6 they differ by 1 second (for example one design 1164283263 and 1164283264, BeagleBoard-xM 1296824343 and 1296824342). **S**
 - `saved` matches the compound-file modification time of the `Views/<s>` storages exactly in 128 cases, within 2 s in 32 and 6 s off in 2. **S**
 - `created` and `modified` are FILETIME values, both non-zero, with `created <= modified`; for the Views Directory they are the schematic's creation and modification dates. **S** (7,770)
 - They are local wall-clock times: for Views entries within 15 hours of `saved`, 129 differ from it by whole or quarter hours (−8 h to +9 h, including 5.5 h). The zone is not stored. **O** When the schematic was modified in the last save, `modified − saved` is the saving system's UTC offset.
@@ -4019,12 +4017,12 @@ Entry order is not name order in most directories but is sorted in a minority: C
 
 #### Entries and container objects
 
-- **Views.** Every entry, escaped, names a `Views/<s>` storage, and the root schematic is always listed. **S** (root listed in 119 of 119; every entry names a storage except `SNOW4` against the storage `snow4` in `meta_module_sch_rev1.dsn`) The root name of the Library design suffix equals one Views Directory entry and one `Views/<s>` storage name after escaping (119 of 119), and the Schematic name equals its folder in 161 of 162; that it also equals the Hierarchy root name is checked in the Hierarchy chapter. **S**
+- **Views.** Every entry, escaped, names a `Views/<s>` storage, and the root schematic is always listed. **S** (root listed in 119 of 119; every entry names a storage except `SNOW4` against the storage `snow4` in one design) The root name of the Library design suffix equals one Views Directory entry and one `Views/<s>` storage name after escaping (119 of 119), and the Schematic name equals its folder in 161 of 162; that it also equals the Hierarchy root name is checked in the Hierarchy chapter. **S**
 - **Symbols.** Every `Symbols/<n>` stream other than `$Types$` has an entry with the stream's record type, and the (name, kind) set equals the content of `Symbols/$Types$`. **S** (86 of 86 streams; set equality 147 of 147)
-- **Packages.** The directory lists the package streams plus, in 10 files, packages without a stream; it does not list the 36 v3 `_pDboPackage_Copy_` streams (4 files, 34 of them in the two BeagleBoard-xM copies) or `Packages/STM32_Bluepill` in `PRIVATE_LIB.OLB`. **S** A Symbols or Packages entry may have no stream. **S** (10 files list packages without streams)
+- **Packages.** The directory lists the package streams plus, in 10 files, packages without a stream; it does not list the 36 v3 `_pDboPackage_Copy_` streams (4 files, 34 of them in the two BeagleBoard-xM copies) or `Packages/STM32_Bluepill` in one part library. **S** A Symbols or Packages entry may have no stream. **S** (10 files list packages without streams)
 - **Cells.** The directory lists the PartCell records stored inside the `Packages/<p>` streams; the `Cells` storage itself is always empty. **S** (storage empty in 147; coverage 129 of 130)
 - **Parts.** The directory lists the views of those cells, named `<cell>.Normal` or `<cell>.Convert` with `<cell>` a Cells Directory name; the `Parts` storage is always empty. **S** (130 of 130 v3; storage empty in 147)
-- Cells Directory lists every part cell in the `Packages/<p>` streams and Parts Directory every view of them; when every listed package has its stream, the lists hold nothing else. **S** (119 of 120 v3 files; `PRIVATE_LIB.OLB` lists 7 cells while its streams hold 8)
+- Cells Directory lists every part cell in the `Packages/<p>` streams and Parts Directory every view of them; when every listed package has its stream, the lists hold nothing else. **S** (119 of 120 v3 files; one part library lists 7 cells while its streams hold 8)
 - A file that lists packages without a stream also lists further cells and views that appear in no stream; such a cell's name often equals a package name. **S** (10 of 10 such files; 83 of 107 extra cells share a package name)
 - The Parts Directory count is never smaller than the Cells Directory count. **S** (130 of 130 v3)
 
@@ -4032,7 +4030,7 @@ All 18 fixtures carry all seven directory streams, and no parser code reads any 
 
 ### 12.3 Schematic folders
 
-A schematic folder is a storage `Views/<s>`. The Views Directory lists the folders that belong to the design. **S** (147 of 147 files; 161 of 162 folders match exactly) A folder can exist without an entry: one 2.0 design has an unlisted folder with its own Hierarchy, and one v3 design (`meta_module_sch_rev1.dsn`) has a folder unlisted only by case (`SNOW4` against `snow4`). **S** Whether an unlisted folder is never instantiated is not checked. The entry name is the logical folder name, with the 0x02/0x03 escapes undone. **S** (161 of 162; the `SNOW4` case is the exception) The Views Directory ends exactly after its last entry. **S** (147) Its `count` is the usual `u16` at +0x04. **S**
+A schematic folder is a storage `Views/<s>`. The Views Directory lists the folders that belong to the design. **S** (147 of 147 files; 161 of 162 folders match exactly) A folder can exist without an entry: one 2.0 design has an unlisted folder with its own Hierarchy, and one v3 design has a folder unlisted only by case (`SNOW4` against `snow4`). **S** Whether an unlisted folder is never instantiated is not checked. The entry name is the logical folder name, with the 0x02/0x03 escapes undone. **S** (161 of 162; the `SNOW4` case is the exception) The Views Directory ends exactly after its last entry. **S** (147) Its `count` is the usual `u16` at +0x04. **S**
 
 | Stream                          | Per folder | Content                  | Evidence                                     |
 | ------------------------------- | ---------- | ------------------------ | -------------------------------------------- |
@@ -4179,7 +4177,7 @@ A design without bundles stores the 4 bytes `02 00 00 00`. **S** (120 of 120) Bu
 
 ### 12.9 `LayoutReuse/ReuseSchematics.txt`
 
-The stream is optional and is 7-bit ASCII with no NUL and no CR. **O** (5 of 120 designs) Four of the five are empty (0 bytes). The fifth, `buddy_sch_rev1.dsn`, holds two LF-terminated lines `BUDDY_SCH.DSN : TILE_FMC` and `BUDDY_SCH.DSN : TILE_DUT`. **S** Its `<file>` is a design file name other than the containing file's. **O** (1 file) Both names after the colon are schematic folders of the same design.
+The stream is optional and is 7-bit ASCII with no NUL and no CR. **O** (5 of 120 designs) Four of the five are empty (0 bytes). The fifth, in one further design, holds two LF-terminated lines of the form `<file>.DSN : <name>`, naming `TILE_FMC` and `TILE_DUT`. **S** Its `<file>` is a design file name other than the containing file's. **O** (1 file) Both names after the colon are schematic folders of the same design.
 
 ### 12.10 `CCSStorage`
 
@@ -4207,12 +4205,12 @@ A `Symbols/<n>` stream is one record of type 35, 64 or 75; types 33, 34 and 76, 
 
 | Claim                                                                                   | What the files show                                                                                                                                                                                                                                                                                                                                                                                       | Evidence |
 | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Every `Symbols/<n>` and `Packages/<n>` stream has a directory entry                     | 36 `_pDboPackage_Copy_` streams in 4 v3 files (17 in each of the two `BeagleBoard-xM_ORCAD.DSN` copies, fixture and corpus; 1 each in `parallella_schematic.dsn` and `parallella_e16_z7020_schematic.dsn`; 19 in 3 files after deduplication by content) and `Packages/STM32_Bluepill` in `PRIVATE_LIB.OLB` have no Packages Directory entry. The other half holds: an entry may lack a stream (10 files) | **S**    |
+| Every `Symbols/<n>` and `Packages/<n>` stream has a directory entry                     | 36 `_pDboPackage_Copy_` streams in 4 v3 files (17 in each of the two `BeagleBoard-xM_ORCAD.DSN` copies, the fixture and a byte copy of it; 1 each in two parallella designs; 19 in 3 files after deduplication by content) and `Packages/STM32_Bluepill` in one part library have no Packages Directory entry. The other half holds: an entry may lack a stream (10 files) | **S**    |
 | Views and Symbols entries always carry the pair (3, 2), in 3.2 and 3.3 files alike      | (2, 0) on 5 Views and 4 Symbols entries in v3.2 files (for example BeagleBoard-xM Views `Schematic`, Symbols `ERC`); (2, 0) in all 2.0 files, (1, 0) in the 1.1 file                                                                                                                                                                                                                                      | **S**    |
-| Views and Symbols entries always carry (3, 2), which need not equal the Library version | The "need not equal" part holds; the "always (3, 2)" part fails as above (`trs80_power.dsn` `SCHEMATIC1`, `a3640.dsn`)                                                                                                                                                                                                                                                                                    | **S**    |
+| Views and Symbols entries always carry (3, 2), which need not equal the Library version | The "need not equal" part holds; the "always (3, 2)" part fails as above (two further designs, for example Views `SCHEMATIC1`)                                                                                                                                                                                                                                                                                    | **S**    |
 | Packages, Cells and Parts Directories never list a definition held only in Cache        | `BEAGLEBONEBLK_C3` lists 20 packages present only in Cache; the Symbols Directory does equal `Symbols/$Types$` (147 of 147)                                                                                                                                                                                                                                                                               | **S**    |
-| ReuseSchematics.txt is one line `<file>.DSN : <name>` and an LF                         | 4 of 5 streams are empty; `buddy_sch_rev1.dsn` holds two lines                                                                                                                                                                                                                                                                                                                                            | **S**    |
-| ReuseSchematics `<name>` is not a folder of the containing design                       | `buddy_sch_rev1.dsn` names `TILE_FMC` and `TILE_DUT`, both its own `Views/<s>` folders                                                                                                                                                                                                                                                                                                                    | **S**    |
+| ReuseSchematics.txt is one line `<file>.DSN : <name>` and an LF                         | 4 of 5 streams are empty; one further design holds two lines                                                                                                                                                                                                                                                                                                                                            | **S**    |
+| ReuseSchematics `<name>` is not a folder of the containing design                       | That design names `TILE_FMC` and `TILE_DUT`, both its own `Views/<s>` folders                                                                                                                                                                                                                                                                                                                    | **S**    |
 | The Library stream is the path `Library` or any path ending `/Library`                  | The root `Library` alone; universal-netlist takes only the exact path, and a page named `Library` is not the Library stream                                                                                                                                                                                                                                                                               | **T**    |
 
 ### Unverified
@@ -4250,7 +4248,7 @@ A `Symbols/<n>` stream is one record of type 35, 64 or 75; types 33, 34 and 76, 
 
 None.
 
-Resolved (2026-11-21): the parser takes the Library only at the exact root path `Library` (`dsn-parser.ts`), which is what the files show: the root stream is the Library, and a page may itself be named `Library`. Our earlier spec's wording (any path ending `/Library`) is in the Refuted table; the parser was already right, so no code changed.
+The parser takes the Library only at the exact root path `Library` (`dsn-parser.ts`), which is what the files show: the root stream is the Library, and a page may itself be named `Library`. The reading that takes any path ending `/Library` is in the Refuted table.
 
 Parser coverage: universal-netlist locates the page, Hierarchy, `Packages/<p>`, Cache and Library streams by path and reads the CIS variant streams; it reads none of the seven `* Directory` streams, the `Schematic` headers, `DsnStream`, `HSObjects`, `NetBundleMapData`, `BundleMapData`, `AdminData`, `AnnotateCtrl`, `LayoutReuse/ReuseSchematics.txt` or the `$Types$` streams.
 
@@ -4258,7 +4256,7 @@ Parser coverage: universal-netlist locates the page, Hierarchy, `Packages/<p>`, 
 
 ## 13. Constraint storage
 
-Constraint storage is the electrical-constraint data that another description describes in two places: a `Views/<schematic>/Constraint/` storage inside a schematic folder, and a root `CCSStorage/` storage. **No real file in our data carries either: 0 of 120 OLE `.DSN` files** (the 71 further `.dsn` files in the corpus are Proteus or Specctra text, not OLE). Nearly all of this chapter is therefore the Unverified section below, kept in full so the layout is not lost.
+Constraint storage is the electrical-constraint data that another description describes in two places: a `Views/<schematic>/Constraint/` storage inside a schematic folder, and a root `CCSStorage/` storage. **No real file in our data carries either: 0 of 120 OLE `.DSN` files** (the 71 further `.dsn` files in the files examined are Proteus or Specctra text, not OLE). Nearly all of this chapter is therefore the Unverified section below, kept in full so the layout is not lost.
 
 What our data does establish:
 
@@ -4624,7 +4622,7 @@ Cadence records Do Not Install (DNI) in three ways. See [cadence-dni.md](cadence
 | C. CIS variant         | `CIS/VariantStore`: a part with status `0` in a composed group and no status `1` in another (§14.15)                                                                                                             | No (below)                      | **E**                               |
 
 - With A and C read, the DNS flag matches the reference on all 493 DNS parts of the 11 coverage designs. That match is **E** for 90 parts: BeagleBoard-xM 38, CutiePi 22 and CC13xxEM 5 through export value markers, and LAUNCHXL-CC1310 25 through its CIS BOM. The other 403 (reServer J401 289, reServer J2032 77, BEAGLEBONEBLK_C3_BEAGLEBOARD 37) compare our parser with a reference built by our own store reader or our own snapshot, so they show self-consistency only.
-- _unverified_: A variant that lists a part with status `1` fits it, overriding A and B. No status-1 part in the corpus carries an A or B marker (0 of 166, LAUNCHXL-CC1310 and ELEMENT-DVT), so the override is never exercised; the parser applies it (`dsn-parser.ts:270-276`).
+- _unverified_: A variant that lists a part with status `1` fits it, overriding A and B. No status-1 part in the files examined carries an A or B marker (0 of 166, LAUNCHXL-CC1310 and one further design), so the override is never exercised; the parser applies it (`dsn-parser.ts:270-276`).
 
 What mechanism C leaves in the exports. A part a variant leaves off keeps an ordinary value and part name in `pstxprt`/`pstchip` and its pin nets in `pstxnet` (all 25 and 77 such parts on LAUNCHXL-CC1310 and reServer J2032, 289 of 291 on reServer J401, where `J17_TB1` and `J2_TB2` are absent from the export), so the DAT path alone cannot see it. **E**
 
@@ -4706,7 +4704,7 @@ A group holds either fitted or unfitted members, so `Groups/<g>/<g>` is not only
 
 - Integers are little-endian: every u32 read so matches stream sizes on 72 length-prefixed streams and fully consumes the `VariantNames`, `CISSchematicStream` and `SchematicInfo` streams. **S**
 - Strings in the non-delimited streams are `lstr`: a u16 length, that many bytes, then one NUL. The NUL is present on all 2,524 `lstr` in `VariantNames`, `CISSchematicStream`, `SchematicInfoStream` and the 23 snapshots. **S** (2,524 strings)
-- Text is 8-bit with no stored code page, read as Latin-1. No byte at or above 0x80 occurs in any `VariantStore` body other than the delimiters 0xB0, 0xC0, 0xF9, 0xFB, and none in `VariantNames`; no byte 0x80-0x9F occurs, so Latin-1 and Windows-1252 read the corpus identically. **S**
+- Text is 8-bit with no stored code page, read as Latin-1. No byte at or above 0x80 occurs in any `VariantStore` body other than the delimiters 0xB0, 0xC0, 0xF9, 0xFB, and none in `VariantNames`; no byte 0x80-0x9F occurs, so Latin-1 and Windows-1252 read the files examined identically. **S**
 - Decimal fields (counts, ids, flags, statuses) are runs of ASCII digits with no sign, in 21 `BOMDataStream`, 5 compositions, 5 `BOMPartData`, 21 `GroupsDataStream`, 14 memberships and 1 substitution stream. **S**
 
 #### Length-prefixed body
@@ -4729,7 +4727,7 @@ Every stream under `CIS/VariantStore/` except `VariantNames` is a u32 length fol
 | 0x7E | `~`     | Joins `id~status` in memberships (742/742 entries); terminates a substitution record (3/3)                                 | **O**                             |
 | 0xFB | û       | The whole body of an empty `BOMDataStream` (16/16)                                                                         | **O**                             |
 
-- Our earlier spec names 0xB0 a separator; reading it as a separator or as a terminator splits the same fields.
+- Reading 0xB0 as a separator or as a terminator splits the same fields.
 - A body's delimiters never occur inside its names or values: every grammar splits cleanly on 72 streams, and the substitution text holds no B0, C0 or `~`. **O**
 - Another description also assigns `^` and `~` roles in ambiguity records, and 0xFB to empty compositions and `BOMPartData`; none of those exists (Unverified).
 
@@ -4809,7 +4807,7 @@ body := count ( F9 id ){count}
 | LAUNCHXL-CC1310          | 139                          | 23 (including `MH5`, `R46`-`R49`, `R51`) | **O**    |
 | reServer Industrial J401 | 1434                         | 245                                      | **O**    |
 | reServer J2032           | 0                            | 0                                        | **O**    |
-| ELEMENT-DVT (corpus)     | 35                           | 1 (`ANT1`)                               | **O**    |
+| One further design       | 35                           | 1 (`ANT1`)                               | **O**    |
 
 - `BOMPartData` is not the variant's stuffed list: where its ids resolve they include parts the variant leaves off, and one design's ids resolve to nothing. Reading it as a stuffed list would contradict the group streams. **O**
 
@@ -4951,7 +4949,7 @@ The grammar consumes all 23 snapshot streams (122 records) exactly, and each str
 
 ### 14.15 Occurrence ids, instance names and variant evaluation
 
-- Membership and substitution `occurrence_id` values are Hierarchy part-occurrence ids: 717 of 742 membership ids and 3 of 3 substitution ids match one. They are a numbering of their own: 0 of 742 equal a placed-instance dbId, and 0 occurrence ids equal any PST `C_PATH` INS number (LAUNCHXL, reServer J401, J2032). **E** A u32 search of every stream of the 9 fixture designs with `pstxprt` finds 5 of 6,030 INS numbers, at scattered places (a CutiePi package, reComputer J401 pages, one reServer J401 Hierarchy offset), so our earlier spec's "finds nothing" holds only up to these incidental hits. **E**
+- Membership and substitution `occurrence_id` values are Hierarchy part-occurrence ids: 717 of 742 membership ids and 3 of 3 substitution ids match one. They are a numbering of their own: 0 of 742 equal a placed-instance dbId, and 0 occurrence ids equal any PST `C_PATH` INS number (LAUNCHXL, reServer J401, J2032). **E** A u32 search of every stream of the 9 fixture designs with `pstxprt` finds 5 of 6,030 INS numbers, at scattered places (a CutiePi package, reComputer J401 pages, one reServer J401 Hierarchy offset), and these are incidental hits. **E**
 - An id resolves through the Hierarchy part-occurrence record to its reference; when that reference is empty, the refdes is the inline one on the PlacedInstance the record's dbId names. Every resolved group occurrence in the 4 group designs takes its refdes from the page (35, 157, 291, 77 occurrences); the results match the LAUNCHXL BOM (25/25) and `pstxprt` (289/291, 77/77). **E**
 
 ```
@@ -4959,11 +4957,11 @@ occurrence id  --Hierarchy part occurrence-->  reference, or dbId --PlacedInstan
 ```
 
 - Resolving the join therefore needs the page streams. **O**
-- Some ids match no current occurrence and must be kept and skipped: 25 of 742 membership ids (ELEMENT-DVT 24: `NL` 11, `STUFFED` 13; reServer J2032 `DNP` 1), and all 30 `BOMPartData` ids of reServer J2032. **O**
+- Some ids match no current occurrence and must be kept and skipped: 25 of 742 membership ids (one further design 24: `NL` 11, `STUFFED` 13; reServer J2032 `DNP` 1), and all 30 `BOMPartData` ids of reServer J2032. **O**
 - A substitution record's `Name` (`INS` + digits) is a Library string that the occurrence's PlacedInstance refers to as its name; it matches `pstxprt` `C_PATH` INS and is never the dbId (`INS28377935` vs dbId 28377942, `INS28377948` vs 28377955, `INS31578612` vs 31578617). **E** (3/3)
 - A key `<group>` maps to `Groups/<group>/<group>` (14/14). **E**
 - **Variant rule:** for a variant, a part is unfitted when some composed key lists it with status `0` and no composed key lists it with status `1`. On LAUNCHXL `Standard` this gives 25 unfitted parts, exactly the 25 DNM quantity-0 BOM rows, and all 132 status-1 parts are in fitted rows. The rule ignores `Common`, and that reproduces the BOM. **E**
-- Unfitted counts by design: LAUNCHXL `Standard` 25, reServer J401 `version A` 291, reServer J2032 `Main` 77, ELEMENT-DVT `RD88MW302QFN88V2` 1. **E**
+- Unfitted counts by design: LAUNCHXL `Standard` 25, reServer J401 `version A` 291, reServer J2032 `Main` 77, one further design, its one variant, 1. **E**
 - Only the state is read, never the group name, so a group with any name works; only states `0` and `1` occur (742 entries) and any other is ignored. **O**
 
 ### Refuted
@@ -4975,7 +4973,7 @@ occurrence id  --Hierarchy part occurrence-->  reference, or dbId --PlacedInstan
 
 ### Unresolved conflicts
 
-| Topic                          | Our earlier reading                                | Another reading                 | What our data shows                                                                                                                                                                     | What would settle it                                                               |
+| Topic                          | One reading                                | Another reading                 | What the files show                                                                                                                                                                     | What would settle it                                                               |
 | ------------------------------ | -------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Empty membership entry         | A section separator; occurrences continue after it | Meaning unknown                 | 1 empty entry in 14 streams (reServer J2032 `DNP`, token 77 of 79), 2 entries after it                                                                                                  | Designs with more empty entries, or a Capture edit that creates one                |
 | `UpdateStorageGroupDataStream` | An edit log, not the member list                   | Per-part property substitutions | Not the member list; one full CIS property row per member occurrence; nothing marks it a log; the values look like the part's own properties, so substitution is not established either | A design where a group overrides a part's properties, compared with the part's own |
@@ -4984,9 +4982,9 @@ occurrence id  --Hierarchy part occurrence-->  reference, or dbId --PlacedInstan
 
 None.
 
-Resolved (2026-11-21): `parseVariantGroup` (`variant-store.ts`) reads an entry without `~status` as present, as another description advises. Such an entry takes the status the group's other entries carry, since every group writes one status throughout (14/14, above); a group with no status-bearing entry, or with both statuses, gives it none, and it is left out rather than stuffed or unstuffed on a guess. The leading flag, the first token, is skipped only when it is `0` or `1`, so a stream written without one keeps its first entry; an occurrence id is decimal digits only. No such entry exists in the corpus, so the Do Not Stuff sets are unchanged. **T** (`variant-store.test.ts` 'reads an entry with no status as a member carrying its group's status', 'leaves out bare entries when the group carries no status to give them').
+`parseVariantGroup` (`variant-store.ts`) reads an entry without `~status` as present, as another description advises. Such an entry takes the status the group's other entries carry, since every group writes one status throughout (14/14, above); a group with no status-bearing entry, or with both statuses, gives it none, and it is left out rather than stuffed or unstuffed on a guess. The leading flag, the first token, is skipped only when it is `0` or `1`, so a stream written without one keeps its first entry; an occurrence id is decimal digits only. No such entry exists in the files examined, so the Do Not Stuff sets are unchanged. **T** (`variant-store.test.ts` 'reads an entry with no status as a member carrying its group's status', 'leaves out bare entries when the group carries no status to give them').
 
-Resolved: the parser no longer has a `VariantNames` reader; the stream is not read (no production code needed it). |
+The parser has no `VariantNames` reader; the stream is not read. |
 
 ### Unverified
 
@@ -5021,7 +5019,7 @@ Parser coverage: the parser reads only `Groups/<g>/<g>` and `BOM/<v>/<v>` (`vari
 
 ## 15. HSObjects, coverage and remaining notes
 
-This chapter holds the `HSObjects` stream, the smaller root streams no other chapter owns, the parser's measured coverage against Capture's own exports, Do Not Stuff detection in value strings, and the areas our earlier spec listed as unknown, each with what our data now shows about it.
+This chapter holds the `HSObjects` stream, the smaller root streams no other chapter owns, the parser's measured coverage against Capture's own exports, Do Not Stuff detection in value strings, and the areas of unknown meaning, each with what the files show about it.
 
 ### 15.1 `HSObjects`: S
 
@@ -5052,42 +5050,42 @@ No other stream is named `HSObjects` or holds HS objects **O** (109 files). No s
 
 ### 15.3 Coverage against Capture's exports: E
 
-The parser's output is compared with Capture's own netlist exports (`pstxnet.dat`, `pstchip.dat`, `pstxprt.dat`). Today's coverage report covers 18 fixture designs: 10 ship `pstxnet.dat` and are measured against Capture (**E**); 8 are compared with a snapshot of this parser's own output, which shows self-consistency only. Our earlier spec measured 11 designs (those 10 plus the `BEAGLEBONEBLK_C3_BEAGLEBOARD` snapshot); its figures are kept below as historical values, and each reproduces exactly on that scope. `Nets` and `Comps` match on names alone, so a net with the wrong pins would still count as covered; `Conn` compares the full `{refdes.pin}` set of every net present in both netlists and catches that case **T** (`scripts/lib/dsn-vs-dat-coverage.ts`).
+The parser's output is compared with Capture's own netlist exports (`pstxnet.dat`, `pstchip.dat`, `pstxprt.dat`). The coverage report covers 18 fixture designs: 10 ship `pstxnet.dat` and are measured against Capture (**E**); 8 are compared with a snapshot of this parser's own output, which shows self-consistency only. `Nets` and `Comps` match on names alone, so a net with the wrong pins would still count as covered; `Conn` compares the full `{refdes.pin}` set of every net present in both netlists and catches that case **T** (`scripts/lib/dsn-vs-dat-coverage.ts`).
 
-Aggregate (`checks/misc/cov11.ts`):
+Aggregate:
 
-| Measure    | 18 designs today                                                            | 10 measured against Capture | Earlier, 11 designs (historical)                                         | Evidence |
-| ---------- | --------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------ | -------- |
-| Nets       | 8,985/8,985 (100%); every expected net present, none invented               | 4,601/4,601                 | 4,936/4,936                                                              | **E**    |
-| Conn       | 8,985/8,985 (100%); 0 nets with a differing `{refdes.pin}` set              | 4,601/4,601                 | 4,936/4,936                                                              | **E**    |
-| Components | 10,552/10,552 (100%)                                                        | 6,360/6,360                 | 6,774/6,774                                                              | **E**    |
-| Value      | 10,548/10,548 (100%); 4 matches are case-transformed, all in BeagleBoard-xM | 6,360/6,360                 | 6,774/6,774                                                              | **E**    |
-| PinNum     | 39,991/39,991 (100%)                                                        | 22,234/22,234               | 24,001/24,001                                                            | **E**    |
-| PinName    | 12,039/12,039 (100%)                                                        | 7,300/7,300                 | 8,105/8,105                                                              | **E**    |
-| DNS        | 888/888 (100%)                                                              | 456/456                     | 493/493 today; our earlier spec's 456/456 is the 10-design Capture count | **E**    |
-| MPN        | 1,510/6,935 (21.8%), 935 substring matches; see below                       | 935/6,360 (14.7%)           | 1,335/6,760 (19.7%) today; our earlier spec recorded 5,870/6,774 (86.7%) | **E**    |
+| Measure    | 18 designs                                                                  | 10 measured against Capture | Those 10 and the `BEAGLEBONEBLK_C3_BEAGLEBOARD` snapshot | Evidence |
+| ---------- | --------------------------------------------------------------------------- | --------------------------- | --- | -------- |
+| Nets       | 8,985/8,985 (100%); every expected net present, none invented               | 4,601/4,601                 | 4,936/4,936 | **E**    |
+| Conn       | 8,985/8,985 (100%); 0 nets with a differing `{refdes.pin}` set              | 4,601/4,601                 | 4,936/4,936 | **E**    |
+| Components | 10,552/10,552 (100%)                                                        | 6,360/6,360                 | 6,774/6,774 | **E**    |
+| Value      | 10,548/10,548 (100%); 4 matches are case-transformed, all in BeagleBoard-xM | 6,360/6,360                 | 6,774/6,774 | **E**    |
+| PinNum     | 39,991/39,991 (100%)                                                        | 22,234/22,234               | 24,001/24,001 | **E**    |
+| PinName    | 12,039/12,039 (100%)                                                        | 7,300/7,300                 | 8,105/8,105 | **E**    |
+| DNS        | 888/888 (100%)                                                              | 456/456                     | 493/493 | **E**    |
+| MPN        | 1,510/6,935 (21.8%), 935 substring matches; see below                       | 935/6,360 (14.7%)           | 1,335/6,760 (19.7%) | **E**    |
 
-PinNum, PinName and Value all read 100%, so none of the unknown areas of 15.6 costs anything measurable today **E**.
+PinNum, PinName and Value all read 100%, so none of the unknown areas of 15.6 costs anything measurable **E**.
 
-Each of the 11 designs, and each of the 18 today, reads 100% on Nets, Conn, Comps, Value, PinNum and PinName (**E** for the 10 measured against Capture); only MPN and DNS vary between designs, and DNS is either 100% or not applicable. DNS reads 100% on every design that has Do Not Stuff parts, from both of its sources (the marker in a part's value and the variant store): BeagleBoard-xM 38, CutiePi 22, CC13xx 5, LAUNCHXL-CC1310 25, reServer J401 289, reServer J2032 77 (456 in all) **E**. The snapshot designs also read 100% (BEAGLEBONEBLK_C3_BEAGLEBOARD 37, both OC_CONNECT1 designs 158 each, HB1A-AAFM 59, meta_carrier_sch_rev1 20), as self-consistency only.
+Each of the 18 designs reads 100% on Nets, Conn, Comps, Value, PinNum and PinName (**E** for the 10 measured against Capture); only MPN and DNS vary between designs, and DNS is either 100% or not applicable. DNS reads 100% on every design that has Do Not Stuff parts, from both of its sources (the marker in a part's value and the variant store): BeagleBoard-xM 38, CutiePi 22, CC13xx 5, LAUNCHXL-CC1310 25, reServer J401 289, reServer J2032 77 (456 in all) **E**. The snapshot designs also read 100% (BEAGLEBONEBLK_C3_BEAGLEBOARD 37, both OC_CONNECT1 designs 158 each, HB1A-AAFM 59, meta_carrier_sch_rev1 20), as self-consistency only.
 
-Per design, today and as our earlier spec recorded it:
+Per design:
 
-| Design                                                         | MPN today         | MPN earlier | DNS today | DNS earlier |
-| -------------------------------------------------------------- | ----------------- | ----------- | --------- | ----------- |
-| BeagleBoard-xM                                                 | 0/438 (0.0%)      | 98.6%       | 38/38     | 100%        |
-| BEAGLEBONEBLK_C3                                               | 36/413 (8.7%)     | 100.0%      | n/a       | n/a         |
-| BEAGLEBONEBLK_C3_BEAGLEBOARD (snapshot, self-consistency only) | 400/400 (100%)    | 100.0%      | 37/37     | n/a         |
-| CutiePi                                                        | 0/296 (0.0%)      | 96.6%       | 22/22     | 100%        |
-| CC13xx                                                         | 4/48 (8.3%)       | 2.1%        | 5/5       | 100%        |
-| LAUNCHXL-CC1310                                                | 19/143 (13.3%)    | 9.8%        | 25/25     | 100%        |
-| reComputer J201                                                | 218/1,123 (19.4%) | 100.0%      | n/a       | n/a         |
-| reComputer J202                                                | 137/707 (19.4%)   | 100.0%      | n/a       | n/a         |
-| reComputer J401                                                | 132/728 (18.1%)   | 100.0%      | n/a       | n/a         |
-| reServer J401                                                  | 231/1,631 (14.2%) | 95.6%       | 289/289   | 100%        |
-| reServer J2032                                                 | 158/833 (19.0%)   | 23.2%       | 77/77     | 100%        |
+| Design                                                         | MPN               | DNS       |
+| -------------------------------------------------------------- | ----------------- | --------- |
+| BeagleBoard-xM                                                 | 0/438 (0.0%)      | 38/38     |
+| BEAGLEBONEBLK_C3                                               | 36/413 (8.7%)     | n/a       |
+| BEAGLEBONEBLK_C3_BEAGLEBOARD (snapshot, self-consistency only) | 400/400 (100%)    | 37/37     |
+| CutiePi                                                        | 0/296 (0.0%)      | 22/22     |
+| CC13xx                                                         | 4/48 (8.3%)       | 5/5       |
+| LAUNCHXL-CC1310                                                | 19/143 (13.3%)    | 25/25     |
+| reComputer J201                                                | 218/1,123 (19.4%) | n/a       |
+| reComputer J202                                                | 137/707 (19.4%)   | n/a       |
+| reComputer J401                                                | 132/728 (18.1%)   | n/a       |
+| reServer J401                                                  | 231/1,631 (14.2%) | 289/289   |
+| reServer J2032                                                 | 158/833 (19.0%)   | 77/77     |
 
-**MPN compares unlike fields.** The DSN path takes the manufacturer part number from the part's property pairs, while the export carries a composite string, so an exact match is not the goal and MPN is not a defect measure. Since schema v2 (PR #199) the netlist reports `mpn` as its own field, split from `internal_pn` and `manufacturer`. The MPN column now scores that stricter field against the export's composite string, so the drop from our earlier spec's 86.7% to 19.7% is a change in what is compared and not a parser regression. Our earlier spec's remark that CC13xx and reServer J2032 stand out as low no longer applies: BeagleBoard-xM and CutiePi now read 0%.
+**MPN compares unlike fields.** The DSN path takes the manufacturer part number from the part's property pairs, while the export carries a composite string, so an exact match is not the goal and MPN is not a defect measure. Since schema v2 (PR #199) the netlist reports `mpn` as its own field, split from `internal_pn` and `manufacturer`. The MPN column scores that stricter field against the export's composite string, so its low figure reflects what is compared and is not a parser defect. BeagleBoard-xM and CutiePi read 0%.
 
 **BEAGLEBONEBLK_C3_BEAGLEBOARD is not measured against Cadence.** It ships no `pstxnet.dat`, so its reference is a snapshot of this parser's own output, and its 100% figures show self-consistency only; the coverage report lists it under designs not measured against Cadence.
 
@@ -5102,7 +5100,7 @@ Some Cadence designs write a Do Not Stuff or no-connect marker into the componen
 | Suffix       | `_NC` at the end of the value                                      | **E**    |
 | Case         | every pattern matches case-insensitively                           | **E**    |
 
-This regular expression (`DNS_MARKERS`) lives in `component-builder.ts:134`. It is separate from `stripDnsMarkers` (`circuit-traversal.ts:218`), which recognises a wider set (`DNF`, `NF`, and phrases such as `DO NOT POPULATE`) and is used by the Altium path and the DAT parser; KiCad uses neither. Value now reads 100% on every fixture (18/18 in the coverage report). Our earlier spec recorded that the cleanup raised BeagleBoard-xM value coverage from 90.9% to 99.1% when it landed; that historical step cannot be rerun.
+This regular expression (`DNS_MARKERS`) lives in `component-builder.ts:134`. It is separate from `stripDnsMarkers` (`circuit-traversal.ts:218`), which recognises a wider set (`DNF`, `NF`, and phrases such as `DO NOT POPULATE`) and is used by the Altium path and the DAT parser; KiCad uses neither. Value reads 100% on every fixture (18/18 in the coverage report).
 
 DNS detection on the DSN path reads the marker a part's value carries with `hasDnsValueMarker` (`circuit-traversal.ts:183`) before `cleanDnsFromValue` removes it **T**. The Altium path imports the same function. The DAT path uses a different matcher, `isDnsComponent` and `stripDnsMarkers` over `DNS_PATTERN`, which also accepts `NF`. `test/integration/golden.test.ts` compares the DNS flags of the DSN and DAT paths on every oracle design and asserts that none the DAT path flags is missed: 6,360 components over 10 designs, 0 missed on each (DSN-only flags, 0 to 174 per design, are allowed) **T**.
 
@@ -5158,7 +5156,7 @@ The device pin-map flag byte is 127 on 32,116 of 32,254 Cache device slots; its 
 - _Unverified:_ every `HSObjects` `lstr` ends in a NUL byte and its length leaves room for the payload and the NUL; string payloads are Latin-1; each row ends in a fixed run of 5 bytes (named) or 7 bytes (detail). No real file has a row.
 - _Unverified:_ named rows and detail rows pair one to one by value, not by position: each named row's single reference equals the `identity` of exactly one detail row; detail identities are unique; named references are unique; every reference matches a detail row and every detail row is referenced; `named_count` equals `detail_count`; rows of either table may appear in any order. These hold trivially for the 0 = 0 rows of every real file and are untested otherwise.
 - _Unverified:_ reference and identity values (four- and five-digit integers) lie in a different range from detail `w0` values. No real file has a row.
-- _Unverified:_ before a fix, the DSN path stripped a value's DNS marker without setting the DNS flag, so 65 parts (BeagleBoard-xM 38, CutiePi 22, CC13xx 5) were flagged by one path but not the other. This is a historical count; today both paths agree (0 missed on all 10 oracle designs).
+- _Unverified:_ the DSN path sets the DNS flag on the 65 parts whose value carries a DNS marker (BeagleBoard-xM 38, CutiePi 22, CC13xx 5), as the DAT path does; both paths agree (0 missed on all 10 oracle designs).
 
 ### Open questions
 
@@ -5171,9 +5169,9 @@ The device pin-map flag byte is 127 on 32,116 of 32,254 Cache device slots; its 
 - Do reference and identity values share an identifier space with page objects or Hierarchy objects?
 - What does "HS" stand for, what object kind is a row, and which Capture feature populates the stream?
 
-Areas our earlier spec listed as unknown, with what our data now shows and what the parser does:
+Areas of unknown meaning, with what the files show and what the parser does:
 
-| Area                                            | Data now                                                                                                                                            | Parser                                                                                                                        |
+| Area                                            | Data                                                                                                                                                | Parser                                                                                                                        |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | PlacedInstance: 10 unknown bytes per part       | **S** contents library index (`u32`, 0 on 14,984/14,988), contents view index (`u32`, 0 on 14,930), primitive word (`u16`, IsPrimitive 2 on 14,984) | skips them (`structures.ts:276`)                                                                                              |
 | Port: 9 trailing bytes                          | **O** wire id `u32`, one byte, port type `u32` on every port                                                                                        | reads the wire id and attaches the port to that wire, and reads the port type (`structures.ts` `parsePort`, `page-groups.ts`) |
@@ -5192,11 +5190,11 @@ None of these areas affects nets, pin numbers, pin names or values (15.3).
 | Claim                                                | What the files show                                                                                                                                                             | Evidence |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | `ReuseSchematics.txt` holds one text line            | 0 bytes in 4 of 5 files; two lines in the fifth                                                                                                                                 | **S**    |
-| MPN coverage is 5,870/6,774 (86.7%), 5,456 substring | 1,335/6,760 (19.7%), 935 substring. Schema v2 (PR #199) split `mpn` from `internal_pn` and `manufacturer`, so the column now measures a stricter field; not a parser regression | **E**    |
+| MPN coverage is 5,870/6,774 (86.7%), 5,456 substring | 1,335/6,760 (19.7%), 935 substring. Schema v2 (PR #199) split `mpn` from `internal_pn` and `manufacturer`, so the column measures a stricter field; not a parser regression | **E**    |
 
 ### Parser divergences
 
-Resolved: the parser reads pin +0x06 as `wireId` and +0x0A as `netId` (`structures.ts`). A pin no wire reaches joins the net its `net_id` names (the golden table `pin-net` in `docs/decision-tables/dsn-net-assignment`, replayed by `net-assignment.table.test.ts`): the net a page wire with that id carries, or for `wire_id = 0` a net shared with the pins of the same `net_id`; a sentinel pin with no such wire keeps the pin-to-pin rule (§13). **E**: on the 31 corpus designs with Capture exports, every such pin the export puts on a multi-pin net is on a net (4 were left unconnected before, `SENSOR_BOARD` U1.18, U1.20, U1.38, U1.40 on 5V and 3V3); across all 192 corpus and fixture DSNs, 19 designs change, each only by pins leaving NC for a net, and no pin moves between nets.
+The parser reads pin +0x06 as `wireId` and +0x0A as `netId` (`structures.ts`). A pin no wire reaches joins the net its `net_id` names (the golden table `pin-net` in `docs/decision-tables/dsn-net-assignment`, replayed by `net-assignment.table.test.ts`): the net a page wire with that id carries, or for `wire_id = 0` a net shared with the pins of the same `net_id`; a sentinel pin with no such wire keeps the pin-to-pin rule (§13). **E**: on the 31 further designs with Capture exports, every such pin the export puts on a multi-pin net is on a net (including 4 that a reader without this rule leaves unconnected, `SENSOR_BOARD` U1.18, U1.20, U1.38, U1.40 on 5V and 3V3); across all 192 DSNs of the fixtures and the other files examined, the rule changes 19 designs, each only by pins leaving NC for a net, and no pin moves between nets.
 
 Parser coverage: the parser reads the DNS markers in value strings and the coverage measures of 15.3 describe its output; it does not read `HSObjects`, `LayoutReuse`, `DsnStream`, NetGroup records, the PlacedInstance, port and connector trailers, the occurrence fields it skips, the pin net id, or the page lists after the off-page connectors.
 
@@ -5204,11 +5202,11 @@ Parser coverage: the parser reads the DNS markers in value strings and the cover
 
 ## 16. Password-protected designs (SYENCRYPT01)
 
-A password-protected design is a `.DSN` whose streams are encrypted with a password while its container directory stays in clear. No real protected design is in our data (`FILE_FMT_SYENCRYPT01` occurs in no file of `designs-dataset` or `test-fixtures`, and no stream of the 120 checked files starts with `FILE_FMT_`), so the encrypted form below is _unverified_ against Capture's output. It is implemented in `dsn-reader.ts` and `sapphire.ts` and exercised by tests on a self-built encryptor (`test/helpers/orcad-protect.ts`) and by `sapphire.test.ts` with known-answer vectors (`sapphire-vectors.json`, from an independent transcription that is not reproducible here). What is verified is the password test: the plaintext Library header it relies on.
+A password-protected design is a `.DSN` whose streams are encrypted with a password while its container directory stays in clear. No real protected design is in the files examined (`FILE_FMT_SYENCRYPT01` occurs in no file examined, the test fixtures included, and no stream of the 120 checked files starts with `FILE_FMT_`), so the encrypted form below is _unverified_ against Capture's output. It is implemented in `dsn-reader.ts` and `sapphire.ts` and exercised by tests on a self-built encryptor (`test/helpers/orcad-protect.ts`) and by `sapphire.test.ts` with known-answer vectors (`sapphire-vectors.json`, from an independent transcription that is not reproducible here). What is verified is the password test: the plaintext Library header it relies on.
 
 ### 16.1 Password test
 
-The cipher authenticates nothing: it has no MAC or check value, and any key decrypts to some bytes. A password is known right only by what it decrypts. **O** (`checks/base/code_check.ts`: three arbitrary keys decrypt without error to bytes of the same length).
+The cipher authenticates nothing: it has no MAC or check value, and any key decrypts to some bytes. A password is known right only by what it decrypts. **O** (three arbitrary keys decrypt without error to bytes of the same length).
 
 A right password makes the decrypted `Library` open as a Library header. Every plaintext Library stream shows these fields:
 
@@ -5291,8 +5289,8 @@ The format version of a design is the pair of `u16` words right after the 32-byt
 
 Versions on the 120 OrCAD files: 3.2 ×98, 3.3 ×7, 2.0 ×14, 1.1 ×1. **S**.
 
-- By source: 88 corpus designs are at 3.2 or 3.3 (86 at 3.2, 2 at 3.3); of the fixtures, 12 are at 3.2, 5 at 3.3 and 1 (GPR_LF) at 2.0. **O**.
-- 14 corpus designs are below major 3 (1 at 1.1, 13 at 2.0), plus the gprino-lf fixture (`GPR_LF.DSN`, from GPRino) at 2.0, whose corpus copy is one of the 13. **O**.
+- By source: 88 further designs are at 3.2 or 3.3 (86 at 3.2, 2 at 3.3); of the fixtures, 12 are at 3.2, 5 at 3.3 and 1 (GPR_LF) at 2.0. **O**.
+- 14 further designs are below major 3 (1 at 1.1, 13 at 2.0), plus the gprino-lf fixture (`GPR_LF.DSN`, from GPRino) at 2.0, whose byte copy is one of the 13. **O**.
 
 The major and minor together say which record encoding the design's other streams use. **O** (1.1 and 2.0 pages use a different encoding from 3.2 and 3.3: 61 pages against 451).
 
@@ -5302,7 +5300,7 @@ The major and minor together say which record encoding the design's other stream
 | -------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | Install JSON               | `DsnStream` preamble kind-7 sub-record (§12.3.2)     | 9 files (4 at 3.2, 5 at 3.3); keys exactly `InstallMode`, `License`, `InstalledVersionBase`, `InstalledVersionISR`; `InstalledVersionBase` is `17.4-2019` in 9/9; 93 files with `DsnStream` lack it. It identifies the installation that saved the design and affects no layout.                                                                                                  | **O**    |
 | Variant store version      | `CIS/VariantStore/VariantNames` +0x00 (§14.3), `u32` | 900 in 21/21 files; it versions the CIS variant store only                                                                                                                                                                                                                                                                                                                        | **O**    |
-| `* Directory` entry tail   | `tail_a`, `tail_b`, two `u16` (§12.2.1)              | (3, 2) on 157 of 162 Views rows and 77 of 81 Symbols rows, also in 3.3 files (7 Views, 19 Symbols). Exceptions (2, 0): Views rows `SCHEMATIC1` in trs80_power.dsn, `Schematic` in BeagleBoard-xM, `Parallella` in parallella_schematic.dsn; Symbols `ERC` rows in BeagleBoard-xM and parallella (2). The (2, 0) rows occur in files that also carry short-form primitives (§2.9). | **O**    |
+| `* Directory` entry tail   | `tail_a`, `tail_b`, two `u16` (§12.2.1)              | (3, 2) on 157 of 162 Views rows and 77 of 81 Symbols rows, also in 3.3 files (7 Views, 19 Symbols). Exceptions (2, 0): Views rows `SCHEMATIC1` in one further design, `Schematic` in BeagleBoard-xM, and one row in a second further design; Symbols `ERC` rows in BeagleBoard-xM and that second further design (2). The (2, 0) rows occur in files that also carry short-form primitives (§2.9). | **O**    |
 | `NetBundleMapData` version | first `u16` (§12.5)                                  | 2                                                                                                                                                                                                                                                                                                                                                                                 | **O**    |
 
 ### 17.2 Families
@@ -5328,9 +5326,9 @@ The major version alone selects the layout family; minor 2 against 3 changes no 
 **Library 1.1 and 2.0 use an older record encoding** in which the page stream's structures carry no `u32` prefix lengths. **O** (all 61 pages of the 15 files below 3).
 
 - A 3.x page record opens with its type byte, a `u32` length (stream length − 9) and four zero bytes: `0A <u32 len> 00 00 00 00 0A ...`; in the multio fixture (`MULTIO.DSN`, `Views/SCHEMATIC1/Pages/P1`) `0A C1 57 00 00 00 00 00 00 0A`. **O** (451/451 3.x pages).
-- A 1.1 or 2.0 page record opens `0A 00 00` followed directly by the page-name `lstr`, for example `0A 00 00 05 00 50 41 47 45 31 00` (`PAGE1`) in GPR_LF.DSN and HD6309_SBC.DSN. **O** (61/61).
-- The streams present do not tell the encodings apart: of the 14 below-3 corpus designs, 8 have `Packages/<n>` streams and 6 do not. The Library version does. **O**.
-- Read with the 3.x page layout, a below-3 design fails on its first page (issue #246, a string-decoding error), which is why the parser refuses it. This is shown for the GPR_LF fixture; the 14 corpus designs were not re-run through the 3.x page parser. **T** (GPR_LF).
+- A 1.1 or 2.0 page record opens `0A 00 00` followed directly by the page-name `lstr`, for example `0A 00 00 05 00 50 41 47 45 31 00` (`PAGE1`) in GPR_LF.DSN and one further design. **O** (61/61).
+- The streams present do not tell the encodings apart: of the 14 further below-3 designs, 8 have `Packages/<n>` streams and 6 do not. The Library version does. **O**.
+- Read with the 3.x page layout, a below-3 design fails on its first page (issue #246, a string-decoding error), which is why the parser refuses it. This is shown for the GPR_LF fixture; the 14 further designs were not run through the 3.x page parser. **T** (GPR_LF).
 
 ### 17.3 Differences between Library 3.2 and 3.3
 
@@ -5354,7 +5352,7 @@ Several storages occur only in some files (`CIS`, `LayoutReuse`, `AnnotateCtrl`,
 
 | Library                                        | Outcome                                                                                                    | Evidence |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------- |
-| absent, or shorter than 36 bytes               | read as before, with an empty string table (every one of the 120 files has a Library of at least 36 bytes) | **T**    |
+| absent, or shorter than 36 bytes               | read, with an empty string table (every one of the 120 files has a Library of at least 36 bytes) | **T**    |
 | major below 3 (1.1 and 2.0 seen)               | refused with `UnsupportedDsnVersionError`, naming the version and asking for a re-save in a newer Capture  | **T**    |
 | 3.2 or 3.3                                     | read                                                                                                       | **T**    |
 | any other version from 3 up (none in the data) | read as 3.2/3.3 are; a parse that throws has the version appended to its message                           | **T**    |
@@ -5369,7 +5367,7 @@ Several storages occur only in some files (`CIS`, `LayoutReuse`, `AnnotateCtrl`,
 
 | Claim                                                       | What the files show                                                                                                                                                                   | Evidence         |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| Every file has major 3, minor 2 or 3                        | 15 files are below 3: `a3640.dsn` at 1.1; GPR_LF.DSN (fixture and corpus), HD6309_SBC.DSN, ROBOT.DSN and 10 more at 2.0. The `u16` major/minor at +0x20 and the 3.2/3.3 sameness hold | **O** (15 files) |
+| Every file has major 3, minor 2 or 3                        | 15 files are below 3: one design at 1.1; GPR_LF.DSN (the fixture and a byte copy of it) and 12 further designs at 2.0. The `u16` major/minor at +0x20 and the 3.2/3.3 sameness hold | **O** (15 files) |
 | Majors below 72 (other than 3) share this document's layout | Majors 1 and 2 do not: their 61 page streams open `0A 00 00` then an `lstr` name with no `u32` prefix length. No file exists for majors 4 to 71                                       | **O** (61 pages) |
 
 ### Unverified
@@ -5467,7 +5465,7 @@ With one font row (F = 1), `default_font_count` sits at +0x6E = +0x32 + 60·F; t
 | +0x4E  | `41 72 69 61 6C 00 00 00 … (32 bytes)`  | lfFaceName                        | "Arial", zero-filled                                                          | **S** layout holds on all 105; value is content                                                                        |
 | +0x6E  | `18 00`                                 | default_font_count                | 24                                                                            | **S** fixed: 24 on 105/105                                                                                             |
 | +0x70  | `01 00 01 00 01 00 01 00 … (48 bytes)`  | default_fonts[0..23]              | every slot = row 1                                                            | **S** layout (24 u16) on 105/105; every real file has zero slots 3, 4 and 17 to 23, so all-row-1 occurs in 0/105       |
-| +0xA0  | `00 00 00 00`                           | default_drawn_instance_primitive  | 0                                                                             | **S** layout on 105/105; 0 in 104/105, 1 in one file (8MICS.DSN)                                                       |
+| +0xA0  | `00 00 00 00`                           | default_drawn_instance_primitive  | 0                                                                             | **S** layout on 105/105; 0 in 104/105, 1 in one file                                                       |
 | +0xA4  | `01 00 00 00`                           | default_placed_instance_primitive | 1                                                                             | **S** layout on 105/105; 1 in 101/105, 0 in 4                                                                          |
 | +0xA8  | `00 × 24`                               | default_part_fields[0..7]         | 8 empty lstr (empty form)                                                     | **S** layout (8 lstr) on 105/105; all-empty occurs in 0/105 (real files carry 1ST to 7TH PART FIELD and PCB Footprint) |
 | +0xC0  | `00 00 00 00 00 00 00 00 … (156 bytes)` | default_page_settings             | Empty form (non-zero fields below)                                            | **S** layout (156 bytes) on 105/105; the empty form occurs in 0/105                                                    |
@@ -5628,7 +5626,7 @@ The LibraryPart (record at 0x32) has five full prefixes. Their stops, outermost 
 | +0x117 | `00 00 00`                             | value            | empty                                | **S** layout holds on all 2,604; value is content                                                        |
 | +0x11A | `00 00`                                | part_flags       | 0                                    | **S** layout holds on all 2,604; value is content                                                        |
 
-Primitives have a second, short encoding: `length` stops 8 bytes before the end of the fields and no preamble follows, so the entry is 2 + `length` + 8 bytes. It is the bare form of §8.3 (11,508 entries over all containers). Counted over LibraryPart primitive walks and kinds 40 to 45 only, it covers 3,082 entries in 23 files, among them 390 Rects with length 32 whose fill and hatch words take the preamble's 8 bytes (for example `parallella-aafm/HB1A-AAFM.DSN`, Cache offset 11027) **S**. With it, all 2,604 LibraryPart primitive lists walk exactly to their bbox; it accounts for the 56 cached symbols an earlier reader could not walk.
+Primitives have a second, short encoding: `length` stops 8 bytes before the end of the fields and no preamble follows, so the entry is 2 + `length` + 8 bytes. It is the bare form of §8.3 (11,508 entries over all containers). Counted over LibraryPart primitive walks and kinds 40 to 45 only, it covers 3,082 entries in 23 files, among them 390 Rects with length 32 whose fill and hatch words take the preamble's 8 bytes (for example `parallella-aafm/HB1A-AAFM.DSN`, Cache offset 11027) **S**. With it, all 2,604 LibraryPart primitive lists walk exactly to their bbox; a reader without it cannot walk 56 cached symbols.
 
 Table 3, the PartCell (record at 0x143):
 
@@ -5865,7 +5863,7 @@ Rules the example shows, each checked on real pages **S**:
 | +0x64  | `02 00 00 00`                          | occurrence_id                 | 2                                  | **S** layout holds on all 18,375; value is content                                                                                                                                           |
 | +0x68  | `0A 00 00 00`                          | instance_id                   | 10 (db_id of R1)                   | **S** layout holds on all 18,375; value is content                                                                                                                                           |
 | +0x6C  | `42 30 00 00 00 00 00 00 00`           | full prefix (derived frame)   | type 66, end_offset 48 (stop 0xA5) | **S** fixed: type 66, one full prefix, no short prefix on 18,375/18,375                                                                                                                      |
-| +0x75  | `00 00 00`                             | contents                      | empty (part occurrence)            | **S** empty on every part occurrence (18,038); non-empty on every block occurrence (337; one of them sits in the ROHM SENSORS EXPO stream, whose walk stops before that block's child count) |
+| +0x75  | `00 00 00`                             | contents                      | empty (part occurrence)            | **S** empty on every part occurrence (18,038); non-empty on every block occurrence (337; one of them sits in the one Hierarchy stream whose walk stops before that block's child count) |
 | +0x78  | `02 00`                                | reference_length              | 2                                  | **S** layout holds on all 18,375; value is content                                                                                                                                           |
 | +0x7A  | `52 31`                                | reference                     | "R1"                               | **S** layout holds on all 18,375; value is content                                                                                                                                           |
 | +0x7C  | `00`                                   | terminator                    | 0                                  | **S** fixed: 0 on 18,375/18,375                                                                                                                                                              |
@@ -5877,7 +5875,7 @@ Rules the example shows, each checked on real pages **S**:
 | +0x97  | `03 00 00 00`                          | occurrence_id                 | 3 (pin occurrence id)              | **S** layout holds on all 93,833; value is content                                                                                                                                           |
 | +0x9B  | `00 00`                                | pin_index                     | 0 (pin 1)                          | **S** layout holds on all 93,833; value is content                                                                                                                                           |
 | +0x9D  | `00 00 00 00 00 00 00 00`              | trailing_data                 | part occurrence: 8 zero bytes      | **S** fixed: 8 zero bytes on part occurrences on 18,038/18,038                                                                                                                               |
-| +0xA5  | `00 00`                                | child_count                   | 0                                  | **S** 0 on every part occurrence (18,038/18,038); above 0 on all 336 block occurrences whose child count is read (the 337th is in the stopped ROHM stream)                                   |
+| +0xA5  | `00 00`                                | child_count                   | 0                                  | **S** 0 on every part occurrence (18,038/18,038); above 0 on all 336 block occurrences whose child count is read (the 337th is in the stopped stream)                                   |
 
 Frame rules, each checked on real Hierarchy streams **S**:
 
@@ -5896,7 +5894,7 @@ Values that must agree in the example: the root name in `Library`, the `Views Di
 
 These two parts from real designs show how a pin's number comes from the device pin map.
 
-- **A 4-pad crystal with 2 schematic pins: E.** In BeagleBoard-xM, package `QUARTZ-32KHz-CM200S_0` has the `Packages/` pin map [1, 3, 2, 4] and the `Cache` pin map [1, 2], and the part has 2 pin records (pin index 1 and 2). Resolution through the `Cache` map gives pin index 1 → 1 and 2 → 2, which `pstchip.dat` (`CM200S_4`) confirms. Our earlier spec names the part `XTAL-CM200S`; no part in the design has that name.
+- **A 4-pad crystal with 2 schematic pins: E.** In BeagleBoard-xM, package `QUARTZ-32KHz-CM200S_0` has the `Packages/` pin map [1, 3, 2, 4] and the `Cache` pin map [1, 2], and the part has 2 pin records (pin index 1 and 2). Resolution through the `Cache` map gives pin index 1 → 1 and 2 → 2, which `pstchip.dat` (`CM200S_4`) confirms. No part in the design is named `XTAL-CM200S`.
 - **A quad RJ45 with an extra shield tab: S, E.** `RJ45_1x4_LPJE104-0BENL` in reServer J401 is a package of 4 devices; only device 4 has a 14th pin, `S5`, without the Pin Ignore bit. Pins 13 and 14 per device are: device 1 `S1`/`SS1` (14 ignored), device 2 `S2`/`SS2` (ignored), device 3 `S3`/`SS3` (ignored), device 4 `S4`/`S5` (not ignored) **S**. The design's `pstchip.dat` agrees: the second shield pin is `SHD2` with `PIN_NUMBER='(0,0,0,S5)'`, present only on the fourth device, while `SHD1` is `(S1,S2,S3,S4)` **E**.
 
 ### Unverified
@@ -5923,6 +5921,6 @@ These two parts from real designs show how a pin's number comes from the device 
 
 ### Parser divergences
 
-Resolved: the parser reads pin +0x06 as `wireId` and +0x0A as `netId` (`structures.ts`). A pin no wire reaches joins the net its `net_id` names (the golden table `pin-net` in `docs/decision-tables/dsn-net-assignment`, replayed by `net-assignment.table.test.ts`): the net a page wire with that id carries, or for `wire_id = 0` a net shared with the pins of the same `net_id`; a sentinel pin with no such wire keeps the pin-to-pin rule (§13). **E**: on the 31 corpus designs with Capture exports, every such pin the export puts on a multi-pin net is on a net (4 were left unconnected before, `SENSOR_BOARD` U1.18, U1.20, U1.38, U1.40 on 5V and 3V3); across all 192 corpus and fixture DSNs, 19 designs change, each only by pins leaving NC for a net, and no pin moves between nets.
+The parser reads pin +0x06 as `wireId` and +0x0A as `netId` (`structures.ts`). A pin no wire reaches joins the net its `net_id` names (the golden table `pin-net` in `docs/decision-tables/dsn-net-assignment`, replayed by `net-assignment.table.test.ts`): the net a page wire with that id carries, or for `wire_id = 0` a net shared with the pins of the same `net_id`; a sentinel pin with no such wire keeps the pin-to-pin rule (§13). **E**: on the 31 further designs with Capture exports, every such pin the export puts on a multi-pin net is on a net (including 4 that a reader without this rule leaves unconnected, `SENSOR_BOARD` U1.18, U1.20, U1.38, U1.40 on 5V and 3V3); across all 192 DSNs of the fixtures and the other files examined, the rule changes 19 designs, each only by pins leaving NC for a net, and no pin moves between nets.
 
 Parser coverage: the parser reads the example's `Library` header and string table, the `Cache` part views, cells and packages (it skips primitive bodies to their boundary), the page lists up to the off-page connectors (it skips the PageSettings block and lists 10 to 14), and the Hierarchy occurrence tree (it skips some occurrence fields); it does not read the directory streams, `DsnStream`, `HSObjects`, `NetBundleMapData`, `AdminData`, the Schematic stream's registry and tail, the Library defaults block, or the compound-file entry times.
