@@ -123,7 +123,7 @@ The `Profile` is the board's outline. A layer the file declares with the `BOARD_
 function beside a `Profile` is a drawing: testcase3 RevB puts 1,646 figures of its
 fabrication drawing on such a layer, and the board is 99,060 by 110,490 µm in RevA, RevB and
 RevC alike. Where a file already has a layer named `outline` (testcase6, a document layer),
-the profile's layer is `outline 2`.
+the profile's layer is `outline (2)`.
 
 ### 3.9 A stack's stated overall thickness
 

@@ -39,3 +39,10 @@ export const byPolarity = (a: string, b: string): [string, string] | undefined =
 
 /** The n-th padstack a file describes without naming it, in the order its pads are first met. */
 export const unnamedPadstackName = (n: number): string => `padstack ${n}`;
+
+/** A name no other thing has taken: the name, or the name with `(2)`, `(3)` and on after it. */
+export const uniqueName = (name: string, taken: ReadonlySet<string>): string => {
+  let unique = name;
+  for (let n = 2; taken.has(unique); n++) unique = `${name} (${n})`;
+  return unique;
+};

@@ -280,8 +280,8 @@ describe("an IPC-2581 file read as a board document", () => {
       )
     );
     const types = Object.fromEntries(named.board.layers.map((l) => [l.name, l.type]));
-    expect(types).toMatchObject({ outline: "drawing", FAB: "drawing", "outline 2": "outline" });
-    expect(named.board.drawings?.["outline 2"]).toEqual(board.drawings?.outline);
+    expect(types).toMatchObject({ outline: "drawing", FAB: "drawing", "outline (2)": "outline" });
+    expect(named.board.drawings?.["outline (2)"]).toEqual(board.drawings?.outline);
   });
 
   it("reads each length in the unit its part of the file states", () => {
