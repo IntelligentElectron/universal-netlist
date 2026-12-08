@@ -48,6 +48,11 @@ describe("an Allegro board as a Universal Board", () => {
       });
       expect(document.layers[0]).toBeDefined();
       expect(Object.keys(document.components).length).toBeGreaterThan(0);
+      // an area is a ring: its outline and each void have at least three points
+      const rings = Object.values(board.copper ?? {}).flatMap((c) =>
+        (c.pours ?? []).flatMap((pour) => [pour.points, ...(pour.voids ?? [])])
+      );
+      expect(rings.filter((ring) => ring.length < 3)).toEqual([]);
     },
     180_000
   );
@@ -107,6 +112,18 @@ describe("an Allegro board as a Universal Board", () => {
       "text" in d ? [d.text] : []
     );
     expect(labels).toContain("U102");
+    // what the footprint draws for U102 is not drawn again on the board
+    const key = (points: readonly (readonly (number | string)[])[]) =>
+      points.map((p) => `${Math.round(+p[0])},${Math.round(+p[1])}`).join(" ");
+    const layer = "PACKAGE_GEOMETRY/SILKSCREEN_TOP";
+    const onBoard = new Set(
+      (board.drawings![layer] ?? []).flatMap((d) => ("points" in d ? [key(d.points)] : []))
+    );
+    const placed = footprint.drawings![layer].flatMap((d) =>
+      "points" in d ? [key(placePoints(d.points, board.components.U102, false))] : []
+    );
+    expect(placed.length).toBeGreaterThan(0);
+    expect(placed.filter((k) => onBoard.has(k))).toEqual([]);
     for (const fp of Object.values(board.footprints!)) {
       for (const drawn of Object.values(fp.drawings ?? {})) {
         expect(drawn.some((d) => "text" in d)).toBe(false);

@@ -505,7 +505,7 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
   // before rotation, then the rotation in millidegrees about the first corner seven words on.
   const voids = (shape: number) =>
     chain(w[shape + O.shapeSeg - 1], w[shape + 1], 0x34).flatMap((v) =>
-      contours(segments(v, w[v + O.voidSeg]))
+      contours(segments(v, w[v + O.voidSeg]), true)
     );
   const rectangle = (i: number) => {
     const c = i + (type(i) === 0x0e ? O.fillRect : O.rect);
@@ -525,8 +525,10 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
     return { points };
   };
   const areaItem = (i: number, layer: string): BoardItem => {
-    const filled = type(i) === 0x0e || Boolean(w[i + (v16 ? 10 : 5)] & 1);
-    const outline = type(i) === 0x28 ? contours(segments(i, w[i + O.shapeSeg])) : [rectangle(i)];
+    // the flags word is the 0x28's (8.2); a 0x24 rectangle has none
+    const filled =
+      type(i) === 0x0e || (type(i) === 0x28 && Boolean(w[i + (v16 ? 10 : 5)] & 1));
+    const outline = type(i) === 0x28 ? contours(segments(i, w[i + O.shapeSeg]), true) : [rectangle(i)];
     const holes = type(i) === 0x28 ? voids(i) : [];
     const item: BoardItem = { kind: type(i) === 0x28 ? "shape" : "rectangle", layer, filled };
     item.contours = [...outline, ...holes];
@@ -719,7 +721,7 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
     if (code === 0x19 || code === 0x1b || code === 0x1c) f.radius = um(i32(c + 4));
     if (code === 0x1b || code === 0x1c) f.corners = (w[c] >>> 16) & 0xf;
     const shape = code === 0x16 || code === 0x17 ? find(w[c + 8], 0x28) : undefined;
-    if (shape !== undefined) f.outline = contours(segments(shape, w[shape + O.shapeSeg]));
+    if (shape !== undefined) f.outline = contours(segments(shape, w[shape + O.shapeSeg]), true);
     return f;
   };
   const padstacks: BoardPadstack[] = list(6, 0x1c).map((p) => {
@@ -965,7 +967,10 @@ export const ringArea = (c: OutlineContour) => {
  * continue a contour. A full circle is one arc from a point back to itself.
  */
 const contours = (
-  pieces: Array<{ start: [number, number]; end: [number, number]; arc?: RoutingArc }>
+  pieces: Array<{ start: [number, number]; end: [number, number]; arc?: RoutingArc }>,
+  // a shape or void boundary: one closed ring, even when a piece shorter than the tolerance
+  // makes an earlier piece seem to close it
+  ring = false
 ) => {
   const same = (a: [number, number], b: [number, number]) =>
     Math.abs(a[0] - b[0]) <= 1 && Math.abs(a[1] - b[1]) <= 1;
@@ -974,7 +979,9 @@ const contours = (
   if (
     last > 0 &&
     pieces.every((p, k) => !k || same(pieces[k - 1].end, p.start)) &&
-    pieces.every((p, k) => same(p.end, pieces[0].start) === (k === last))
+    (ring
+      ? same(pieces[last].end, pieces[0].start)
+      : pieces.every((p, k) => same(p.end, pieces[0].start) === (k === last)))
   ) {
     const c: OutlineContour = { points: [pieces[0].start, ...pieces.map((p) => p.end)], arcs: [] };
     pieces.forEach((p, k) => p.arc && c.arcs!.push({ ...p.arc, index: k + 1 }));

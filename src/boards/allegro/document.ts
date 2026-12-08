@@ -380,7 +380,7 @@ export const brdToUniversalBoard = (
       x: c.x,
       y: c.y,
       // the file's own angle: counterclockwise seen from the top, on both sides
-      rotation: c.mirrored ? (360 - c.rotation) % 360 : c.rotation,
+      rotation: c.mirrored ? clean((360 - c.rotation) % 360) : c.rotation,
       ...(Object.keys(properties).length ? { properties } : {}),
     };
     (byFootprint.get(c.packageRef) ?? byFootprint.set(c.packageRef, []).get(c.packageRef)!).push(
