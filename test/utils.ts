@@ -146,14 +146,10 @@ export const saveGolden = async (
   const roundTripped = parseUniversalNetlist(serialized, `${designName}.netlist.json`);
   const goldenPath = path.join(goldenDir, `${designName}.netlist.json`);
   try {
-    const existingDocument = parseUniversalNetlistDocument(
-      await fs.readFile(goldenPath, "utf-8"),
-      path.basename(goldenPath)
-    );
-    const existing = {
-      nets: existingDocument.nets,
-      components: existingDocument.components,
-    };
+    const text = await fs.readFile(goldenPath, "utf-8");
+    const existingDocument = parseUniversalNetlistDocument(text, path.basename(goldenPath));
+    // read as the new data is read, so every key a netlist holds is compared
+    const existing = parseUniversalNetlist(text, path.basename(goldenPath));
     if (
       existingDocument.universalNetlistSchemaVersion === UNIVERSAL_NETLIST_SCHEMA_VERSION &&
       deepEqual(existing, roundTripped) &&

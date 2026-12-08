@@ -33,7 +33,11 @@ vi.mock("../../ole-reader/ole-reader.js", async (importOriginal) => {
 import { parseDsnFile } from "./dsn-parser.js";
 import { parsePage } from "./page-parser.js";
 import { DsnReader } from "./dsn-reader.js";
-import { readLibraryVersion, UnsupportedDsnVersionError } from "./library-parser.js";
+import {
+  readLibraryVersion,
+  UNREADABLE_DESIGN,
+  UnsupportedDsnVersionError,
+} from "./library-parser.js";
 
 const DSN = fixturePath("cadence", "multio", "MULTIO.DSN");
 
@@ -139,13 +143,37 @@ describe.skipIf(!hasFixtures)("Library stream versions in parseDsnFile", () => {
   it("names an untested version when its design fails to parse", () => {
     atVersion(3, 4, true);
     expect(() => parseDsnFile(DSN)).toThrow(
-      `${pageError} (Library stream version 3.4; designs read whole so far are at 3.2 and 3.3)`
+      `${UNREADABLE_DESIGN} (Library stream version 3.4; designs read whole so far are at 3.2 and 3.3)`
     );
   });
 
-  it("reports a failure at a tested version unchanged", () => {
+  it("reports a failure at a tested version in plain words, the thrown error as its cause", () => {
     atVersion(3, 3, true);
-    expect(() => parseDsnFile(DSN)).toThrow(new Error(pageError));
+    expect(pageError).toBe(UNREADABLE_DESIGN);
+    try {
+      parseDsnFile(DSN);
+    } catch (error) {
+      expect(((error as Error).cause as Error).message).toMatch(/offset \d+/);
+    }
+  });
+
+  it("refuses a variant the design does not have in the refusal's own words", () => {
+    const withVariants = fixturePath(
+      "cadence",
+      "LAUNCHXL-CC1310/doc/hardware/cc1310/launchpad/design_files/Cadence/LAUNCHXL-CC1310.DSN"
+    );
+    expect(() => parseDsnFile(withVariants, { variant: "No such build" })).toThrow(
+      "Variant 'No such build' not found. Available variants: ['Standard']"
+    );
+  });
+});
+
+describe("a file that is not a design", () => {
+  it.each([
+    ["text", Buffer.from("not a design at all")],
+    ["a container cut short", Buffer.from("d0cf11e0a1b11ae1" + "00".repeat(40), "hex")],
+  ])("reports %s in plain words", (_, bytes) => {
+    expect(() => parseDsnFile(bytes)).toThrow(new Error(UNREADABLE_DESIGN));
   });
 });
 

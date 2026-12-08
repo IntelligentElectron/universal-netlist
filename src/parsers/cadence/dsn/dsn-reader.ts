@@ -5,6 +5,7 @@
  */
 
 import { OleReader } from "../../ole-reader/ole-reader.js";
+import { StatedError } from "../../errors.js";
 import type { OleDirectoryPath } from "../../ole-reader/types.js";
 import { readLibraryVersion } from "./library-parser.js";
 import { decryptSapphireII } from "./sapphire.js";
@@ -29,7 +30,7 @@ const LIBRARY_HEADER_BYTES = 50;
 const PASSWORD_FORM = /^[\x20-\x7e]{1,255}$/;
 
 /** A protected design that no configured password opens. */
-export class ProtectedDesignError extends Error {}
+export class ProtectedDesignError extends StatedError {}
 
 /**
  * Whether decrypted bytes open as a design's Library: its exact 32-byte introduction, or,
