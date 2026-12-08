@@ -12,6 +12,8 @@ board document every board file is read into (`docs/schemas/universal-board.md`)
 states an Allegro board as one, `ipc2581/document.ts` an IPC-2581 file
 (`docs/ipc2581-format.md`); `altium/board.ts` is a small adapter that states what the
 Altium reader fills so far, and goes when that reader writes the document itself.
+`allegro/glyphs.ts` is Allegro's stroke font, the lines that draw a text, measured from the
+films the fixture boards ship with (`docs/cadence-brd-format.md` §7.8).
 `placement.ts` is the schema's placement rule, `naming.ts` the names a reader gives where a
 file gives none, `measure.ts` and `view.ts` the lengths, areas and placed pads the tools
 compute from a document. `model.ts` is the readers' own older model, used inside

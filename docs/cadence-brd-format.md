@@ -3449,6 +3449,7 @@ Testing only `& 2` misses every mirrored text in g14.04 and g14.09. Testing only
 - A pin-number text belongs to the board picture only when its pad belongs to a `0x2D`. A text owned by a pad of a `0x2B` is definition text. The pad's own chain (§11) tells the two apart: on the 12 fixture boards it ends on a `0x2D` for every pad a placement's pad chain holds (26,433 pin-number texts) and on a `0x2B` for every other pad (10,341).
 - Definition text is not on the board, and the films confirm it (§24.8): of the texts of the five boards with films that lie on a film's layers, every one whose chain ends on a `0x2D`, a placed pad or a list sentinel has strokes at its place, and none of the 444 on the four g13 boards whose chain ends on a `0x2B` (202 on `CutiePi`, 31 on the evaluation module, 74 on `LAUNCHXL-CC1310`, 137 on `BeagleBoard-xM`) has. A drawing format shows both sides: `CutiePi`'s definition holds the placeholder `DESIGN BY XXX`, its placement the note `DESIGN BY Zhanghg`, and the drill film draws the second.
 - A component-owned text is never on a board-wide header list.
+- A text whose chain ends on the list sentinel is a text of the board itself, with no owner: notes, title blocks, labels. It is on the board and is stated. Per fixture board: `BeagleBoard-xM` 726, `BeagleBone-Black` 696, `CutiePi` 54, the CC13xx evaluation module 29, `LAUNCHXL-CC1310` 174, `reComputer Industrial J201` 465, `reComputer J202` 816, `reComputer J401` 808, `reServer Industrial J401` 487, `reServer J2032` 471, `dune-gps-interface-board` 333. So the four endings are all accounted for: a placement and a placed pad (stated), a definition and a definition's pad (templates, left out), a shape (none on the fixture boards) and the list (stated).
 
 ## 7.6 `0x31` TEXT LINE layout
 
@@ -3500,16 +3501,18 @@ Row size: 32 bytes (g13.00–g13.15†), 64 bytes (g14.04), 68 bytes (g14.09, g1
 | Character height | `+0x08` | `+0x08` | `+0x08` | i32, board units |
 | Character width | `+0x0C` | `+0x0C` | `+0x0C` | i32, board units |
 | Character spacing | `+0x10` | `+0x10` | `+0x10` | i32, board units |
-| **Unconfirmed:** line spacing | Unknown | `+0x14` | `+0x14` | i32, board units |
-| (zero) | – | `+0x18` | `+0x18`, `+0x1C` (rare non-zero values; meaning unknown) | u32 |
-| Photo width | Unknown | `+0x1C` | `+0x20` | i32, board units |
+| **Unconfirmed:** line spacing | `+0x14` | `+0x14` | `+0x14` | i32, board units |
+| (zero) | `+0x18` | `+0x18` | `+0x18`, `+0x1C` (rare non-zero values; meaning unknown) | u32 |
+| Photo width | `+0x1C` | `+0x1C` | `+0x20` | i32, board units |
 | Name | – | `+0x20`..`+0x3F` | `+0x24`..`+0x43` | 32 bytes ASCII, NUL-padded; often empty |
 
 † Not verified against real files.
 
 - The line-spacing word is often about 1.25 × the height; it equals Allegro's default line-space column on the default rows (for example height 25, width 16, line space 31, spacing 6 mil for block 1). Other ratios, and 0, also occur.
 - Allegro's DXF export uses the height as the text height and `(width + spacing) / height` as the width factor.
-- Photo width is the stroke width used when the text is photoplotted.
+- Photo width is the stroke width used when the text is photoplotted. A width of 0 is plotted with the film's undefined line width, as a line of width 0 is (§24.8).
+- The 32-byte rows hold it in their last word. On `BeagleBoard-xM` the block of height 3,175 µm reads 8 mil and the block of height 838.2 µm reads 6 mil, and its films draw the texts of those blocks 203.2 and 152.4 µm wide. Over the four g13 fixture boards with films, the film draws a text's strokes (§7.8.3) with the block's width on 103,027 of 111,935 strokes; the other 8,908 belong to blocks of width 0, which the film draws with its undefined line width (25.4 µm on `CutiePi`, 20 µm on the evaluation module, 99 µm on `LAUNCHXL-CC1310`). On `BeagleBone-Black` (64-byte rows) it is all 93,431 strokes.
+- The word before the last two of a 32-byte row is the line spacing of the longer rows: the evaluation module's block of height 635, width 406 and spacing 152 µm reads 787 µm there, Allegro's default block 1 (25, 16, 6 and 31 mil).
 - The 32-byte rows hold the height, width and spacing at the same offsets: on the 16.x fixture boards `BeagleBoard-xM` (2,676 texts) and `CutiePi` (572 texts) the most used or third most used block reads height 25, width 16, spacing 6 mil, Allegro's default block 1.
 
 ### 7.7.3 The header copy of the count
@@ -3526,7 +3529,46 @@ It always equals the table's rows-in-use count (g15.02 uses `0x1B0`). It is not 
 
 ## 7.8 Fonts
 
-- Glyph shapes are not in the text records. The extent of a text depends on Allegro's font metrics: **Unknown.**
+Glyph shapes are not in the board file. Allegro draws every text with one stroke font, scaled by the text block. The table of that font in `src/boards/allegro/glyphs.ts` was measured from the Gerber films the fixture boards ship with: a film plots each text as straight draws of a round aperture, and the board file states where each text is and how it is set.
+
+### 7.8.1 The lattice
+
+- A character is drawn in a cell one character width wide and one character height tall, its origin at the left end of the baseline.
+- Every stroke is a straight segment between points of a lattice of sixtieths: x from 0 to 60 sixtieths of the character width, y from −20 to 60 sixtieths of the character height. 17 characters reach below the baseline, to −20 at most: `g p q y`, `, ; _ ( )` and others. No stroke is an arc: a round letter is a polygon.
+- One character, the apostrophe, has points on half steps (32.5 and 52.5); it was measured on one text, of height 3.81 mm.
+- The table holds 81 characters and 711 strokes. The most strokes in one character is 27 (`8`); a space has none.
+
+### 7.8.2 Placement
+
+- Character `i` of a string (from 0) has its cell origin `i × (width + spacing)` along the baseline.
+- The string is `n × width + (n − 1) × spacing` long. It starts at the anchor when left-aligned, is centred on it, or ends at it when right-aligned (§7.3).
+- A mirrored text is the same strokes with x negated about the anchor, so it runs to the left and reads from the other side.
+- The rotation turns the text about the anchor, counterclockwise.
+- Every stroke of a text has the photo width of its text block (§7.7.2).
+
+### 7.8.3 Evidence
+
+Every text that lies on a layer a film draws was compared with the film, stroke by stroke: each stroke the table gives, placed by the rule above, must have a draw of the film with both ends within 6 µm.
+
+| Board | Allegro | Text-on-film pairs | Strokes expected | Strokes not on the film |
+| --- | --- | --- | --- | --- |
+| `BeagleBone-Black` | 17.2 | 804 | 93,431 | 0 |
+| `BeagleBoard-xM` | 16.4 | 1,165 | 62,278 | 0 |
+| `CutiePi` | 16.6 | 515 | 29,812 | 0 |
+| `LAUNCHXL-CC1310` | 16.6 | 316 | 15,034 | 0 |
+| CC13xx evaluation module | 16.6 | 79 | 4,811 | 0 |
+
+- 2,879 pairs, 205,366 strokes, none missing. One more text on a film holds `[` and `]` and is not drawn.
+- The films show 83 characters in 2,731 distinct texts: 44 on all five boards, 73 on two or more. Eight are on one board only: `?`, `=` (`BeagleBone-Black`), `q`, `z` (`CutiePi`), `<`, `>`, `;` (`LAUNCHXL-CC1310`) and `'` (`BeagleBoard-xM`).
+- The same glyphs serve 16.4, 16.6 and 17.2: no character has a second form on another board or release.
+- `test/integration/board-render.test.ts` draws every text from these strokes and compares the picture with the film (§24.8).
+
+**Open:**
+
+- 14 printable ASCII characters have no strokes in the table. Twelve are on no film: `!`, `"`, `$`, `@`, `\`, `^`, `` ` ``, `j`, `{`, `|`, `}`, `~`. Two, `[` and `]`, are on one film in one text of height 1.27 mm, too small to measure them. A text holding any of them is stated without strokes. On the 12 fixture boards that is 209 of 58,203 texts: `@` in 203 (49 on the evaluation module, 147 on `LAUNCHXL-CC1310`, 1 on `reServer Industrial J401`, 6 on `dune-gps-interface-board`), `[` and `]` in 6 (1 on `CutiePi`, 5 on `dune-gps-interface-board`).
+- Characters above `0x7E`: none is in a text of a fixture board.
+- The glyphs of 17.4 and later releases are not checked: no fixture board of those releases ships films.
+- Whether a text can select another font. Byte `+0x15` of the text record, beside the text block number, is 0 in every text and its meaning is not known (§5b.19).
 - An attachment named `afcFontCacheAttachmentName` (§16) may be present in g14.09, g14.14 and g15.00 files and is always present in g16.01 files; g14.04 files do not have it. Its contents: **Unknown.**
 
 ## 7.9 Text extent and the sector index
@@ -10193,7 +10235,7 @@ How the reader states an Allegro board in the terms of the [Universal Board sche
 
 - A line is a stroked path with the width of its first segment. A solid shape or filled rectangle is an area with its voids. A shape or rectangle that is not solid is a stroked path along its outline.
 - On an `outline` layer every closed figure is an area: a board edge drawn as separate lines is joined end to end first. Pieces that do not close stay lines.
-- A text states its block's character height, width and spacing and, from g14.04, its photoplot width as `lineWidth` (§7.7). `shapes` is not written: the reader has no table of Allegro's stroke font.
+- A text states its block's character height, width and spacing and its photoplot width as `lineWidth` (§7.7). `shapes` is the lines that draw it, from the stroke font of §7.8, each `lineWidth` wide. A text holding a character the table lacks has no `shapes`, never a part of them.
 
 ## 24.7 Rules
 
@@ -10227,13 +10269,13 @@ Five fixture boards ship the Gerber films Allegro plotted from them: `BeagleBone
 
 **Each set is its board's.** Every film names its board file as `Layout Name`. The drill files state as many round holes as the document has drilled pads and vias on all five: 991 on `BeagleBone-Black`, 1,162 on `CutiePi`, 262 on the evaluation module, 613 on `LAUNCHXL-CC1310` and 1,646 on `BeagleBoard-xM`. A slotted hole is not a round hole: the drill files leave out the 10, 2 and 6 pads of slotted padstacks on `CutiePi`, `LAUNCHXL-CC1310` and `BeagleBoard-xM` (§10.4).
 
-**What a film draws.** The header of a film lists its classes and subclasses. `ETCH/X` is the tracks, shapes and drawings of copper layer `X`; `PIN/X` the pads of placed components; `VIA CLASS/X` the pads of vias; any other `CLASS/SUBCLASS` the drawings of that layer. A closed figure on an outline layer is plotted as the line around it. A line of width 0 is plotted with the film's undefined line width, and left out when that width is 0 (films `L2` and `L3` of the evaluation module). The pad of a symbol with no reference designator is a via on no net in the document (§24.3), which cannot tell it from a real via on no net; the test draws such a pad on both `PIN` and `VIA CLASS` films, from the figure its padstack has on that class's layer (§24.4), and every film agrees with that. One film, `assembly_bot_mir` of the evaluation module, carries the instruction to mirror the image (`MIA1B0`); its coordinates are the board's own and agree with the document unmirrored.
+**What a film draws.** The header of a film lists its classes and subclasses. `ETCH/X` is the tracks, shapes and drawings of copper layer `X`; `PIN/X` the pads of placed components; `VIA CLASS/X` the pads of vias; any other `CLASS/SUBCLASS` the drawings of that layer. A closed figure on an outline layer is plotted as the line around it. A line of width 0 is plotted with the film's undefined line width, and left out when that width is 0 (films `L2` and `L3` of the evaluation module). The pad of a symbol with no reference designator is a via on no net in the document (§24.3), which cannot tell it from a real via on no net; the test draws such a pad on both `PIN` and `VIA CLASS` films, from the figure its padstack has on that class's layer (§24.4), and every film agrees with that. One film, `assembly_bot_mir` of the evaluation module, carries the instruction to mirror the image (`MIA1B0`); its coordinates are the board's own and agree with the document unmirrored, its 5 texts included.
 
 **Result.** No film has a pixel that the document draws and the Gerber does not. 63 films have no differing pixel either way: all 26 copper films, all 20 mask and paste films, all 16 silkscreen and assembly films and the `fab2` drawing of `BeagleBoard-xM`. The other five are drill drawings (`fab` of `BeagleBone-Black`, `fab1` of `BeagleBoard-xM`, `drill` of the three others): they hold drill symbols and the drill chart, where the document states each hole and not the figure drawn for it, and the test holds each to the count of pixels measured.
 
 **Layers a film lists that the document has no layer for.** The document lists only layers something is drawn on (§24.2). On films that agree: `BOARD GEOMETRY/PLATING_BAR` (`BeagleBone-Black`, `BeagleBoard-xM`), `DRC ERROR CLASS/LYR2-GND`, `LYR3-SIG` and `LYR4-SIG` (`BeagleBoard-xM`), `DEVICE TYPE/SILKSCREEN_TOP` and `DRAWING FORMAT/ANTENNA_GROUND` (`LAUNCHXL-CC1310`), `BOARD GEOMETRY/SOLDERMASK_*` and `PACKAGE GEOMETRY/SOLDERMASK_*` (`CutiePi`). On a drill drawing, where what the layer holds is not told apart from the gap: `MANUFACTURING/NCLEGEND-1-2` (evaluation module).
 
-**Text is left out.** The document states a text's string, place and size and not its strokes, so the comparison ignores a box around every text. On copper, mask and paste films the boxes cover at most 0.8% of what the Gerber draws, and up to 13% of a drill drawing. On the silkscreen and assembly films they cover up to 82% (62% on the two silkscreen films of `BeagleBone-Black`), so on those films the comparison covers the lines and shapes between the texts. Texts per board: `BeagleBoard-xM` 7,394, `BeagleBone-Black` 4,548, `CutiePi` 2,662, `LAUNCHXL-CC1310` 1,763, the evaluation module 457.
+**Text is drawn.** A text is drawn from its `shapes` (§7.8) and compared like any line. With the texts drawn, the same 63 films have no differing pixel either way, the 16 silkscreen and assembly films included; before, a box around every text was ignored, up to 82% of what such a film draws. Of the pixels the two pictures fill, 2,457,930 lie on a drawn text, and none of them differs. The picture ends 1 mm outside the board outline, so a note beyond it is not in the comparison; the stroke-by-stroke comparison of §7.8.3 covers every text on a film's layers. One text on a film has no `shapes` (`[XX]` on the drill drawing of `CutiePi`), and a box around it is still ignored. Texts per board: `BeagleBoard-xM` 7,394, `BeagleBone-Black` 4,548, `CutiePi` 2,662, `LAUNCHXL-CC1310` 1,763, the evaluation module 457.
 
 **Texts of definitions are not stated.** A text record owned by a symbol definition, or by a pad no placement holds, is a template and not an object of the board (§7.5), and no film draws one. Text records per board, all of them and those of placed objects: `BeagleBoard-xM` 9,126 and 7,394, `BeagleBone-Black` 5,510 and 4,548, `CutiePi` 3,560 and 2,662, `LAUNCHXL-CC1310` 2,385 and 1,763, the evaluation module 635 and 457, `reComputer Industrial J201` 8,145 and 6,883, `reComputer J202` 5,959 and 5,014, `reComputer J401` 6,194 and 5,265, `reServer Industrial J401` 10,519 and 9,086, `reServer J2032` 6,086 and 5,126, `dune-gps-interface-board` 6,148 and 5,457. Every stated text on a film's layers has strokes at its place on the film: 2,885 of 2,885. On the drill film of `CutiePi` 171 of the 172 notes of `BOARD GEOMETRY/DIMENSION` are drawn stroke for stroke where the document states them; the last holds `[` and `]`.
 

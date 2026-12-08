@@ -3,7 +3,8 @@
  * board's Universal Board document and from the Gerber file the design ships with, on the
  * same pixel grid, and counts where the two pictures differ.
  *
- * Test code only. It draws filled pixels, sampled at pixel centres, and no text strokes.
+ * Test code only. It draws filled pixels, sampled at pixel centres; a text is drawn from the
+ * strokes its document states, and one that states none is not drawn.
  */
 
 import { placer } from "../../src/boards/placement.js";
@@ -212,6 +213,13 @@ export const drawFilm = (
   const figure = (drawn: Figure, edge = false) => {
     if ("text" in drawn) {
       texts++;
+      // a text that states its strokes is drawn, and compared like any line
+      if (drawn.shapes) {
+        for (const shape of drawn.shapes)
+          if ("width" in shape) line(shape.points, shape.width);
+          else area(shape.points, shape.voids);
+        return;
+      }
       // a generous box along the text's direction: its length either way from its anchor
       // (so no justification or mirror matters), and its height around its baseline
       const length =

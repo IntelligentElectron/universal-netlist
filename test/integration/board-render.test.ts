@@ -13,11 +13,10 @@
  * below with the count of pixels it accounts for. Two pictures that agree do so to within
  * 25 to 50 µm.
  *
- * Text is the one thing left out of the comparison: the document states a text's string,
- * place and size, not its strokes, so a box around each text is ignored in both pictures.
- * `texts` is how many texts a board's document holds. The boxes cover at most 0.8% of what a
- * copper, mask or paste film draws, and up to 82% of a silkscreen or assembly film, where the
- * comparison is of the lines and shapes between the texts.
+ * A text is drawn from the strokes the document states for it (`shapes`) and compared like
+ * any line. A text with no strokes, one holding a character the reader has no strokes for, is
+ * the one thing left out: a box around it is ignored in both pictures. `texts` is how many
+ * texts a board's document holds.
  */
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -91,7 +90,7 @@ const CASES: BoardCase[] = [
     drills: ["CutiePi/CutiePi_V2_3_TapeOut/CutiePi_V2_3_CAM/cutiepi_v2_3-1-6.drl"],
     holes: { drillFiles: 1162, document: 1162 },
     gaps: {
-      "drill-1-6.art": ["drill drawing", 34197],
+      "drill-1-6.art": ["drill drawing", 35208],
     },
     undrawn: ["BOARD GEOMETRY", "PACKAGE GEOMETRY"].flatMap((cls) => [
       `${cls}/SOLDERMASK_TOP`,
@@ -148,7 +147,7 @@ const CASES: BoardCase[] = [
     holes: { drillFiles: 1646, document: 1646 },
     suppressed: ["lyr2", "lyr3", "lyr4", "lyr5"].map((l) => `xM_RevC1_${l}.art`),
     gaps: {
-      "xM_RevC1_fab1.art": ["drill drawing", 359021],
+      "xM_RevC1_fab1.art": ["drill drawing", 414701],
     },
     undrawn: [
       "BOARD GEOMETRY/PLATING_BAR",

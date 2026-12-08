@@ -20,6 +20,7 @@ import type {
   UniversalBoard,
 } from "../universal-board.js";
 import { readBrdConstraints, type BrdInfo } from "./brd.js";
+import { textStrokes } from "./glyphs.js";
 import { brdRules, type BrdRulesLeftOut } from "./rules.js";
 import { readBrdLayout } from "./layout.js";
 
@@ -71,6 +72,22 @@ const figures = (item: BoardItem): Figure[] => {
 
 const text = (item: BoardItem): Drawn | undefined => {
   if (!item.text || !item.height || item.height <= 0) return undefined;
+  // the strokes need every measure of the text block
+  const shapes =
+    item.charWidth && item.charWidth > 0 && item.lineWidth !== undefined && item.lineWidth >= 0
+      ? textStrokes({
+          text: item.text,
+          x: item.x ?? 0,
+          y: item.y ?? 0,
+          height: item.height,
+          charWidth: item.charWidth,
+          spacing: item.spacing ?? 0,
+          lineWidth: item.lineWidth,
+          rotation: item.rotation,
+          mirrored: item.mirrored,
+          justify: item.justify,
+        })
+      : undefined;
   return {
     text: item.text,
     x: item.x ?? 0,
@@ -82,6 +99,7 @@ const text = (item: BoardItem): Drawn | undefined => {
     ...(item.spacing !== undefined ? { spacing: item.spacing } : {}),
     ...(item.mirrored ? { mirrored: true as const } : {}),
     ...(item.justify ? { justify: item.justify } : {}),
+    ...(shapes ? { shapes } : {}),
   };
 };
 

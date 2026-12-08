@@ -237,6 +237,26 @@ describe("an Allegro board as a Universal Board", () => {
     expect(notes).not.toContain("DESIGN BY XXX");
   });
 
+  it("states the strokes of a text, and none for a text with a character it cannot draw", () => {
+    const cutiepi = read(
+      path.join(CADENCE, "CutiePi/CutiePi_V2_3_TapeOut/CutiePi_V2_3_PCB/CutiePi_V2_3.brd")
+    );
+    const notes = cutiepi.drawings!["BOARD GEOMETRY/DIMENSION"].flatMap((f) =>
+      "text" in f ? [f] : []
+    );
+    // a 16.x text block's stroke width is read too: the drill film draws this note 150.01 wide
+    const note = notes.find((t) => t.text === "DESIGN BY Zhanghg")!;
+    expect(note.lineWidth).toBe(150.0124);
+    expect(note.shapes!.every((s) => "width" in s && s.width === 150.0124)).toBe(true);
+    expect(notes.filter((t) => !t.shapes).map((t) => t.text)).toEqual(["[XX]"]);
+    // every text of this 17.2 board is drawn
+    const texts = Object.values(read(BBB).drawings!)
+      .flat()
+      .flatMap((f) => ("text" in f ? [f] : []));
+    expect(texts).toHaveLength(4548);
+    expect(texts.every((t) => t.shapes)).toBe(true);
+  });
+
   it("keeps lengths to the file's resolution", () => {
     // this board's database unit is 0.01 mil, 0.254 µm
     const { x, y } = read(DUNE).components.U102;
