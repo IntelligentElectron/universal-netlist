@@ -307,7 +307,7 @@ export interface QueryNetsResult {
 }
 
 /**
- * Generic TCFX constraint object. Attribute names (MIN_LINE_WIDTH, LINE_TO_LINE,
+ * Generic constraint object. Attribute names (MIN_LINE_WIDTH, LINE_TO_LINE,
  * etc.) carry domain semantics that the LLM interprets directly.
  */
 export interface ConstraintObject {
@@ -350,7 +350,7 @@ export interface ConstraintsOverviewResult {
   allegroVersion?: string;
   /** Why a .brd's binary (Brd*) sections are missing, e.g. an Allegro version not decoded */
   note?: string;
-  /** source: where a .dcf/.brd section was read; units: of its lengths */
+  /** source: where a .brd section was read; units: of its lengths */
   sections: Array<{ name: string; objectCount: number; source?: string; units?: string }>;
 }
 
