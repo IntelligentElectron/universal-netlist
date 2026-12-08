@@ -6,7 +6,7 @@ import path from "node:path";
 import { readOnce } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
-import { isBoardFile, loadBoardLayout } from "../../boards/load.js";
+import { isBoardFile, loadBoardLayout, pcbDocNotYetRead } from "../../boards/load.js";
 import type { BoardDrcMarker } from "../../boards/model.js";
 import {
   capRowsStratified,
@@ -36,6 +36,8 @@ export const queryDrc = async (
   context: ServiceContext
 ): Promise<DrcQueryResult | ErrorResult> => {
   const filePath = resolvePath(board, context.root);
+  const pending = pcbDocNotYetRead(filePath, "DRC violations");
+  if (pending) return pending;
   if (!isBoardFile(filePath)) return { error: "get_board_drc reads Allegro .brd files" };
   let regex: RegExp | undefined;
   if (check) {

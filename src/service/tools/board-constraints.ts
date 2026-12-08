@@ -11,7 +11,7 @@ import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
 import { groupCmArchives, parseCmObjects, scanZipMembers } from "../../boards/cadence-cm.js";
 import { readBrdConstraints, readBrdInfo } from "../../boards/allegro/brd.js";
-import { alignedBuffer, readBoardBytes } from "../../boards/load.js";
+import { alignedBuffer, pcbDocNotYetRead, readBoardBytes } from "../../boards/load.js";
 import { readIpcSpecs } from "../../boards/ipc2581/specs.js";
 import type {
   ConstraintObject,
@@ -192,6 +192,8 @@ export const queryConstraints = async (
   context: ServiceContext
 ): Promise<ConstraintsOverviewResult | ConstraintsSectionResult | ErrorResult> => {
   const filePath = resolvePath(board, context.root);
+  const pending = pcbDocNotYetRead(filePath, "Design rules");
+  if (pending) return pending;
   const files = readOnce(context.parser.files);
   const refused = await validateBoard(files, filePath);
   if (refused) return refused;

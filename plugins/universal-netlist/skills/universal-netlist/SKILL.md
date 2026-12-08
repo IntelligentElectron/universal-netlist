@@ -235,9 +235,9 @@ Each board gives its `name`, `path` and `format` (`Cadence Allegro` or `IPC-2581
 
 ### get_board_overview
 
-Get a high-level overview of a PCB design file: file metadata, the layer stackup, design units, the board outline (its width, height and extent, and its edge and cutout contours), and the total component and net counts. Use this first to understand a design's size and layers before querying specific components or nets. For an Allegro .brd the layers are the copper layers, top to bottom, and drawingLayers lists every CLASS/SUBCLASS layer that holds lines, shapes or text (silkscreen, assembly, place bounds, keepouts, copper shapes...) with its item count; get_board_layer reads them.
+Get a high-level overview of a PCB design file: file metadata, the layer stackup, design units, the board outline (its width, height and extent, and its edge and cutout contours), and the total component and net counts. Use this first to understand a design's size and layers before querying specific components or nets. For an Allegro .brd the layers are the copper layers, top to bottom, and drawingLayers lists every CLASS/SUBCLASS layer that holds lines, shapes or text (silkscreen, assembly, place bounds, keepouts, copper shapes...) with its item count; get_board_layer reads them. For an Altium .PcbDoc the layers are the copper layers, top to bottom, under the names the board gives them, altiumVersion is the release that last saved the file, and the outline is relative to the board origin.
 
-- `--board` (required; string). Path to an IPC-2581 XML file or an Allegro .brd file (Allegro 16.0 to 25.1).
+- `--board` (required; string). Path to an IPC-2581 XML file, an Allegro .brd file (Allegro 16.0 to 25.1) or an Altium .PcbDoc file.
 
 ### query_board_component
 

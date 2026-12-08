@@ -292,9 +292,121 @@ Every primitive's main block opens with the same 13 bytes.
 | `+0x07` | u16 | Component: an index into `Components6`, `0xFFFF` for a free primitive. Every one of the 972,832 indexes is inside the stream. |
 | `+0x09` | 4 bytes | `FF FF FF FF` on every record of every primitive stream (1,862,957 records) |
 
+## 6. Layers
+
+### Layer numbers
+
+A layer is a number from 1 to 82. The byte at `+0x00` of a primitive's common header (§5) is this number, and the `Board6` record names every one of them in `LAYERnNAME` on every board. The standard name is the name Altium gives the layer in a new board. The count is the number of boards whose `LAYERnNAME` is that name; 31 to 40 boards of the oldest releases write it without spaces and hyphens (`TopOverlay`, `MidLayer1`, `KeepOutLayer`), and those are counted.
+
+| Number | Standard name | Boards that name it so |
+| --- | --- | --- |
+| 1 | Top Layer | 155 |
+| 2 to 31 | Mid-Layer 1 to Mid-Layer 30 | 144 to 218 |
+| 32 | Bottom Layer | 156 |
+| 33, 34 | Top Overlay, Bottom Overlay | 216, 214 |
+| 35, 36 | Top Paste, Bottom Paste | 216, 216 |
+| 37, 38 | Top Solder, Bottom Solder | 212, 208 |
+| 39 to 54 | Internal Plane 1 to Internal Plane 16 | 188 to 218 |
+| 55 | Drill Guide | 218 |
+| 56 | Keep-Out Layer | 217 |
+| 57 to 72 | Mechanical 1 to Mechanical 16 | 162 to 207 |
+| 73 | Drill Drawing | 218 |
+| 74 | Multi-Layer | 218 |
+| 75 to 82 | Connections, Background, DRC Error Markers, Selections, Visible Grid 1, Visible Grid 2, Pad Holes, Via Holes | 182 each; the other 36 write `ConnectLayer`, `BackGroundLayer`, `DRCErrorLayer`, `HighlightLayer`, `GridColor1`, `GridColor10`, `PadHoleLayer`, `ViaHoleLayer` |
+
+The layer byte of every primitive record is a number from 1 to 74 (2,032,880 records over the 11 primitive storages).
+
+- **The display name** of a layer is its `LAYERnNAME`. Within a copper stack no two layers share a name on any board. On 35 boards two of the layers 1 to 74 share a name: a layer in the stack and one outside it, or two mechanical layers.
+- **`LAYERnMECHENABLED`** (`TRUE` or `FALSE`) says whether mechanical layer n (57 to 72) is in use. 614,419 primitives lie on an enabled mechanical layer and 750 on one that is switched off. Of the 12 groups of mechanical layers that share a name on one board, 9 have a single layer in use.
+
+### The copper stack
+
+The copper layers of a board, top to bottom, are a chain: it starts at layer 1 and follows `LAYERnNEXT` until the value is 0.
+
+- The chain ends at layer 32 on every board, and `LAYERnPREV` gives the same chain backwards on every board.
+- The chain holds 2 layers on 139 boards, 4 on 34, 6 on 11, 8 on 28, 10 on 1, 12 on 4 and 14 on 1. Between layers 1 and 32 it holds mid layers (2 to 31) and internal planes (39 to 54), in any order.
+- A mid layer or plane outside the chain is still named, and 1,132 of them carry non-zero links. They hold nothing: all 843,040 primitives on layers 1 to 32 and all 1,207 on layers 39 to 54 lie on a layer of the chain.
+
+### Layer tokens
+
+A text record names a layer by a token.
+
+| Token | Layer number | Evidence |
+| --- | --- | --- |
+| `TOP` | 1 | export, polygons |
+| `MID1` to `MID30` | 2 to 31 | export (`MID1` to `MID7`, `MID9`), polygons (`MID1` to `MID12`) |
+| `BOTTOM` | 32 | export, polygons |
+| `TOPOVERLAY`, `BOTTOMOVERLAY` | 33, 34 | export, polygons |
+| `TOPPASTE`, `BOTTOMPASTE` | 35, 36 | † |
+| `TOPSOLDER` | 37 | export |
+| `BOTTOMSOLDER` | 38 | † |
+| `PLANE1` to `PLANE16` | 39 to 54 | † |
+| `DRILLGUIDE` | 55 | † |
+| `MECHANICAL1` to `MECHANICAL16` | 57 to 72 | export (1, 13, 14, 15), polygons (5, 6) |
+| `DRILLDRAWING` | 73 | export |
+| `MULTILAYER` | 74 | export |
+| `UNKNOWN` | no layer | 2,320 values |
+
+- **Export:** the LimeSDR-USB 1v4 fixture holds Altium's ASCII export of its board. The export lists the tracks, arcs, pads, vias, texts and fills in the order of the binary streams, and the `LAYER` token of each of the 41,928 exported primitives names the layer byte of the binary primitive at the same position.
+- **Polygons:** a `Polygons6` record names its layer in `LAYER`. All 27,085 tracks, arcs and regions that carry a polygon index (§5) lie on the layer their polygon's token names.
+- The tokens marked † occur in text records (`TOPPASTE` 55 times, `BOTTOMPASTE` 21, `BOTTOMSOLDER` 737, `PLANEn` 118, `DRILLGUIDE` 31) and no primitive has been matched against them yet.
+- `MECHANICAL31` and `CONNECT` occur once each. **Unknown.** The layers they name.
+
+## 7. The board record: `Board6`
+
+`Board6` holds one record on every board (§4). It carries the board origin, the layer names and stack (§6), and the board shape.
+
+### The origin
+
+`ORIGINX` and `ORIGINY` are the board origin, as lengths in `mil`. Every board writes both; they are non-zero on 119 boards. Altium shows positions relative to the origin, and its outputs use the same frame: on four fixture boards with a non-zero origin or a shape that starts off it, the board shape minus the origin has the extent of a Gerber file Altium plotted for the board.
+
+| Fixture board | Origin | Shape minus origin, microns | Gerber extent, microns |
+| --- | --- | --- | --- |
+| temperatureSensor | 984.252 mil, 984.252 mil | 0 to 80000 by 0 to 46000 | `.GKO` 0.0 to 80000.1 by 0.0 to 45999.9 |
+| nRF52840 Development Kit, 400236 | 5830.25 mil, 6874.528 mil | 0 to 136525 by 0 to 63500 | `.GM1` 0.0 to 136525.0 by 0.0 to 63500.0 |
+| nRF52840 Development Kit, 400148 | 3040.4069 mil, 3144.126 mil | -10607 to 10607 by 0 to 58845 | `.GM1` -10607.0 to 10607.0 by 0.0 to 58846.7 |
+| aberrant-sound-module, `PCB/main_board` | 50000 mil, 50000 mil | -51000 to 51000 by 0 to 125000 | `.GM15` -51000.7 to 51000.7 by 0.0 to 125001.0 |
+
+### The board shape
+
+The board shape is a list of vertices numbered from 0. Vertex n is `KINDn`, `VXn`, `VYn`, `CXn`, `CYn`, `SAn`, `EAn` and `Rn`. The list ends at the first n with no `VXn`.
+
+| Key | Value |
+| --- | --- |
+| `VXn`, `VYn` | The vertex, as lengths in `mil` |
+| `KINDn` | `0`: a straight line runs from this vertex to the next. `1`: an arc does. |
+| `CXn`, `CYn`, `Rn` | The arc's centre and radius. `0mil` on a line vertex, except `Rn` on 20 of them. |
+| `SAn`, `EAn` | The arc's start and end angle in degrees, written as ` 9.00000000000000E+0001`. The arc runs counterclockwise from `SAn` to `EAn`. |
+
+- Every board has a shape, and its last vertex repeats its first. The 218 shapes hold 3,408 vertices: 2,620 line vertices and 788 arc vertices. No last vertex is an arc vertex.
+- **An arc's direction of travel** is the one that starts at its own vertex. The point of the circle at `SAn` lies on vertex n and the point at `EAn` on vertex n+1 when the list travels the arc counterclockwise (348 arcs); the two are exchanged when it travels the arc clockwise (405 arcs). 34 arcs are shorter than the tolerance of the comparison and fit both ways. The two ends lie within 0.5 microns of the vertices on 782 of these 787 arcs and within 4.6 microns on all of them.
+- One arc vertex is followed by a vertex at its own position, so neither end of its arc lies on the next vertex; the same list repeats four other vertices. **Unknown.** What Altium draws for it.
+
+## 8. `Nets6`
+
+One text record per net; a primitive names its net by the record's index (§5). `NAME` is the net's name. Every one of the 32,461 records has a name, and no board holds two nets with one name.
+
+## 9. `Components6`
+
+One text record per placed component; a primitive names its component by the record's index (§5). 203 boards hold 41,843 components.
+
+| Key | Value |
+| --- | --- |
+| `X`, `Y` | The component's position, as lengths in `mil`. On every record. |
+| `LAYER` | The layer token of the component's side (§6): `TOP` on 25,072 records, `BOTTOM` on 16,748, and `MID1`, `MID4`, `TOPOVERLAY`, `BOTTOMOVERLAY` or `DRILLGUIDE` on 23. |
+| `PATTERN` | The footprint's name. On every record. |
+| `ROTATION` | Degrees, written as ` 2.70000000000000E+0002`. On every record. **Unknown.** The sense of the angle on a bottom-side component. |
+| `SOURCEDESIGNATOR` | The designator of the schematic part. Absent on 1,227 records. |
+
+- 22,862 of the `TOP` components have a pad on layer 1, 2,083 have pads on layer 74 only, and 2 have pads on layer 32 only. 16,093 of the `BOTTOM` components have a pad on layer 32, 643 have pads on layer 74 only, and 4 have pads on layer 3 only. All 9 components on `MID1` or `MID4` have their pads on layer 2 or 5.
+- The fixture board whose ASCII export is held beside it (§6) has 858 components and 627 nets in both files.
+
 ## Open questions
 
 - The framing and contents of the storages marked **Unknown.** in §2.
 - The flag bits of the common header, and the polygon indexes past the end of `Polygons6` (§5).
 - What the GUID entries of `FileVersionInfo` mark (§3).
 - The code page of bytes above `0x7F`, and what the repeated `UNICODE` key carries (§4).
+- The layer numbers of the tokens marked † and the layers `MECHANICAL31` and `CONNECT` name (§6).
+- What Altium draws for a board shape arc whose ends do not lie on its vertices (§7).
+- The sense of a component's `ROTATION` on the bottom side, and the keys of `Components6` not listed (§9).

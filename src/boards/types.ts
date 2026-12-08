@@ -65,6 +65,8 @@ export interface DesignOverview {
   ipc2581Revision?: string;
   /** Allegro release that wrote a .brd file, e.g. "17.2" */
   allegroVersion?: string;
+  /** Altium release that last saved a .PcbDoc, e.g. "Release 23.6" */
+  altiumVersion?: string;
   stepName?: string;
   layers: LayerInfo[];
   componentCount: number;
