@@ -222,6 +222,21 @@ describe("an Allegro board as a Universal Board", () => {
     });
   });
 
+  it("states the texts of placed objects only", () => {
+    const texts = (file: string, layer: string) =>
+      read(file).drawings![layer].flatMap((f) => ("text" in f ? [f.text] : []));
+    // a pin number per pad of a placement, none for the pads of the definitions (964 and 1,266)
+    expect(texts(BBB, "PACKAGE GEOMETRY/PIN_NUMBER")).toHaveLength(1779);
+    expect(texts(XM, "PACKAGE GEOMETRY/PIN_NUMBER")).toHaveLength(2153);
+    // a 16.x drawing format: the placed note, and not the definition's placeholder for it
+    const notes = texts(
+      path.join(CADENCE, "CutiePi/CutiePi_V2_3_TapeOut/CutiePi_V2_3_PCB/CutiePi_V2_3.brd"),
+      "BOARD GEOMETRY/DIMENSION"
+    );
+    expect(notes).toContain("DESIGN BY Zhanghg");
+    expect(notes).not.toContain("DESIGN BY XXX");
+  });
+
   it("keeps lengths to the file's resolution", () => {
     // this board's database unit is 0.01 mil, 0.254 µm
     const { x, y } = read(DUNE).components.U102;

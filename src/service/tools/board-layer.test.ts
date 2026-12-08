@@ -80,12 +80,12 @@ describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => 
 
   it("pages full detail and keeps the true count", async () => {
     const r = (await queryLayer(BBB, "PACKAGE GEOMETRY", { detail: "full" })) as LayerQueryResult;
-    expect(r.itemCount).toBe(7416);
+    expect(r.itemCount).toBe(6454);
     expect(r.items!.length).toBeGreaterThan(0);
     expect(r.items!.length).toBeLessThanOrEqual(50);
     expect(r.next_offset).toBe(r.items!.length);
     expect(r.notes).toEqual([
-      `items shows entries 1-${r.items!.length} of 7416. Pass offset=${r.items!.length} for the next page.`,
+      `items shows entries 1-${r.items!.length} of 6454. Pass offset=${r.items!.length} for the next page.`,
     ]);
     const points = r.items!.reduce((n, i) => n + ("points" in i ? i.points.length : 1), 0);
     expect(points).toBeLessThanOrEqual(1000);

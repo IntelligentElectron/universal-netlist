@@ -383,6 +383,7 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
   const components: BoardComponent[] = [];
   const loosePads: NonNullable<BoardLayout["loosePads"]> = [];
   const refdesOf = new Map<number, string>(); // 0x2D placement or 0x32 pad key -> refdes
+  const placedPads = new Set<number>(); // the 0x32 pads of placements, with or without a refdes
   const pinOf = new Map<number, string>(); // 0x32 pad key -> REFDES.PIN
   const pinsByNet = new Map<string, Array<{ refdes: string; pin: string }>>();
   for (const d of list(9, 0x2b, 8)) {
@@ -404,6 +405,7 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
       // definition: word 2 pin name, then (one word later in 17.4) local x, y and the 0x1C
       // padstack key
       for (const p of chain(w[i + O.instPad], 0, 0x32, O.padNext)) {
+        placedPads.add(w[p + 1]);
         const pd = find(w[p + O.padDef], 0x0d);
         if (pd === undefined) continue;
         const o = pd + extra;
@@ -647,13 +649,35 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
   // header list. A text's owner is its 0x30's.
   const items: BoardItem[] = [];
   const defItems = new Map<number, BoardItem[]>(); // 0x2B key -> its template drawing
+  // A 16.x 0x30 has no owner word: word 3 is its 0x31. Its owner is where its chain ends, past
+  // the texts and properties that share the chain.
+  const chainOwner = (text: number) => {
+    let at = text;
+    for (let hops = 0; hops < starts.length; hops++) {
+      const next = byKey.get(w[at + 2]);
+      if (next === undefined || (type(next) !== 0x30 && type(next) !== 0x03)) break;
+      at = next;
+    }
+    return w[at + 2];
+  };
   for (const i of starts) {
     const t = type(i);
     if (t !== 0x14 && t !== 0x24 && t !== 0x0e && t !== 0x28 && t !== 0x31) continue;
     if (copper.has(i)) continue;
     const ownerAt = t === 0x31 ? find(w[i + 2], 0x30) : i;
-    const owner = ownerAt === undefined ? undefined : byKey.get(w[ownerAt + 3]);
-    const def = owner !== undefined && type(owner) === 0x2b ? w[owner + 1] : undefined;
+    const owner =
+      ownerAt === undefined
+        ? undefined
+        : byKey.get(t === 0x31 && v16 ? chainOwner(ownerAt) : w[ownerAt + 3]);
+    // a definition's own drawing, and the pin number of a pad no placement holds
+    const def =
+      owner === undefined
+        ? undefined
+        : type(owner) === 0x2b
+          ? w[owner + 1]
+          : type(owner) === 0x32 && !placedPads.has(w[owner + 1])
+            ? 0
+            : undefined;
     const layer = layerOf(i);
     if (!layer) continue; // a deleted subclass
     let item: BoardItem;

@@ -2556,7 +2556,7 @@ Text placement and style (§7). The characters are in its `0x31`.
 | `+0x38` (w14) | `+0x34` | i32 | rotation, millidegrees | – | – |
 | `+0x3C` (w15), g15.02–g16.01 | – | u32 | link to a `0x3E`, or 0 | `0x3E` | almost always 0 |
 
-g13.00–g13.15†: x, y at `+0x18`/`+0x1C`, octant `+0x20`, rotation `+0x24`; the `0x31` pointer offset is **Unknown.**
+g13.00–g13.15†: x, y at `+0x18`/`+0x1C`, octant `+0x20`, rotation `+0x24`. The text line is at `+0x0C` (w3) and the record has no owner word: the owner is where the `+0x08` chain ends (§7.5).
 
 ## 5b.20 `0x31` TEXT LINE
 
@@ -3375,7 +3375,7 @@ g15.02 uses the g16.01 layout for both records.
 | Class, subclass | `+0x02`, `+0x03` | same | same | same | u8 | layer |
 | Key | `+0x04` | `+0x04` (w1) | `+0x04` (w1) | `+0x04` (w1) | u32 | |
 | Next | `+0x08` | `+0x08` (w2) | `+0x08` (w2) | `+0x08` (w2) | u32 key | next record in the owner's chain (§7.5) |
-| Owner | `+0x0C` | `+0x0C` (w3) | `+0x0C` (w3) | `+0x0C` (w3) | u32 key | §7.5 |
+| Owner | – (the end of the `Next` chain) | `+0x0C` (w3) | `+0x0C` (w3) | `+0x0C` (w3) | u32 key | §7.5 |
 | Display word | Unknown | `+0x10` (w4) | `+0x10` (w4) | `+0x10` (w4) | u32 | §4.10 |
 | Style word | `+0x14` | `+0x14` (w5) | `+0x14` (w5) | `+0x14` (w5) | 4 × u8 | §7.3 |
 | Auxiliary word | – | `+0x18` (w6) | `+0x18` (w6) | `+0x18` (w6) | u32 | §4.10 |
@@ -3388,7 +3388,7 @@ g15.02 uses the g16.01 layout for both records.
 | Rotation | `+0x24` | `+0x34` (w13) | `+0x38` (w14) | `+0x38` (w14) | u32 millidegrees | |
 | Extra | – | – | – | `+0x3C` (w15) | u32 | almost always 0; else the key of a `0x3E` record. Meaning unknown. |
 
-† Not verified against real files. The g13.00–g13.15 column puts the owner and the text-line pointer in the same word, which cannot hold for both: **Unknown.**
+† Not verified against real files, except the text line and the owner. On the four g13 fixture boards (one g13.0C, three g13.15) the word at `+0x0C` of every `0x30` is the key of a `0x31` whose parent word names that `0x30` back: 15,737 of 15,737 texts. No word of the record names the owner. Following `Next` past the `0x30` and `0x03` records of the chain ends on the owner: a `0x2D` for 7,284 texts, a `0x32` for 6,193, a `0x2B` for 1,277 and a header-list sentinel for 983.
 
 - g14.09 added the always-zero word at `+0x1C`; every later field moved by 4 bytes. g16.01 appended one word at the end.
 - Octant word: bits 4–7 are always 0; bit 8 is sometimes set (value `0x100` + octant); other bits above 7 are rare. Meaning of bits 8–31 unknown.
@@ -3446,7 +3446,8 @@ Testing only `& 2` misses every mirrored text in g14.04 and g14.09. Testing only
 | a header-list sentinel | header list `FIELDS_AND_TEXT` (§2) | board | free board text |
 
 - `next` (`+0x08`) threads the owner's chain. Texts share their chains with `0x03` attribute records. The last record's `next` is the owner (or the list sentinel).
-- A pin-number text belongs to the board picture only when its pad belongs to a `0x2D`. A text owned by a pad of a `0x2B` is definition text.
+- A pin-number text belongs to the board picture only when its pad belongs to a `0x2D`. A text owned by a pad of a `0x2B` is definition text. The pad's own chain (§11) tells the two apart: on the 12 fixture boards it ends on a `0x2D` for every pad a placement's pad chain holds (26,433 pin-number texts) and on a `0x2B` for every other pad (10,341).
+- Definition text is not on the board, and the films confirm it (§24.8): of the texts of the five boards with films that lie on a film's layers, every one whose chain ends on a `0x2D`, a placed pad or a list sentinel has strokes at its place, and none of the 444 on the four g13 boards whose chain ends on a `0x2B` (202 on `CutiePi`, 31 on the evaluation module, 74 on `LAUNCHXL-CC1310`, 137 on `BeagleBoard-xM`) has. A drawing format shows both sides: `CutiePi`'s definition holds the placeholder `DESIGN BY XXX`, its placement the note `DESIGN BY Zhanghg`, and the drill film draws the second.
 - A component-owned text is never on a board-wide header list.
 
 ## 7.6 `0x31` TEXT LINE layout
@@ -10232,6 +10233,8 @@ Five fixture boards ship the Gerber films Allegro plotted from them: `BeagleBone
 
 **Layers a film lists that the document has no layer for.** The document lists only layers something is drawn on (§24.2). On films that agree: `BOARD GEOMETRY/PLATING_BAR` (`BeagleBone-Black`, `BeagleBoard-xM`), `DRC ERROR CLASS/LYR2-GND`, `LYR3-SIG` and `LYR4-SIG` (`BeagleBoard-xM`), `DEVICE TYPE/SILKSCREEN_TOP` and `DRAWING FORMAT/ANTENNA_GROUND` (`LAUNCHXL-CC1310`), `BOARD GEOMETRY/SOLDERMASK_*` and `PACKAGE GEOMETRY/SOLDERMASK_*` (`CutiePi`). On a drill drawing, where what the layer holds is not told apart from the gap: `MANUFACTURING/NCLEGEND-1-2` (evaluation module).
 
-**Text is left out.** The document states a text's string, place and size and not its strokes, so the comparison ignores a box around every text. On copper, mask and paste films the boxes cover at most 0.8% of what the Gerber draws, and up to 20% of a drill drawing. On the silkscreen and assembly films they cover up to 82% (62% on the two silkscreen films of `BeagleBone-Black`), so on those films the comparison covers the lines and shapes between the texts. Texts per board: `BeagleBoard-xM` 9,126, `BeagleBone-Black` 5,510, `CutiePi` 3,560, `LAUNCHXL-CC1310` 2,385, the evaluation module 635.
+**Text is left out.** The document states a text's string, place and size and not its strokes, so the comparison ignores a box around every text. On copper, mask and paste films the boxes cover at most 0.8% of what the Gerber draws, and up to 13% of a drill drawing. On the silkscreen and assembly films they cover up to 82% (62% on the two silkscreen films of `BeagleBone-Black`), so on those films the comparison covers the lines and shapes between the texts. Texts per board: `BeagleBoard-xM` 7,394, `BeagleBone-Black` 4,548, `CutiePi` 2,662, `LAUNCHXL-CC1310` 1,763, the evaluation module 457.
+
+**Texts of definitions are not stated.** A text record owned by a symbol definition, or by a pad no placement holds, is a template and not an object of the board (§7.5), and no film draws one. Text records per board, all of them and those of placed objects: `BeagleBoard-xM` 9,126 and 7,394, `BeagleBone-Black` 5,510 and 4,548, `CutiePi` 3,560 and 2,662, `LAUNCHXL-CC1310` 2,385 and 1,763, the evaluation module 635 and 457, `reComputer Industrial J201` 8,145 and 6,883, `reComputer J202` 5,959 and 5,014, `reComputer J401` 6,194 and 5,265, `reServer Industrial J401` 10,519 and 9,086, `reServer J2032` 6,086 and 5,126, `dune-gps-interface-board` 6,148 and 5,457. Every stated text on a film's layers has strokes at its place on the film: 2,885 of 2,885. On the drill film of `CutiePi` 171 of the 172 notes of `BOARD GEOMETRY/DIMENSION` are drawn stroke for stroke where the document states them; the last holds `[` and `]`.
 
 **Not covered.** The five Jetson carrier boards and `dune-gps-interface-board` ship no films.
