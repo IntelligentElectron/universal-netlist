@@ -481,8 +481,8 @@ export const instrumentTool = async <R>(
         const { result, cause } = await withFailureCause(run);
         if (opts?.isErrorResult?.(result)) {
           const message = opts.getErrorMessage?.(result);
-          // the error behind a failure told in plain words: it is what failed
-          if (cause instanceof Error) safely(() => span.recordException(cause));
+          // the error behind a failure told in plain words is what failed; its message is
+          // recorded as `error.message` is, cut to the same length, and nothing more of it
           finish({
             kind: opts.isToolErrorResult?.(result) ? "is_error" : "payload",
             cause: cause ?? message,
@@ -644,7 +644,6 @@ export const instrumentCommand = async (
         cause?: unknown
       ): void => {
         const failure = thrown ?? cause ?? report.errorMessage;
-        if (cause instanceof Error) safely(() => span.recordException(cause));
         safely(() =>
           recordCommand(span, invocation, {
             exitCode,

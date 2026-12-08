@@ -192,7 +192,7 @@ One log record per call, with the event name `universal_netlist.tool_call.comple
 | Attribute | Description |
 |-----------|-------------|
 | `error.message` | Human-readable failure message, present on failure when available and truncated to 2,048 characters. For MCP error results, this is the result's `error` field. |
-| `universal_netlist.error.cause` | The message of the error behind a failure that the result states in plain words, such as a design the reader could not follow: the offset or record where reading stopped. Truncated like `error.message`. Also on the span, with the error recorded as an exception event. The failure's category and `error.class` are of this error. It is never in a tool result. |
+| `universal_netlist.error.cause` | The message of the error behind a failure that the result states in plain words, such as a design the reader could not follow: the offset or record where reading stopped. Truncated like `error.message`. Also on the span. The failure's category and `error.class` are of this error. It is never in a tool result. |
 | `user.name`, `enduser.id` | The host OS account name, mirroring the resource attributes below. Best-effort; omitted if it can't be read. |
 | `gen_ai.tool.call.arguments` | Full tool arguments as a structured value, as the conventions require on a log record. Only present when [capture](#configuration-reference) asks for it. |
 
