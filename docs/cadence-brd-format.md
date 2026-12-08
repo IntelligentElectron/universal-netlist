@@ -1777,9 +1777,9 @@ Flag bits 9 (`0x200`) and 12 (`0x1000`): rarely set; meaning unknown. Corner mas
 | --- | --- |
 | Size | F1 (g13.00–g13.0C), F2 (g13.10–g13.15) |
 | Drill | `+0x10` |
-| Slot x, y | `+0x14`, `+0x18` |
+| Slot width, height | `+0x48`, `+0x4C` (§10.4) |
 | Layer count | `+0x2E` or `+0x30` (**Unconfirmed** which) |
-| Slots | 10 + 3L (g13.00–g13.0C), 11 + 3L (g13.10–g13.15); start `+0x4E`/`+0x52` or `+0x58`/`+0x5C`; 24 or 28 bytes each (**Unconfirmed** which) |
+| Slots | 10 + 3L (g13.00–g13.0C), 11 + 3L (g13.10–g13.15); 28 bytes each, after a header of 20 words (g13.00–g13.0C) or 21 (g13.10–g13.15): §10.4 |
 
 ## 5a.28 0x1D PHYSICAL CONSTRAINTS
 
@@ -3416,7 +3416,7 @@ Mirror byte:
 
 | Families | Values | Mirrored text | Other values |
 | --- | --- | --- | --- |
-| g13.00–g13.15† | Unknown | Unknown | |
+| g13.00†, g13.04†, g13.0C–g13.15 | 0, 1 | value 1 | – |
 | g14.04, g14.09 | 0, 1 | value 1 | – |
 | g14.14, g15.00, g15.02, g16.01 | 0, 1, 2, 3 | bit 1 set (values 2 and 3) | value 1 alone: rare, mostly on top-side layers or unowned text; meaning unknown |
 
@@ -3424,7 +3424,7 @@ Mirror byte:
 
 "Mirrored" text is drawn mirror-imaged as seen from the top: text on bottom-side subclasses (`SILKSCREEN_BOTTOM`, `ASSEMBLY_BOTTOM`, `DISPLAY_BOTTOM` …) and the pin numbers of mirrored parts. Texts on bottom-side subclasses and pin numbers of mirrored parts almost always carry the mirrored value; texts on top-side subclasses almost never do. When Allegro flips a part it writes `0 ↔ 3`.
 
-Before g14.04 the mirror byte is byte 3 of the style word too, and 1 means mirrored, as in g14.04. On the four 16.x fixture boards no text on a top-side layer has it set (3,477 texts) and 1,740 of the 1,746 texts on bottom-side layers do (the six without are on `BeagleBoard-xM`). The `lyr6` Gerber film of `BeagleBoard-xM` draws the text `500-5010-001 REV C1` of the `BOTTOM` layer mirror-imaged, running to the left of its anchor, and that text has the byte at 1.
+Before g14.04 the mirror byte is byte 3 of the style word too, and 1 means mirrored, as in g14.04. On the four 16.x fixture boards that ship films (one g13.0C, three g13.15) no text on a top-side layer has it set (3,477 texts) and 1,740 of the 1,746 texts on bottom-side layers do (the six without are on `BeagleBoard-xM`). The `lyr6` Gerber film of `BeagleBoard-xM` draws the text `500-5010-001 REV C1` of the `BOTTOM` layer mirror-imaged, running to the left of its anchor, and that text has the byte at 1.
 
 Testing only `& 2` misses every mirrored text in g14.04 and g14.09. Testing only `== 1` misses every mirrored text from g14.14 on.
 
@@ -4572,12 +4572,12 @@ Known values: `0x00` (most common), `0x20`, `0x21`, `0x01`, `0x23`, `0x03`, `0x2
 | fixed slots | 10 | 11 |
 | per-layer slots | 3 per copper layer, in the order antipad, thermal relief, pad | same |
 | slot | 28 bytes (7 words): word 0 the flash name (string id, figure `0x17`), word 1 the figure code, word 2 the width, word 3 the height, words 4 and 5 the offset X and Y from the pin origin, word 6 the key of the `0x28` SHAPE holding the outline (figures `0x16` and `0x17`) | same |
-| slot (oblong hole) | width `+0x48` (w18), height `+0x4C` (w19); 0 for a round hole | same |
+| slot (oblong hole) | width `+0x48` (w18), height `+0x4C` (w19); a height of 0 means no slot (two padstacks of `CutiePi` with no hole have a width set and a height of 0) | same |
 | record size | 80 + (10 + 3·L)·28 | 84 + (11 + 3·L)·28 |
 
 - The size is verified by framing: 5,195 `0x1C` records on 75 boards (6 g13.0C, 10 g13.10, 59 g13.15) walk to the exact end of the record stream with no key repeated.
 - The drill, the layer count and the per-layer pad figures are verified by the layout comparison of §23.1 on the 16.x boards.
-- **The slot words.** The figure codes are those of §10.6; rounded and chamfered rectangles and donuts do not occur on the four 16.x fixture boards. Word 6 resolves to a `0x28` on every slot with figure `0x16` (587) or `0x17` (251) of those boards. Words 4 and 5 are set on 19 slots. Read this way, the copper films those pads are on agree with the document with no differing pixel (§24.8); read as circles, rectangles and oblongs only, with no offset, the top films of `CutiePi`, the evaluation module and `LAUNCHXL-CC1310` and the `lyr6` film of `BeagleBoard-xM` have 1,022, 22,316, 105,591 and 494 pixels more than the document.
+- **The slot words.** The figure codes are those of §10.6; rounded and chamfered rectangles and donuts do not occur on the four 16.x fixture boards that ship films. Word 6 resolves to a `0x28` on every slot with figure `0x16` (587) or `0x17` (251) of those boards. Words 4 and 5 are set on 19 slots. Read this way, the copper films those pads are on agree with the document with no differing pixel (§24.8); read as circles, rectangles and oblongs only, with no offset, the top films of `CutiePi`, the evaluation module and `LAUNCHXL-CC1310` and the `lyr6` film of `BeagleBoard-xM` have 1,022, 22,316, 105,591 and 494 pixels more than the document.
 - **The fixed slots**, each decided by the Gerber films of §24.8, drawn as pads:
 
 | Fixed slot | Content | Films that decide it |
@@ -4587,7 +4587,7 @@ Known values: `0x00` (most common), `0x20`, `0x21`, `0x01`, `0x23`, `0x03`, `0x2
 | 2, 3, 4 | **Unknown.** Slot 3 often holds figure `0x17`; slots 2 and 4 are set on drilled padstacks | |
 | 5 | SOLDERMASK_BOTTOM | the same films |
 | 6 | PASTEMASK_TOP | the paste films of `CutiePi` (g13.15) and `BeagleBoard-xM` (g13.0C): no differing pixel |
-| 7 | PASTEMASK_BOTTOM, g13.10 and later | no fixture board sets it. One g13.15 board outside the fixtures sets it on one padstack and ships its bottom paste film: with the slot the film is reproduced with no differing pixel, without it 9.5% of the film is missing |
+| 7 | PASTEMASK_BOTTOM, g13.10 and later | no fixture board sets it. One g13.15 board outside the fixtures sets it on one padstack and ships its bottom paste film: with the slot the film is reproduced with no differing pixel, without it 9.5% of the film is missing. **Unconfirmed** for g13.10: across the wider set of boards the slot is set on 7 padstacks of 4 g13.15 boards and 4 padstacks of 4 g13.10 boards, and that one film is the only bottom paste film among them |
 | 8 | FILMMASKTOP, g13.10 and later | the two `LAUNCHXL-CC1310` boards plot `PIN/FILMMASKTOP` and `PIN/FILMMASKBOTTOM` as their paste films: all four agree with no differing pixel |
 | 9, 10 | **Unknown.** Slot 9 is set on no g13.10 or g13.15 fixture board, slot 10 on no board | |
 
@@ -4777,7 +4777,7 @@ A `.pad` is the same container with file role 4 (§1, §2). It holds one `0x1C` 
 - Fixed slots 1–11 and 20; per-layer sub-slots 1 and 3; the name of figure `0x17`; figure-word flags `0x0200` and `0x1000`.
 - Trailer content (40 bytes per T; the words at trailer `+0x00`, `+0x04`, `+0x0C`, `+0x10` may be non-zero).
 - `0x2F` beyond its two pointers.
-- The whole layout before g14.04.†
+- Before g14.04 (§10.4): fixed slots 2 to 4, 9 and 10, slots 7 to 9 of g13.0C, and the whole layout of g13.00 and g13.04.†
 - Back-drill and plating thickness.
 
 † Not verified against real files.
@@ -7131,7 +7131,7 @@ Messages tied to the file format:
 
 ## 15.5 Unknowns
 
-- Film flags at `0x38 +0x32` and `+0x33`; `0x38 +0x14` and the constant u16 run; `0x39 +0x02`, `+0x2D`, `+0x31`, `+0x32`; which fields hold mirror, rotation, offset and plot mode. All film fields before g14.04.†
+- Film flags at `0x38 +0x32` and `+0x33`; `0x38 +0x14` and the constant u16 run; `0x39 +0x02`, `+0x2D`, `+0x31`, `+0x32`; which fields hold mirror, rotation, offset and plot mode. The film fields before g14.04 other than the name and the suppressed-pads byte.†
 - Figure codes 8, 15 and 16 and the `0x100` bit; bits 8–31 of the figure octant word; the figure layout before g14.04.†
 - DRC: what puts a marker on list 22; check codes absent from §22; the flag bits of the check code; `+0x38` bytes 0 (1 vs 2) and 3; `+0x3C`; kind 14 in `+0x10`; the layout before g14.04.†
 - NC drill and artwork control parameters; dimension objects; the `DBDOCTOR_ATTACHMENT` log format beyond plain text.
@@ -10175,7 +10175,7 @@ How the reader states an Allegro board in the terms of the [Universal Board sche
 - A pad figure (§10.6) is stated as: circle → `circle`; square and rectangle → `rectangle`; oblong → `oval`; rounded rectangle with all four corners rounded → `roundrect`; a rounded rectangle with some corners, a chamfered rectangle, a custom shape and a flash → `polygon`; a donut → a round `polygon` with a round void.
 - **Unconfirmed:** an octagon is drawn as a regular octagon in its box. No fixture board has an octagon or a donut figure.
 - The soldermask and pastemask figures (fixed slots 14 to 17; §10.4 before g14.04) are pads on `PIN/SOLDERMASK_TOP`, `PIN/SOLDERMASK_BOTTOM`, `PIN/PASTEMASK_TOP` and `PIN/PASTEMASK_BOTTOM` for a padstack a pin uses, and on the same subclasses of `VIA_CLASS` for a padstack a via uses. A padstack both use has the figure on both. Allegro keeps the two apart: the soldermask films of `BeagleBone-Black` and the top soldermask film of the CC13xx evaluation module list `PIN/SOLDERMASK_TOP` and no `VIA CLASS/SOLDERMASK_TOP`, and leave the vias covered (831 and 21 vias whose padstack has a soldermask figure) while opening the pins; the evaluation module's bottom film lists both and opens both. Padstacks keyed on `VIA_CLASS` on the fixture boards with films: 3 on `BeagleBone-Black`, 4 on `BeagleBoard-xM`, 1 on `LAUNCHXL-CC1310`, 2 on the evaluation module, none on `CutiePi`; no padstack of those boards has a mask figure and is used by both a pin and a via.
-- Before g14.04 the figure of fixed slot 8 is a pad on `PIN/FILMMASKTOP` (§10.4), a layer of type `drawing`. From g14.04 the film-mask slots are not read (§10.6).
+- From g13.10 to g13.15 the figure of fixed slot 8 is a pad on `PIN/FILMMASKTOP` (§10.4), a layer of type `drawing`. From g14.04 the film-mask slots are not read (§10.6).
 - `antipads` and `thermals` are not written, and no layer is stated as `negative`. Whether a board plots a plane in the negative is not read, and no fixture board decides it: all 68 Gerber films the five boards with Gerbers ship state `Mode: Positive`, the films of their plane layers included. **Unverified:** how a negative plane is stored.
 - A slotted hole is a `slot` with no `drill`. `plated: false` follows the plating flag (§10.3).
 - **16.x boards.** A 16.x board's padstacks state no plating (§10.4): every hole is read as plated.

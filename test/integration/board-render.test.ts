@@ -193,7 +193,7 @@ const drillFileHoles = (text: string): number =>
   );
 
 describe("Allegro boards drawn from the document match their Gerber films", () => {
-  it("lists 68 films, 44 of them with no gap", () => {
+  it("lists 68 films, 63 of them with no gap", () => {
     expect(CASES.reduce((n, c) => n + c.films, 0)).toBe(68);
     expect(CASES.reduce((n, c) => n + c.films - Object.keys(c.gaps ?? {}).length, 0)).toBe(63);
   });
