@@ -26,14 +26,14 @@ import type { ServiceContext } from "../context.js";
 const EXPORTED = [".tcfx", ".dcf"];
 
 const validateBoard = async (files: FileReader, filePath: string): Promise<ErrorResult | null> => {
-  const bytes = await readBoardBytes(files, filePath);
-  if (typeof bytes === "string") return { error: bytes };
   const ext = path.extname(filePath).toLowerCase();
   if (EXPORTED.includes(ext)) {
     return {
       error: `'${path.basename(filePath)}' is a constraint file exported from Allegro; exported constraint files are not read. Pass the .brd board the constraints came from.`,
     };
   }
+  const bytes = await readBoardBytes(files, filePath);
+  if (typeof bytes === "string") return { error: bytes };
   if (ext !== ".brd") {
     return { error: `Expected an Allegro .brd board, got: '${path.basename(filePath)}'` };
   }
