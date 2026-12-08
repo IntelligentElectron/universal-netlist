@@ -42,9 +42,11 @@ const isIpc2581 = (bytes: Uint8Array): boolean =>
     .toString("latin1")
     .includes("<IPC-2581");
 
-/** The extensions the board tools read; `.xml` is matched as they match it, in lowercase only. */
-const candidate = (name: string): "brd" | "xml" | undefined =>
-  path.extname(name).toLowerCase() === ".brd" ? "brd" : name.endsWith(".xml") ? "xml" : undefined;
+/** The extensions the board tools read, in any case. */
+const candidate = (name: string): "brd" | "xml" | undefined => {
+  const ext = path.extname(name).toLowerCase();
+  return ext === ".brd" ? "brd" : ext === ".xml" ? "xml" : undefined;
+};
 
 /**
  * The format of a board file from its name and first bytes, or undefined when

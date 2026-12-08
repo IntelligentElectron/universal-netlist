@@ -41,14 +41,16 @@ describe("file validation", () => {
     });
   });
 
-  it("refuses an XML file that is not IPC-2581, and one named in capitals", async () => {
+  it("refuses an XML file that is not IPC-2581, and reads one named in capitals", async () => {
     expect(await getDesignOverview(write("other.xml", "<eagle/>"))).toEqual({
       error: "'other.xml' is not an IPC-2581 file",
     });
-    // board discovery lists `.xml` in lowercase only, and the tools read what it lists
-    const capitals = write("BOARD.XML", ipc2581Sample());
-    expect(await getDesignOverview(capitals)).toEqual({
-      error: `'${capitals}' is not a board file this loader reads`,
+    // an extension is read in any case, as board discovery lists it
+    expect(await getDesignOverview(write("BOARD.XML", ipc2581Sample()))).toMatchObject({
+      componentCount: 2,
+    });
+    expect(await getDesignOverview(write("OTHER.XML", "<eagle/>"))).toEqual({
+      error: "'OTHER.XML' is not an IPC-2581 file",
     });
   });
 });
