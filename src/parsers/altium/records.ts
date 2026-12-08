@@ -29,7 +29,7 @@ const splitRecords = (buffer: Buffer): Buffer[] => {
  * Parse `KEY=VALUE|KEY=VALUE|...`: UTF-8, or Windows-1252 where UTF-8 does not decode. A
  * value the code page cannot hold is written again under `%UTF8%KEY` in UTF-8, which wins.
  */
-const parseSegment = (segment: Buffer, index: number): AltiumRecord => {
+export const parseSegment = (segment: Buffer, index: number): AltiumRecord => {
   const utf8 = segment.toString("utf-8");
   const decodedAsUtf8 = !utf8.includes("\uFFFD");
   const text = decodedAsUtf8 ? utf8 : segment.toString("latin1");

@@ -684,13 +684,27 @@ export const getBoardObjectTool = defineTool({
   description: GET_BOARD_OBJECT_DESCRIPTION,
   annotations: READ_ONLY,
   inputSchema: z.strictObject({
-    board: ALLEGRO_BOARD,
-    key: z.string().optional().describe("A block key, decimal or hex (e.g. '81234' or '0x13d52')"),
-    type: z.string().optional().describe("A block type number, e.g. '0x1B' (nets) or '0x21'"),
+    board: z
+      .string()
+      .describe("Path to an Allegro .brd file (Allegro 16.0 to 25.1) or an Altium .PcbDoc file"),
+    key: z
+      .string()
+      .optional()
+      .describe(
+        "Allegro: a block key, decimal or hex (e.g. '81234' or '0x13d52'). Altium: a stream and a record index counted from 0 (e.g. 'Pads6#167')"
+      ),
+    type: z
+      .string()
+      .optional()
+      .describe(
+        "Allegro: a block type number, e.g. '0x1B' (nets) or '0x21'. Altium: a stream name, e.g. 'Rules6'"
+      ),
     attachment: z
       .string()
       .optional()
-      .describe("An attachment name, e.g. 'ALLEGRO_DESIGN_WAS_LAST_SAVED'"),
+      .describe(
+        "An attachment name, e.g. 'ALLEGRO_DESIGN_WAS_LAST_SAVED' (Allegro) or 'Models/3' (Altium)"
+      ),
   }),
   run: ({ board, key, type, attachment }, context) =>
     queryObject(board, { key, type, attachment }, context),

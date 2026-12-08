@@ -17,6 +17,8 @@ import {
 import { walkBrdBlocks, type BrdBlocks } from "../../boards/allegro/blocks.js";
 import { TYPE_NAMES } from "../../boards/allegro/names.js";
 import { alignedBuffer, isBoardFile, readBoardBytes, sameBytes } from "../../boards/load.js";
+import { queryPcbDocObject, type PcbDocObjectResult } from "../../boards/altium/object.js";
+import { openPcbDoc, type PcbDoc } from "../../boards/altium/pcbdoc.js";
 import type { ServiceContext } from "../context.js";
 
 const MAX_WORDS = 128;
@@ -70,13 +72,35 @@ const load = async (filePath: string, files: FileReader) => {
   return cached;
 };
 
+// shortcut: the last PcbDoc opened is kept, like the last .brd above.
+let cachedPcbDoc: { bytes: Uint8Array; doc: PcbDoc } | undefined;
+
+const queryPcbDoc = async (
+  filePath: string,
+  opts: { key?: string; type?: string; attachment?: string },
+  files: FileReader
+): Promise<PcbDocObjectResult | ErrorResult> => {
+  const bytes = await readBoardBytes(files, filePath);
+  if (typeof bytes === "string") return { error: bytes };
+  const fileName = path.basename(filePath);
+  if (!cachedPcbDoc || !sameBytes(cachedPcbDoc.bytes, bytes)) {
+    const doc = openPcbDoc(bytes, fileName);
+    if (typeof doc === "string") return { error: doc };
+    cachedPcbDoc = { bytes, doc };
+  }
+  return queryPcbDocObject(cachedPcbDoc.doc, fileName, opts);
+};
+
 export const queryObject = async (
   board: string,
   opts: { key?: string; type?: string; attachment?: string },
   context: ServiceContext
-): Promise<ObjectQueryResult | ErrorResult> => {
+): Promise<ObjectQueryResult | PcbDocObjectResult | ErrorResult> => {
   const filePath = resolvePath(board, context.root);
-  if (!isBoardFile(filePath)) return { error: "get_board_object reads Allegro .brd files" };
+  if (path.extname(filePath).toLowerCase() === ".pcbdoc")
+    return queryPcbDoc(filePath, opts, context.parser.files);
+  if (!isBoardFile(filePath))
+    return { error: "get_board_object reads Allegro .brd and Altium .PcbDoc files" };
   const loaded = await load(filePath, context.parser.files);
   if (typeof loaded === "string") return { error: loaded };
   const { buf, info, blocks } = loaded;

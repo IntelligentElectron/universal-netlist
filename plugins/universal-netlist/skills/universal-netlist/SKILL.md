@@ -283,12 +283,12 @@ Report the DRC markers an Allegro .brd holds from its last DRC run, counted by c
 
 ### get_board_object
 
-Look inside the binary database of an Allegro .brd, for data the other tools do not cover. Without arguments: every block type with Allegro's name and count, and the attachments (embedded files such as the last-save record, Constraint Manager archives, 3D models, DBDoctor logs). With 'type': the keys of the blocks of that type. With 'key': that block's words, each word that names another block or a string resolved, and the blocks whose words hold this key. With 'attachment': that attachment's text, decompressed when zlib. Use the named tools first; this is the backstop.
+Look inside the raw records of an Allegro .brd or an Altium .PcbDoc, for data the other tools do not cover. Allegro .brd: without arguments, every block type with Allegro's name and count, and the attachments (embedded files such as the last-save record, Constraint Manager archives, 3D models, DBDoctor logs); with 'type', the keys of the blocks of that type; with 'key', that block's words, each word that names another block or a string resolved, and the blocks whose words hold this key. Altium .PcbDoc: without arguments, every stream with its size and record count, and the attachments (embedded 3D models and fonts); with 'type', a stream's record count and, for a text stream, each record's NAME; with 'key', one record, as its properties for a text record, or as its layer number, net, component and the hex of each block for a binary record. With 'attachment': that attachment's text, decompressed when zlib. Use the named tools first; this is the backstop.
 
-- `--board` (required; string). Path to an Allegro .brd file (Allegro 16.0 to 25.1).
-- `--key` (string). A block key, decimal or hex (e.g. '81234' or '0x13d52').
-- `--type` (string). A block type number, e.g. '0x1B' (nets) or '0x21'.
-- `--attachment` (string). An attachment name, e.g. 'ALLEGRO_DESIGN_WAS_LAST_SAVED'.
+- `--board` (required; string). Path to an Allegro .brd file (Allegro 16.0 to 25.1) or an Altium .PcbDoc file.
+- `--key` (string). Allegro: a block key, decimal or hex (e.g. '81234' or '0x13d52'). Altium: a stream and a record index counted from 0 (e.g. 'Pads6#167').
+- `--type` (string). Allegro: a block type number, e.g. '0x1B' (nets) or '0x21'. Altium: a stream name, e.g. 'Rules6'.
+- `--attachment` (string). An attachment name, e.g. 'ALLEGRO_DESIGN_WAS_LAST_SAVED' (Allegro) or 'Models/3' (Altium).
 
 ### get_board_constraints
 
