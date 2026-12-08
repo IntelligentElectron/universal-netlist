@@ -683,7 +683,7 @@ export const readBrdBoard = (buf: Buffer, info: BrdInfo): UniversalBoard | strin
     return brdToUniversalBoard(layout, undefined, info.mmPerUnit * 1000);
   const { rules } = brdRules(
     constraints,
-    layout.copperLayers.map((l) => l.name)
+    layout.etchList ?? layout.copperLayers.map((l) => ({ name: l.name, copper: true }))
   );
   return brdToUniversalBoard(layout, constraints.BrdStackup?.[0], info.mmPerUnit * 1000, rules);
 };

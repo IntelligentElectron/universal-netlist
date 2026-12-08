@@ -87,11 +87,37 @@ describe("the rules of an Allegro board", () => {
       references: [],
       members: [],
     };
-    expect(brdRules({ BrdRegion: [region, region], BrdNet: [net] }, ["TOP", "BOTTOM"])).toEqual({
+    expect(
+      brdRules({ BrdRegion: [region, region], BrdNet: [net] }, [
+        { name: "TOP", copper: true },
+        { name: "BOTTOM", copper: true },
+      ])
+    ).toEqual({
       rules: {
         nets: { A: { minTrackWidth: 200, properties: { SPACING_CONSTRAINT_SET: "WIDE" } } },
       },
       leftOut: { areaRules: 2, unnamedValues: 1, spacingSetReferences: 1 },
+    });
+  });
+
+  it("reads a value per entry of the conductor list, dielectrics included", () => {
+    // as dune-gps-interface-board's set PCS1 gives them: 23 values for 8 copper layers
+    const set = {
+      name: "DEFAULT",
+      attributes: { MIN_LINE_WIDTH: { value: "0.3302:0.3302:0.1524:0.3302:0.3302" } },
+      references: [],
+      members: [],
+    };
+    const list = ["TOP", "PREPREG 1", "SIG", "CORE 1", "BOTTOM"].map((name, k) => ({
+      name,
+      copper: k % 2 === 0,
+    }));
+    expect(brdRules({ BrdPhysicalCSet: [set] }, list).rules!.defaults).toEqual({
+      minTrackWidth: { TOP: 330.2, SIG: 152.4, BOTTOM: 330.2 },
+    });
+    // a list of any other length names no layers: the text is kept as a property
+    expect(brdRules({ BrdPhysicalCSet: [set] }, list.slice(1)).rules!.defaults).toEqual({
+      properties: { MIN_LINE_WIDTH: "0.3302:0.3302:0.1524:0.3302:0.3302" },
     });
   });
 

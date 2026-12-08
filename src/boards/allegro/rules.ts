@@ -45,7 +45,8 @@ export const byPolarity = (a: string, b: string): [string, string] | undefined =
 
 export const brdRules = (
   constraints: Record<string, ConstraintObject[]>,
-  copperLayers: readonly string[]
+  /** The board's conductor list in order: its copper layers, and the dielectrics it lists among them. */
+  conductors: ReadonlyArray<{ name: string; copper: boolean }>
 ): { rules?: BoardRules; leftOut: BrdRulesLeftOut } => {
   const leftOut: BrdRulesLeftOut = {
     areaRules: constraints.BrdRegion?.length ?? 0,
@@ -56,14 +57,24 @@ export const brdRules = (
   const physical = sets("BrdPhysicalCSet");
   const electrical = sets("BrdElectricalCSet");
 
-  // micrometres: one number, or a map by copper layer where the layers differ; 0 is "not set"
-  const lengths = (text: string): Values["minTrackWidth"] => {
+  const copper = conductors.filter((l) => l.copper);
+  // Micrometres: one number, or a map by copper layer where the layers differ; 0 is "not set".
+  // A list holds one value per entry of the conductor list, or one per copper layer;
+  // `null` is a list of any other length, which names no layers.
+  const lengths = (text: string): Values["minTrackWidth"] | null => {
     const each = text.split(":").map((v) => clean(Number(v) * 1000));
-    if (each.every((v) => v === each[0]) || each.length !== copperLayers.length)
-      return each[0] || undefined;
-    const byLayer = Object.fromEntries(
-      each.flatMap((v, k) => (v ? [[copperLayers[k], v] as const] : []))
-    );
+    const layers =
+      each.length === 1
+        ? [{ name: "", copper: true }]
+        : each.length === conductors.length
+          ? conductors
+          : each.length === copper.length
+            ? copper
+            : undefined;
+    if (!layers) return null;
+    const stated = layers.flatMap((l, k) => (l.copper ? [[l.name, each[k]] as const] : []));
+    if (stated.every(([, v]) => v === stated[0][1])) return stated[0][1] || undefined;
+    const byLayer = Object.fromEntries(stated.filter(([, v]) => v));
     return Object.keys(byLayer).length ? byLayer : undefined;
   };
 
@@ -81,7 +92,8 @@ export const brdRules = (
       } else if (key in LENGTH_RULES && MILLIMETRES.test(value)) {
         const rule = LENGTH_RULES[key];
         const read = lengths(value);
-        if (read !== undefined) into[rule] = read;
+        if (read === null) set(key, value);
+        else if (read !== undefined) into[rule] = read;
       } else if (key === "VIA_LIST") {
         into.viaPadstacks = value.split(":").filter(Boolean);
       } else if (key === "IMPEDANCE_RULE") {
