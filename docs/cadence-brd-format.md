@@ -3424,6 +3424,8 @@ Mirror byte:
 
 "Mirrored" text is drawn mirror-imaged as seen from the top: text on bottom-side subclasses (`SILKSCREEN_BOTTOM`, `ASSEMBLY_BOTTOM`, `DISPLAY_BOTTOM` …) and the pin numbers of mirrored parts. Texts on bottom-side subclasses and pin numbers of mirrored parts almost always carry the mirrored value; texts on top-side subclasses almost never do. When Allegro flips a part it writes `0 ↔ 3`.
 
+Before g14.04 the mirrored value is not known, and the reader states no text of a 16.x board as mirrored. Such boards do hold mirrored text: the `lyr6` Gerber film of `BeagleBoard-xM` draws the text `500-5010-001 REV C1` of the `BOTTOM` layer mirror-imaged, running to the left of its anchor.
+
 Testing only `& 2` misses every mirrored text in g14.04 and g14.09. Testing only `== 1` misses every mirrored text from g14.14 on.
 
 ## 7.4 Anchor, justification and rotation
@@ -4575,6 +4577,7 @@ Known values: `0x00` (most common), `0x20`, `0x21`, `0x01`, `0x23`, `0x03`, `0x2
 - The size is verified by framing: 5,195 `0x1C` records on 75 boards (6 g13.0C, 10 g13.10, 59 g13.15) walk to the exact end of the record stream with no key repeated.
 - The drill, the layer count and the per-layer pad figures are verified by the layout comparison of §23.1 on the 16.x boards.
 - Word 0 of a slot, the slot words after the height, the meaning of each fixed slot, and the slot (oblong hole) dimensions: **Unknown.**
+- **Unconfirmed:** fixed slot 1 is the soldermask figure of the top side and fixed slot 5 that of the bottom side. Drawn as pads, the circles, rectangles and oblongs of those two slots reproduce the two soldermask Gerber films of `CutiePi` with no pixel the film lacks; the film has 0.18% (top) and 0% (bottom) of its pixels more. On `LAUNCHXL-CC1310` slot 1 again draws nothing the top film lacks, and the film has 45% more: figures that are not one of the three simple shapes. The pastemask slots are not identified.
 - g13.00 and g13.04 †: read as g13.0C. Not verified: the one board of each family on hand does not frame.
 
 ## 10.5 Span: which conductors a padstack covers
@@ -6856,7 +6859,7 @@ Film flags:
 
 | Byte | Bit | Meaning |
 | --- | --- | --- |
-| `+0x32` | `0x01` | **Unknown.** Usually on films of inner conductors. **Unconfirmed:** negative plot |
+| `+0x32` | `0x01` | **Unknown.** Usually on films of inner conductors. **Unconfirmed:** negative plot. The bit is clear on all 60 film records of the four fixture boards from 16.6 on that ship Gerbers, plane layers included, and each of their 52 Gerber files states `Mode: Positive` |
 | `+0x32` | `0x02` | **Unknown.** Usually on films of outer conductors |
 | `+0x32` | `0x04` | **Unknown.** Only on films without conductor layers |
 | `+0x32` | `0x20`, `0x40`, `0x80` | **Unknown.** The usual default (`0xE0`) |
@@ -6884,6 +6887,14 @@ Allegro's film form also holds mirror, rotation, offset, plot mode, full-contact
 | `+0x38` (w14) | u32 | shape bounding box (often 0; otherwise usually 100 mil, Allegro's default) | design units |
 
 All bytes not listed are 0.
+
+**Suppressed pads, on the shipped films.** Of the 76 film records of the five fixture boards that ship Gerber films, six have `+0x2E` = 0: `lyr2` and `lyr5` of `BeagleBone-Black`, and four of the 16 films of `BeagleBoard-xM` (a 16.4 file, whose film names the reader does not read). The other 70 have 1. Six of the 68 shipped Gerber films leave pads out, and they are `lyr2` and `lyr5` of `BeagleBone-Black` and `lyr2` to `lyr5` of `BeagleBoard-xM` (§24.8). A film with the byte at 0 leaves out a pad of a pin or via on a copper layer when all three hold:
+
+- the layer is neither the first nor the last copper layer the padstack has a pad on (the three microvias of `BeagleBoard-xM` that end on `LYR3-SIG` with nothing connected there are plotted);
+- no track of the pad's net has a vertex on the pad;
+- no shape of the pad's net touches the pad.
+
+With that rule the six films are reproduced with no differing pixel.
 
 ### `0x3A` ARTWORK CLASS
 
@@ -10147,7 +10158,8 @@ How the reader states an Allegro board in the terms of the [Universal Board sche
 - A pad figure (§10.6) is stated as: circle → `circle`; square and rectangle → `rectangle`; oblong → `oval`; rounded rectangle with all four corners rounded → `roundrect`; a rounded rectangle with some corners, a chamfered rectangle, a custom shape and a flash → `polygon`; a donut → a round `polygon` with a round void.
 - **Unconfirmed:** an octagon is drawn as a regular octagon in its box. No fixture board has an octagon or a donut figure.
 - The soldermask and pastemask figures (fixed slots 14 to 17) are pads on `PIN/SOLDERMASK_TOP`, `PIN/SOLDERMASK_BOTTOM`, `PIN/PASTEMASK_TOP` and `PIN/PASTEMASK_BOTTOM`.
-- `antipads` and `thermals` are not written yet: which layers a board plots in the negative is not read (§9).
+- `antipads` and `thermals` are not written, and no layer is stated as `negative`. Whether a board plots a plane in the negative is not read, and no fixture board decides it: all 68 Gerber films the five boards with Gerbers ship state `Mode: Positive`, the films of their plane layers included. **Unverified:** how a negative plane is stored.
+- The soldermask figure of a via's padstack is filed under `PIN/SOLDERMASK_*` like a pin's. Allegro keeps the two apart, as `PIN` and `VIA CLASS`: the soldermask films of `BeagleBone-Black` list `PIN/SOLDERMASK_TOP` and no `VIA CLASS/SOLDERMASK_TOP`, and they leave the 831 vias whose padstack has a soldermask figure covered while opening the pins. The document does not state which of the two a figure belongs to.
 - A slotted hole is a `slot` with no `drill`. `plated: false` follows the plating flag (§10.3).
 - **16.x boards.** The fixed slots and the outline of a custom figure are not read before g14.04 (§10.4). So a 16.x board's padstacks state no mask or paste figure and no plating, and a custom or flash pad has no figure: 146 pad figures on the four 16.x fixture boards.
 
@@ -10188,3 +10200,25 @@ Left out, and counted by the reader so a tool can say so:
 - `dune-gps-interface-board`'s physical set `PCS1` is used by no object the reader decodes, so its values reach no rule.
 - `BeagleBone-Black`'s one match group (`EMMC`) and 5 of the 16 net classes (`POE` twice, `CLS2`, `CSI0`, `CLK`) list no members in the blocks read. Whether they are empty in the design or their members sit in a block the reader does not read is not known.
 - The order between an electrical set and a physical set, and between a bus or Xnet and its net: no object on the seven boards takes the same value from two of them, so no file shows which wins. The reader lets the physical set override the electrical one and the net override its bus or Xnet.
+
+## 24.8 Checked against the Gerber films
+
+Five fixture boards ship the Gerber films Allegro plotted from them: `BeagleBone-Black` (13 films), `CutiePi` (13, in two folders), the CC13xx evaluation module of `LAUNCHXL-CC1310` (13, in two folders), `LAUNCHXL-CC1310` (13) and `BeagleBoard-xM` (16), 68 films. `beaglebone-black-beagleboard` holds a second copy of the `BeagleBone-Black` board and films. `test/integration/board-render.test.ts` draws each film twice on one grid of 25 µm pixels, from the document and from the Gerber file, and counts the pixels one picture fills with no filled pixel of the other within one pixel. So two pictures that agree do so to within 25 to 50 µm: a figure 25 µm larger on each side, or a film shifted by 25 µm, can pass, and a shift of 50 µm fails.
+
+**Each set is its board's.** Every film names its board file as `Layout Name`. The drill files state as many round holes as the document has drilled pads and vias: 991 of 991 on `BeagleBone-Black` and 262 of 262 on the evaluation module. On the three other boards the document has a few more, each of one or two sizes, and every other size agrees one for one: 10 on `CutiePi` (1,172 against 1,162; 0.6 and 0.65 mm), 2 on `LAUNCHXL-CC1310` (615 against 613; 0.6 mm) and 6 on `BeagleBoard-xM` (1,652 against 1,646; 0.711 and 1.016 mm). **Unconfirmed:** these are slotted holes, which a 16.x padstack does not state as a slot (§10.4) and a rout file cuts.
+
+**What a film draws.** The header of a film lists its classes and subclasses. `ETCH/X` is the tracks, shapes and drawings of copper layer `X`; `PIN/X` the pads of placed components; `VIA CLASS/X` the pads of vias; any other `CLASS/SUBCLASS` the drawings of that layer. A closed figure on an outline layer is plotted as the line around it. A line of width 0 is plotted with the film's undefined line width, and left out when that width is 0 (films `L2` and `L3` of the evaluation module). The pad of a symbol with no reference designator is a via on no net in the document (§24.3), which cannot tell it from a real via on no net; the test draws such a pad on both `PIN` and `VIA CLASS` films, and every film agrees with that. One film, `assembly_bot_mir` of the evaluation module, carries the instruction to mirror the image (`MIA1B0`); its coordinates are the board's own and agree with the document unmirrored.
+
+**Result.** No film has a pixel that the document draws and the Gerber does not. 44 films have no differing pixel either way: 22 of the 26 copper films, the four mask and paste films of `BeagleBone-Black`, all 16 silkscreen and assembly films, the `fab2` drawing of `BeagleBoard-xM` and the `paste_bot` film of `CutiePi`. The other 24 hold something the document does not state, and the test holds each to the count of pixels measured:
+
+| Films | What the Gerber has more |
+| --- | --- |
+| 4 copper films: `CutiePi` top, evaluation module top, `LAUNCHXL-CC1310` top, `BeagleBoard-xM` `lyr6` | pads whose figure is a drawn outline or a rounded rectangle, which a 16.x padstack does not state (§24.4): 0.01%, 1.3%, 1.8% and 0.02% of the film's pixels |
+| 15 mask and paste films of the four 16.x boards | mask and paste figures, which a 16.x padstack does not state: most of each film |
+| 5 drill drawings (`fab`, `fab1`, `drill`) | drill symbols and the drill chart: the document states each hole, not the figure drawn for it |
+
+**Layers a film lists that the document has no layer for.** The document lists only layers something is drawn on (§24.2). On films that agree: `BOARD GEOMETRY/PLATING_BAR` (`BeagleBone-Black`, `BeagleBoard-xM`), `DRC ERROR CLASS/LYR2-GND`, `LYR3-SIG` and `LYR4-SIG` (`BeagleBoard-xM`), `DEVICE TYPE/SILKSCREEN_TOP` (`LAUNCHXL-CC1310`). On films with a gap, where what they hold is not told apart from the gap: `DRAWING FORMAT/ANTENNA_GROUND` (`LAUNCHXL-CC1310` top), `MANUFACTURING/NCLEGEND-1-2` (evaluation module drill), `BOARD GEOMETRY/SOLDERMASK_*` and `PACKAGE GEOMETRY/SOLDERMASK_*` (`CutiePi` soldermask).
+
+**Text is left out.** The document states a text's string, place and size and not its strokes, so the comparison ignores a box around every text. On copper, mask and paste films the boxes cover at most 0.8% of what the Gerber draws, and up to 20% of a drill drawing. On the silkscreen and assembly films they cover up to 82% (62% on the two silkscreen films of `BeagleBone-Black`), so on those films the comparison covers the lines and shapes between the texts. Texts per board: `BeagleBoard-xM` 9,126, `BeagleBone-Black` 5,510, `CutiePi` 3,560, `LAUNCHXL-CC1310` 2,385, the evaluation module 635.
+
+**Not covered.** The five Jetson carrier boards and `dune-gps-interface-board` ship no films.
