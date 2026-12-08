@@ -159,6 +159,24 @@ describe("an Allegro board as a Universal Board", () => {
     expect([x, y]).toEqual([97964.752, 90350.086]);
   });
 
+  it("rounds no coordinate: every one is a whole number of the board's database units", () => {
+    const buf = alignedBuffer(readFileSync(DUNE));
+    const unit = (readBrdInfo(buf) as BrdInfo).mmPerUnit * 1000; // 0.254 µm
+    const board = read(DUNE);
+    const values: number[] = [];
+    for (const c of Object.values(board.components)) values.push(c.x, c.y);
+    for (const copper of Object.values(board.copper!)) {
+      for (const via of copper.vias ?? []) values.push(via.x, via.y);
+      for (const track of copper.tracks ?? [])
+        for (const point of track.points) values.push(point[0], point[1]);
+    }
+    expect(values.length).toBeGreaterThan(10_000);
+    const off = values.filter((v) => Math.abs(v / unit - Math.round(v / unit)) > 1e-6);
+    expect(off).toEqual([]);
+    // and the grid is the file's, finer than a micron
+    expect(values.some((v) => !Number.isInteger(v))).toBe(true);
+  });
+
   it("mounts a bottom-side fiducial with no reference designator through a mirrored padstack", () => {
     const board = read(BBB);
     const fiducials = (board.copper![""].vias ?? []).filter((v) =>

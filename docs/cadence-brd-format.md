@@ -2375,13 +2375,13 @@ Conductor-entry flags:
 | `0x00000100` | plane conductor |
 | `0x00000200` | **Unknown.** Occurs with planes (`0x700`) and signals (`0x8600`). |
 | `0x00000400` | **Unknown.** Occurs with planes (`0x500`) and signals (`0x8400`). |
-| `0x00004000` | **Unknown.** Rare. |
+| `0x00004000` | dielectric entry: a layer of the stackup between two conductors, listed with a name and no copper |
 | `0x00008000` | signal conductor |
 | `0x00080000` | first conductor (top); exactly one per file |
 | `0x00100000` | last conductor (bottom); exactly one per file |
 | `0x00200000`, `0x00400000`, `0x00800000`, `0x02000000` | **Unknown.** |
 
-Every conductor entry carries `0x8000` or `0x100`, except a few with only `0x4000`. Bit `0x800` is not known to occur; **Unconfirmed:** it means negative artwork (§9.6).
+An entry carries `0x8000` or `0x100` when it is a conductor. An entry with neither carries `0x4000` alone and is a dielectric the board names, not a copper layer. Evidence: on 212 boards with 1,303 entries, 47 entries on 4 boards carry neither flag; every one is exactly `0x4000`, no track, shape or via is on any of them, and on the two boards whose cross-section was compared the entries with `0x8000` or `0x100` number its conductor rows (8 and 4). `dune-gps-interface-board` lists 23 entries: 8 copper and 15 dielectric (`2116 HR PREGPREG 1`, `FR4 CORE 0.3 35/35 1`, …). The list need not hold every dielectric: one board lists 2 of its 3. Copper items and padstack rows index the whole list, dielectric entries included (§9.6). Bit `0x800` is not known to occur; **Unconfirmed:** it means negative artwork (§9.6).
 
 ## 5b.14 `0x2B` SYMBOL DEFINITION
 
@@ -2933,7 +2933,7 @@ A 44-byte record that exists only in g16.01 files. Allegro's name for it is **Un
 4. The layouts of the `0x21` subtypes marked **Unknown** and the meaning of `0x21` byte 3.
 5. `0x36` discriminators `0x03`, `0x0C`, `0x0D`, `0x11`, `0x12`, and the `0x05` row.
 6. Ten `0x2C` kinds (table in 5b.15).
-7. The conductor flag bits `0x200`, `0x400`, `0x4000`, `0x200000`, `0x400000`, `0x800000`, `0x2000000`.
+7. The conductor flag bits `0x200`, `0x400`, `0x200000`, `0x400000`, `0x800000`, `0x2000000`.
 8. Layer function codes 6, 9, 13, 14, 16, 17.
 9. The meaning of the display word and the auxiliary word (§4.10), and of the `0x3E` numbers at `+0x14` and `+0x20`.
 10. Everything about `0x3E` except its key and its link from `0x30`.
@@ -4407,7 +4407,7 @@ Flags B (§2.5: `0x16C` in g14.xx, `0x178` in g15.00, `0x198` in g15.02 and g16.
 - Names of classes 23, 24, 25, 27, of the built-ins of classes 5, 6, 15, 19, 21, 24, 25, and of codes `0xF6`/`0xF7` in the text classes and in classes 12/18 on newer files.
 - The 36-byte `0x2A` entry before g13.10.†
 - `0x2A` byte `+0x01` (always 0) and word `+0x04`.
-- ETCH flag bits `0x200`, `0x400`, `0x4000`, `0x200000`, `0x400000`, `0x800000`, `0x2000000`.
+- ETCH flag bits `0x200`, `0x400`, `0x200000`, `0x400000`, `0x800000`, `0x2000000`.
 - Registry planes B: the low 16 bits. Palette bits 15, 17, 18, 20–24, 8–10. Colour-wheel entries 224–273 and the header words 192, 32, 8.
 - Cross-section: `+0x06`, `+0x1C`, `+0x30`–`+0x3F`, the f64 pair at `+0x48`, shield values other than 1, row types 4 and 6+, functions 6, 9, 13, 14, 16, 17.
 - `0x21/0x0C` per-conductor block. Header word F and most bits of flags B (§2.5).

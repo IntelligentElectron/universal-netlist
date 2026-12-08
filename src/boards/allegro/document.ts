@@ -6,7 +6,7 @@
  */
 
 import type { BoardItem, BoardLayout, BoardPadFigure } from "../model.js";
-import { dielectricName } from "../naming.js";
+import { dielectricName, mirroredPadstackName } from "../naming.js";
 import { clean, placePoints } from "../placement.js";
 import type { ConstraintObject, OutlineContour } from "../types.js";
 import type {
@@ -496,7 +496,7 @@ export const brdToUniversalBoard = (
         ([layer, figure]) => JSON.stringify(stack.pads[layer]) === JSON.stringify(figure)
       );
     if (same) return name;
-    const mirroredName = `${name} (mirrored)`;
+    const mirroredName = mirroredPadstackName(name);
     padstacks[mirroredName] = { ...stack, pads: Object.fromEntries(turned) };
     return mirroredName;
   };
