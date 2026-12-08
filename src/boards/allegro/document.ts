@@ -15,10 +15,12 @@ import type {
   BoardNetCopper,
   BoardPad,
   BoardPadstack,
+  BoardRules,
   BoardPoint,
   UniversalBoard,
 } from "../universal-board.js";
 import { readBrdConstraints, type BrdInfo } from "./brd.js";
+import { brdRules } from "./rules.js";
 import { readBrdLayout } from "./layout.js";
 
 type Drawn = BoardDrawings[string][number];
@@ -319,7 +321,8 @@ const stated = (value: string | undefined): number | undefined => {
 export const brdToUniversalBoard = (
   layout: BoardLayout,
   crossSection: ConstraintObject | undefined,
-  resolution: number
+  resolution: number,
+  rules?: BoardRules
 ): UniversalBoard => {
   const tol = resolution * 1.001;
   const copper = layout.copperLayers;
@@ -544,6 +547,21 @@ export const brdToUniversalBoard = (
       padstack,
     });
   }
+  // a rule names the vias routing may use: those padstacks are stated too
+  for (const values of [
+    rules?.defaults,
+    ...Object.values(rules?.netClasses ?? {}),
+    ...Object.values(rules?.nets ?? {}),
+    ...Object.values(rules?.diffPairs ?? {}),
+    ...Object.values(rules?.matchGroups ?? {}),
+  ]) {
+    if (!values?.viaPadstacks) continue;
+    // shortcut: a via the rule lists but the board does not define is left out of the list
+    const vias = values.viaPadstacks.filter((via) => defined.has(via));
+    if (vias.length) values.viaPadstacks = vias;
+    else delete values.viaPadstacks;
+    for (const via of vias) usedPadstacks.add(via);
+  }
   for (const [name, stack] of defined) if (usedPadstacks.has(name)) padstacks[name] = stack;
   const copperKey: NonNullable<UniversalBoard["copper"]> = {};
   for (const [net, c] of copperOf) {
@@ -652,6 +670,7 @@ export const brdToUniversalBoard = (
     ...(Object.keys(padstacks).length ? { padstacks } : {}),
     ...(Object.keys(copperKey).length ? { copper: copperKey } : {}),
     ...(Object.keys(drawings).length ? { drawings } : {}),
+    ...(rules ? { rules } : {}),
     ...(Object.keys(netProperties).length ? { netProperties } : {}),
   };
 };
@@ -662,6 +681,11 @@ export const readBrdBoard = (buf: Buffer, info: BrdInfo): UniversalBoard | strin
   if (typeof layout === "string") return layout;
   // the cross-section sits in the constraint database, which is decoded from 17.2 on
   const constraints = readBrdConstraints(buf, info);
-  const crossSection = typeof constraints === "object" ? constraints.BrdStackup?.[0] : undefined;
-  return brdToUniversalBoard(layout, crossSection, info.mmPerUnit * 1000);
+  if (typeof constraints === "string")
+    return brdToUniversalBoard(layout, undefined, info.mmPerUnit * 1000);
+  const { rules } = brdRules(
+    constraints,
+    layout.etchList ?? layout.copperLayers.map((l) => ({ name: l.name, copper: true }))
+  );
+  return brdToUniversalBoard(layout, constraints.BrdStackup?.[0], info.mmPerUnit * 1000, rules);
 };

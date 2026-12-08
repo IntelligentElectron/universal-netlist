@@ -10162,3 +10162,29 @@ How the reader states an Allegro board in the terms of the [Universal Board sche
 - A line is a stroked path with the width of its first segment. A solid shape or filled rectangle is an area with its voids. A shape or rectangle that is not solid is a stroked path along its outline.
 - On an `outline` layer every closed figure is an area: a board edge drawn as separate lines is joined end to end first. Pieces that do not close stay lines.
 - A text states its block's character height, width and spacing and, from g14.04, its photoplot width as `lineWidth` (§7.7). `shapes` is not written: the reader has no table of Allegro's stroke font.
+
+## 24.7 Rules
+
+`rules` comes from the constraint blocks of the board file (§14), decoded from g14.04. A 16.x board has no `rules`. Evidence is the seven fixture boards with a decoded database.
+
+- **A constraint set is resolved, and its name is not kept.** An object's values are its sets', then its own, which override them: 10 objects set a value their set also sets (the buses `FMC[0..110]` and `CLK_TO_SFP[0..11]` of `dune-gps-interface-board`, line width 0.2032 over their set's 0.3302; 8 nets of `BeagleBone-Black`). Every `PHYSICAL_CONSTRAINT_SET` (631) and `ELECTRICAL_CONSTRAINT_SET` (104) reference names a set the board holds.
+- **`defaults`** is the physical set named `DEFAULT`; all seven boards have one.
+- **Rule values.** `MIN_LINE_WIDTH` is `minTrackWidth`, `MAX_LINE_WIDTH` is `maxTrackWidth`, `DIFFP_PRIMARY_GAP` is `diffPairGap`: one number, or a map by copper layer where the values differ. A list holds one value per entry of the conductor list (§5b.13), its dielectric entries included: `dune-gps-interface-board`'s set `PCS1` gives 23 values for its 23 entries, and the one that differs (0.1524 against 0.3302) is entry 6, the inner signal layer `SIG`. The other six boards list only copper, 6 values for 6 layers. The value at a dielectric entry is not stated. For these three a value of 0 is a rule not set and is left out; a value kept in `properties` keeps its text, a zero included. `VIA_LIST` is `viaPadstacks`, its names separated by `:`; each padstack it names is stated in `padstacks`. A name the board defines no padstack for is left out: 1 of the 40 names (`24C12D` on `reServer J2032`). An `IMPEDANCE_RULE` of the form `ALL:ALL:<n> Ohm:<tolerance>` gives `impedance`, and its text stays in `properties` for the tolerance, which is in percent on all 8 values.
+- **`properties`** holds every other named value under Allegro's own property name, as its text. A length the reader converts is written in millimetres (`0.1206 mm`); a delay or a length Allegro stores as text keeps its own unit (`1930 mil`, `1 ps`).
+- **`nets`**: a net's own values. A bus or an Xnet with values is stated on each of its nets. **`netClasses`**, **`matchGroups`**: the members, an Xnet listed as its nets.
+- **`diffPairs`**: all 662 pairs have two members, 12 of them Xnets, each listed as its nets. The file orders the two either way round: by name, the positive net is first on 296 pairs and the negative on 344. `positive` is the member the names mark so: compared without a trailing `_<digits>`, the two names differ in one character that is `P`/`N`, `+`/`-` or `P`/`M`, or one is the other with an `N` put in (`DDR_CLK`, `DDR_CLKN`). The names of the other 22 pairs do not say (all are generated names such as `N717833`); their first member is written as `positive`.
+- Every net a rule names is a net of the board: 1,828 names on the seven boards.
+
+Left out, and counted by the reader so a tool can say so:
+
+- **Constraint regions** (area rules): 4 on two boards.
+- **Spacing sets.** `SPACING_CONSTRAINT_SET` and `SAME_NET_SPACING_CONSTRAINT_SET` name a set on 121 objects: 113 counted here, and 8 on the constraint regions, which are counted as area rules. The reader does not read the spacing sets (§14.3), so the name stays in the object's `properties`.
+- **Class-to-class rules** (§14.5): not read.
+- **Values under a code with no name** (§14): dropped.
+
+**Open:**
+
+- Whether the file records which member of a pair is positive. No field read so far does.
+- `dune-gps-interface-board`'s physical set `PCS1` is used by no object the reader decodes, so its values reach no rule.
+- `BeagleBone-Black`'s one match group (`EMMC`) and 5 of the 16 net classes (`POE` twice, `CLS2`, `CSI0`, `CLK`) list no members in the blocks read. Whether they are empty in the design or their members sit in a block the reader does not read is not known.
+- The order between an electrical set and a physical set, and between a bus or Xnet and its net: no object on the seven boards takes the same value from two of them, so no file shows which wins. The reader lets the physical set override the electrical one and the net override its bus or Xnet.
