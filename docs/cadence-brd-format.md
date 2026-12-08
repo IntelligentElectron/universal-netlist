@@ -2375,13 +2375,13 @@ Conductor-entry flags:
 | `0x00000100` | plane conductor |
 | `0x00000200` | **Unknown.** Occurs with planes (`0x700`) and signals (`0x8600`). |
 | `0x00000400` | **Unknown.** Occurs with planes (`0x500`) and signals (`0x8400`). |
-| `0x00004000` | **Unknown.** Rare. |
+| `0x00004000` | dielectric entry: a layer of the stackup between two conductors, listed with a name and no copper |
 | `0x00008000` | signal conductor |
 | `0x00080000` | first conductor (top); exactly one per file |
 | `0x00100000` | last conductor (bottom); exactly one per file |
 | `0x00200000`, `0x00400000`, `0x00800000`, `0x02000000` | **Unknown.** |
 
-Every conductor entry carries `0x8000` or `0x100`, except a few with only `0x4000`. Bit `0x800` is not known to occur; **Unconfirmed:** it means negative artwork (§9.6).
+An entry carries `0x8000` or `0x100` when it is a conductor. An entry with neither carries `0x4000` alone and is a dielectric the board names, not a copper layer. Evidence: on 212 boards with 1,303 entries, 47 entries on 4 boards carry neither flag; every one is exactly `0x4000`, no track, shape or via is on any of them, and on the two boards whose cross-section was compared the entries with `0x8000` or `0x100` number its conductor rows (8 and 4). `dune-gps-interface-board` lists 23 entries: 8 copper and 15 dielectric (`2116 HR PREGPREG 1`, `FR4 CORE 0.3 35/35 1`, …). The list need not hold every dielectric: one board lists 2 of its 3. Copper items and padstack rows index the whole list, dielectric entries included (§9.6). Bit `0x800` is not known to occur; **Unconfirmed:** it means negative artwork (§9.6).
 
 ## 5b.14 `0x2B` SYMBOL DEFINITION
 
@@ -2933,7 +2933,7 @@ A 44-byte record that exists only in g16.01 files. Allegro's name for it is **Un
 4. The layouts of the `0x21` subtypes marked **Unknown** and the meaning of `0x21` byte 3.
 5. `0x36` discriminators `0x03`, `0x0C`, `0x0D`, `0x11`, `0x12`, and the `0x05` row.
 6. Ten `0x2C` kinds (table in 5b.15).
-7. The conductor flag bits `0x200`, `0x400`, `0x4000`, `0x200000`, `0x400000`, `0x800000`, `0x2000000`.
+7. The conductor flag bits `0x200`, `0x400`, `0x200000`, `0x400000`, `0x800000`, `0x2000000`.
 8. Layer function codes 6, 9, 13, 14, 16, 17.
 9. The meaning of the display word and the auxiliary word (§4.10), and of the `0x3E` numbers at `+0x14` and `+0x20`.
 10. Everything about `0x3E` except its key and its link from `0x30`.
@@ -3507,6 +3507,7 @@ Row size: 32 bytes (g13.00–g13.15†), 64 bytes (g14.04), 68 bytes (g14.09, g1
 - The line-spacing word is often about 1.25 × the height; it equals Allegro's default line-space column on the default rows (for example height 25, width 16, line space 31, spacing 6 mil for block 1). Other ratios, and 0, also occur.
 - Allegro's DXF export uses the height as the text height and `(width + spacing) / height` as the width factor.
 - Photo width is the stroke width used when the text is photoplotted.
+- The 32-byte rows hold the height, width and spacing at the same offsets: on the 16.x fixture boards `BeagleBoard-xM` (2,676 texts) and `CutiePi` (572 texts) the most used or third most used block reads height 25, width 16, spacing 6 mil, Allegro's default block 1.
 
 ### 7.7.3 The header copy of the count
 
@@ -3590,7 +3591,7 @@ Sizes in bytes. † Not verified against real files.
 | Next | `+0x08` | `+0x08` (w2) | u32 key | the link of the container the shape sits in (below) |
 | Owner | `+0x0C` | `+0x0C` (w3) | u32 key | a `0x04` branch (copper pour), `0x2D` or `0x2B` (component shapes), or a header-list sentinel (listed shapes) |
 | Display word | Unknown | `+0x10` (w4) | u32 | §4.10 (usually 0; otherwise `0x20`, sometimes with bits 16–23) |
-| Shape flags | `+0x14` | `+0x14` (w5) | u32 | §8.3 |
+| Shape flags | `+0x28` (w10) | `+0x14` (w5) | u32 | §8.3 |
 | Via-structure chain | Unknown | `+0x18` (w6), `+0x1C` (w7) | u32 key | next object of a via-structure instance's chain and the owning `0x2D` (§11.5, §12.13); almost always 0 |
 | Connection head | `+0x18` | `+0x20` (w8) | u32 key | first `0x09` CONNECTION or `0x05` CONNECT LINE touching the shape, or 0 (§8.13) |
 | First void | `+0x1C` | `+0x24` (w9) | u32 key | → `0x34` chain, or 0 (§8.5) |
@@ -3603,6 +3604,7 @@ Sizes in bytes. † Not verified against real files.
 
 † Not verified against real files.
 
+- **The flags of a g13 shape are at `+0x28`.** On the four 16.x fixture boards (`BeagleBoard-xM`, `CutiePi`, and the two `LAUNCHXL-CC1310` boards: one g13.0C, three g13.15) all 6,124 shapes carry one of the values of §8.3 there: `0x1` on 3,278, `0x1001` on 1,839, `0x0` on 642, `0x101` on 324, `0x3001` on 41. The word at `+0x14` is 0 on 6,095 of them and a record key on the other 29, so it is not the flags.
 - **`next` depends on the container.** On a copper pour it threads the branch's member list (members can be `0x28`, `0x05`, `0x32`, `0x33`, `0x2E`). On a listed shape it is the header-list link. On a component shape it is the owner's chain, which mixes `0x28`, `0x0E` and `0x24`.
 - **The box** is the extent of the ring (segment endpoints and arc sweeps), almost always exact. A stroked outline's box adds half the stroke width. The box is sometimes all zero: mostly on shapes of symbol definitions (owned by a `0x2B`), and on a few board-level drawing shapes. A board-spanning pour's box says nothing about where its copper is; only the ring is geometry.
 - Zero is legal in all link fields. Copying a shape without clearing its `+0x30` and `+0x34` links makes DBDoctor report `SPMHA1-62 Illegal parent identifier` against RELATION or ATTRIBUTE, and `POINTER TO RELATION INVALID`.
@@ -4405,7 +4407,7 @@ Flags B (§2.5: `0x16C` in g14.xx, `0x178` in g15.00, `0x198` in g15.02 and g16.
 - Names of classes 23, 24, 25, 27, of the built-ins of classes 5, 6, 15, 19, 21, 24, 25, and of codes `0xF6`/`0xF7` in the text classes and in classes 12/18 on newer files.
 - The 36-byte `0x2A` entry before g13.10.†
 - `0x2A` byte `+0x01` (always 0) and word `+0x04`.
-- ETCH flag bits `0x200`, `0x400`, `0x4000`, `0x200000`, `0x400000`, `0x800000`, `0x2000000`.
+- ETCH flag bits `0x200`, `0x400`, `0x200000`, `0x400000`, `0x800000`, `0x2000000`.
 - Registry planes B: the low 16 bits. Palette bits 15, 17, 18, 20–24, 8–10. Colour-wheel entries 224–273 and the header words 192, 32, 8.
 - Cross-section: `+0x06`, `+0x1C`, `+0x30`–`+0x3F`, the f64 pair at `+0x48`, shield values other than 1, row types 4 and 6+, functions 6, 9, 13, 14, 16, 17.
 - `0x21/0x0C` per-conductor block. Header word F and most bits of flags B (§2.5).
@@ -10109,3 +10111,54 @@ This section holds the verification evidence behind the sections above, with 16.
 ## 23.4 Constraint Manager archives and XML (§14.12)
 
 The archive and XML format is in [cadence-constraint-manager.md](cadence-constraint-manager.md).
+
+---
+
+# 24. The board as a Universal Board
+
+How the reader states an Allegro board in the terms of the [Universal Board schema](schemas/universal-board.md). Each rule gives the evidence it rests on. The fixture boards are the twelve `.brd` files under `test/fixtures/cadence` (eleven distinct boards: 16.4, 16.6, 17.2, 17.4 and 23.1).
+
+## 24.1 Lengths and angles
+
+- A length is the file's integer count of database units times the unit, in micrometres, with floating-point noise below a picometre removed. Nothing is rounded to a coarser step: a board in 0.01 mil units has coordinates such as `97964.752`.
+- A component's `rotation` is the angle its `0x2D` holds (§11), unchanged, on both sides of the board.
+
+## 24.2 Layers
+
+- **Copper** layers are the entries of the ETCH list with a conductor or plane flag (§9.6), named as the list names them. `plane` follows the plane flag.
+- **The stackup** comes from the cross-section (§14), when the board has one whose conductor and plane rows are as many as the copper layers. Its `SURFACE` rows (air) are left out. Every other row that is not copper is a `dielectric` with the thickness, material, dielectric constant and loss tangent the row states. A cross-section row has no name. A row between two copper layers takes the name the ETCH list gives a non-copper entry at that place, where the board lists its dielectrics there (`dune-gps-interface-board`: 15 named dielectrics). Any other row is named `dielectric 1`, `dielectric 2`, … from the top. A board with no usable cross-section (every 16.x board) lists the ETCH list's entries alone, with no thickness.
+- The two cross-section rows of `dune-gps-interface-board` with material `SOLDERMASK`, outside the outer copper layers, have a row type this reader does not name. They are `dielectric` layers with that material. **Unknown:** the type code of a soldermask row.
+- **Every other layer** is named `CLASS/SUBCLASS`, as Allegro shows it. Only the layers something is drawn on are listed, and the counterpart of each, in the order of the class and subclass lists (§9). Type: a subclass with `SOLDERMASK` in its name is `soldermask`, `PASTEMASK` is `paste`, `SILKSCREEN` or `AUTOSILK` is `silkscreen`; `BOARD_GEOMETRY/OUTLINE`, `DESIGN_OUTLINE` and `CUTOUT` are `outline`; any other is `drawing`.
+- **`opposite`.** Copper layer k of n is the opposite of layer n + 1 − k. A subclass named after a copper layer has the same counterpart within its class. A subclass whose name ends in `TOP` or `BOTTOM` has the subclass with the other ending, when the class has it.
+
+## 24.3 Components, footprints and the placement rule
+
+- A component is a placed symbol with a reference designator. Its footprint is its symbol definition (`0x2B`), and the footprint's pads are the definition's pins.
+- **Evidence for the placement rule.** Each footprint pad, placed by the schema's rule (mirror left to right on the bottom, replace each layer by its opposite, turn by `rotation`), was compared with the `<Pad>` Allegro's own IPC-2581 export of `BeagleBone-Black` states for the same pin and layer: all 1,903 pads on the two outer layers agree in position, layer and padstack, 775 of them on the bottom. `src/boards/allegro/document.test.ts` repeats the comparison.
+- **A placed copy can differ from its definition.** A placed symbol owns its own copies of the definition's lines and shapes, in board coordinates, and the two are not always equal. On `BeagleBone-Black` the definitions draw 1,428 of their silkscreen lines 127 µm wide (counted once per placed copy), while 1,793 of the 1,817 silkscreen lines the placed copies own have width 0; and the copies own 2,427 `MANUFACTURING/AUTOSILK_*` lines no definition has. So the placed copies are what the board draws.
+- **Footprint drawings.** A line or shape of a definition is a drawing of the footprint when every placed copy of that footprint draws it where the placement rule puts it: same layer (its opposite on the bottom), same width, same points to within one database unit. A closed path may start at another corner or run the other way, and a circle may start at another point. Everything else a placed copy draws is a board drawing at its real position. On the eleven boards, 96,438 of the 103,054 lines and shapes that placed symbols own are stated by their footprint; the rest are board drawings.
+- **Texts.** Every text is a board drawing at its real position, also a text a placed symbol owns (its reference designator, value or device type label). A footprint's drawings hold no text: 64,267 texts on the eleven boards.
+- **A symbol with no reference designator** (a mounting hole, a fiducial, a logo) is not a component. Its pads are vias under the net they are on (the empty name for none), and its drawings are board drawings: 30 such pads on the eleven boards. Seven of them are on the bottom side; a padstack that does not read the same from both sides gets a second entry, `<name> (mirrored)`, with every layer replaced by its opposite and every figure mirrored.
+- A definition no component uses, and a padstack nothing on the board uses, are left out.
+- **Unknown:** how an embedded component that faces down (side code 2, §11) is to be mirrored. No fixture board has one.
+
+## 24.4 Padstacks
+
+- A pad figure (§10.6) is stated as: circle → `circle`; square and rectangle → `rectangle`; oblong → `oval`; rounded rectangle with all four corners rounded → `roundrect`; a rounded rectangle with some corners, a chamfered rectangle, a custom shape and a flash → `polygon`; a donut → a round `polygon` with a round void.
+- **Unconfirmed:** an octagon is drawn as a regular octagon in its box. No fixture board has an octagon or a donut figure.
+- The soldermask and pastemask figures (fixed slots 14 to 17) are pads on `PIN/SOLDERMASK_TOP`, `PIN/SOLDERMASK_BOTTOM`, `PIN/PASTEMASK_TOP` and `PIN/PASTEMASK_BOTTOM`.
+- `antipads` and `thermals` are not written yet: which layers a board plots in the negative is not read (§9).
+- A slotted hole is a `slot` with no `drill`. `plated: false` follows the plating flag (§10.3).
+- **16.x boards.** The fixed slots and the outline of a custom figure are not read before g14.04 (§10.4). So a 16.x board's padstacks state no mask or paste figure and no plating, and a custom or flash pad has no figure: 146 pad figures on the four 16.x fixture boards.
+
+## 24.5 Copper
+
+- A net's tracks, vias and shapes are the items of its branches (§12). A solid shape is a pour with its voids. A shape that is not solid is a track along its outline, with the outline's width, and its hatch lines (§8.6) as further tracks. No fixture board has a hatched copper shape, so the hatch lines are **Unconfirmed** as tracks.
+- Copper of the nets with no name is under the empty name.
+- A track or via that a `0x2B` definition owns is a template, not copper of the board: each placed copy is on its net. `BeagleBone-Black` has 100 such vias and 96 such tracks, and its track and via counts without them equal KiCad's reading of the board (§23.1).
+
+## 24.6 Drawings
+
+- A line is a stroked path with the width of its first segment. A solid shape or filled rectangle is an area with its voids. A shape or rectangle that is not solid is a stroked path along its outline.
+- On an `outline` layer every closed figure is an area: a board edge drawn as separate lines is joined end to end first. Pieces that do not close stay lines.
+- A text states its block's character height, width and spacing and, from g14.04, its photoplot width as `lineWidth` (§7.7). `shapes` is not written: the reader has no table of Allegro's stroke font.

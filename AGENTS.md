@@ -11,6 +11,11 @@ Board readers live in `src/boards/`: `model.ts` is the board model every reader 
 board tools are `src/service/tools/board-*.ts`. IPC-2581 files keep their own code path:
 the tools read the XML directly and build no board model.
 
+`src/boards/universal-board.ts` is the Universal Board, the one board document every
+reader is moving to (`docs/schemas/universal-board.md`). `allegro/document.ts` states an
+Allegro board as one; `placement.ts` is the schema's placement rule and `naming.ts` the
+names a reader gives where a file gives none. The tools still read the older model.
+
 No tool returns raw format records. Universal Netlist decodes vendor formats, and a client
 never sees a block key, a type number, a stream name, a hex word or an undecoded field. Raw
 inspection is a developer script, `scripts/board-inspect.ts`, kept out of the tool registry.

@@ -160,6 +160,12 @@ to the second has pads on those two layers, and nothing else says "blind" or "bu
 figure on a soldermask layer is an opening in the mask, and a figure on a paste layer is
 paste. Every pad's mask and paste figure is stated in its padstack.
 
+A padstack is described as seen from above, mounted on the top. One placed on the bottom
+with no footprint to mirror it (a fiducial or a mounting hole, stated as a via) uses a
+second entry named `<name> (mirrored)`: the same padstack with every layer replaced by its
+`opposite` and every figure mirrored left to right. The entry exists only where the two
+differ.
+
 ### copper
 
 Net name to its conductors. Copper that belongs to no net is under the empty name `""`.
