@@ -29,7 +29,7 @@ Supported formats:
 
 ## Board Workflow
 
-Board tools take a board file in \`board\`, schematic tools a design in \`design\`. \`list_boards\` finds them; then \`get_board_overview\` and \`get_board_stackup\`. \`get_board_constraints\` for rules. Allegro .brd only: \`get_board_layer\`, \`query_board_footprint\`, \`get_board_drc\`, \`get_board_object\`.
+Board tools take a board file in \`board\`, schematic tools a design in \`design\`. \`list_boards\` finds them; then \`get_board_overview\` and \`get_board_stackup\`. \`get_board_constraints\` for rules. Allegro .brd only: \`get_board_layer\`, \`query_board_footprint\`, \`get_board_drc\`.
 
 ## Conventions
 
@@ -264,9 +264,6 @@ export const QUERY_BOARD_FOOTPRINT_DESCRIPTION =
 
 export const GET_BOARD_DRC_DESCRIPTION =
   "Report the DRC markers an Allegro .brd holds from its last DRC run, counted by check (e.g. LINE_TO_LINE_SPACING, PACKAGE_PACKAGE), and how many DRC checks the board has on, off or in batch mode. Set detail='full' for each marker's position, layer, constraint set and the two objects in conflict (pins as REFDES.PIN, vias, tracks and shapes with their net and layer), and the list of checks that are on. Markers are what the last DRC run found; edits since then are not reflected.";
-
-export const GET_BOARD_OBJECT_DESCRIPTION =
-  "Look inside the raw records of an Allegro .brd or an Altium .PcbDoc, for data the other tools do not cover. Allegro .brd: without arguments, every block type with Allegro's name and count, and the attachments (embedded files such as the last-save record, Constraint Manager archives, 3D models, DBDoctor logs); with 'type', the keys of the blocks of that type; with 'key', that block's words, each word that names another block or a string resolved, and the blocks whose words hold this key. Altium .PcbDoc: without arguments, every stream with its size and record count, and the attachments (embedded 3D models and fonts); with 'type', a stream's record count and, for a text stream, each record's NAME; with 'key', one record, as its properties for a text record, or as its layer number, net, component and the hex of each block for a binary record. With 'attachment': that attachment's text, decompressed when zlib. Use the named tools first; this is the backstop.";
 
 export const GET_BOARD_CONSTRAINTS_DESCRIPTION =
   "Query the layout constraints stored in an Allegro .brd board (read directly, no Cadence install needed), or the specifications of an IPC-2581 .xml file. Without a section name, returns an overview of all sections and object counts. With a section name, returns all constraint objects with their attributes, references, members and children. Common sections: PhysicalCSet, SpacingCSet, ElectricalCSet, NetClass, MatchGroup, DiffPair, Design, Region. A .brd also has Brd* sections decoded from its binary database (BrdPhysicalCSet, BrdNetClass, BrdNet, ...): these are the board's live rules, while the XML sections are embedded Constraint Manager snapshots whose 'source' says where they came from. An IPC-2581 file has one section, Spec: each of its Spec entries (material, dielectric, conductor, impedance and other requirements) with the layers that use it; its overview's note says the format carries no design rule sets.";

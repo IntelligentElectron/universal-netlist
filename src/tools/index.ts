@@ -39,7 +39,6 @@ import {
   GET_BOARD_LAYER_DESCRIPTION,
   QUERY_BOARD_FOOTPRINT_DESCRIPTION,
   GET_BOARD_DRC_DESCRIPTION,
-  GET_BOARD_OBJECT_DESCRIPTION,
   GET_BOARD_CONSTRAINTS_DESCRIPTION,
   LIST_BOARDS_DESCRIPTION,
   GET_BOARD_STACKUP_DESCRIPTION,
@@ -50,7 +49,6 @@ import { queryNet as queryBoardNet } from "../service/tools/board-net.js";
 import { queryLayer } from "../service/tools/board-layer.js";
 import { queryFootprint } from "../service/tools/board-footprint.js";
 import { queryDrc } from "../service/tools/board-drc.js";
-import { queryObject } from "../service/tools/board-object.js";
 import { queryConstraints } from "../service/tools/board-constraints.js";
 import { listBoards } from "../service/tools/list-boards.js";
 import { queryStackup } from "../service/tools/board-stackup.js";
@@ -684,38 +682,6 @@ export const getBoardDrcTool = defineTool({
   run: ({ board, check, detail }, context) => queryDrc(board, check, detail, context),
 });
 
-export const getBoardObjectTool = defineTool({
-  name: "get_board_object",
-  title: "Raw board database objects",
-  description: GET_BOARD_OBJECT_DESCRIPTION,
-  annotations: READ_ONLY,
-  inputSchema: z.strictObject({
-    board: z
-      .string()
-      .describe("Path to an Allegro .brd file (Allegro 16.0 to 25.1) or an Altium .PcbDoc file"),
-    key: z
-      .string()
-      .optional()
-      .describe(
-        "Allegro: a block key, decimal or hex (e.g. '81234' or '0x13d52'). Altium: a stream and a record index counted from 0 (e.g. 'Pads6#167')"
-      ),
-    type: z
-      .string()
-      .optional()
-      .describe(
-        "Allegro: a block type number, e.g. '0x1B' (nets) or '0x21'. Altium: a stream name, e.g. 'Rules6'"
-      ),
-    attachment: z
-      .string()
-      .optional()
-      .describe(
-        "An attachment name, e.g. 'ALLEGRO_DESIGN_WAS_LAST_SAVED' (Allegro) or 'Models/3' (Altium)"
-      ),
-  }),
-  run: ({ board, key, type, attachment }, context) =>
-    queryObject(board, { key, type, attachment }, context),
-});
-
 export const getBoardStackupTool = defineTool({
   name: "get_board_stackup",
   title: "Board layer stackup",
@@ -770,7 +736,6 @@ export const TOOLS: readonly AnyToolDefinition[] = Object.freeze([
   getBoardLayerTool,
   queryBoardFootprintTool,
   getBoardDrcTool,
-  getBoardObjectTool,
   getBoardConstraintsTool,
   getBoardStackupTool,
 ] as AnyToolDefinition[]);
