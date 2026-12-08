@@ -2,8 +2,7 @@ import { describe, it, expect } from "vitest";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { queryLayer as queryLayerIn, type LayerQueryResult } from "./board-layer.js";
-import { getDesignOverview as getDesignOverviewIn } from "./board-overview.js";
-import type { DesignOverview } from "../../boards/types.js";
+import { getDesignOverview as getDesignOverviewIn, type BoardOverview } from "./board-overview.js";
 import { serviceContextFromEnvironment } from "../context.js";
 import type { Detail } from "../../boards/detail.js";
 
@@ -20,56 +19,85 @@ const BBB = path.resolve(
   "../../../test/fixtures/cadence/BeagleBone-Black/ALLEGRO/BeagleBone Black_PCB_RevC_No Logo_210401.brd"
 );
 
-describe.skipIf(!existsSync(BBB))("get_board_layer on an Allegro .brd", () => {
+describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => {
   it("summarises the items of matching layers", async () => {
     const r = (await queryLayer(BBB, "PACKAGE_KEEPOUT/TOP")) as LayerQueryResult;
-    expect(r.layers).toEqual([
-      {
-        layer: "PACKAGE_KEEPOUT/TOP",
-        shapes: 4,
-        filledArea: 180.3357,
-        extent: { minX: 10795, minY: -635, maxX: 84455, maxY: 55245 },
-      },
-    ]);
-    expect(r.items).toBeUndefined();
+    expect(r).toEqual({
+      layers: [
+        {
+          name: "PACKAGE_KEEPOUT/TOP",
+          type: "drawing",
+          counts: { tracks: 0, pours: 0, lines: 0, areas: 4, texts: 0 },
+          bounds: { minX: 10795, minY: -634.972027, maxX: 84455.000001, maxY: 55245 },
+        },
+      ],
+      itemCount: 4,
+    });
   });
 
-  it("returns items of one component, and only those in an area", async () => {
-    const r = (await queryLayer(BBB, "REF_DES/SILK", {
+  it("returns the drawings of one component, and only the items in an area", async () => {
+    const r = (await queryLayer(BBB, "SILKSCREEN_TOP", {
       refdes: "U5",
       detail: "full",
     })) as LayerQueryResult;
-    expect(r.items).toEqual([expect.objectContaining({ kind: "text", text: "U5", refdes: "U5" })]);
+    expect(r.items).toEqual([
+      expect.objectContaining({
+        kind: "line",
+        layer: "PACKAGE_GEOMETRY/SILKSCREEN_TOP",
+        refdes: "U5",
+      }),
+    ]);
+    // the part's reference text is a drawing of the board
     const inBox = (await queryLayer(BBB, "REF_DES/SILKSCREEN_TOP", {
       within: "36000,34000,37000,35000",
-    })) as LayerQueryResult;
-    expect(inBox.itemCount).toBeLessThan(5);
-    expect(await queryLayer(BBB, "REF_DES", { within: "1,2,3" })).toHaveProperty("error");
-  });
-
-  it("caps full detail and says so", async () => {
-    const r = (await queryLayer(BBB, "PACKAGE_GEOMETRY", { detail: "full" })) as LayerQueryResult;
-    expect(r.items).toHaveLength(300);
-    expect(r.truncated).toBe(true);
-    // copper pours past 200 points give their extent instead of their contours
-    const copper = (await queryLayer(BBB, "^ETCH/LYR2_GND$", {
       detail: "full",
     })) as LayerQueryResult;
-    const pour = copper.items!.find((i) => i.pointCount);
-    expect(pour).toMatchObject({ kind: "shape", extent: expect.any(Object) });
-    expect(pour!.contours).toBeUndefined();
-    expect(
-      copper.items!.every((i) => (i.contours ?? []).reduce((n, c) => n + c.points.length, 0) <= 200)
-    ).toBe(true);
+    expect(inBox.items).toEqual([
+      expect.objectContaining({ kind: "text", text: "U5", x: 36195, y: 34544 }),
+    ]);
+    expect(await queryLayer(BBB, "REF_DES", { within: "1,2,3" })).toHaveProperty("error");
+    expect(await queryLayer(BBB, "SILKSCREEN_TOP", { refdes: "NOPE" })).toEqual({
+      error: "Component 'NOPE' not found",
+    });
   });
 
-  it("lists the layers holding items in get_board_overview", async () => {
-    const r = (await getDesignOverview(BBB)) as DesignOverview;
-    expect(r.drawingLayers).toContainEqual({ name: "PACKAGE_KEEPOUT/TOP", itemCount: 4 });
+  it("refuses a box with a missing number", async () => {
+    for (const within of ["36000,34000,37000,", "37000,34000,36000,35000"])
+      expect(await queryLayer(BBB, ".", { within })).toMatchObject({
+        error: expect.stringContaining("'within' must be minX,minY,maxX,maxY"),
+      });
+  });
+
+  it("caps full detail, says so and keeps the true count", async () => {
+    const r = (await queryLayer(BBB, "PACKAGE_GEOMETRY", { detail: "full" })) as LayerQueryResult;
+    expect(r.itemCount).toBe(7416);
+    expect(r.items!.length).toBeGreaterThan(0);
+    expect(r.items!.length).toBeLessThanOrEqual(200);
+    expect(r.truncated).toBe(true);
+    const points = r.items!.reduce((n, i) => n + ("points" in i ? i.points.length : 1), 0);
+    expect(points).toBeLessThanOrEqual(1000);
+    // a copper layer lists its tracks and pours with their net
+    const copper = (await queryLayer(BBB, "^LYR2_GND$", { detail: "full" })) as LayerQueryResult;
+    expect(copper.layers[0].counts).toMatchObject({ tracks: 61, pours: 2, texts: 2 });
+    expect(copper.items![0]).toMatchObject({ kind: "track", net: "GND_EARTH", width: 889 });
+    // the cut stops at the first item past the point budget: a plane's pour
+    expect(copper.itemCount).toBe(65);
+    expect(copper.items).toHaveLength(62);
+    expect(copper.truncated).toBe(true);
+  });
+
+  it("counts what get_board_overview counts on each layer", async () => {
+    const overview = (await getDesignOverview(BBB)) as BoardOverview;
+    expect(overview.layers.find((l) => l.name === "PACKAGE_KEEPOUT/TOP")).toMatchObject({
+      type: "drawing",
+      items: 4,
+    });
+    const all = (await queryLayer(BBB, ".")) as LayerQueryResult;
+    expect(all.itemCount).toBe(overview.layers.reduce((n, l) => n + l.items!, 0));
   });
 });
 
-describe("get_board_layer errors", () => {
+describe("query_board_layer errors", () => {
   it("reads .brd files only and names a layer pattern with no items", async () => {
     expect(await queryLayer("board.xml", "TOP")).toHaveProperty("error");
     if (existsSync(BBB)) expect(await queryLayer(BBB, "NO_SUCH_LAYER")).toHaveProperty("error");

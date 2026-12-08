@@ -1,81 +1,21 @@
 /**
- * Board stackups in one shape for every format: the layers from top to bottom,
- * with what the file states about each.
- *
- * Allegro: the cross-section of the binary database (Allegro 17.2 and later).
- * Its rows carry no layer names, so conductor and plane rows take the board's
- * copper layer names in order; the other rows are named by their type. A board
- * whose cross-section is not decoded lists its copper layers alone.
- *
- * IPC-2581: the `<Stackup>`, in document order. A row's type comes from its
- * `<Layer layerFunction>`, else from a `LAYER_TYPE` the file states. Its
+ * The stackup of an IPC-2581 file: the `<Stackup>`, in document order. A row's type
+ * comes from its `<Layer layerFunction>`, else from a `LAYER_TYPE` the file states. Its
  * properties come from the `<Spec>` its `<SpecRef>` names (RevB, RevC) or from
  * its own attributes (RevA). A `<StackupGroup>` named after a layer is a row of
  * its own, as Zuken writes one group per conductor.
  */
 
-import type { ConstraintObject, StackupLayer } from "./types.js";
+import type { StackupLayer } from "./types.js";
 
 /** Microns, kept to 0.01: copper is commonly 17.5 or 30.48 µm thick. */
 const microns = (value: number): number => Number(value.toFixed(2));
-
-const ALLEGRO_TYPES: Record<string, string> = {
-  SURFACE: "surface",
-  CONDUCTOR: "conductor",
-  PLANE: "plane",
-  DIELECTRIC: "dielectric",
-  DIELECTRIC_PREPREG: "dielectric",
-};
 
 /** Number of a stated value, or undefined when it is absent or not a number. */
 const num = (value: string | undefined): number | undefined => {
   if (value === undefined || value.trim() === "") return undefined;
   const n = Number.parseFloat(value);
   return Number.isFinite(n) ? n : undefined;
-};
-
-/**
- * The stackup of an Allegro board from the cross-section object its binary
- * database holds, if any, and its copper layers from top to bottom.
- */
-export const allegroStackup = (
-  crossSection: ConstraintObject | undefined,
-  copper: ReadonlyArray<{ name: string; plane: boolean }>
-): StackupLayer[] => {
-  const rows = crossSection?.crossSection?.layers;
-  const conductors = rows?.filter((r) => r.type === "CONDUCTOR" || r.type === "PLANE").length;
-  // Rows are named by matching copper rows to copper layers one to one. Without that
-  // match only the copper layer list is reported: 4 of 144 distinct boards read, among them a
-  // design whose layer list also names its dielectric layers.
-  if (!rows || conductors !== copper.length) {
-    return copper.map((l) => ({ name: l.name, type: l.plane ? "plane" : "conductor" }));
-  }
-  let copperIndex = 0;
-  const seen = new Map<string, number>();
-  return rows.map((row) => {
-    const type = ALLEGRO_TYPES[row.type] ?? row.type.toLowerCase();
-    const copperRow = row.type === "CONDUCTOR" || row.type === "PLANE";
-    const n = (seen.get(row.type) ?? 0) + 1;
-    seen.set(row.type, n);
-    const a = row.attributes;
-    const thickness = num(a.CDS_LAYER_THICKNESS); // mm
-    const conductivity = a.CDS_LAYER_ELECTRICAL_CONDUCTIVITY;
-    return {
-      name: copperRow ? copper[copperIndex++].name : `${row.type} ${n}`,
-      type,
-      ...(thickness !== undefined ? { thickness: microns(thickness * 1000) } : {}),
-      ...(a.CDS_LAYER_MATERIAL ? { material: a.CDS_LAYER_MATERIAL } : {}),
-      ...(num(a.CDS_LAYER_DIELECTRIC_CONSTANT) !== undefined
-        ? { dielectricConstant: num(a.CDS_LAYER_DIELECTRIC_CONSTANT) }
-        : {}),
-      ...(num(a.CDS_LAYER_LOSS_TANGENT) !== undefined
-        ? { lossTangent: num(a.CDS_LAYER_LOSS_TANGENT) }
-        : {}),
-      ...(conductivity !== undefined
-        ? { attributes: { CDS_LAYER_ELECTRICAL_CONDUCTIVITY: conductivity } }
-        : {}),
-    };
-  });
 };
 
 // =============================================================================

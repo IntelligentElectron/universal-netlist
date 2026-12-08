@@ -4,12 +4,14 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { getDesignOverview as getDesignOverviewIn } from "./board-overview.js";
 import { boardOutline } from "../../boards/geometry.js";
-import { isErrorResult } from "../../types.js";
+import { isErrorResult, type ErrorResult } from "../../types.js";
 import type { DesignOverview } from "../../boards/types.js";
 import { serviceContextFromEnvironment } from "../context.js";
 
 const context = serviceContextFromEnvironment();
-const getDesignOverview = (file: string) => getDesignOverviewIn(file, context);
+// every file here is IPC-2581, which answers in its own result shape
+const getDesignOverview = (file: string) =>
+  getDesignOverviewIn(file, context) as Promise<DesignOverview | ErrorResult>;
 
 const FIXTURE_DIR = path.resolve(import.meta.dirname, "../../../test/fixtures/ipc2581");
 const BEAGLEBONE_REVC = path.join(FIXTURE_DIR, "BeagleBone Black_PCB_RevC_No Logo_210401.xml");

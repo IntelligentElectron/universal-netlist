@@ -6,6 +6,9 @@
 /** The n-th layer of a stackup that the file leaves unnamed, counted from the top. */
 export const dielectricName = (n: number): string => `dielectric ${n}`;
 
+/** The layer of a board outline that the file keeps on no layer of its own. */
+export const OUTLINE_LAYER = "outline";
+
 /** A padstack placed on the bottom with no footprint to mirror it: its layers and figures swapped. */
 export const mirroredPadstackName = (name: string): string => `${name} (mirrored)`;
 

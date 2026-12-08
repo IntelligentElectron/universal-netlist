@@ -36,10 +36,9 @@ import {
   GET_BOARD_OVERVIEW_DESCRIPTION,
   QUERY_BOARD_COMPONENT_DESCRIPTION,
   QUERY_BOARD_NET_DESCRIPTION,
-  GET_BOARD_LAYER_DESCRIPTION,
+  QUERY_BOARD_LAYER_DESCRIPTION,
   QUERY_BOARD_FOOTPRINT_DESCRIPTION,
-  GET_BOARD_DRC_DESCRIPTION,
-  GET_BOARD_CONSTRAINTS_DESCRIPTION,
+  GET_BOARD_RULES_DESCRIPTION,
   LIST_BOARDS_DESCRIPTION,
   GET_BOARD_STACKUP_DESCRIPTION,
 } from "../descriptions.js";
@@ -48,8 +47,7 @@ import { queryComponent as queryBoardComponent } from "../service/tools/board-co
 import { queryNet as queryBoardNet } from "../service/tools/board-net.js";
 import { queryLayer } from "../service/tools/board-layer.js";
 import { queryFootprint } from "../service/tools/board-footprint.js";
-import { queryDrc } from "../service/tools/board-drc.js";
-import { queryConstraints } from "../service/tools/board-constraints.js";
+import { queryRules } from "../service/tools/board-rules.js";
 import { listBoards } from "../service/tools/list-boards.js";
 import { queryStackup } from "../service/tools/board-stackup.js";
 import { listComponents } from "../service/tools/list-components.js";
@@ -521,10 +519,7 @@ export const renderPageTool = defineTool({
 // Board tools
 // =============================================================================
 
-const ANY_BOARD = z
-  .string()
-  .describe("Path to an IPC-2581 XML file or an Allegro .brd file (Allegro 16.0 to 25.1)");
-const ALLEGRO_BOARD = z.string().describe("Path to an Allegro .brd file (Allegro 16.0 to 25.1)");
+const BOARD = z.string().describe("Path to the board file");
 
 export const listBoardsTool = defineTool({
   name: "list_boards",
@@ -562,11 +557,7 @@ export const getBoardOverviewTool = defineTool({
   description: GET_BOARD_OVERVIEW_DESCRIPTION,
   annotations: READ_ONLY,
   inputSchema: z.strictObject({
-    board: z
-      .string()
-      .describe(
-        "Path to an IPC-2581 XML file, an Allegro .brd file (Allegro 16.0 to 25.1) or an Altium .PcbDoc file"
-      ),
+    board: BOARD,
   }),
   run: ({ board }, context) => getDesignOverview(board, context),
 });
@@ -577,13 +568,13 @@ export const queryBoardComponentTool = defineTool({
   description: QUERY_BOARD_COMPONENT_DESCRIPTION,
   annotations: READ_ONLY,
   inputSchema: z.strictObject({
-    board: ANY_BOARD,
+    board: BOARD,
     refdes: z.string().describe("Exact component reference designator (e.g., 'U5', 'C10', 'R22')"),
     detail: z
       .enum(["summary", "full"])
       .default("summary")
       .describe(
-        "How much to return. 'summary' (default) gives the pad count and distinct pad shapes. 'full' additionally returns the exact coordinate of each pad; components with very many pads are sampled. Use 'full' only when you need exact pad positions, since responses are larger."
+        "'summary' (default) gives the pad count and the padstacks used. 'full' adds every pad with its position, capped at 300."
       ),
   }),
   run: ({ board, refdes, detail }, context) => queryBoardComponent(board, refdes, detail, context),
@@ -595,42 +586,40 @@ export const queryBoardNetTool = defineTool({
   description: QUERY_BOARD_NET_DESCRIPTION,
   annotations: READ_ONLY,
   inputSchema: z.strictObject({
-    board: ANY_BOARD,
+    board: BOARD,
     pattern: z
       .string()
-      .describe("Regex pattern for net name (e.g., '^DDR_D0$', 'CLK', '^VCC_3V3$')"),
+      .describe("Regex pattern for net name, case-insensitive (e.g., '^DDR_D0$', 'CLK', '^VCC_3V3$')"),
     detail: z
       .enum(["summary", "full"])
       .default("summary")
       .describe(
-        "How much to return. 'summary' (default) gives the per-layer routing summary and via counts. 'full' additionally returns exact geometry: every via coordinate and the full shape of each routed trace (its vertices, width, and arc data for curved traces); large nets are sampled and the response is marked truncated. Use 'full' only when you need exact coordinates, since responses are larger."
+        "'summary' (default) gives each net's routing per layer and its via counts. 'full' adds the net's copper: every track, via and pour with its points, capped."
       ),
   }),
   run: ({ board, pattern, detail }, context) => queryBoardNet(board, pattern, detail, context),
 });
 
-export const getBoardLayerTool = defineTool({
-  name: "get_board_layer",
+export const queryBoardLayerTool = defineTool({
+  name: "query_board_layer",
   title: "Items on a board layer",
-  description: GET_BOARD_LAYER_DESCRIPTION,
+  description: QUERY_BOARD_LAYER_DESCRIPTION,
   annotations: READ_ONLY,
   inputSchema: z.strictObject({
-    board: ALLEGRO_BOARD,
+    board: BOARD,
     layer: z
       .string()
-      .describe(
-        "Case-insensitive regex on CLASS/SUBCLASS layer names (e.g. 'SILKSCREEN_TOP', '^PACKAGE_GEOMETRY/PLACE_BOUND', 'KEEPOUT')"
-      ),
+      .describe("Case-insensitive regex on layer names (e.g. '^TOP$', 'silkscreen', 'keepout')"),
     refdes: z.string().optional().describe("Only items drawn by this component (exact refdes)"),
     within: z
       .string()
       .optional()
-      .describe("Only items overlapping this box: 'minX,minY,maxX,maxY' in microns"),
+      .describe("Only items overlapping this box: 'minX,minY,maxX,maxY' in micrometres"),
     detail: z
       .enum(["summary", "full"])
       .default("summary")
       .describe(
-        "'summary' (default) gives counts, filled area and extent per layer. 'full' adds every item's geometry and text, sampled across layers when there are very many."
+        "'summary' (default) gives counts and bounds per layer. 'full' adds the items with their points and text, capped at 200 items and 1,000 points; narrow the pattern or pass `within` to reach the rest."
       ),
   }),
   run: ({ board, layer, refdes, within, detail }, context) =>
@@ -643,7 +632,7 @@ export const queryBoardFootprintTool = defineTool({
   description: QUERY_BOARD_FOOTPRINT_DESCRIPTION,
   annotations: READ_ONLY,
   inputSchema: z.strictObject({
-    board: ALLEGRO_BOARD,
+    board: BOARD,
     pattern: z
       .string()
       .describe(
@@ -653,33 +642,10 @@ export const queryBoardFootprintTool = defineTool({
       .enum(["summary", "full"])
       .default("summary")
       .describe(
-        "'summary' (default) describes each definition. 'full' adds footprint pins and template drawing, capped."
+        "'summary' (default) describes each definition. 'full' adds each footprint's pads and drawings, capped."
       ),
   }),
   run: ({ board, pattern, detail }, context) => queryFootprint(board, pattern, detail, context),
-});
-
-export const getBoardDrcTool = defineTool({
-  name: "get_board_drc",
-  title: "Board DRC markers and checks",
-  description: GET_BOARD_DRC_DESCRIPTION,
-  annotations: READ_ONLY,
-  inputSchema: z.strictObject({
-    board: z.string().describe("Path to an Allegro .brd file (Allegro 17.2 to 25.1)"),
-    check: z
-      .string()
-      .optional()
-      .describe(
-        "Only checks whose name matches this case-insensitive regex (e.g. 'SPACING', 'PACKAGE')"
-      ),
-    detail: z
-      .enum(["summary", "full"])
-      .default("summary")
-      .describe(
-        "'summary' (default) gives counts. 'full' adds each marker (sampled across checks) and the checks that are on."
-      ),
-  }),
-  run: ({ board, check, detail }, context) => queryDrc(board, check, detail, context),
 });
 
 export const getBoardStackupTool = defineTool({
@@ -687,25 +653,25 @@ export const getBoardStackupTool = defineTool({
   title: "Board layer stackup",
   description: GET_BOARD_STACKUP_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({ board: ANY_BOARD }),
+  inputSchema: z.strictObject({ board: BOARD }),
   run: ({ board }, context) => queryStackup(board, context),
 });
 
-export const getBoardConstraintsTool = defineTool({
-  name: "get_board_constraints",
-  title: "Board layout constraints",
-  description: GET_BOARD_CONSTRAINTS_DESCRIPTION,
+export const getBoardRulesTool = defineTool({
+  name: "get_board_rules",
+  title: "Board design rules",
+  description: GET_BOARD_RULES_DESCRIPTION,
   annotations: READ_ONLY,
   inputSchema: z.strictObject({
-    board: z
-      .string()
-      .describe("Path to an Allegro .brd board (Allegro 17.2 to 25.1) or an IPC-2581 XML file"),
+    board: BOARD,
     section: z
       .string()
       .optional()
-      .describe("Section name to query (e.g., 'PhysicalCSet', 'SpacingCSet'). Omit for overview."),
+      .describe(
+        "The section to return: 'defaults', 'netClasses', 'nets', 'diffPairs', 'matchGroups' or 'netProperties'. Omit for the count of each."
+      ),
   }),
-  run: ({ board, section }, context) => queryConstraints(board, section, context),
+  run: ({ board, section }, context) => queryRules(board, section, context),
 });
 
 // =============================================================================
@@ -733,10 +699,9 @@ export const TOOLS: readonly AnyToolDefinition[] = Object.freeze([
   getBoardOverviewTool,
   queryBoardComponentTool,
   queryBoardNetTool,
-  getBoardLayerTool,
+  queryBoardLayerTool,
   queryBoardFootprintTool,
-  getBoardDrcTool,
-  getBoardConstraintsTool,
+  getBoardRulesTool,
   getBoardStackupTool,
 ] as AnyToolDefinition[]);
 

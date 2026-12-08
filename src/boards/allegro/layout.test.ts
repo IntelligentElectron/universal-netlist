@@ -3,24 +3,31 @@ import { existsSync } from "node:fs";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { nodeFileReader } from "../../parsers/context.js";
-import { loadBoardLayout } from "../load.js";
 import type { BoardLayout } from "../model.js";
-import { readBrdInfo, type BrdInfo } from "./brd.js";
-import { ringArea } from "./layout.js";
-import { getDesignOverview as getDesignOverviewIn } from "../../service/tools/board-overview.js";
-import { queryComponent as queryComponentIn } from "../../service/tools/board-component.js";
-import { queryNet as queryNetIn } from "../../service/tools/board-net.js";
-import type { ComponentResult, DesignOverview, QueryNetsResult } from "../types.js";
+import { readBrdInfo } from "./brd.js";
+import { readBrdLayout, ringArea } from "./layout.js";
+import {
+  getDesignOverview as getDesignOverviewIn,
+  type BoardOverview,
+} from "../../service/tools/board-overview.js";
+import {
+  queryComponent as queryComponentIn,
+  type BoardComponentResult,
+} from "../../service/tools/board-component.js";
+import { queryNet as queryNetIn, type BoardNetsResult } from "../../service/tools/board-net.js";
+import type { DesignOverview } from "../types.js";
 import { serviceContextFromEnvironment } from "../../service/context.js";
 import type { Detail } from "../detail.js";
 
 const context = serviceContextFromEnvironment();
-/** The loader's board, with the full header the tests check. */
+/** The reader's own model of a board, with its header. */
 const loadBrdLayout = async (file: string) => {
-  const loaded = await loadBoardLayout(file, nodeFileReader);
-  if (typeof loaded === "string") return loaded;
-  return { info: readBrdInfo(await readFile(file)) as BrdInfo, layout: loaded.layout };
+  if (!existsSync(file)) return `File not found: '${file}'`;
+  const bytes = await readFile(file);
+  const info = readBrdInfo(bytes);
+  if (typeof info === "string") return info;
+  const layout = readBrdLayout(bytes, info);
+  return typeof layout === "string" ? layout : { info, layout };
 };
 const getDesignOverview = (file: string) => getDesignOverviewIn(file, context);
 const queryComponent = (file: string, refdes: string, detail: Detail = "summary") =>
@@ -104,63 +111,57 @@ describe.each(BOARDS)("readBrdLayout on %s", (file, version, comps, pads, segs, 
 });
 
 describe.skipIf(!existsSync(BBB))("geometry tools on an Allegro .brd", () => {
-  it("reports the copper stackup", async () => {
-    const r = (await getDesignOverview(BBB)) as DesignOverview;
-    expect(r).toMatchObject({ allegroVersion: "17.2", units: "MICRON", componentCount: 413 });
-    expect(r.layers[1]).toEqual({ name: "LYR2_GND", side: "INTERNAL", layerFunction: "PLANE" });
-    expect(r.layers[5]).toEqual({ name: "BOTTOM", side: "BOTTOM", layerFunction: "CONDUCTOR" });
+  it("reports the copper layers in order", async () => {
+    const r = (await getDesignOverview(BBB)) as BoardOverview;
+    expect(r).toMatchObject({
+      origin: { source: { vendor: "cadence", fileType: ".brd", formatVersion: "17.2" } },
+      componentCount: 413,
+    });
+    const copper = r.layers.filter((l) => l.type === "copper");
+    expect(copper[1]).toMatchObject({ name: "LYR2_GND", plane: true, opposite: "LYR5_PWR" });
+    expect(copper.at(-1)).toMatchObject({ name: "BOTTOM", opposite: "TOP" });
   });
 
-  // placement, package and BOM values as the board's IPC-2581 export reports them
+  // footprint, position, pads and values as the board's IPC-2581 export reports them; the export
+  // states a bottom component's rotation seen from the bottom (90), the document from the top
   it("places a bottom-side component with its pads and nets", async () => {
-    const r = (await queryComponent(BBB, "P10", "full")) as ComponentResult;
+    const r = (await queryComponent(BBB, "P10", "full")) as BoardComponentResult;
     expect(r).toMatchObject({
-      packageRef: "MICRO_SD_15X14_3X1_8MM",
-      x: 70610,
-      y: 31260,
-      rotation: 90,
+      footprint: "MICRO_SD_15X14_3X1_8MM",
+      rotation: 270,
       layer: "BOTTOM",
-      mountType: "SMT",
-      characteristics: {
-        DEVICE_TYPE: "MICROSD CARD_10+4P_MICRO_SD_15X",
-        COMP_VALUE: "YL004-030-001",
-      },
+      properties: { DEVICE_TYPE: "MICROSD CARD_10+4P_MICRO_SD_15X", VALUE: "YL004-030-001" },
       padCount: 14,
     });
-    expect(r.netRows).toContainEqual(["GND_EARTH", ["S1", "S3", "S4"], 20]);
-    const s1 = r.padRows!.find((p) => p[0] === "S1")!;
-    expect(s1.slice(1, 3)).toEqual([70610, 43710]);
-    expect(r.padShapes![s1[3]]).toEqual({ shape: "rect", width: 1700, height: 1500 });
+    expect([Math.round(r.x), Math.round(r.y)]).toEqual([70610, 31260]);
+    expect(r.nets.GND_EARTH).toEqual(["S1", "S3", "S4"]);
+    const s1 = r.pads!.find((p) => p.pin === "S1")!;
+    expect([Math.round(s1.x), Math.round(s1.y)]).toEqual([70610, 43710]);
+    expect(s1).toMatchObject({ padstack: "1_7X1_5MM_REC", net: "GND_EARTH" });
   });
 
   it("routes a net on every copper layer", async () => {
-    const r = (await queryNet(BBB, "^I2C0_SDA$", "full")) as QueryNetsResult;
+    const r = (await queryNet(BBB, "^I2C0_SDA$", "full")) as BoardNetsResult;
     const net = r.matches[0];
     expect(net.pins).toEqual({ R4: ["2"], U11: ["51"], U2: ["27"], U5: ["C17"], U7: ["3"] });
-    // TOP and BOTTOM equal the IPC-2581 export, which leaves the inner layers out; its teardrop
-    // contours there cover 0.2386 and 0.0538 mm2
-    expect(net.routing).toContainEqual({
-      layerName: "TOP",
-      traceWidths: [121],
-      segmentCount: 8,
-      traceLength: 9151,
-      shapeCount: 4,
-      shapeArea: 0.2388,
+    // TOP and BOTTOM equal the IPC-2581 export, which leaves the inner layers out: width
+    // 121, 9151 and 7128 long, its teardrop contours 0.2386 and 0.0538 mm2
+    const layer = (name: string) => net.layers.find((l) => l.layer === name)!;
+    expect(layer("TOP")).toMatchObject({ trackWidths: [120.65], pourCount: 4, pourAreaMm2: 0.2386 });
+    expect(Math.round(layer("TOP").trackLength)).toBe(9151);
+    expect(layer("BOTTOM")).toMatchObject({
+      trackWidths: [120.65],
+      pourCount: 1,
+      pourAreaMm2: 0.0538,
     });
-    expect(net.routing).toContainEqual({
-      layerName: "BOTTOM",
-      traceWidths: [121],
-      segmentCount: 2,
-      traceLength: 7128,
-      shapeCount: 1,
-      shapeArea: 0.054,
-    });
-    expect(net.routing!.map((l) => l.layerName)).toEqual(["BOTTOM", "LYR3", "LYR4", "TOP"]);
-    expect(net.viaCounts).toEqual([
-      { diameter: 203, layer: "DRILL_1-6", padstack: "18RD8-1", count: 4 },
+    expect(Math.round(layer("BOTTOM").trackLength)).toBe(7128);
+    // layers in the board's order
+    expect(net.layers.map((l) => l.layer)).toEqual(["TOP", "LYR3", "LYR4", "BOTTOM"]);
+    expect(net.vias).toEqual([{ padstack: "18RD8-1", count: 4 }]);
+    expect(net.viaCount).toBe(4);
+    expect(net.copper!.vias!.map((v) => [Math.round(v.x), Math.round(v.y)])).toContainEqual([
+      66167, 45212,
     ]);
-    expect(net.viaRows).toContainEqual([66167, 45212, 0]);
-    expect(net.segments!.every((s) => s.points.length >= 2)).toBe(true);
   });
 
   it("rejects a pattern that matches every net", async () => {
@@ -171,10 +172,12 @@ describe.skipIf(!existsSync(BBB))("geometry tools on an Allegro .brd", () => {
 const J201 = BOARDS[1][0];
 describe.skipIf(!existsSync(J201))("arcs", () => {
   it("returns an arc's centre and direction", async () => {
-    const r = (await queryNet(J201, "^RF_S1$", "full")) as QueryNetsResult;
-    const arc = r.matches[0].segments!.find((s) => s.arcs)!;
-    expect(arc.arcs![0]).toMatchObject({ centerX: -327692, centerY: 244004, clockwise: true });
-    expect(arc.points[arc.arcs![0].index]).toEqual([-329225, 244004]);
+    const r = (await queryNet(J201, "^RF_S1$", "full")) as BoardNetsResult;
+    const arc = r.matches[0].copper!.tracks!.flatMap((t) => t.points).find((p) => p.length === 5)!;
+    expect(arc.slice(0, 4).map((v) => Math.round(v as number))).toEqual([
+      -329225, 244004, -327692, 244004,
+    ]);
+    expect(arc[4]).toBe("cw");
   });
 });
 
@@ -184,10 +187,30 @@ const BBB_XML = path.resolve(
 );
 describe.skipIf(!existsSync(BBB) || !existsSync(BBB_XML))("board outline from a .brd", () => {
   it("equals the outline in the board's IPC-2581 export", async () => {
-    const brd = (await getDesignOverview(BBB)) as DesignOverview;
+    const brd = (await getDesignOverview(BBB)) as BoardOverview;
     const xml = (await getDesignOverview(BBB_XML)) as DesignOverview;
-    expect(brd.outline).toMatchObject({ width: 86360, height: 54610, minX: 0, minY: 0 });
-    expect(brd.outline).toEqual(xml.outline);
+    expect(brd.size).toEqual({
+      width: 86360,
+      height: 54610,
+      minX: 0,
+      minY: 0,
+      maxX: 86360,
+      maxY: 54610,
+    });
+    const { contours, ...box } = xml.outline!;
+    expect(brd.size).toEqual(box);
+    // the board draws its edge on two outline layers, each the export's one contour
+    expect(brd.outline.map((f) => f.layer)).toEqual([
+      "BOARD_GEOMETRY/DESIGN_OUTLINE",
+      "BOARD_GEOMETRY/OUTLINE",
+    ]);
+    for (const figure of brd.outline) {
+      if ("text" in figure) throw new Error("text on an outline layer");
+      expect(figure.points.map(([x, y]) => [x, y])).toEqual(contours[0].points);
+      expect(figure.points.filter((p) => p.length === 5).map((p) => [p[2], p[3], p[4]])).toEqual(
+        contours[0].arcs!.map((a) => [a.centerX, a.centerY, a.clockwise ? "cw" : "ccw"])
+      );
+    }
   });
 });
 
@@ -305,10 +328,10 @@ describe.skipIf(!existsSync(BBB))("layers, graphics, text and copper shapes of a
 
   it("measures copper area per layer as the IPC-2581 export's contours", async () => {
     // the export's GND_EARTH pours cover 319.68 mm2 on TOP and 320.75 on BOTTOM
-    const r = (await queryNet(BBB, "^GND_EARTH$")) as QueryNetsResult;
-    const area = Object.fromEntries(r.matches[0].routing!.map((l) => [l.layerName, l.shapeArea]));
-    expect(area.TOP).toBeCloseTo(319.68, 0);
-    expect(area.BOTTOM).toBeCloseTo(320.75, 0);
+    const r = (await queryNet(BBB, "^GND_EARTH$")) as BoardNetsResult;
+    const area = Object.fromEntries(r.matches[0].layers.map((l) => [l.layer, l.pourAreaMm2]));
+    expect(area.TOP).toBeCloseTo(319.68, 2);
+    expect(area.BOTTOM).toBeCloseTo(320.75, 2);
   });
 });
 
@@ -341,7 +364,7 @@ describe("loadBrdLayout headers", () => {
   it("names a missing file and an unknown format", async () => {
     expect(await loadBrdLayout("/no/such/board.brd")).toMatch(/not found/);
     const file = await board("v19.brd", (b) => b.writeUInt32LE(0x00160000, 0));
-    expect(await loadBrdLayout(file)).toMatch(/database 0x1600 has no known layout/);
+    expect(await loadBrdLayout(file)).toMatch(/has no known layout/);
     expect(await queryNet(file, "X")).toHaveProperty("error");
   });
 

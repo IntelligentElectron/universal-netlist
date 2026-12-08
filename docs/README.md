@@ -17,7 +17,8 @@ The Universal Netlist MCP Server provides tools for querying electronic design n
 
 | Format | Input Files | Description |
 |--------|------------|-------------|
-| Cadence Allegro | `.brd` board | Reads the binary board database directly (Allegro 16.0 to 25.1), with no Cadence install: copper layers, placement, pads, routing, vias, copper shapes, drawn layers, footprint and padstack definitions, stored DRC markers, and the layout constraints stored in the board |
+| Cadence Allegro | `.brd` board | Reads the binary board database directly (Allegro 16.0 to 25.1), with no Cadence install: copper layers, placement, pads, routing, vias, copper pours, drawn layers, footprint and padstack definitions, and the design rules stored in the board |
+| Altium Designer | `.PcbDoc` board | A binary PcbDoc: copper layers, component and net counts and the board shape, in `get_board_overview` |
 | IPC-2581 | `.xml` board layout | RevA, RevB and RevC files exported from any compliant EDA tool: layer stackup, placement, BOM data, pads, routing and vias |
 
 Board tools take the board file's path in `board`, where schematic tools take a design path in `design`.
@@ -86,14 +87,13 @@ The schema captures identification (MPN, description) but not electrical specifi
 | Tool | Description |
 |------|-------------|
 | [`list_boards`](tools/list_boards.md) | Find the Cadence Allegro `.brd` and IPC-2581 `.xml` board files in a directory, recognised by their content |
-| [`get_board_overview`](tools/get_board_overview.md) | Get an overview of a board file: metadata, layer stackup, outline, component and net counts |
-| [`query_board_component`](tools/query_board_component.md) | Look up a single board component by exact refdes with placement, BOM, net, and pad data |
-| [`query_board_net`](tools/query_board_net.md) | Query board nets by name pattern for pin connections, routing per layer, and via info |
-| [`get_board_layer`](tools/get_board_layer.md) | List the lines, shapes and text drawn on the layers of an Allegro `.brd` (silkscreen, assembly, place bounds, keepouts, copper shapes) |
-| [`query_board_footprint`](tools/query_board_footprint.md) | Look up footprint and padstack definitions of an Allegro `.brd` by name: pins, drill, plating, pads, antipads and thermals per layer, masks |
-| [`get_board_drc`](tools/get_board_drc.md) | Report the DRC markers of an Allegro `.brd` by check, with the objects in conflict, and its DRC check settings |
-| [`get_board_constraints`](tools/get_board_constraints.md) | Read the layout constraints stored in an Allegro `.brd` (rule sets, net classes, differential pairs and match groups), or the specifications of an IPC-2581 `.xml` |
-| [`get_board_stackup`](tools/get_board_stackup.md) | Get a board's layer stackup from top to bottom: layer types, thickness, materials and dielectric properties, from an Allegro `.brd` or an IPC-2581 `.xml` |
+| [`get_board_overview`](tools/get_board_overview.md) | Get an overview of a board: where the file comes from, its size, component and net counts, layers and outline |
+| [`query_board_component`](tools/query_board_component.md) | Look up one component by exact refdes: footprint, position, properties, the nets on its pins and its pads |
+| [`query_board_net`](tools/query_board_net.md) | Look up nets by pattern: pins, copper per layer (track lengths and widths, pour areas), vias, and the copper itself |
+| [`query_board_layer`](tools/query_board_layer.md) | List what is on the layers matching a pattern: tracks and pours with their net, and drawn lines, areas and texts |
+| [`query_board_footprint`](tools/query_board_footprint.md) | Look up footprint and padstack definitions by name: pads, drill, plating, the pad on each layer, and what uses them |
+| [`get_board_rules`](tools/get_board_rules.md) | Read a board's design rules: defaults, net classes, per-net rules, differential pairs, match groups and net properties |
+| [`get_board_stackup`](tools/get_board_stackup.md) | Get a board's physical layers from top to bottom: types, thickness, materials and dielectric properties |
 
 ## Schematic Authoring
 

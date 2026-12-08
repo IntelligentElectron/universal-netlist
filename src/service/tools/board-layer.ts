@@ -1,67 +1,93 @@
 /**
- * get_board_layer: what is drawn on the layers whose name matches a pattern.
+ * query_board_layer: what is on the layers whose name matches a pattern.
  */
 
-import path from "node:path";
 import { readOnce } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
-import { isBoardFile, loadBoardLayout, pcbDocNotYetRead } from "../../boards/load.js";
+import { loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
 import type { ServiceContext } from "../context.js";
-import type { BoardItem, BoardLayout } from "../../boards/model.js";
+import { validatePattern, type Detail } from "../../boards/detail.js";
+import { boundsOf, joinBounds, type Bounds } from "../../boards/measure.js";
+import type { BoardLayer, BoardNetCopper, UniversalBoard } from "../../boards/universal-board.js";
 import {
-  capRowsStratified,
-  MAX_COORD_ROWS,
-  validatePattern,
-  type Detail,
-} from "../../boards/detail.js";
-import { contourExtent } from "../../boards/geometry.js";
+  figureBounds,
+  kindOf,
+  placedDrawings,
+  pointCount,
+  type Figure,
+  type FigureKind,
+} from "../../boards/view.js";
+
+type Track = NonNullable<BoardNetCopper["tracks"]>[number];
+type Pour = NonNullable<BoardNetCopper["pours"]>[number];
+
+/** One thing on a layer, in the document's shape, with where it belongs. */
+export type LayerItem =
+  | (Figure & { layer: string; kind: FigureKind; refdes?: string })
+  | (Omit<Track, "layer"> & { layer: string; net: string; kind: "track" })
+  | (Omit<Pour, "layer"> & { layer: string; net: string; kind: "pour" });
 
 export interface LayerSummary {
-  layer: string;
-  lines?: number;
-  rectangles?: number;
-  shapes?: number;
-  texts?: number;
-  /** Square millimetres of filled shapes and rectangles, voids excluded */
-  filledArea?: number;
-  extent?: { minX: number; minY: number; maxX: number; maxY: number };
+  name: string;
+  type: BoardLayer["type"];
+  counts: { tracks: number; pours: number; lines: number; areas: number; texts: number };
+  /** The box around everything counted. A text is counted by its anchor point. */
+  bounds?: Bounds;
 }
 
 export interface LayerQueryResult {
-  fileName: string;
-  units: "MICRON";
-  itemCount: number;
   layers: LayerSummary[];
-  // detail="full" only, capped; an item past 200 points gives its extent and point count instead of contours
-  items?: Array<BoardItem & { extent?: LayerSummary["extent"]; pointCount?: number }>;
-  truncated?: boolean;
+  /** How many items the query matches; `items` lists the first of them when cut. */
+  itemCount: number;
+  /** `detail: "full"`: the items, in the document's order. */
+  items?: LayerItem[];
+  truncated?: true;
 }
 
-const MAX_ITEM_POINTS = 200;
-const KIND_KEY = {
-  line: "lines",
-  rectangle: "rectangles",
-  shape: "shapes",
-  text: "texts",
-} as const;
+const MAX_ITEMS = 200;
+const MAX_POINTS = 1000;
 
-/** Every drawn item of a board: graphics, text and shapes, copper shapes included. */
-export const allItems = (layout: BoardLayout): BoardItem[] => [
-  ...layout.items,
-  ...layout.nets.flatMap((n) => n.shapes),
-];
+interface Entry {
+  item: LayerItem;
+  count: keyof LayerSummary["counts"];
+  bounds?: Bounds;
+  points: number;
+}
 
-const extentOf = (it: BoardItem) => {
-  const boxes = it.contours?.filter((c) => c.points.length).map(contourExtent) ?? [];
-  if (it.x !== undefined) boxes.push([it.x, it.y!, it.x, it.y!]);
-  if (!boxes.length) return undefined;
-  return {
-    minX: Math.min(...boxes.map((b) => b[0])),
-    minY: Math.min(...boxes.map((b) => b[1])),
-    maxX: Math.max(...boxes.map((b) => b[2])),
-    maxY: Math.max(...boxes.map((b) => b[3])),
-  };
+/** Everything on the board's layers: copper with its net, board drawings, and each component's footprint drawings where it puts them. */
+const entries = (board: UniversalBoard, refdes: string | undefined): Entry[] => {
+  const out: Entry[] = [];
+  const figure = (layer: string, drawn: Figure, by?: string) =>
+    out.push({
+      item: { ...drawn, layer, kind: kindOf(drawn), ...(by ? { refdes: by } : {}) },
+      count: `${kindOf(drawn)}s`,
+      bounds: figureBounds(drawn),
+      points: pointCount(drawn),
+    });
+  if (!refdes) {
+    for (const [net, copper] of Object.entries(board.copper ?? {})) {
+      for (const track of copper.tracks ?? [])
+        out.push({
+          item: { ...track, net, kind: "track" },
+          count: "tracks",
+          bounds: boundsOf([track.points]),
+          points: track.points.length,
+        });
+      for (const pour of copper.pours ?? [])
+        out.push({
+          item: { ...pour, net, kind: "pour" },
+          count: "pours",
+          bounds: boundsOf([pour.points], true),
+          points: pour.points.length + (pour.voids ?? []).reduce((n, v) => n + v.length, 0),
+        });
+    }
+    for (const [layer, figures] of Object.entries(board.drawings ?? {}))
+      for (const drawn of figures) figure(layer, drawn);
+  }
+  for (const name of refdes ? [refdes] : Object.keys(board.components))
+    for (const placed of placedDrawings(board, name)) figure(placed.layer, placed.figure, name);
+  return out;
 };
 
 export const queryLayer = async (
@@ -73,70 +99,76 @@ export const queryLayer = async (
   const filePath = resolvePath(board, context.root);
   const pending = pcbDocNotYetRead(filePath, "Layer contents");
   if (pending) return pending;
-  if (!isBoardFile(filePath))
+  if (filePath.toLowerCase().endsWith(".xml"))
     return {
-      error: "get_board_layer reads Allegro .brd files; for IPC-2581 use get_board_overview",
+      error:
+        "query_board_layer does not read IPC-2581 files yet; get_board_overview lists their layers",
     };
   const v = validatePattern(pattern);
   if ("error" in v) return v;
   let box: number[] | undefined;
   if (opts.within) {
-    box = opts.within.split(",").map(Number);
-    if (box.length !== 4 || box.some((n) => !Number.isFinite(n)))
-      return { error: `'within' must be minX,minY,maxX,maxY in microns, not '${opts.within}'` };
+    const parts = opts.within.split(",");
+    box = parts.map(Number);
+    if (box.length !== 4 || parts.some((part, k) => !part.trim() || !Number.isFinite(box![k])) ||
+      box[0] > box[2] ||
+      box[1] > box[3]
+    )
+      return {
+        error: `'within' must be minX,minY,maxX,maxY in micrometres, not '${opts.within}'`,
+      };
   }
-  const brd = await loadBoardLayout(filePath, readOnce(context.parser.files));
-  if (typeof brd === "string") return { error: brd };
+  const loaded = await loadBoard(filePath, readOnce(context.parser.files));
+  if (typeof loaded === "string") return { error: loaded };
+  const { board: document } = loaded;
+  if (opts.refdes && !Object.hasOwn(document.components, opts.refdes))
+    return { error: `Component '${opts.refdes}' not found` };
 
-  const items = allItems(brd.layout).filter((it) => {
-    if (!v.regex.test(it.layer) || (opts.refdes && it.refdes !== opts.refdes)) return false;
+  const matched = entries(document, opts.refdes).filter(({ item, bounds }) => {
+    if (!v.regex.test(item.layer)) return false;
     if (!box) return true;
-    const e = extentOf(it);
     return (
-      Boolean(e) && e!.maxX >= box[0] && e!.minX <= box[2] && e!.maxY >= box[1] && e!.minY <= box[3]
+      bounds !== undefined &&
+      bounds.maxX >= box[0] &&
+      bounds.minX <= box[2] &&
+      bounds.maxY >= box[1] &&
+      bounds.minY <= box[3]
     );
   });
-  if (!items.length)
+  if (!matched.length)
     return {
-      error: `No items on layers matching '${pattern}'${opts.refdes ? ` drawn by ${opts.refdes}` : ""}${box ? " in that area" : ""}. get_board_overview lists the layers that hold items.`,
+      error: `Nothing on layers matching '${pattern}'${opts.refdes ? ` drawn by ${opts.refdes}` : ""}${box ? " in that area" : ""}. get_board_overview lists the layers and how much each holds.`,
     };
 
   const byLayer = new Map<string, LayerSummary>();
-  for (const it of items) {
-    const s = byLayer.get(it.layer) ?? byLayer.set(it.layer, { layer: it.layer }).get(it.layer)!;
-    s[KIND_KEY[it.kind]] = (s[KIND_KEY[it.kind]] ?? 0) + 1;
-    if (it.area) s.filledArea = (s.filledArea ?? 0) + it.area;
-    const e = extentOf(it);
-    if (e)
-      s.extent = s.extent
-        ? {
-            minX: Math.min(s.extent.minX, e.minX),
-            minY: Math.min(s.extent.minY, e.minY),
-            maxX: Math.max(s.extent.maxX, e.maxX),
-            maxY: Math.max(s.extent.maxY, e.maxY),
-          }
-        : e;
+  for (const layer of document.layers)
+    byLayer.set(layer.name, {
+      name: layer.name,
+      type: layer.type,
+      counts: { tracks: 0, pours: 0, lines: 0, areas: 0, texts: 0 },
+    });
+  for (const { item, count, bounds } of matched) {
+    const summary = byLayer.get(item.layer)!;
+    summary.counts[count]++;
+    const joined = joinBounds(summary.bounds, bounds);
+    if (joined) summary.bounds = joined;
   }
-  const layers = [...byLayer.values()].sort((a, b) => a.layer.localeCompare(b.layer));
-  for (const s of layers) if (s.filledArea) s.filledArea = Math.round(s.filledArea * 1e4) / 1e4;
-
   const result: LayerQueryResult = {
-    fileName: path.basename(filePath),
-    units: "MICRON",
-    itemCount: items.length,
-    layers,
+    // the board's layer order
+    layers: [...byLayer.values()].filter((l) => Object.values(l.counts).some(Boolean)),
+    itemCount: matched.length,
   };
   if (opts.detail === "full") {
-    const capped = capRowsStratified(items, MAX_COORD_ROWS, (it) => it.layer);
-    // a pour can hold thousands of vertices: past the budget an item keeps its extent instead
-    result.items = capped.rows.map((it) => {
-      const points = it.contours?.reduce((n, c) => n + c.points.length, 0) ?? 0;
-      if (points <= MAX_ITEM_POINTS) return it;
-      result.truncated = true;
-      const { contours: _, ...rest } = it;
-      return { ...rest, extent: extentOf(it), pointCount: points };
-    });
-    if (capped.truncated) result.truncated = true;
+    // the cut is in document order: whole items, within the item and point budgets
+    const items: LayerItem[] = [];
+    let points = 0;
+    for (const entry of matched) {
+      if (items.length >= MAX_ITEMS || points + entry.points > MAX_POINTS) break;
+      points += entry.points;
+      items.push(entry.item);
+    }
+    result.items = items;
+    if (items.length < matched.length) result.truncated = true;
   }
   return result;
 };

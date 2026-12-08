@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allegroStackup, ipc2581Stackup } from "./stackup.js";
+import { ipc2581Stackup } from "./stackup.js";
 
 // Inline documents in the three forms the IPC-2581 fixtures use, so these readers are tested
 // where the downloaded fixtures are absent.
@@ -132,48 +132,5 @@ describe("ipc2581Stackup", () => {
 
   it("returns nothing for a document without a Stackup", () => {
     expect(ipc2581Stackup('<IPC-2581 revision="C"><Content/></IPC-2581>', 1)).toBeUndefined();
-  });
-});
-
-describe("allegroStackup", () => {
-  const copper = [
-    { name: "TOP", plane: false },
-    { name: "GND", plane: true },
-  ];
-  const row = (type: string, thickness: string) => ({
-    type,
-    attributes: { CDS_LAYER_MATERIAL: "X", CDS_LAYER_THICKNESS: thickness },
-  });
-  const crossSection = (types: string[]) => ({
-    name: "PRIMARY",
-    attributes: {},
-    references: [],
-    members: [],
-    crossSection: { layers: types.map((t) => row(t, "0.03")) },
-  });
-
-  it("names copper rows after the copper layers and the others by type and position", () => {
-    const layers = allegroStackup(
-      crossSection(["SURFACE", "CONDUCTOR", "DIELECTRIC", "PLANE", "SURFACE"]),
-      copper
-    );
-    expect(layers.map((l) => [l.name, l.type, l.thickness])).toEqual([
-      ["SURFACE 1", "surface", 30],
-      ["TOP", "conductor", 30],
-      ["DIELECTRIC 1", "dielectric", 30],
-      ["GND", "plane", 30],
-      ["SURFACE 2", "surface", 30],
-    ]);
-  });
-
-  it("lists the copper layers alone without a cross-section, or with one that does not match", () => {
-    const fallback = [
-      { name: "TOP", type: "conductor" },
-      { name: "GND", type: "plane" },
-    ];
-    expect(allegroStackup(undefined, copper)).toEqual(fallback);
-    expect(allegroStackup(crossSection(["SURFACE", "CONDUCTOR", "SURFACE"]), copper)).toEqual(
-      fallback
-    );
   });
 });

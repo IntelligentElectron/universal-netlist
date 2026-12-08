@@ -1,31 +1,62 @@
 # get_board_stackup
 
-Get a board's layer stackup from top to bottom.
+Get a board's physical layers from top to bottom.
 
 ## Description
 
-Returns every layer of the board's cross-section in order, top to bottom, in one shape for every board format: the layer's name and type, and, where the file states them, its thickness, material, dielectric constant, loss tangent and any other properties, plus the board's total thickness. Lengths are in microns, kept to 0.01 µm.
+Returns the layers of the board's stack in order, top to bottom, as the board's [Universal Board](../schemas/universal-board.md) document states them: each layer's name and type, and, where the file states them, its thickness, material, dielectric constant and loss tangent. `totalThickness` is the sum of the layers' thicknesses, given when every layer states one. Lengths are in micrometres.
 
-| Format | Source | Notes |
-|--------|--------|-------|
-| Allegro `.brd` | The cross-section in the binary database (Allegro 17.2 and later) | Allegro does not name dielectric and surface rows; they are named by their type and position (`SURFACE 1`, `DIELECTRIC 2`). Conductor and plane rows take the board's copper layer names, in order. A board whose cross-section is not decoded (Allegro 16.x), or whose copper rows do not match its copper layers one to one, lists its copper layers only, with no thickness. `totalThickness` is the sum of the layers. |
-| IPC-2581 `.xml` | The `<Stackup>`, in document order | A layer's type comes from its `<Layer layerFunction>`, or from a `LAYER_TYPE` the file states. Its properties come from the `<Spec>` its `<SpecRef>` names (RevB, RevC) or from its own attributes (RevA). A `<StackupGroup>` named after a layer is a row of its own, as Zuken writes one group per conductor. `totalThickness` is the `<Stackup>`'s `overallThickness`. A file with no `<Stackup>` returns an empty `layers` list. |
-
-`type` is one of `conductor`, `plane`, `dielectric`, `mask`, `paste`, `silkscreen`, `surface`, or the file's own word in lower case when none of those fits (`unknown` when the file states none).
+A copper layer names the layer `opposite` it in the stack, and is marked `plane: true` when it is a plane. A dielectric the file leaves unnamed is named by its position, `dielectric 1`. A board whose file states no thicknesses lists its copper layers alone.
 
 ## Input Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `board` | string | Yes | - | Path to an IPC-2581 XML file or an Allegro `.brd` file (Allegro 16.0 to 25.1) |
+| `board` | string | Yes | - | Path to the board file |
 
 ## Response Schema
 
 ```typescript
+interface BoardStackup {
+  layers: Array<{
+    name: string;
+    type: string;               // "copper", "dielectric", "soldermask", "paste", "silkscreen", ...
+    plane?: true;               // copper: a plane layer
+    opposite?: string;          // the layer a mirrored footprint lands on
+    thickness?: number;         // micrometres
+    material?: string;
+    dielectricConstant?: number;
+    lossTangent?: number;
+  }>;
+  totalThickness?: number;      // micrometres
+}
+```
+
+## Example
+
+`reComputer J401_V1.0.brd` (first three of eleven layers shown):
+
+```json
+{
+  "layers": [
+    { "name": "TOP", "type": "copper", "opposite": "BOTTOM", "thickness": 30.48, "material": "COPPER" },
+    { "name": "dielectric 1", "type": "dielectric", "thickness": 67.06, "material": "FR-4", "dielectricConstant": 4.5, "lossTangent": 0.035 },
+    { "name": "GND02", "type": "copper", "opposite": "PWR05", "thickness": 30.48, "material": "COPPER" }
+  ],
+  "totalThickness": 1612.4
+}
+```
+
+## IPC-2581 files
+
+An IPC-2581 `.xml` file is answered from its XML, in the shape below.
+
+The `<Stackup>` is read in document order. A layer's type comes from its `<Layer layerFunction>`, or from a `LAYER_TYPE` the file states, and is one of `conductor`, `plane`, `dielectric`, `mask`, `paste`, `silkscreen`, `surface`, or the file's own word in lower case. Its properties come from the `<Spec>` its `<SpecRef>` names (RevB, RevC) or from its own attributes (RevA). A `<StackupGroup>` named after a layer is a row of its own. `totalThickness` is the `<Stackup>`'s `overallThickness`. A file with no `<Stackup>` returns an empty `layers` list.
+
+```typescript
 interface BoardStackupResult {
   fileName: string;
-  allegroVersion?: string;        // .brd: the release that wrote it, e.g. "17.4"
-  ipc2581Revision?: string;       // .xml: "A", "B" or "C"
+  ipc2581Revision?: string;       // "A", "B" or "C"
   units: "MICRON";
   layers: Array<{
     name: string;
@@ -41,27 +72,7 @@ interface BoardStackupResult {
 }
 ```
 
-## Examples
-
-The examples use public boards from the test-fixtures repo.
-
-**Allegro board** (first three layers shown):
-
-```json
-{
-  "fileName": "reComputer J401_V1.0.brd",
-  "allegroVersion": "17.4",
-  "units": "MICRON",
-  "layers": [
-    { "name": "SURFACE 1", "type": "surface", "thickness": 0, "material": "AIR", "dielectricConstant": 1, "lossTangent": 0, "attributes": { "CDS_LAYER_ELECTRICAL_CONDUCTIVITY": "0" } },
-    { "name": "TOP", "type": "conductor", "thickness": 30.48, "material": "COPPER", "dielectricConstant": 4.5, "lossTangent": 0, "attributes": { "CDS_LAYER_ELECTRICAL_CONDUCTIVITY": "59590000" } },
-    { "name": "DIELECTRIC 1", "type": "dielectric", "thickness": 67.06, "material": "FR-4", "dielectricConstant": 4.5, "lossTangent": 0.035, "attributes": { "CDS_LAYER_ELECTRICAL_CONDUCTIVITY": "0" } }
-  ],
-  "totalThickness": 1612.4
-}
-```
-
-**IPC-2581 RevC file** (first two layers shown):
+`testcase3-RevC.xml` (first two layers shown):
 
 ```json
 {
@@ -73,13 +84,5 @@ The examples use public boards from the test-fixtures repo.
     { "name": "DIELECTRIC_INDEX_2", "type": "dielectric", "thickness": 203.2, "material": "FR-4", "dielectricConstant": 4.5, "lossTangent": 0.035, "attributes": { "CONDUCTIVITY": "0.0 MHO/CM" } }
   ],
   "totalThickness": 1193.8
-}
-```
-
-**Error (not a board):**
-
-```json
-{
-  "error": "'/designs/notes.md' is not an XML file"
 }
 ```
