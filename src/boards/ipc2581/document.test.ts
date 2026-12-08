@@ -333,8 +333,10 @@ const BOARDS: Array<[string, string | undefined, number[], Record<string, number
 const copperCount = (board: UniversalBoard, kind: "tracks" | "vias" | "pours") =>
   Object.values(board.copper ?? {}).reduce((sum, net) => sum + (net[kind]?.length ?? 0), 0);
 
-describe("the downloaded IPC-2581 boards", () => {
-  it.each(BOARDS.filter(([name]) => existsSync(path.join(IPC, name))))(
+const PRESENT = BOARDS.filter(([name]) => existsSync(path.join(IPC, name)));
+// the boards are downloaded, and a checkout without them has nothing to run here
+describe.skipIf(!PRESENT.length)("the downloaded IPC-2581 boards", () => {
+  it.each(PRESENT)(
     "%s",
     (name, revision, counts, leftOut) => {
       const document = read(readFileSync(path.join(IPC, name), "utf8"));
