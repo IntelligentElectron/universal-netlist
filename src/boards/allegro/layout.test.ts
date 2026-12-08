@@ -205,8 +205,8 @@ describe.skipIf(!existsSync(BBB) || !existsSync(BBB_XML))("board outline from a 
     expect(xml.size).toEqual(brd.size);
     // the board draws its edge on two outline layers, each the export's one outline
     expect(brd.outline.map((f) => f.layer)).toEqual([
-      "BOARD_GEOMETRY/DESIGN_OUTLINE",
-      "BOARD_GEOMETRY/OUTLINE",
+      "BOARD GEOMETRY/DESIGN_OUTLINE",
+      "BOARD GEOMETRY/OUTLINE",
     ]);
     expect(xml.outline).toHaveLength(1);
     const [exported] = xml.outline;
@@ -299,7 +299,7 @@ describe("ringArea", () => {
 describe.skipIf(!existsSync(BBB))("layers, graphics, text and copper shapes of a .brd", () => {
   it("names every layer class and its subclasses", async () => {
     const { layout } = (await loadBrdLayout(BBB)) as { layout: BoardLayout };
-    const board = layout.layers.find((l) => l.class === "BOARD_GEOMETRY")!;
+    const board = layout.layers.find((l) => l.class === "BOARD GEOMETRY")!;
     expect(board.subclasses).toEqual(
       expect.arrayContaining(["SILKSCREEN_TOP", "DESIGN_OUTLINE", "CUTOUT"])
     );
@@ -327,7 +327,7 @@ describe.skipIf(!existsSync(BBB))("layers, graphics, text and copper shapes of a
       justify: "left",
     });
     expect(
-      layout.items.filter((i) => i.refdes === "U5" && i.layer === "REF_DES/SILKSCREEN_TOP")
+      layout.items.filter((i) => i.refdes === "U5" && i.layer === "REF DES/SILKSCREEN_TOP")
     ).toEqual([expect.objectContaining({ text: "U5", x: 36195, y: 34544, height: 1016 })]);
   });
 

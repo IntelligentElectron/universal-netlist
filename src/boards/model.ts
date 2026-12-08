@@ -122,7 +122,7 @@ export interface BoardDrcMarker {
 /** A drawn item on a layer: a line, a rectangle, a shape or a text. Lengths in microns. */
 export interface BoardItem {
   kind: "line" | "rectangle" | "shape" | "text";
-  layer: string; // CLASS/SUBCLASS, e.g. BOARD_GEOMETRY/SILKSCREEN_TOP or ETCH/TOP
+  layer: string; // CLASS/SUBCLASS, e.g. BOARD GEOMETRY/SILKSCREEN_TOP or ETCH/TOP
   refdes?: string; // the component that draws it
   net?: string; // copper only
   filled?: boolean;

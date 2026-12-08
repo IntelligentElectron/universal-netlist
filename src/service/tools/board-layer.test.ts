@@ -31,11 +31,11 @@ const BBB = path.resolve(
 
 describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => {
   it("summarises the items of matching layers", async () => {
-    const r = (await queryLayer(BBB, "PACKAGE_KEEPOUT/TOP")) as LayerQueryResult;
+    const r = (await queryLayer(BBB, "PACKAGE KEEPOUT/TOP")) as LayerQueryResult;
     expect(r).toEqual({
       layers: [
         {
-          name: "PACKAGE_KEEPOUT/TOP",
+          name: "PACKAGE KEEPOUT/TOP",
           type: "drawing",
           counts: { tracks: 0, pours: 0, lines: 0, areas: 4, texts: 0 },
           bounds: { minX: 10795, minY: -634.972027, maxX: 84455.000001, maxY: 55245 },
@@ -53,19 +53,19 @@ describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => 
     expect(r.items).toEqual([
       expect.objectContaining({
         kind: "line",
-        layer: "PACKAGE_GEOMETRY/SILKSCREEN_TOP",
+        layer: "PACKAGE GEOMETRY/SILKSCREEN_TOP",
         refdes: "U5",
       }),
     ]);
     // the part's reference text is a drawing of the board
-    const inBox = (await queryLayer(BBB, "REF_DES/SILKSCREEN_TOP", {
+    const inBox = (await queryLayer(BBB, "REF DES/SILKSCREEN_TOP", {
       within: "36000,34000,37000,35000",
       detail: "full",
     })) as LayerQueryResult;
     expect(inBox.items).toEqual([
       expect.objectContaining({ kind: "text", text: "U5", x: 36195, y: 34544 }),
     ]);
-    expect(await queryLayer(BBB, "REF_DES", { within: "1,2,3" })).toHaveProperty("error");
+    expect(await queryLayer(BBB, "REF DES", { within: "1,2,3" })).toHaveProperty("error");
     expect(await queryLayer(BBB, "SILKSCREEN_TOP", { refdes: "NOPE" })).toEqual({
       error: "Component 'NOPE' not found",
     });
@@ -79,7 +79,7 @@ describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => 
   });
 
   it("pages full detail and keeps the true count", async () => {
-    const r = (await queryLayer(BBB, "PACKAGE_GEOMETRY", { detail: "full" })) as LayerQueryResult;
+    const r = (await queryLayer(BBB, "PACKAGE GEOMETRY", { detail: "full" })) as LayerQueryResult;
     expect(r.itemCount).toBe(7416);
     expect(r.items!.length).toBeGreaterThan(0);
     expect(r.items!.length).toBeLessThanOrEqual(50);
@@ -132,7 +132,7 @@ describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => 
 
   it("counts what get_board_overview counts on each layer", async () => {
     const overview = (await getDesignOverview(BBB)) as BoardOverview;
-    expect(overview.layers.find((l) => l.name === "PACKAGE_KEEPOUT/TOP")).toMatchObject({
+    expect(overview.layers.find((l) => l.name === "PACKAGE KEEPOUT/TOP")).toMatchObject({
       type: "drawing",
       items: 4,
     });

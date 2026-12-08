@@ -668,7 +668,7 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
     else (defItems.get(def) ?? defItems.set(def, []).get(def)!).push(item);
   }
 
-  // Board outline: 0x14 graphics, 0x28 shapes and 0x24 rectangles on BOARD_GEOMETRY (class 1)
+  // Board outline: 0x14 graphics, 0x28 shapes and 0x24 rectangles on BOARD GEOMETRY (class 1)
   // with subclass 0xEA (DESIGN_OUTLINE), else 0xFD (OUTLINE). Board-level items carry their
   // header list's tail in word 3 (list 4 for graphics, lists 7 for shapes and rectangles); items
   // a footprint draws carry its 0x2D instance (or 0x2B definition) there instead. On a board with
@@ -906,7 +906,7 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
           objects: [w[i + 10], w[i + 11]].flatMap((k) => (k && describe(k)) || []),
         };
         const layer = layerOf(i);
-        if (layer) m.layer = layer.replace(/^DRC_ERROR\//, "");
+        if (layer) m.layer = layer.replace(/^DRC ERROR CLASS\//, "");
         if (i32(i + 7) !== i32(i + 5) || i32(i + 8) !== i32(i + 6))
           [m.x2, m.y2] = [um(i32(i + 7)), um(i32(i + 8))];
         const set = str(w[i + 9]);

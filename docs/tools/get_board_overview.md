@@ -64,7 +64,7 @@ The public board `reComputer J401_V1.0.brd` of the test fixtures (first three la
         [-219966.286, 216832.434],
         [-219366.338, 217432.382, -219966.286, 217432.382, "ccw"]
       ],
-      "layer": "BOARD_GEOMETRY/OUTLINE"
+      "layer": "BOARD GEOMETRY/OUTLINE"
     }
   ],
   "outlineCount": 8

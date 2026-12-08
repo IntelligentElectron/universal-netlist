@@ -110,16 +110,16 @@ describe("an Allegro board as a Universal Board", () => {
     const board = read(DUNE);
     // U102's footprint states its silkscreen; nothing of it is repeated among the board's drawings
     const footprint = board.footprints![board.components.U102.footprint];
-    expect(Object.keys(footprint.drawings ?? {})).toContain("PACKAGE_GEOMETRY/SILKSCREEN_TOP");
+    expect(Object.keys(footprint.drawings ?? {})).toContain("PACKAGE GEOMETRY/SILKSCREEN_TOP");
     // every text is a board drawing at its real position, the reference designators included
-    const labels = (board.drawings!["REF_DES/SILKSCREEN_TOP"] ?? []).flatMap((d) =>
+    const labels = (board.drawings!["REF DES/SILKSCREEN_TOP"] ?? []).flatMap((d) =>
       "text" in d ? [d.text] : []
     );
     expect(labels).toContain("U102");
     // what the footprint draws for U102 is not drawn again on the board
     const key = (points: readonly (readonly (number | string)[])[]) =>
       points.map((p) => `${Math.round(+p[0])},${Math.round(+p[1])}`).join(" ");
-    const layer = "PACKAGE_GEOMETRY/SILKSCREEN_TOP";
+    const layer = "PACKAGE GEOMETRY/SILKSCREEN_TOP";
     const onBoard = new Set(
       (board.drawings![layer] ?? []).flatMap((d) => ("points" in d ? [key(d.points)] : []))
     );
@@ -197,10 +197,12 @@ describe("an Allegro board as a Universal Board", () => {
     ] as const) {
       const stacks = read(file).padstacks!;
       const masks = (name: string) => Object.keys(stacks[name].pads).filter((k) => k.includes("/"));
-      const onVias = Object.keys(stacks).filter((n) => masks(n).some((k) => k.startsWith("VIA_")));
+      const onVias = Object.keys(stacks).filter((n) =>
+        masks(n).some((k) => k.startsWith("VIA CLASS/"))
+      );
       expect(onVias.sort()).toEqual([...vias]);
       for (const name of onVias)
-        expect(masks(name).every((k) => k.startsWith("VIA_CLASS/SOLDERMASK_"))).toBe(true);
+        expect(masks(name).every((k) => k.startsWith("VIA CLASS/SOLDERMASK_"))).toBe(true);
     }
   });
 
