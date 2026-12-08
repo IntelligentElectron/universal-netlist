@@ -3507,6 +3507,7 @@ Row size: 32 bytes (g13.00–g13.15†), 64 bytes (g14.04), 68 bytes (g14.09, g1
 - The line-spacing word is often about 1.25 × the height; it equals Allegro's default line-space column on the default rows (for example height 25, width 16, line space 31, spacing 6 mil for block 1). Other ratios, and 0, also occur.
 - Allegro's DXF export uses the height as the text height and `(width + spacing) / height` as the width factor.
 - Photo width is the stroke width used when the text is photoplotted.
+- The 32-byte rows hold the height, width and spacing at the same offsets: on the 16.x fixture boards `BeagleBoard-xM` (2,676 texts) and `CutiePi` (572 texts) the most used or third most used block reads height 25, width 16, spacing 6 mil, Allegro's default block 1.
 
 ### 7.7.3 The header copy of the count
 
