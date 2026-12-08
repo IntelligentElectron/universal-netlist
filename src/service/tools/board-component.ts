@@ -5,7 +5,7 @@
 import { readOnce, type FileReader } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
-import { loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
+import { loadBoard } from "../../boards/load.js";
 import type { BoardComponent } from "../../boards/universal-board.js";
 import { cut, netsByPin, placedPads, type PlacedPad } from "../../boards/view.js";
 import type { Detail } from "../../boards/detail.js";
@@ -65,7 +65,5 @@ export const queryComponent = async (
     return { error: "refdes must be 1-200 characters" };
   }
   const filePath = resolvePath(board, context.root);
-  const pending = pcbDocNotYetRead(filePath, "Components and pads");
-  if (pending) return pending;
   return queryBrdComponent(filePath, readOnce(context.parser.files), refdes, detail);
 };

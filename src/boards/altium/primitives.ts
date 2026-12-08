@@ -1,0 +1,323 @@
+/**
+ * The binary primitives of a .PcbDoc: tracks, arcs, vias, pads, fills and regions, each
+ * decoded from its record (docs/altium-pcbdoc-format.md §10). Lengths stay in the file's
+ * own unit, 1/10,000 mil, and coordinates stay absolute; the document writer converts.
+ */
+
+import { PRIMITIVE_STREAMS, readPrimitives, readStream, type PcbDoc } from "./pcbdoc.js";
+
+/** The first 13 bytes of every primitive. */
+export interface Head {
+  readonly layer: number;
+  /** An index into Nets6. */
+  readonly net?: number;
+  /** An index into Polygons6. */
+  readonly polygon?: number;
+  /** An index into Components6. */
+  readonly component?: number;
+  /** The figure keeps copper out; it is no copper itself. */
+  readonly keepout: boolean;
+}
+
+export interface Track extends Head {
+  readonly x1: number;
+  readonly y1: number;
+  readonly x2: number;
+  readonly y2: number;
+  readonly width: number;
+}
+
+export interface Arc extends Head {
+  readonly cx: number;
+  readonly cy: number;
+  readonly radius: number;
+  /** Degrees; the arc runs counterclockwise from `start` to `end`. */
+  readonly start: number;
+  readonly end: number;
+  readonly width: number;
+}
+
+export interface Fill extends Head {
+  readonly x1: number;
+  readonly y1: number;
+  readonly x2: number;
+  readonly y2: number;
+  /** Degrees counterclockwise about the rectangle's centre. */
+  readonly rotation: number;
+}
+
+export interface Via extends Head {
+  readonly x: number;
+  readonly y: number;
+  readonly hole: number;
+  /** The first and last layer number of its span. */
+  readonly from: number;
+  readonly to: number;
+  /** The pad diameter on a layer number; 0 on a layer the via's pad is removed from. */
+  readonly diameter: (layer: number) => number;
+}
+
+/** A pad's figure on one layer. `shape`: 1 round, 2 rectangle, 3 octagon, 9 rounded rectangle. */
+export interface PadFigure {
+  readonly shape: number;
+  readonly width: number;
+  readonly height: number;
+  /** The corner radius of a rounded rectangle, in percent of half its shorter side. */
+  readonly cornerPercent: number;
+  /** Where the figure's centre sits from the hole, in the pad's own frame. */
+  readonly offsetX: number;
+  readonly offsetY: number;
+}
+
+export interface Pad extends Head {
+  readonly name: string;
+  readonly x: number;
+  readonly y: number;
+  readonly hole: number;
+  /** 0 round, 1 square, 2 slot. */
+  readonly holeShape: number;
+  /** The length of a slot; its width is `hole`. */
+  readonly slotLength: number;
+  readonly slotRotation: number;
+  readonly rotation: number;
+  readonly plated: boolean;
+  /** The pad's figure on a layer number. */
+  readonly figure: (layer: number) => PadFigure;
+}
+
+export interface RegionVertex {
+  readonly x: number;
+  readonly y: number;
+  /** An arc from this vertex to the next: its centre, radius and bounding angles. */
+  readonly arc?: {
+    readonly cx: number;
+    readonly cy: number;
+    readonly radius: number;
+    readonly start: number;
+    readonly end: number;
+  };
+}
+
+export interface Region extends Head {
+  /** 0 a filled figure, 1 a cutout of the pours around it, 2 and above other kinds. */
+  readonly kind: number;
+  readonly boardCutout: boolean;
+  /** The outline; the last vertex joins the first. */
+  readonly outline: readonly RegionVertex[];
+  readonly holes: ReadonlyArray<ReadonlyArray<readonly [number, number]>>;
+}
+
+const NONE = 0xffff;
+const index = (value: number): number | undefined => (value === NONE ? undefined : value);
+
+const head = (b: Buffer): Head => ({
+  layer: b[0],
+  net: index(b.readUInt16LE(3)),
+  polygon: index(b.readUInt16LE(5)),
+  component: index(b.readUInt16LE(7)),
+  keepout: b[2] === 2,
+});
+
+/** The records of one primitive stream, each decoded; an error message for a record cut short. */
+const decode = <T>(
+  doc: PcbDoc,
+  storage: string,
+  block: number,
+  shortest: number,
+  one: (main: Buffer, blocks: readonly Buffer[]) => T
+): T[] | string => {
+  const data = readStream(doc, `${storage}/Data`);
+  if (!data) return [];
+  const records = readPrimitives(data, PRIMITIVE_STREAMS[storage]);
+  if (typeof records === "string") return `${storage}: ${records}`;
+  const out: T[] = [];
+  for (const [k, record] of records.entries()) {
+    const main = record.blocks[block];
+    if (main.length < shortest) return `${storage}: record ${k} is ${main.length} bytes long`;
+    try {
+      out.push(one(main, record.blocks));
+    } catch (error) {
+      return `${storage}: record ${k}: ${(error as Error).message}`;
+    }
+  }
+  return out;
+};
+
+export const readTracks = (doc: PcbDoc): Track[] | string =>
+  decode(doc, "Tracks6", 0, 33, (b) => ({
+    ...head(b),
+    x1: b.readInt32LE(13),
+    y1: b.readInt32LE(17),
+    x2: b.readInt32LE(21),
+    y2: b.readInt32LE(25),
+    width: b.readInt32LE(29),
+  }));
+
+export const readArcs = (doc: PcbDoc): Arc[] | string =>
+  decode(doc, "Arcs6", 0, 45, (b) => ({
+    ...head(b),
+    cx: b.readInt32LE(13),
+    cy: b.readInt32LE(17),
+    radius: b.readInt32LE(21),
+    start: b.readDoubleLE(25),
+    end: b.readDoubleLE(33),
+    width: b.readInt32LE(41),
+  }));
+
+export const readFills = (doc: PcbDoc): Fill[] | string =>
+  decode(doc, "Fills6", 0, 37, (b) => ({
+    ...head(b),
+    x1: b.readInt32LE(13),
+    y1: b.readInt32LE(17),
+    x2: b.readInt32LE(21),
+    y2: b.readInt32LE(25),
+    rotation: b.readDoubleLE(29),
+  }));
+
+const TOP = 1;
+const BOTTOM = 32;
+
+export const readVias = (doc: PcbDoc): Via[] | string =>
+  decode(doc, "Vias6", 0, 31, (b) => {
+    const simple = b.readInt32LE(21);
+    // +74: 0 one diameter, 1 top, middle and bottom, 2 one per layer; then 32 diameters by layer
+    const mode = b.length >= 75 + 128 ? b[74] : 0;
+    const stated = (layer: number) => b.readInt32LE(75 + (layer - 1) * 4);
+    // +209: 32 bytes by layer, 1 where the pad is removed from the layer
+    const removed = (layer: number) => b.length >= 209 + 32 && b[209 + layer - 1] === 1;
+    return {
+      ...head(b),
+      x: b.readInt32LE(13),
+      y: b.readInt32LE(17),
+      hole: b.readInt32LE(25),
+      from: b[29],
+      to: b[30],
+      diameter: (layer) => {
+        if (layer < TOP || layer > BOTTOM) return simple;
+        if (removed(layer)) return 0;
+        if (mode === 0) return simple;
+        return stated(mode === 2 || layer === TOP || layer === BOTTOM ? layer : 2);
+      },
+    };
+  });
+
+/** The extension block's fields (Pads6 block 6), by their offsets. */
+const EXT = {
+  midWidths: 0, // 29 i32, layers 2 to 30
+  midHeights: 116,
+  midShapes: 232, // 29 u8
+  holeShape: 262,
+  slotLength: 263,
+  slotRotation: 267,
+  offsetX: 275, // 32 i32, by layer
+  offsetY: 403,
+  shapes: 532, // 32 u8, by layer: the shape that replaces the main block's
+  cornerPercent: 564, // 32 u8
+  length: 596,
+} as const;
+
+export const readPads = (doc: PcbDoc): Pad[] | string =>
+  decode(doc, "Pads6", 4, 61, (b, blocks) => {
+    const name = blocks[0];
+    const ext = blocks[5].length >= EXT.length ? blocks[5] : undefined;
+    // +62: 0 one figure for every layer, 1 top, middle and bottom, 2 one per layer
+    const mode = b.length > 62 ? b[62] : 0;
+    const figure = (layer: number): PadFigure => {
+      // a layer outside the copper stack shows the top figure
+      const n = layer >= TOP && layer <= BOTTOM ? layer : TOP;
+      const slot = mode === 0 || n === TOP ? 0 : n === BOTTOM ? 2 : 1;
+      const perLayer = ext && mode === 2 && slot === 1 && n - 2 < 29 ? n - 2 : undefined;
+      const replaced = ext ? ext[EXT.shapes + n - 1] : 0;
+      return {
+        shape:
+          replaced === 9
+            ? 9
+            : perLayer !== undefined
+              ? ext![EXT.midShapes + perLayer]
+              : b[49 + slot],
+        width:
+          perLayer !== undefined
+            ? ext!.readInt32LE(EXT.midWidths + perLayer * 4)
+            : b.readInt32LE(21 + slot * 8),
+        height:
+          perLayer !== undefined
+            ? ext!.readInt32LE(EXT.midHeights + perLayer * 4)
+            : b.readInt32LE(25 + slot * 8),
+        cornerPercent: ext ? ext[EXT.cornerPercent + n - 1] : 0,
+        offsetX: ext ? ext.readInt32LE(EXT.offsetX + (n - 1) * 4) : 0,
+        offsetY: ext ? ext.readInt32LE(EXT.offsetY + (n - 1) * 4) : 0,
+      };
+    };
+    return {
+      ...head(b),
+      name: name.length > 1 ? name.subarray(1, 1 + name[0]).toString("latin1") : "",
+      x: b.readInt32LE(13),
+      y: b.readInt32LE(17),
+      hole: b.readInt32LE(45),
+      holeShape: ext ? ext[EXT.holeShape] : 0,
+      slotLength: ext ? ext.readInt32LE(EXT.slotLength) : 0,
+      slotRotation: ext ? ext.readDoubleLE(EXT.slotRotation) : 0,
+      rotation: b.readDoubleLE(52),
+      plated: b[60] !== 0,
+      figure,
+    };
+  });
+
+const VERTEX = 37;
+
+/**
+ * The regions, from ShapeBasedRegions6: the stream that holds every region with its arcs.
+ * After the header come a u16 hole count at +14 and a text of properties at +18; then
+ * the outline, a u32 count and one more vertex than it counts, and each hole, a u32
+ * count and that many points as pairs of f64.
+ */
+export const readRegions = (doc: PcbDoc): Region[] | string => {
+  // every board examined holds both storages; one with Regions6 alone would lose its regions here
+  if (!readStream(doc, "ShapeBasedRegions6/Data") && readStream(doc, "Regions6/Data")?.length)
+    return "Regions6 holds regions and ShapeBasedRegions6 is absent";
+  return decode(doc, "ShapeBasedRegions6", 0, 22, (b) => {
+    const holeCount = b.readUInt16LE(14);
+    const textLength = b.readUInt32LE(18);
+    const text = b.subarray(22, 22 + textLength).toString("latin1");
+    const property = (key: string) => new RegExp(`(?:^|\\|)${key}=([^|\\0]*)`).exec(text)?.[1];
+    let at = 22 + textLength;
+    const count = b.readUInt32LE(at);
+    at += 4;
+    const outline: RegionVertex[] = [];
+    for (let k = 0; k < count; k++, at += VERTEX) {
+      outline.push({
+        x: b.readInt32LE(at + 1),
+        y: b.readInt32LE(at + 5),
+        ...(b[at]
+          ? {
+              arc: {
+                cx: b.readInt32LE(at + 9),
+                cy: b.readInt32LE(at + 13),
+                radius: b.readInt32LE(at + 17),
+                start: b.readDoubleLE(at + 21),
+                end: b.readDoubleLE(at + 29),
+              },
+            }
+          : {}),
+      });
+    }
+    at += VERTEX; // the closing vertex repeats the first
+    const holes: Array<Array<readonly [number, number]>> = [];
+    for (let h = 0; h < holeCount; h++) {
+      const points = b.readUInt32LE(at);
+      at += 4;
+      const hole: Array<readonly [number, number]> = [];
+      for (let k = 0; k < points; k++, at += 16)
+        hole.push([b.readDoubleLE(at), b.readDoubleLE(at + 8)]);
+      holes.push(hole);
+    }
+    if (at !== b.length) throw new Error("does not end where its vertices end");
+    return {
+      ...head(b),
+      kind: Number(property("KIND") ?? 0),
+      boardCutout: property("ISBOARDCUTOUT") === "TRUE",
+      outline,
+      holes,
+    };
+  });
+};

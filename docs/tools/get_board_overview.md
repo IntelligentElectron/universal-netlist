@@ -74,4 +74,4 @@ The public board `reComputer J401_V1.0.brd` of the test fixtures (first three la
 ## Notes
 
 - An IPC-2581 `.xml` file states `ipc-2581` as its `vendor` and the revision letter of the standard as its `formatVersion`. Its outline is the file's `Profile`, on a layer of type `outline` named `outline`: [how an IPC-2581 file is read](../ipc2581-format.md).
-- An Altium `.PcbDoc` answers this tool with its layer list, its counts and its board shape; the other board tools answer that their part of the file is not yet read. The file must be a binary PcbDoc: an ASCII one is refused with a message that says so ([format specification](../altium-pcbdoc-format.md)).
+- An Altium `.PcbDoc` states its layers, outline, components, footprints, padstacks, nets, copper and drawings. `notes` says what is not read from it yet: its texts, the figures on its internal plane layers, its mask and paste openings, its layer thicknesses and its design rules. `get_board_stackup` and `get_board_rules` answer that their part of the file is not yet read. The file must be a binary PcbDoc: an ASCII one is refused with a message that says so ([format specification](../altium-pcbdoc-format.md)).

@@ -3,7 +3,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { serviceContextFromEnvironment } from "../../service/context.js";
 import { callTool } from "../../tools/index.js";
-import { loadBoard } from "../load.js";
+import { loadBoard, pcbDocNote } from "../load.js";
+import { netsByPin, placedPads } from "../view.js";
 import { withFailureCause } from "../../telemetry/failure-cause.js";
 import type { UniversalBoard } from "../universal-board.js";
 import { validateUniversalBoard, toUniversalBoardDocument } from "../universal-board.js";
@@ -252,15 +253,30 @@ describe("the board outline", () => {
   });
 });
 
+describe("the note of an Altium board", () => {
+  const none = {
+    planeFigures: 0,
+    cutouts: 0,
+    otherRegions: 0,
+    unknownPadShapes: 0,
+    unnamedPins: 0,
+  };
+  it("says what is not read yet, and adds what this board holds that cannot be stated", () => {
+    expect(pcbDocNote({ ...none, planeFigures: 9, cutouts: 4 })).toMatch(/design rules\.$/);
+    expect(pcbDocNote({ ...none, otherRegions: 52, unnamedPins: 1 })).toMatch(
+      /rules\. Left out of this board: 52 regions of a kind this reader does not know; 1 pad on a net has no name and states no pin\.$/
+    );
+  });
+});
+
 describe.skipIf(!existsSync(LIME) || !existsSync(LIME_ASCII))(
   "component and net counts against Altium's ASCII export of the same board",
   () => {
     it("reads as many components and nets as the export lists", () => {
       const ascii = readFileSync(LIME_ASCII, "latin1");
       const count = (record: string) => ascii.split(`|RECORD=${record}|`).length - 1;
-      const { board: lime, componentCount } = read(LIME);
+      const { board: lime } = read(LIME);
       expect(count("Component")).toBe(858);
-      expect(componentCount).toBe(858);
       expect(Object.keys(lime.components)).toHaveLength(858);
       expect(count("Net")).toBe(627);
       expect(Object.keys(lime.nets)).toHaveLength(627);
@@ -276,6 +292,113 @@ describe.skipIf(!existsSync(LIME) || !existsSync(LIME_ASCII))(
       );
       expect(exported.size).toBe(858);
       expect(new Set(Object.keys(read(LIME).board.components))).toEqual(exported);
+    });
+
+    /** The export's records of one kind, each as its keys; lengths stay as written. */
+    const exported = (record: string) =>
+      readFileSync(LIME_ASCII, "latin1")
+        .split(/\r?\n/)
+        .filter((l) => l.startsWith(`|RECORD=${record}|`))
+        .map((l) => {
+          const fields: Record<string, string> = {};
+          for (const pair of l.split("|")) {
+            const at = pair.indexOf("=");
+            if (at > 0) fields[pair.slice(0, at)] ??= pair.slice(at + 1);
+          }
+          return fields;
+        });
+    const microns = (mils: string) => Number.parseFloat(mils) * 25.4;
+
+    it("places every pad where the export states it, on its pin and its net", () => {
+      const lime = read(LIME).board;
+      const [origin] = exported("Board");
+      const [ox, oy] = [microns(origin.ORIGINX), microns(origin.ORIGINY)];
+      const nets = exported("Net").map((n) => n.NAME);
+      const refdes = Object.keys(lime.components); // in the file's order, as the export numbers them
+      const placed = new Map(refdes.map((r) => [r, placedPads(lime, r, netsByPin(lime))] as const));
+      const bottom = lime.layers.filter((l) => l.type === "copper").at(-1)!.name;
+      const pads = exported("Pad");
+      expect(pads).toHaveLength(4063);
+      const seen = new Map<string, number>();
+      let free = 0;
+      for (const pad of pads) {
+        const [x, y] = [microns(pad.X) - ox, microns(pad.Y) - oy];
+        if (pad.COMPONENT === undefined) {
+          free++;
+          const vias = lime.copper![pad.NET === undefined ? "" : nets[Number(pad.NET)]].vias!;
+          expect(vias.some((v) => Math.hypot(v.x - x, v.y - y) < 1e-3)).toBe(true);
+          continue;
+        }
+        const owner = refdes[Number(pad.COMPONENT)];
+        seen.set(owner, (seen.get(owner) ?? 0) + 1);
+        // On the bottom the document turns a figure mirrored left to right, the file one
+        // flipped top to bottom: the two turns are half a turn apart.
+        const turn = lime.components[owner].layer === bottom ? 180 : 0;
+        const stated = ((Number.parseFloat(pad.ROTATION) % 360) + 360) % 360;
+        // a footprint's pads are in the order of the first component that has it, and two
+        // pads may share a place: one of those there is this pad
+        const here = placed.get(owner)!.filter((p) => Math.hypot(p.x - x, p.y - y) < 1e-3);
+        expect(
+          here.some(
+            (p) =>
+              p.pin === (pad.NAME || undefined) &&
+              p.net === (pad.NET === undefined ? undefined : nets[Number(pad.NET)]) &&
+              Math.abs((((p.rotation ?? 0) + turn) % 360) - stated) < 1e-6
+          ),
+          `${owner}.${pad.NAME}`
+        ).toBe(true);
+      }
+      expect(free).toBe(18);
+      expect([...seen.values()].reduce((n, k) => n + k, 0)).toBe(4045);
+    });
+
+    it("states every via of the export, and each free pad as one more", () => {
+      const lime = read(LIME).board;
+      const vias = Object.values(lime.copper!).reduce((n, c) => n + (c.vias?.length ?? 0), 0);
+      expect(exported("Via")).toHaveLength(2099);
+      expect(vias).toBe(2099 + 18);
+    });
+
+    it("leaves a via's pad off the layers the export says it is removed from", () => {
+      // |RECORD=Via|...|REMOVEDPADS=...,16777218=1,...: the layer numbered 2, and on
+      const [via] = exported("Via").filter((v) => v.REMOVEDPADS);
+      const removed = [...via.REMOVEDPADS.matchAll(/(\d{8})=1/g)].map(
+        (m) => Number(m[1]) - 16777216
+      );
+      const lime = read(LIME).board;
+      const [origin] = exported("Board");
+      const [x, y] = [
+        microns(via.X) - microns(origin.ORIGINX),
+        microns(via.Y) - microns(origin.ORIGINY),
+      ];
+      const stated = Object.values(lime.copper!)
+        .flatMap((c) => c.vias ?? [])
+        .find((v) => Math.hypot(v.x - x, v.y - y) < 1e-3)!;
+      // the stack runs layer numbers 1 to 5, 10, 11, 6 to 9, 32 under the names Top, L2 to L11, Bottom
+      const numbers = [1, 2, 3, 4, 5, 10, 11, 6, 7, 8, 9, 32];
+      const names = lime.layers.filter((l) => l.type === "copper").map((l) => l.name);
+      const kept = names.filter((_, k) => !removed.includes(numbers[k]));
+      expect(removed.length).toBeGreaterThan(0);
+      expect(Object.keys(lime.padstacks![stated.padstack].pads)).toEqual(kept);
+    });
+
+    it("gives a bottom component the footprint its top copies have", () => {
+      // A footprint is what a component is once its placement is undone. Undone as the
+      // file's turn plus half a turn, a bottom component is one of the top ones' entries:
+      // 331 of them, 148 placed at 0 or 180 degrees and 183 at 90 or 270.
+      const lime = read(LIME).board;
+      const copper = lime.layers.filter((l) => l.type === "copper");
+      const [top, bottom] = [copper[0].name, copper.at(-1)!.name];
+      const placed = Object.values(lime.components);
+      const onTop = new Set(placed.filter((c) => c.layer === top).map((c) => c.footprint));
+      const shared = placed.filter(
+        (c) =>
+          c.layer === bottom &&
+          onTop.has(c.footprint) &&
+          lime.footprints![c.footprint].pads.length > 1
+      );
+      expect(shared).toHaveLength(331);
+      expect(shared.filter((c) => (c.rotation ?? 0) % 180 === 0)).toHaveLength(148);
     });
 
     it("states the layer and the place the export states for a component", () => {
@@ -328,10 +451,9 @@ describe("component names and layers a file leaves open", () => {
   it("names them through the shared helpers and puts each on a copper layer", () => {
     const made = readPcbDocDocument(doc);
     if (typeof made === "string") throw new Error(made);
-    expect(made.componentCount).toBe(4);
     expect(made.board.components).toEqual({
       R1: { footprint: "R0402", layer: "Top", x: 0, y: 0, rotation: 0 },
-      "R1 (2)": { footprint: "R0402", layer: "Bottom", x: 0, y: 0, rotation: 0 },
+      "R1 (2)": { footprint: "R0402", layer: "Bottom", x: 0, y: 0, rotation: 180 },
       "component 1": { footprint: "footprint 1", layer: "Top", x: 0, y: 0, rotation: 0 },
       "component 2": { footprint: "R0402", layer: "Top", x: 0, y: 0, rotation: 0 },
     });
@@ -360,9 +482,8 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
     ]);
     expect([Math.round(r.size!.width), Math.round(r.size!.height)]).toEqual([31000, 33000]);
     expect(r.outlineCount).toBeGreaterThan(0);
-    // layer contents are not read, so no layer states a count that would read as empty
-    expect(r.layers.every((l) => !("items" in l))).toBe(true);
-    expect(r.notes).toEqual([expect.stringContaining("what the layers hold is not read yet")]);
+    expect(r.layers.find((l) => l.name === "Top Layer")!.items).toBeGreaterThan(0);
+    expect(r.notes).toEqual([expect.stringContaining("Not read from this file yet: its texts")]);
   });
 
   it("get_board_overview counts every component of the file", async () => {
@@ -393,12 +514,26 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
     });
   });
 
+  it("answers the component, footprint, net and layer tools from the document", async () => {
+    const component = await callTool(
+      "query_board_component",
+      { board: STM32, refdes: "U1" },
+      context
+    );
+    expect(component).not.toHaveProperty("error");
+    expect(JSON.stringify(component)).toContain('"layer":"Top Layer"');
+    for (const [tool, args] of [
+      ["query_board_net", { pattern: "^GND$" }],
+      ["query_board_layer", { layer: "Top Layer" }],
+      ["query_board_footprint", { pattern: "." }],
+    ] as const)
+      expect(await callTool(tool, { board: STM32, ...args }, context), tool).not.toHaveProperty(
+        "error"
+      );
+  });
+
   // Each of these is read in a later phase of the Altium reader.
   it.each([
-    ["query_board_component", { refdes: "U1" }, "Components and pads"],
-    ["query_board_net", { pattern: "GND" }, "Nets and routing"],
-    ["query_board_layer", { layer: "Top" }, "Layer contents"],
-    ["query_board_footprint", { pattern: "." }, "Footprints and padstacks"],
     ["get_board_stackup", {}, "Layer stack properties"],
     ["get_board_rules", {}, "Design rules"],
   ])("%s says its part is not yet read", async (tool, args, part) => {
