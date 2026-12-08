@@ -10162,3 +10162,27 @@ How the reader states an Allegro board in the terms of the [Universal Board sche
 - A line is a stroked path with the width of its first segment. A solid shape or filled rectangle is an area with its voids. A shape or rectangle that is not solid is a stroked path along its outline.
 - On an `outline` layer every closed figure is an area: a board edge drawn as separate lines is joined end to end first. Pieces that do not close stay lines.
 - A text states its block's character height, width and spacing and, from g14.04, its photoplot width as `lineWidth` (§7.7). `shapes` is not written: the reader has no table of Allegro's stroke font.
+
+## 24.7 Rules
+
+`rules` comes from the constraint blocks of the board file (§14), decoded from g14.04. A 16.x board has no `rules`. Evidence is the seven fixture boards with a decoded database.
+
+- **A constraint set is resolved, and its name is not kept.** An object's values are its electrical set's, then its physical set's, then its own, each overriding the one before. Every `PHYSICAL_CONSTRAINT_SET` (631) and `ELECTRICAL_CONSTRAINT_SET` (104) reference names a set the board holds.
+- **`defaults`** is the physical set named `DEFAULT`; all seven boards have one.
+- **Rule values.** `MIN_LINE_WIDTH` is `minTrackWidth`, `MAX_LINE_WIDTH` is `maxTrackWidth`, `DIFFP_PRIMARY_GAP` is `diffPairGap`: one number, or a map by copper layer where the file gives one value per copper layer and they differ. A value of 0 is a rule not set and is left out. `VIA_LIST` is `viaPadstacks`, its names separated by `:`; each padstack it names is stated in `padstacks`. An `IMPEDANCE_RULE` of the form `ALL:ALL:<n> Ohm:<tolerance>` gives `impedance`, and its text stays in `properties` for the tolerance, which is in percent on all 8 values.
+- **`properties`** holds every other named value under Allegro's own property name, as its text. A length the reader converts is written in millimetres (`0.1206 mm`); a delay or a length Allegro stores as text keeps its own unit (`1930 mil`, `1 ps`).
+- **`nets`**: a net's own values. A bus or an Xnet with values is stated on each of its nets; the net's own values override them. **`netClasses`**, **`matchGroups`**: the members, an Xnet listed as its nets.
+- **`diffPairs`**: all 662 pairs have two members, 12 of them Xnets, each listed as its nets. The file orders the two either way round (the positive net first on 270 pairs, the negative first on 300, by name). `positive` is the member the names mark so, where the two names differ in one character that is `P`/`N`, `+`/`-` or `P`/`M`; else the first member.
+- Every net a rule names is a net of the board: 1,828 names on the seven boards.
+
+Left out, and counted by the reader so a tool can say so:
+
+- **Constraint regions** (area rules): 4 on two boards.
+- **Spacing sets.** `SPACING_CONSTRAINT_SET` and `SAME_NET_SPACING_CONSTRAINT_SET` name a set on 121 objects. The reader does not read the spacing sets (§14.3), so the name stays in the object's `properties`.
+- **Class-to-class rules** (§14.5): not read.
+- **Values under a code with no name** (§14): dropped.
+
+**Open:**
+
+- Whether the file records which member of a pair is positive. No field read so far does.
+- `BeagleBone-Black`'s one match group (`EMMC`) lists no members in the blocks read.
