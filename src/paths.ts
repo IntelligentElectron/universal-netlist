@@ -64,7 +64,7 @@ export const getDesignName = (design: string, root?: string): string => {
 };
 
 /**
- * Suffix of the directory `export_cadence_netlist` writes a design's netlist to.
+ * Suffix of the directory a Capture netlist export of a design is written to.
  *
  * Lives here because the exporter that creates these directories and the
  * discovery that has to recognise them sit in different layers, and `service`

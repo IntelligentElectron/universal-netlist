@@ -578,39 +578,5 @@ export interface EDAProjectFormatHandler {
   parse(designPath: string, options?: ParseDesignOptions): Promise<ParsedNetlist>;
 }
 
-// =============================================================================
-// Cadence Export Types
-// =============================================================================
-
-/**
- * Detected Cadence SPB installation with paths to required tools.
- */
-export interface CadenceInstall {
-  /** Cadence version number (e.g., "17.4", "23.1") */
-  version: string;
-  /** Root installation directory (e.g., "C:/Cadence/SPB_17.4") */
-  root: string;
-  /** Path to pstswp.exe utility */
-  pstswp: string;
-  /** Path to allegro.cfg configuration file */
-  config: string;
-}
-
-/**
- * Result from netlist export operation.
- */
-export interface ExportNetlistResult {
-  /** Whether the export succeeded */
-  success: boolean;
-  /** Directory where output files were written */
-  outputDir: string;
-  /** Combined stdout/stderr from pstswp */
-  log?: string;
-  /** Cadence version used for export */
-  cadenceVersion?: string;
-  /** List of generated files in outputDir */
-  generatedFiles?: string[];
-}
-
 /** Result types of the board tools. */
 export type * from "./boards/types.js";

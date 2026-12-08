@@ -14,14 +14,12 @@ import { readdir, readFile } from "fs/promises";
 import path from "path";
 import { createHash } from "crypto";
 import { isNetlistDirFor, REQUIRED_DAT_FILES } from "../../paths.js";
-import { CADENCE_DAT_ENABLED } from "../../features.js";
 import type { DiscoverDesignsOptions } from "../../types.js";
 import { listDir, nodeFileReader, type FileReader } from "../context.js";
 
+const CADENCE_EXTENSIONS: readonly string[] = [".dsn"];
+/** Design files a `.dat` set can belong to, for the developer-only DAT discovery. */
 const LEGACY_CADENCE_EXTENSIONS = [".dsn", ".cpm"] as const;
-const CADENCE_EXTENSIONS: readonly string[] = CADENCE_DAT_ENABLED
-  ? LEGACY_CADENCE_EXTENSIONS
-  : [".dsn"];
 
 /**
  * Cadence-specific discovered design with .dat file paths.
@@ -179,7 +177,7 @@ type NameMatch = "none" | "named" | "exported";
 
 /**
  * How a path names a design: as a bare `<design>` component, or as the
- * `<design>_netlist` directory `export_cadence_netlist` writes to.
+ * `<design>_netlist` directory the former netlist export tool wrote to.
  *
  * The two are distinguished because they can both be present, and then one is
  * a fresh export and the other is whatever was there before. Scoring the export
@@ -303,7 +301,7 @@ const matchDatSetsToDesigns = (
   );
 
   // Two designs can name one directory by different conventions and both be
-  // right: `X_netlist/` is where export_cadence_netlist puts design `X`, and it
+  // right: `X_netlist/` is where the former netlist export tool put design `X`, and it
   // is also the directory named for a design called `X_netlist`. The export
   // bonus outranks the bare name match unconditionally, so `X` took it and
   // `X_netlist` was told it had no netlist. Nothing on disk settles which
@@ -330,7 +328,7 @@ const matchDatSetsToDesigns = (
   candidates.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
 
-    // `<design>_netlist/` is export_cadence_netlist's own convention and that
+    // `<design>_netlist/` is the netlist export's own convention and that
     // tool only accepts a .DSN, so when a .DSN and a .cpm share a stem and
     // therefore tie for it, it belongs to the design that produced it. Without
     // this the CIS design that had just exported got nothing while its HDL
@@ -356,7 +354,7 @@ const matchDatSetsToDesigns = (
   // Which designs were refused which directories, so a withheld netlist can say
   // so. Left silent, a design whose netlist was withheld looked byte for byte
   // like one that had never been exported, and the advice for that (run
-  // export_cadence_netlist) does not help: exporting to its own directory does,
+  // the former netlist export tool) does not help: exporting to its own directory does,
   // and nothing said so.
   const withheld = new Map<string, string[]>();
 
@@ -570,8 +568,7 @@ const discoverCadenceDesignsImpl = async (
 export const discoverCadenceDesigns = (
   rootDir: string,
   options?: DiscoverDesignsOptions
-): Promise<CadenceDiscoveredDesign[]> =>
-  discoverCadenceDesignsImpl(rootDir, options, CADENCE_DAT_ENABLED);
+): Promise<CadenceDiscoveredDesign[]> => discoverCadenceDesignsImpl(rootDir, options, false);
 
 /** Internal discovery for the DSN vs DAT coverage script and the retained DAT regression tests. */
 export const discoverCadenceDesignsWithDat = (
@@ -710,14 +707,8 @@ const outrankedFromAbove = async (
 /**
  * Check if a file path is a Cadence design file.
  */
-export const isCadenceFile = (filePath: string): boolean => {
-  const ext = path.extname(filePath).toLowerCase();
-  if (CADENCE_EXTENSIONS.includes(ext)) {
-    return true;
-  }
-  // Also recognize pstxnet.dat as a Cadence dat-only design path
-  return CADENCE_DAT_ENABLED && path.basename(filePath).toLowerCase() === "pstxnet.dat";
-};
+export const isCadenceFile = (filePath: string): boolean =>
+  CADENCE_EXTENSIONS.includes(path.extname(filePath).toLowerCase());
 
 /** Cadence file extensions */
 export { CADENCE_EXTENSIONS };

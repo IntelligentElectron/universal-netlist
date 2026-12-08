@@ -14,7 +14,7 @@ layout of the streams involved, see
 
 MCP queries read the `.DSN` schematic directly. DAT examples below explain the
 reference exports that developer coverage scripts and regression tests compare
-against; DAT parsing is dormant in MCP.
+against; DAT parsing is not offered over MCP.
 
 ## The three mechanisms
 

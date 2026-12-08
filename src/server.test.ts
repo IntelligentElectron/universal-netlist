@@ -22,7 +22,7 @@ import {
  * client and read the tool list off the wire.
  */
 
-/** The Cadence exporter is dormant; every registered tool is read-only. */
+/** No Cadence export tool is registered; every registered tool is read-only. */
 const WRITING_TOOLS: string[] = [];
 
 /** As much of a tool result as these assertions read. */
@@ -51,7 +51,7 @@ beforeAll(async () => {
   tools = (await client.listTools()).tools as ListedTool[];
 });
 
-describe("dormant Cadence MCP features", () => {
+describe("removed Cadence MCP features", () => {
   it("omits DAT and exporter guidance from instructions and tool metadata", async () => {
     const advertised = JSON.stringify({ instructions: client.getInstructions(), tools });
     expect(advertised).not.toMatch(

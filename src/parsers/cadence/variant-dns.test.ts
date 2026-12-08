@@ -15,7 +15,7 @@
  * means and all of them inside this set.
  *
  * Assert both the active schematic parser and the retained DAT oracle. DAT
- * parsing remains available to regression tests while dormant in MCP.
+ * parsing remains available to regression tests, though not offered over MCP.
  */
 
 import { describe, expect, it } from "vitest";

@@ -328,7 +328,7 @@ describe("Cadence Discovery - Subtree Scoped Matching", () => {
     });
 
     it("should attribute <design>_netlist directories to their own design", async () => {
-      // The layout export_cadence_netlist produces. BOARD_B's export sits one
+      // The layout the former netlist export tool produces. BOARD_B's export sits one
       // level closer than BOARD_A's, so proximity alone pairs both designs
       // wrongly; only recognising the directory's name gets it right.
       // project/
@@ -371,7 +371,7 @@ describe("Cadence Discovery - Subtree Scoped Matching", () => {
       expect(a?.datFiles?.pstxnet).toContain("BOARD_A_netlist");
       expect(b?.datFiles?.pstxnet).toBeNull();
       // A withheld netlist says so. Silent, it looked exactly like a design that
-      // had never been exported, whose remedy (run export_cadence_netlist) is
+      // had never been exported, whose remedy (run the former netlist export tool) is
       // not the remedy for this one.
       expect(b?.error).toContain("allegro");
       expect(a?.error).toBeUndefined();
@@ -421,7 +421,7 @@ describe("Cadence Discovery - Subtree Scoped Matching", () => {
 
     it("should give a _netlist directory to the design that exports it", async () => {
       // A .DSN and a .cpm sharing a stem resolve to one <stem>_netlist, and both
-      // score it identically. export_cadence_netlist only accepts a .DSN, so the
+      // score it identically. The former netlist export tool only accepted a .DSN, so the
       // directory is the CIS design's output; awarding it to the HDL namesake
       // left the design that had just exported with nothing, and a caller
       // following the documented loop re-exported forever.
@@ -465,7 +465,7 @@ describe("Cadence Discovery - Subtree Scoped Matching", () => {
     });
 
     it("should refuse a directory two designs name by different conventions", async () => {
-      // `X_netlist/` is where export_cadence_netlist puts design X, and it is
+      // `X_netlist/` is where the former netlist export tool put design X, and it is
       // also the directory named for a design called X_netlist. The export bonus
       // outranks a bare name match unconditionally, so X took X_netlist's own
       // directory and X_netlist was reported as having no netlist at all.
@@ -1004,7 +1004,7 @@ describe("Cadence Discovery - Subtree Scoped Matching", () => {
       expect(isCadenceFile("/path/to/design.dsn")).toBe(true);
     });
 
-    it("does not recognize dormant .cpm designs", () => {
+    it("does not recognize .cpm designs", () => {
       expect(isCadenceFile("/path/to/design.cpm")).toBe(false);
       expect(isCadenceFile("/path/to/DESIGN.CPM")).toBe(false);
     });

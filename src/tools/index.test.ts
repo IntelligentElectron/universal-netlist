@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CADENCE_EXPORT_ENABLED } from "../features.js";
 import { READ_ONLY, TOOLS, callTool, findTool } from "./index.js";
 
 /**
@@ -52,8 +51,8 @@ describe("tool registry", () => {
     expect(findTool("list-designs")).toBeUndefined();
   });
 
-  it("offers the dormant Cadence exporter only when its feature flag is on", () => {
-    expect(findTool("export_cadence_netlist") !== undefined).toBe(CADENCE_EXPORT_ENABLED);
+  it("offers no Cadence export tool", () => {
+    expect(findTool("export_cadence_netlist")).toBeUndefined();
   });
 
   it("applies each argument's default in the schema, before the tool runs", () => {

@@ -11,8 +11,8 @@ Board readers live in `src/boards/`: `model.ts` is the board model every reader 
 board tools are `src/service/tools/board-*.ts`. IPC-2581 files keep their own code path:
 the tools read the XML directly and build no board model.
 
-DAT parsing and `export_cadence_netlist` are dormant in MCP, controlled by
-`src/features.ts`. Keep their implementations and regression tests. Developer
+The Cadence `.dat` netlist reader is not offered over MCP or the CLI: a `.DSN` is read
+natively. Keep the reader and its regression tests. Developer
 scripts (`scripts/dsn-vs-dat-coverage.ts`, `scripts/dsn-coverage-report.ts`, golden
 generation) still use DAT as an independent reference; do not advertise that path
 to MCP clients, the CLI, or user-facing docs.
