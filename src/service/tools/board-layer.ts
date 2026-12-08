@@ -108,11 +108,6 @@ export const queryLayer = async (
   const filePath = resolvePath(board, context.root);
   const pending = pcbDocNotYetRead(filePath, "Layer contents");
   if (pending) return pending;
-  if (filePath.toLowerCase().endsWith(".xml"))
-    return {
-      error:
-        "query_board_layer does not read IPC-2581 files yet; get_board_overview lists their layers",
-    };
   const v = validatePattern(pattern);
   if ("error" in v) return v;
   let box: number[] | undefined;

@@ -1,8 +1,6 @@
 /**
  * The board loader: picks the reader for a board file and returns the board as a
  * Universal Board document. Each board format adds one entry here.
- *
- * IPC-2581 files are not loaded here: the tools read their XML directly.
  */
 
 import path from "node:path";
@@ -13,14 +11,22 @@ import type { BrdRulesLeftOut } from "./allegro/rules.js";
 import { pcbDocBoard } from "./altium/board.js";
 import { readPcbDocLayout } from "./altium/layout.js";
 import { altiumVersion, openPcbDoc } from "./altium/pcbdoc.js";
+import { readIpc2581Document, type IpcLeftOut } from "./ipc2581/document.js";
 import type { UniversalBoard, UniversalBoardOrigin } from "./universal-board.js";
 
-type BoardFormat = "allegro" | "altium";
+type BoardFormat = "allegro" | "altium" | "ipc2581";
 
-const READERS: Readonly<Record<string, BoardFormat>> = { ".brd": "allegro", ".pcbdoc": "altium" };
+const READERS: Readonly<Record<string, BoardFormat>> = {
+  ".brd": "allegro",
+  ".pcbdoc": "altium",
+  ".xml": "ipc2581",
+};
 
-const formatOf = (filePath: string): BoardFormat | undefined =>
-  READERS[path.extname(filePath).toLowerCase()];
+const formatOf = (filePath: string): BoardFormat | undefined => {
+  const ext = path.extname(filePath);
+  // `.xml` is read in lowercase only, as board discovery lists it
+  return ext === ".xml" || ext.toLowerCase() !== ".xml" ? READERS[ext.toLowerCase()] : undefined;
+};
 
 /** Whether the loader reads this file, by its extension. */
 export const isBoardFile = (filePath: string): boolean => formatOf(filePath) !== undefined;
@@ -129,7 +135,12 @@ export const loadBoard = async (
   if (typeof bytes === "string") return bytes;
   if (cachedDocument?.path === filePath && sameBytes(cachedDocument.bytes, bytes))
     return cachedDocument.result;
-  const result = format === "altium" ? documentOfPcbDoc(bytes, filePath) : documentOfBrd(bytes);
+  const result =
+    format === "altium"
+      ? documentOfPcbDoc(bytes, filePath)
+      : format === "ipc2581"
+        ? documentOfIpc2581(bytes, filePath)
+        : documentOfBrd(bytes);
   if (typeof result === "string") return result;
   cachedDocument = { bytes, path: filePath, result };
   return result;
@@ -185,5 +196,47 @@ const documentOfPcbDoc = (bytes: Uint8Array, filePath: string): LoadedDocument |
         ...(formatVersion ? { formatVersion } : {}),
       },
     },
+  };
+};
+
+/** What an IPC-2581 file holds in place of design rules, and what of it the document leaves out. */
+export const ipc2581Note = (leftOut: IpcLeftOut): string => {
+  const parts = [
+    leftOut.negativeSets &&
+      plural(leftOut.negativeSets, "set of features", "sets of features") +
+        " drawn in the negative on a positive layer",
+    leftOut.figures &&
+      plural(leftOut.figures, "pad", "pads") + " of a figure this tool does not state",
+    leftOut.undeclaredLayers &&
+      plural(leftOut.undeclaredLayers, "pad or figure", "pads and figures") +
+        " on a layer the file does not declare",
+    leftOut.slots && plural(leftOut.slots, "slot", "slots") + " that no padstack states",
+  ].filter(Boolean);
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
+  return (
+    "The file describes the board as it is made and holds no design rule sets; the board's own design file has its spacing, width and net class rules." +
+    (leftOut.specs
+      ? ` Of its ${plural(leftOut.specs, "specification entry", "specification entries")}, the layers state the thickness, material and dielectric properties.`
+      : "") +
+    (list ? ` The file also holds ${list}, which the document does not state.` : "")
+  );
+};
+
+const documentOfIpc2581 = (bytes: Uint8Array, filePath: string): LoadedDocument | string => {
+  const text = view(bytes).toString("utf-8");
+  if (!text.includes("<IPC-2581")) return `'${path.basename(filePath)}' is not an IPC-2581 file`;
+  const read = readIpc2581Document(text);
+  if (typeof read === "string") return read;
+  return {
+    board: read.board,
+    origin: {
+      type: "vendor",
+      source: {
+        vendor: "ipc-2581",
+        fileType: ".xml",
+        ...(read.revision ? { formatVersion: read.revision } : {}),
+      },
+    },
+    rulesNote: ipc2581Note(read.leftOut),
   };
 };

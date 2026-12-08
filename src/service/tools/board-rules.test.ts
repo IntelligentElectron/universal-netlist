@@ -4,7 +4,6 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import {
-  IPC2581_NOTE,
   queryRules as queryRulesIn,
   type BoardRulesOverview,
   type BoardRulesSection,
@@ -13,7 +12,9 @@ import { groupCmArchives, parseCmObjects, scanZipMembers } from "../../boards/ca
 import { readBrdConstraints, readBrdInfo, type BrdInfo } from "../../boards/allegro/brd.js";
 import { walkBrdBlocks } from "../../boards/allegro/blocks.js";
 import { isErrorResult } from "../../types.js";
-import type { ConstraintObject, ConstraintsSectionResult } from "../../boards/types.js";
+import type { ConstraintObject } from "../../boards/types.js";
+import { ipc2581Note } from "../../boards/load.js";
+import { ipc2581Sample } from "../../../test/helpers/ipc2581-sample.js";
 import { serviceContextFromEnvironment } from "../context.js";
 
 const context = serviceContextFromEnvironment();
@@ -549,90 +550,41 @@ describe.skipIf(!existsSync(FULL_CONTAINER_BRD))("a group whose member container
   });
 });
 
-describe("queryConstraints on IPC-2581 files", () => {
-  const IPC = path.resolve(import.meta.dirname, "../../../test/fixtures/ipc2581");
-  const RevC = path.join(IPC, "testcase3-RevC.xml");
-  const RevB = path.join(IPC, "testcase3-RevB.xml");
-  const RevA = path.join(IPC, "testcase3-RevA.xml");
-
-  it.skipIf(!existsSync(RevC))("lists the Spec section with the note", async () => {
-    expect(await queryConstraints(RevC)).toEqual({
-      fileName: "testcase3-RevC.xml",
-      fileSizeBytes: 3025111,
-      note: IPC2581_NOTE,
-      sections: [{ name: "Spec", objectCount: 11 }],
-    });
-  });
-
-  it.skipIf(!existsSync(RevC))("reads each Spec with the stackup layer that uses it", async () => {
-    const result = (await queryConstraints(RevC, "Spec")) as ConstraintsSectionResult;
-    expect(result.objects[1]).toEqual({
-      name: "SPEC_LAYER_DIELECTRIC_INDEX_2",
-      attributes: {
-        "General.MATERIAL": { value: "FR-4" },
-        "General.LAYER_TYPE": { value: "DIELECTRIC" },
-        "Conductor.CONDUCTIVITY": { value: "0.0 MHO/CM" },
-        "Dielectric.DIELECTRIC_CONSTANT": { value: "4.500" },
-        "Dielectric.LOSS_TANGENT": { value: "0.035" },
-      },
-      references: [],
-      members: [{ kind: "Layer", name: "DIELECTRIC_INDEX_2" }],
-    });
-  });
-
-  it.skipIf(!existsSync(RevB))("keeps Spec entries no layer references", async () => {
-    const objects = ((await queryConstraints(RevB, "Spec")) as ConstraintsSectionResult).objects;
-    expect(objects).toHaveLength(22);
-    expect(objects.filter((o) => o.members.length === 0)).toHaveLength(9);
-    expect(objects[0]).toEqual({
-      name: "PanelRev",
-      attributes: { "General.CONFIGURATION": { value: "1.0" } },
-      references: [],
-      members: [],
-    });
-  });
-
-  it.skipIf(!existsSync(RevA))(
-    "answers a file without Spec entries with empty sections",
-    async () => {
-      expect(await queryConstraints(RevA)).toMatchObject({ note: IPC2581_NOTE, sections: [] });
-      expect(await queryConstraints(RevA, "Spec")).toEqual({
-        error: "Section 'Spec' not found in file",
-      });
-    }
-  );
-
-  it("reads the Spec entries and the note of a small IPC-2581 document", async () => {
-    // Runs where the downloaded fixtures are absent.
-    const file = path.join(tmpDir, "small.xml");
-    const doc =
-      '<IPC-2581 revision="C"><Spec name="Z50"><Impedance type="IMPEDANCE">' +
-      '<Property value="50" unit="OHM"/></Impedance></Spec>' +
-      '<Layer name="TOP" layerFunction="CONDUCTOR"><SpecRef id="Z50"/></Layer></IPC-2581>';
-    await writeFile(file, doc, "utf-8");
+describe("get_board_rules on IPC-2581 files", () => {
+  it("states no rules, and says what the file holds in their place", async () => {
+    const file = path.join(tmpDir, "sample.xml");
+    await writeFile(file, ipc2581Sample(), "utf-8");
+    const note =
+      "The file describes the board as it is made and holds no design rule sets; the board's own design file has its spacing, width and net class rules. Of its 1 specification entry, the layers state the thickness, material and dielectric properties.";
     expect(await queryConstraints(file)).toEqual({
-      fileName: "small.xml",
-      fileSizeBytes: doc.length,
-      note: IPC2581_NOTE,
-      sections: [{ name: "Spec", objectCount: 1 }],
+      sections: ["defaults", "netClasses", "nets", "diffPairs", "matchGroups", "netProperties"].map(
+        (name) => ({ name, count: 0 })
+      ),
+      notes: [note],
+    });
+    expect(await queryConstraints(file, "netClasses")).toEqual({
+      section: "netClasses",
+      count: 0,
+      entries: {},
+      notes: [note],
     });
     expect(await queryConstraints(file, "Spec")).toEqual({
-      fileName: "small.xml",
-      section: "Spec",
-      objects: [
-        {
-          name: "Z50",
-          attributes: { "Impedance.IMPEDANCE": { value: "50 OHM" } },
-          references: [],
-          members: [{ kind: "Layer", name: "TOP" }],
-        },
-      ],
+      error:
+        "No section 'Spec'. The sections are defaults, netClasses, nets, diffPairs, matchGroups, netProperties.",
     });
   });
 
-  it("refuses an .xml that is not IPC-2581", async () => {
+  it("says what the document leaves out of the file", () => {
+    expect(
+      ipc2581Note({ figures: 2, undeclaredLayers: 0, negativeSets: 1, specs: 0, slots: 1 })
+    ).toBe(
+      "The file describes the board as it is made and holds no design rule sets; the board's own design file has its spacing, width and net class rules. The file also holds 1 set of features drawn in the negative on a positive layer, 2 pads of a figure this tool does not state and 1 slot that no padstack states, which the document does not state."
+    );
+  });
+
+  it("refuses an XML file that is not IPC-2581", async () => {
     const file = path.join(tmpDir, "other.xml");
-    await writeFile(file, "<root/>", "utf-8");
+    await writeFile(file, "<eagle/>", "utf-8");
     expect(await queryConstraints(file)).toEqual({ error: "'other.xml' is not an IPC-2581 file" });
   });
 });

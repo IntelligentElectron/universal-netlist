@@ -69,11 +69,6 @@ export const queryFootprint = async (
   const filePath = resolvePath(board, context.root);
   const pending = pcbDocNotYetRead(filePath, "Footprints and padstacks");
   if (pending) return pending;
-  if (filePath.toLowerCase().endsWith(".xml"))
-    return {
-      error:
-        "query_board_footprint does not read IPC-2581 files yet; query_board_component gives a component's pads there",
-    };
   const v = validatePattern(pattern);
   if ("error" in v) return v;
   const loaded = await loadBoard(filePath, readOnce(context.parser.files));

@@ -73,6 +73,5 @@ A track or pour under the net name `""` is copper on no net.
 
 ## Notes
 
-- An IPC-2581 `.xml` file is not read by this tool yet.
 - A layer is named as the board's document names it; a layer the file keeps in a group is named `GROUP/LAYER`.
 - A component's reference text is a drawing of the board, so `refdes` does not select it; `within` does.

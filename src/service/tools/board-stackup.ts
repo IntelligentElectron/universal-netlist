@@ -3,16 +3,12 @@
  * material and dielectric properties where the file states them.
  */
 
-import path from "node:path";
-import { readOnce, readText } from "../../parsers/context.js";
+import { readOnce } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
-import { extractMicronFactor, validateFile } from "../../boards/ipc2581/shared.js";
-import { isBoardFile, loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
+import { loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
 import { clean } from "../../boards/placement.js";
-import { ipc2581Stackup } from "../../boards/stackup.js";
 import type { BoardLayer, UniversalBoard } from "../../boards/universal-board.js";
-import type { BoardStackupResult } from "../../boards/types.js";
 import type { ServiceContext } from "../context.js";
 
 /** What get_board_stackup returns for a board read as a Universal Board document. */
@@ -31,7 +27,10 @@ const stackupOf = (board: UniversalBoard): BoardStackup => {
   const layers = board.layers.slice(0, board.layers.findLastIndex(isPhysical) + 1);
   return {
     layers,
-    ...(layers.length && layers.every((l) => l.thickness !== undefined)
+    // copper sheets with nothing between them are not the whole stack: their sum is no board thickness
+    ...(layers.length &&
+    layers.every((l) => l.thickness !== undefined) &&
+    (layers.length === 1 || layers.some((l) => l.type === "dielectric"))
       ? { totalThickness: clean(layers.reduce((sum, l) => sum + l.thickness!, 0)) }
       : {}),
   };
@@ -40,28 +39,10 @@ const stackupOf = (board: UniversalBoard): BoardStackup => {
 export const queryStackup = async (
   board: string,
   context: ServiceContext
-): Promise<BoardStackup | BoardStackupResult | ErrorResult> => {
+): Promise<BoardStackup | ErrorResult> => {
   const filePath = resolvePath(board, context.root);
   const pending = pcbDocNotYetRead(filePath, "Layer stack properties");
   if (pending) return pending;
-  const files = readOnce(context.parser.files);
-  const fileName = path.basename(filePath);
-
-  if (isBoardFile(filePath)) {
-    const loaded = await loadBoard(filePath, files);
-    return typeof loaded === "string" ? { error: loaded } : stackupOf(loaded.board);
-  }
-
-  const err = await validateFile(files, filePath);
-  if (err) return err;
-  const text = await readText(files, filePath);
-  const revision = text.match(/<IPC-2581\b[^>]*?\srevision\s*=\s*"([^"]*)"/)?.[1];
-  const stackup = ipc2581Stackup(text, await extractMicronFactor(files, filePath));
-  return {
-    fileName,
-    ...(revision !== undefined ? { ipc2581Revision: revision } : {}),
-    units: "MICRON",
-    layers: stackup?.layers ?? [],
-    ...(stackup?.totalThickness !== undefined ? { totalThickness: stackup.totalThickness } : {}),
-  };
+  const loaded = await loadBoard(filePath, readOnce(context.parser.files));
+  return typeof loaded === "string" ? { error: loaded } : stackupOf(loaded.board);
 };

@@ -96,5 +96,4 @@ type Pad =
 
 ## Notes
 
-- An IPC-2581 `.xml` file is not read by this tool yet.
 - A footprint placed on the bottom of the board is the same definition mirrored; [`query_board_component`](query_board_component.md) with `detail: "full"` gives a component's pads where they land.

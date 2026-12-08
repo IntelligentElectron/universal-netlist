@@ -2,62 +2,97 @@ import { describe, it, expect } from "vitest";
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { getDesignOverview as getDesignOverviewIn } from "./board-overview.js";
+import { ipc2581Sample } from "../../../test/helpers/ipc2581-sample.js";
+import { getDesignOverview as getDesignOverviewIn, type BoardOverview } from "./board-overview.js";
 import { boardOutline } from "../../boards/geometry.js";
-import { isErrorResult, type ErrorResult } from "../../types.js";
-import type { DesignOverview } from "../../boards/types.js";
 import { serviceContextFromEnvironment } from "../context.js";
 
 const context = serviceContextFromEnvironment();
-// every file here is IPC-2581, which answers in its own result shape
+
 const getDesignOverview = (file: string) =>
-  getDesignOverviewIn(file, context) as Promise<DesignOverview | ErrorResult>;
+  getDesignOverviewIn(file, context) as Promise<BoardOverview>;
 
 const FIXTURE_DIR = path.resolve(import.meta.dirname, "../../../test/fixtures/ipc2581");
 const BEAGLEBONE_REVC = path.join(FIXTURE_DIR, "BeagleBone Black_PCB_RevC_No Logo_210401.xml");
-const hasBeagleBoneFixture = existsSync(BEAGLEBONE_REVC);
+const dir = mkdtempSync(path.join(tmpdir(), "overview-"));
+const write = (name: string, text: string) => {
+  writeFileSync(path.join(dir, name), text);
+  return path.join(dir, name);
+};
 
 describe("file validation", () => {
   it("returns error for non-existent file", async () => {
-    const result = await getDesignOverview("/nonexistent/file.xml");
-    expect(isErrorResult(result)).toBe(true);
-    if (isErrorResult(result)) {
-      expect(result.error).toContain("File not found");
-    }
+    expect(await getDesignOverview("/nonexistent/file.xml")).toEqual({
+      error: "File not found: '/nonexistent/file.xml'",
+    });
   });
 
-  it("returns error for non-XML file", async () => {
-    // A real, non-XML file (this repo's package.json), resolved from the test
-    // location so it's independent of the fixtures dir layout.
-    const result = await getDesignOverview(
-      path.resolve(import.meta.dirname, "../../../package.json")
-    );
-    expect(isErrorResult(result)).toBe(true);
-    if (isErrorResult(result)) {
-      expect(result.error).toContain("not an XML file");
-    }
+  it("refuses a file that is no board", async () => {
+    const file = path.resolve(import.meta.dirname, "../../../package.json");
+    expect(await getDesignOverview(file)).toEqual({
+      error: `'${file}' is not a board file this loader reads`,
+    });
+  });
+
+  it("refuses an XML file that is not IPC-2581, and one named in capitals", async () => {
+    expect(await getDesignOverview(write("other.xml", "<eagle/>"))).toEqual({
+      error: "'other.xml' is not an IPC-2581 file",
+    });
+    // board discovery lists `.xml` in lowercase only, and the tools read what it lists
+    const capitals = write("BOARD.XML", ipc2581Sample());
+    expect(await getDesignOverview(capitals)).toEqual({
+      error: `'${capitals}' is not a board file this loader reads`,
+    });
   });
 });
 
-describe.skipIf(!hasBeagleBoneFixture)("getDesignOverview -- BeagleBone RevC", () => {
-  it("returns design metadata", async () => {
+describe("get_board_overview on an IPC-2581 file", () => {
+  it("answers from the board document", async () => {
+    expect(await getDesignOverview(write("sample.xml", ipc2581Sample()))).toEqual({
+      origin: {
+        type: "vendor",
+        source: { vendor: "ipc-2581", fileType: ".xml", formatVersion: "C" },
+      },
+      size: { width: 20000, height: 10000, minX: 0, minY: 0, maxX: 20000, maxY: 10000 },
+      componentCount: 2,
+      netCount: 2,
+      layers: [
+        { name: "TOP", type: "copper", opposite: "BOTTOM", items: 1 },
+        { name: "BOTTOM", type: "copper", opposite: "TOP", items: 1 },
+        { name: "SM_TOP", type: "soldermask", opposite: "SM_BOTTOM", items: 0 },
+        { name: "SM_BOTTOM", type: "soldermask", opposite: "SM_TOP", items: 0 },
+        { name: "DRILL", type: "drawing", items: 0 },
+        { name: "outline", type: "outline", items: 1 },
+      ],
+      outline: [
+        {
+          layer: "outline",
+          points: [
+            [0, 0],
+            [20000, 0],
+            [20000, 10000],
+            [0, 10000],
+          ],
+        },
+      ],
+      outlineCount: 1,
+    });
+  });
+
+  it.skipIf(!existsSync(BEAGLEBONE_REVC))("counts the BeagleBone RevC export", async () => {
     const result = await getDesignOverview(BEAGLEBONE_REVC);
-    expect(isErrorResult(result)).toBe(false);
-    if (!isErrorResult(result)) {
-      expect(result.fileName).toContain("BeagleBone");
-      expect(result.totalLines).toBeGreaterThan(100000);
-      expect(result.componentCount).toBeGreaterThan(0);
-      expect(result.netCount).toBeGreaterThan(0);
-      expect(result.layers.length).toBeGreaterThan(0);
-    }
+    expect(result).toMatchObject({ componentCount: 419, netCount: 505, outlineCount: 1 });
+    expect(result.layers.filter((l) => l.type === "copper").map((l) => l.name)).toEqual([
+      "TOP",
+      "BOTTOM",
+    ]);
   });
 });
 
 describe("board outline", () => {
   it("reads the <Profile> edge and cutouts, written on one line, in microns", async () => {
-    const file = path.join(mkdtempSync(path.join(tmpdir(), "profile-")), "board.xml");
-    writeFileSync(
-      file,
+    const file = write(
+      "board.xml",
       '<IPC-2581><CadHeader units="MILLIMETER"/><Step name="s"><Profile><Polygon>' +
         '<PolyBegin x="0" y="0"/><PolyStepSegment x="10" y="0"/>' +
         '<PolyStepCurve x="10" y="20" centerX="10" centerY="10" clockwise="false"/>' +
@@ -65,21 +100,27 @@ describe("board outline", () => {
         '<Cutout><PolyBegin x="2" y="2"/><PolyStepSegment x="4" y="2"/><PolyStepSegment x="4" y="4"/>' +
         '<PolyStepSegment x="2" y="2"/></Cutout></Profile></Step></IPC-2581>'
     );
-    const r = (await getDesignOverview(file)) as DesignOverview;
+    const r = await getDesignOverview(file);
     // the half circle bulges to x = 20 mm between its end points
-    expect(r.outline).toMatchObject({ width: 20000, height: 20000, minX: 0, maxX: 20000 });
-    expect(r.outline!.contours).toHaveLength(2);
-    expect(r.outline!.contours[0].arcs).toEqual([
-      { index: 2, centerX: 10000, centerY: 10000, clockwise: false },
+    expect(r.size).toMatchObject({ width: 20000, height: 20000, minX: 0, maxX: 20000 });
+    expect(r.outline).toEqual([
+      {
+        layer: "outline",
+        points: [
+          [0, 0],
+          [10000, 0],
+          [10000, 20000, 10000, 10000, "ccw"],
+          [0, 20000],
+        ],
+        voids: [
+          [
+            [2000, 2000],
+            [4000, 2000],
+            [4000, 4000],
+          ],
+        ],
+      },
     ]);
-    expect(r.outline!.contours[1]).toEqual({
-      points: [
-        [2000, 2000],
-        [4000, 2000],
-        [4000, 4000],
-        [2000, 2000],
-      ],
-    });
   });
 
   it("measures arcs, keeps the largest contour as the edge and drops stray lines and duplicates", () => {

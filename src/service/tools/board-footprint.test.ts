@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
+import { ipc2581Sample } from "../../../test/helpers/ipc2581-sample.js";
 import {
   queryFootprint as queryFootprintIn,
   type FootprintQueryResult,
@@ -131,10 +133,47 @@ describe.skipIf(!existsSync(BBB))("query_board_footprint on an Allegro .brd", ()
 });
 
 describe("query_board_footprint errors", () => {
-  it("reads .brd files only and names a pattern with no match", async () => {
-    expect(await queryFootprint("board.xml", "X")).toHaveProperty("error");
+  it("names a missing file and a pattern with no match", async () => {
+    expect(await queryFootprint("/no/such/board.xml", "X")).toEqual({
+      error: "File not found: '/no/such/board.xml'",
+    });
     if (existsSync(BBB))
       expect(await queryFootprint(BBB, "NO_SUCH_FOOTPRINT")).toHaveProperty("error");
+  });
+});
+
+describe("query_board_footprint on an IPC-2581 file", () => {
+  it("lists the footprints and padstacks with who uses them", async () => {
+    const sample = path.join(mkdtempSync(path.join(tmpdir(), "footprint-")), "sample.xml");
+    writeFileSync(sample, ipc2581Sample());
+    expect(await queryFootprint(sample, "R0603|VIA", "full")).toEqual({
+      pattern: "R0603|VIA",
+      footprints: [
+        {
+          name: "R0603",
+          padCount: 2,
+          padstackNames: ["SMD"],
+          componentRefdes: ["R1", "R2"],
+          componentCount: 2,
+          pads: [
+            { pin: "1", x: -800, y: 0, padstack: "SMD" },
+            { pin: "2", x: 800, y: 0, padstack: "SMD" },
+          ],
+          drawingCount: 0,
+        },
+      ],
+      footprintCount: 1,
+      padstacks: [
+        {
+          name: "VIA",
+          drill: 300,
+          pads: { TOP: { shape: "circle", width: 600 }, BOTTOM: { shape: "circle", width: 600 } },
+          footprintNames: [],
+          viaCount: 1,
+        },
+      ],
+      padstackCount: 1,
+    });
   });
 });
 

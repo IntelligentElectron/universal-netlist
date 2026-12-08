@@ -33,6 +33,8 @@ export interface IpcLeftOut {
   undeclaredLayers: number;
   /** Feature sets drawn in the negative on a positive layer. */
   negativeSets: number;
+  /** `Spec` entries: of them the document states what the layer stack takes. */
+  specs: number;
   /** Slots that lie on no pin, or that the uses of one padstack do not share. */
   slots: number;
 }
@@ -171,6 +173,7 @@ export const readIpc2581Document = (text: string): IpcDocument | string => {
     figures: 0,
     undeclaredLayers: 0,
     negativeSets: 0,
+    specs: 0,
     slots: 0,
   };
   let f = 1;
@@ -741,6 +744,9 @@ export const readIpc2581Document = (text: string): IpcDocument | string => {
         case "PadStackDef":
           readPadstack(el);
           break;
+        case "Spec":
+          leftOut.specs++;
+          break;
         case "PadStack": {
           // one placed stack of pads, as some tools write them in place of pad features
           const net = el.attributes.net;
@@ -870,6 +876,9 @@ export const readIpc2581Document = (text: string): IpcDocument | string => {
   for (const row of stack?.layers ?? []) {
     const type = layerTypes.get(row.name) ?? (row.type === "dielectric" ? "dielectric" : undefined);
     const dielectric = type === "dielectric";
+    // the stack is its sheets of copper and dielectric: a row for a mask or a drawing layer
+    // holds placeholders, and that layer comes after the stack
+    if (!dielectric && type !== "copper") continue;
     push(
       row.name,
       {

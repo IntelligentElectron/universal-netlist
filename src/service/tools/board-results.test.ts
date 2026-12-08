@@ -4,8 +4,10 @@
  * adds does not take the name of a document key of another shape.
  */
 
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
+import { ipc2581Sample } from "../../../test/helpers/ipc2581-sample.js";
 import { describe, expect, it } from "vitest";
 import { loadBoard } from "../../boards/load.js";
 import { NUMERIC_RULES } from "../../boards/universal-board.js";
@@ -14,13 +16,23 @@ import { callTool } from "../../tools/index.js";
 import { RULE_SECTIONS } from "./board-rules.js";
 
 const FIXTURES = path.resolve(import.meta.dirname, "../../../test/fixtures");
-const boards = ["cadence", "altium"].flatMap((dir) =>
+// a small IPC-2581 board, so that format is read wherever the downloaded ones are absent
+const sample = path.join(mkdtempSync(path.join(tmpdir(), "results-")), "sample.xml");
+writeFileSync(sample, ipc2581Sample());
+const under = (dir: string, files: RegExp): string[] =>
   existsSync(path.join(FIXTURES, dir))
     ? readdirSync(path.join(FIXTURES, dir), { recursive: true, encoding: "utf8" })
-        .filter((f) => /\.(brd|pcbdoc)$/i.test(f))
+        .filter((f) => files.test(f))
         .map((f) => path.join(FIXTURES, dir, f))
-    : []
-);
+    : [];
+const boards = [
+  ...under("cadence", /\.(brd|pcbdoc)$/i),
+  ...under("altium", /\.(brd|pcbdoc)$/i),
+  ...under("ipc2581", /\.xml$/),
+  sample,
+];
+/** The formats every tool answers for in full. */
+const read = (board: string) => /\.(brd|xml)$/.test(board);
 
 /** Keys whose object value is keyed by a name the file gives: a net, a layer, a property. */
 const NAMED = new Set<string>([
@@ -97,8 +109,8 @@ describe("board tool results on every fixture board", () => {
     async (_, board) => {
       for (const [tool, args] of await calls(board)) {
         const result = (await callTool(tool, { board, ...args })) as Record<string, unknown>;
-        // every call on a .brd answers: an error would pass the scan with nothing to scan
-        if (board.endsWith(".brd"))
+        // every call on a board read in full answers: an error would pass the scan with nothing to scan
+        if (read(board))
           expect(result, `${tool} ${JSON.stringify(args)}`).not.toHaveProperty("error");
         // this section is net name to property name: both are the file's names
         if (args.section === "netProperties") delete result.entries;
@@ -114,7 +126,7 @@ describe("board tool results on every fixture board", () => {
     120_000
   );
 
-  it.each(boards.filter((b) => b.endsWith(".brd")).map((b) => [path.basename(b), b]))(
+  it.each(boards.filter(read).map((b) => [path.basename(b), b]))(
     "%s: a paged or cut list comes with its true count",
     async (_, board) => {
       const loaded = await loadBoard(board, nodeFileReader);
@@ -155,8 +167,8 @@ describe("board tool results on every fixture board", () => {
         matches: Array<{ net: string; truncated?: true }>;
         next_offset?: number;
       };
-      // a pattern that matches every net is refused
-      if (!nets.error) {
+      // a pattern that matches every net is refused, and the sample names no net with a digit
+      if (!nets.error && nets.matchCount) {
         const named = Object.keys(doc.nets).filter((n) => /\d/.test(n));
         expect(nets.matchCount).toBe(named.length);
         // a page of copper ends where the answer's budget does: only its first net may be cut
