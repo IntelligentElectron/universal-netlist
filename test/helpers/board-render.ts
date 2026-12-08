@@ -56,7 +56,8 @@ export class Raster {
 
   /** A line of `width` with round ends; a point when the two ends meet. */
   stroke(a: XY, b: XY, width: number, value: number): void {
-    const r = width / 2;
+    // a line thinner than a pixel's diagonal is drawn that wide, so no line falls between pixel centres
+    const r = Math.max(width, this.pixel * Math.SQRT2) / 2;
     const [c0, c1] = [this.col(Math.min(a[0], b[0]) - r), this.col(Math.max(a[0], b[0]) + r)];
     const [r0, r1] = [this.row(Math.min(a[1], b[1]) - r), this.row(Math.max(a[1], b[1]) + r)];
     const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
@@ -197,6 +198,8 @@ export const drawFilm = (
   const line = (points: readonly BoardPoint[], width: number) => {
     const path = flatten(points, false, step);
     const w = width || options.undefinedLineWidth;
+    // a film whose undefined line width is 0 leaves lines of no width out
+    if (!w) return;
     for (let k = 0; k + 1 < path.length; k++) raster.stroke(path[k], path[k + 1], w, 1);
     if (path.length === 1) raster.stroke(path[0], path[0], w, 1);
   };
@@ -221,6 +224,7 @@ export const drawFilm = (
         1
       );
     } else if ("width" in drawn) line(drawn.points, drawn.width);
+    else if (edge && !options.undefinedLineWidth) return;
     else if (edge)
       for (const ring of [drawn.points, ...(drawn.voids ?? [])]) {
         const path = flatten(ring, true, step);
@@ -465,6 +469,7 @@ export const drawGerber = (text: string, raster?: Raster): GerberFilm => {
   let multiQuadrant = false;
   let dark = 1;
   let region: XY[][] | undefined;
+  let lastOp = 1;
 
   const flash = (ap: Aperture) => {
     const [w, h] = ap.size;
@@ -558,7 +563,10 @@ export const drawGerber = (text: string, raster?: Raster): GerberFilm => {
     }
     if (/^\d+,/.test(block)) {
       // a macro primitive: its code, then its numbers
-      [...macros.values()].at(-1)?.push(block.split(",").filter(Boolean).map(Number));
+      const numbers = block.split(",").filter(Boolean).map(Number);
+      // a macro with variables or arithmetic is not drawn
+      if (numbers.some(Number.isNaN)) unsupported.add(`macro expression ${block.slice(0, 20)}`);
+      [...macros.values()].at(-1)?.push(numbers);
       continue;
     }
     if ((m = block.match(/^ADD(\d+)(\w+?)(?:,(.*))?$/))) {
@@ -567,6 +575,7 @@ export const drawGerber = (text: string, raster?: Raster): GerberFilm => {
         .filter(Boolean)
         .map((v) => Number(v) * unit);
       const kind = m[2];
+      if ((kind === "C" && size.length > 1) || size.length > 2) unsupported.add("aperture hole");
       if (kind === "C" || kind === "R" || kind === "O")
         apertures.set(Number(m[1]), { kind, size: [size[0], size[1] ?? size[0]] });
       else if (macros.has(kind))
@@ -578,7 +587,15 @@ export const drawGerber = (text: string, raster?: Raster): GerberFilm => {
       dark = block === "LPD" ? 1 : 0;
       continue;
     }
-    if (/^(FS|MO|IR|IP|OF|MI|SF|IN|AS|SR|LN)/.test(block)) continue;
+    // the picture as plotted: any rotation, mirror, offset, scale, repeat or negative image is not drawn
+    if (
+      /^(FS|MO|IN|LN|IR0$|IPPOS$|MIA0B0$|OFA0(\.0+)?B0(\.0+)?$|SFA1(\.0+)?B1(\.0+)?$)/.test(block)
+    )
+      continue;
+    if (/^(IR|IP|OF|MI|SF|AS|SR)/.test(block)) {
+      unsupported.add(block);
+      continue;
+    }
     if (block === "M02" || block === "M00") break;
 
     let rest = block;
@@ -598,12 +615,16 @@ export const drawGerber = (text: string, raster?: Raster): GerberFilm => {
     if (!rest) continue;
     if ((m = rest.match(/^D(\d+)$/)) && Number(m[1]) >= 10) {
       aperture = apertures.get(Number(m[1]));
+      if (!aperture) unsupported.add(`aperture D${m[1]} not defined`);
       continue;
     }
     const word = (letter: string) => rest.match(new RegExp(`${letter}([+-]?\\d+)`))?.[1];
     const [wx, wy, wi, wj] = [word("X"), word("Y"), word("I"), word("J")];
-    const op = Number(rest.match(/D0?([123])$/)?.[1] ?? 0);
-    if (!wx && !wy && !op) {
+    // a coordinate with no operation repeats the last one
+    const stated = Number(rest.match(/D0?([123])$/)?.[1] ?? 0);
+    const op = stated || lastOp;
+    lastOp = op;
+    if (!wx && !wy && !stated) {
       unsupported.add(rest.slice(0, 12));
       continue;
     }
@@ -614,7 +635,6 @@ export const drawGerber = (text: string, raster?: Raster): GerberFilm => {
       [x, y] = to;
       if (aperture) flash(aperture);
     } else {
-      // D01, or a coordinate with the operation left out: the last one, which is a draw here
       const points = path(to, wi ? coordinate(wi) : 0, wj ? coordinate(wj) : 0);
       if (region) {
         if (!region.length) region.push([[x, y]]);
