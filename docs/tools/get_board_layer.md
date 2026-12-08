@@ -56,6 +56,10 @@ interface BrdItem {
   y?: number;
   rotation?: number;        // degrees counterclockwise
   height?: number;          // character height
+  charWidth?: number;       // character width
+  spacing?: number;         // gap between characters
+  lineWidth?: number;       // stroke width when plotted (17.x and later)
+  hatch?: Array<OutlineContour & { width: number }>; // the hatch lines of a shape that is not solid
   mirrored?: boolean;       // drawn mirror-imaged, as seen from the top (17.x and later)
   justify?: "left" | "center" | "right";
   extent?: { minX: number; minY: number; maxX: number; maxY: number }; // in place of contours past 200 points

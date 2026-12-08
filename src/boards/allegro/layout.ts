@@ -90,7 +90,7 @@ const V16: typeof V17 = {
 };
 
 /** Read a board's layout, or an error string when its object stream cannot be walked. */
-export const readBrdLayout = (buf: Buffer, info: BrdInfo): BoardLayout | string => {
+export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardLayout | string => {
   if (buf.byteOffset % 4) buf = Buffer.from(buf); // shortcut: assumes a little-endian host, as all supported targets are
   const w = new Uint32Array(buf.buffer, buf.byteOffset, buf.length >>> 2);
   const n = w.length;
@@ -98,7 +98,10 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo): BoardLayout | string 
   if (typeof blocks === "string") return blocks;
   const { starts, byKey } = blocks;
   const i32 = (i: number) => w[i] | 0;
-  const um = (raw: number) => Math.round(raw * info.mmPerUnit * 1000);
+  // `exact` keeps a length to the file's resolution: the product, cleared of float noise below a picometre
+  const um = exact
+    ? (raw: number) => Math.round(raw * info.mmPerUnit * 1e9) / 1e6
+    : (raw: number) => Math.round(raw * info.mmPerUnit * 1000);
   const str = (id: number) => info.strings.get(id);
   const type = (i: number) => w[i] & 0xff;
   const cls = (i: number) => (w[i] >>> 16) & 0xff;
@@ -371,6 +374,7 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo): BoardLayout | string 
   // 0x07 instance (holding the refdes and its 0x06 part, whose word 3 is the device type) and its
   // first 0x32 pad.
   const components: BoardComponent[] = [];
+  const loosePads: NonNullable<BoardLayout["loosePads"]> = [];
   const refdesOf = new Map<number, string>(); // 0x2D placement or 0x32 pad key -> refdes
   const pinOf = new Map<number, string>(); // 0x32 pad key -> REFDES.PIN
   const pinsByNet = new Map<string, Array<{ refdes: string; pin: string }>>();
@@ -379,8 +383,7 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo): BoardLayout | string 
     for (const i of chain(w[d + 9], w[d + 1], 0x2d)) {
       const inst = find(w[i + O.instPart], 0x07);
       const refdes = inst === undefined ? undefined : str(w[inst + O.refdes]);
-      if (!refdes) continue; // unnamed mechanical symbols
-      refdesOf.set(w[i + 1], refdes);
+      if (refdes) refdesOf.set(w[i + 1], refdes);
       const part = inst === undefined ? undefined : partOf(inst);
       // side: 0 top; 1 (to g14.09) or 3 (from g14.14) bottom; 2 an embedded part facing down,
       // byte 3 its copper layer
@@ -402,6 +405,19 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo): BoardLayout | string 
         const ps = padstack(w[o + 6]);
         const geo = ps?.pad(bottom && ps.layers > 1 ? ps.layers - 1 : 0);
         const pin = str(w[pd + 2]) ?? "";
+        if (!refdes) {
+          // a symbol with no reference designator (a mounting hole, a fiducial): its pads stand alone
+          const turn = (w[pd + (v16 ? 9 : extra + 10)] | 0) / 1000;
+          loosePads.push({
+            x: um(X + lx * Math.cos(rot) - ly * Math.sin(rot)),
+            y: um(Y + lx * Math.sin(rot) + ly * Math.cos(rot)),
+            rotation: (((bottom ? raw - turn : raw + turn) % 360) + 360) % 360,
+            net: netOf.get(w[p + 1]) ?? "",
+            mirrored: bottom,
+            ...(ps ? { padstack: str(w[padstackAt(w[o + 6])! + 3]) } : {}),
+          });
+          continue;
+        }
         refdesOf.set(w[p + 1], refdes);
         pinOf.set(w[p + 1], `${refdes}.${pin}`);
         const net = netOf.get(w[p + 1]) ?? "";
@@ -420,6 +436,7 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo): BoardLayout | string 
         });
         if (net) (pinsByNet.get(net) ?? pinsByNet.set(net, []).get(net)!).push({ refdes, pin });
       }
+      if (!refdes) continue;
       const props = {
         ...(part === undefined ? {} : properties(w[part + 8], w[part + 1])),
         ...(v16 || inst === undefined ? {} : properties(w[inst + 9], w[inst + 1])),
@@ -434,6 +451,7 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo): BoardLayout | string 
         x: um(X),
         y: um(Y),
         rotation: bottom ? (360 - raw) % 360 : raw,
+        ...(bottom ? { mirrored: true } : {}),
         layer: cls(i) === 2 ? layerName(w[i] >>> 24) : bottom ? bottomLayer : topLayer,
         pads,
       });
@@ -480,8 +498,9 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo): BoardLayout | string 
     return out;
   };
 
-  // Shapes 0x28: word 5 its flags (bit 0 filled), its first 0x34 void one word before its first
-  // ring segment. A void chains to the next through word 2, back to the shape at the end, its
+  // Shapes 0x28: its flags in word 5 (word 10 in 16.x), bit 0 filled; its first 0x34 void one
+  // word before its first ring segment; from g14.04 its first 0x20 patch set in word 11, each a
+  // family of hatch lines chained from its word 3. A void chains to the next through word 2, back to the shape at the end, its
   // ring from word 6 (5 in 16.x). Rectangles 0x24 (outline) and 0x0E (filled) hold two corners
   // before rotation, then the rotation in millidegrees about the first corner seven words on.
   const voids = (shape: number) =>
@@ -506,7 +525,7 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo): BoardLayout | string 
     return { points };
   };
   const areaItem = (i: number, layer: string): BoardItem => {
-    const filled = type(i) === 0x0e || Boolean(w[i + 5] & 1);
+    const filled = type(i) === 0x0e || Boolean(w[i + (v16 ? 10 : 5)] & 1);
     const outline = type(i) === 0x28 ? contours(segments(i, w[i + O.shapeSeg])) : [rectangle(i)];
     const holes = type(i) === 0x28 ? voids(i) : [];
     const item: BoardItem = { kind: type(i) === 0x28 ? "shape" : "rectangle", layer, filled };
@@ -519,6 +538,11 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo): BoardLayout | string 
             1e2
         ) / 1e4;
     else if (type(i) === 0x28) item.width = segments(i, w[i + O.shapeSeg])[0]?.width ?? 0;
+    if (!filled && type(i) === 0x28 && !v16) {
+      const hatch = chain(w[i + 11], w[i + 1], 0x20).flatMap((set) => segments(set, w[set + 3]));
+      if (hatch.length)
+        item.hatch = hatch.map((piece) => ({ width: piece.width, ...contours([piece])[0] }));
+    }
     return item;
   };
   const copper = new Set<number>();
@@ -571,10 +595,10 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo): BoardLayout | string 
   // height in word 2.
   const blocksTable = starts.find((i) => type(i) === 0x36 && ((w[i] >>> 16) & 0xffff) === 8);
   const rowWords = v16 ? 8 : f === at("g14.04") || f === at("g16.01") ? 16 : 17;
-  const textHeight = (block: number) => {
+  const textBlockRow = (block: number) => {
     if (blocksTable === undefined || !block || block > w[blocksTable + (v16 ? 3 : 4)])
       return undefined;
-    return um(i32(blocksTable + (v16 ? 7 : v174 ? 9 : 8) + rowWords * (block - 1) + 2));
+    return blocksTable + (v16 ? 7 : v174 ? 9 : 8) + rowWords * (block - 1);
   };
   const JUSTIFY = { 1: "left", 2: "right", 3: "center" } as const;
   const textItem = (line: number, layer: string): BoardItem => {
@@ -592,8 +616,15 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo): BoardLayout | string 
     if (t === undefined) return item;
     const style = w[t + 5];
     item.rotation = (w[t + (v16 ? 9 : v174 ? 14 : 13)] | 0) / 1000;
-    const height = textHeight(style & 0xff);
-    if (height !== undefined) item.height = height;
+    // a text block row: the character height, width and spacing in words 2 to 4 and, from
+    // g14.04, the photoplot stroke width in word 7 (8 in the 17-word rows)
+    const row = textBlockRow(style & 0xff);
+    if (row !== undefined) {
+      item.height = um(i32(row + 2));
+      item.charWidth = um(i32(row + 3));
+      item.spacing = um(i32(row + 4));
+      if (!v16) item.lineWidth = um(i32(row + (rowWords === 17 ? 8 : 7)));
+    }
     const mirror = style >>> 24;
     if (!v16) item.mirrored = f >= at("g14.14") ? Boolean(mirror & 2) : mirror === 1;
     const justify = JUSTIFY[((style >>> 16) & 0xff) as 1 | 2 | 3];
@@ -886,6 +917,8 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo): BoardLayout | string 
 
   return {
     copperLayers,
+    etchList: etchEntries,
+    loosePads,
     layers,
     components,
     nets,

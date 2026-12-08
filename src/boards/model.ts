@@ -75,6 +75,7 @@ export interface BoardComponent {
   y: number;
   rotation: number; // degrees counterclockwise, as seen from the component's side
   layer: string; // top or bottom copper layer name
+  mirrored?: true; // placed face down: its footprint is mirrored left to right before it is turned
   pads: BoardPad[];
 }
 
@@ -131,15 +132,30 @@ export interface BoardItem {
   y?: number;
   rotation?: number; // degrees counterclockwise
   height?: number; // character height
+  charWidth?: number; // character width
+  spacing?: number; // gap between characters
+  lineWidth?: number; // stroke width when plotted
+  hatch?: Array<OutlineContour & { width: number }>; // the hatch lines of a shape that is not solid
   mirrored?: boolean;
   justify?: "left" | "center" | "right";
 }
 
 export interface BoardLayout {
   copperLayers: Array<{ name: string; plane: boolean }>;
+  /** Allegro: the whole conductor list, which on some boards also names the dielectrics between. */
+  etchList?: Array<{ name: string; plane: boolean; copper: boolean }>;
   /** Every layer class with its subclasses, user ones first, as CLASS/SUBCLASS names. */
   layers: Array<{ class: string; subclasses: string[] }>;
   components: BoardComponent[];
+  /** Allegro: the pads of placed symbols that have no reference designator, in board coordinates. */
+  loosePads?: Array<{
+    x: number;
+    y: number;
+    rotation: number;
+    net: string;
+    mirrored: boolean;
+    padstack?: string;
+  }>;
   nets: BoardNet[];
   /** Board-level and component graphics, text and non-copper shapes, in file order. */
   items: BoardItem[];

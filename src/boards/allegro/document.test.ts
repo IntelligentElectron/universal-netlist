@@ -1,0 +1,200 @@
+import { describe, it, expect } from "vitest";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { alignedBuffer } from "../load.js";
+import { placePoints, placer } from "../placement.js";
+import { toUniversalBoardDocument, type UniversalBoard } from "../universal-board.js";
+import { readBrdInfo, type BrdInfo } from "./brd.js";
+import { readBrdBoard } from "./document.js";
+
+const FIXTURES = path.resolve(import.meta.dirname, "../../../test/fixtures");
+const CADENCE = path.join(FIXTURES, "cadence");
+const BBB = path.join(
+  CADENCE,
+  "BeagleBone-Black/ALLEGRO/BeagleBone Black_PCB_RevC_No Logo_210401.brd"
+);
+const BBB_IPC = path.join(FIXTURES, "ipc2581/BeagleBone Black_PCB_RevC_No Logo_210401.xml");
+const XM = path.join(CADENCE, "BeagleBoard-xM/PCB/ALLEGRO/BeagleBoard-xM.brd");
+const DUNE = path.join(CADENCE, "dune-gps-interface-board/gps_interface_boardv49dc_downrev.brd");
+
+const boardFiles = (dir: string): string[] =>
+  readdirSync(dir).flatMap((entry) => {
+    const full = path.join(dir, entry);
+    if (statSync(full).isDirectory()) return boardFiles(full);
+    return /\.brd$/i.test(entry) ? [full] : [];
+  });
+
+const read = (file: string): UniversalBoard => {
+  const buf = alignedBuffer(readFileSync(file));
+  const board = readBrdBoard(buf, readBrdInfo(buf) as BrdInfo);
+  if (typeof board === "string") throw new Error(board);
+  return board;
+};
+
+const copperNames = (board: UniversalBoard) =>
+  board.layers.filter((l) => l.type === "copper").map((l) => l.name);
+
+describe("an Allegro board as a Universal Board", () => {
+  // the second copy of the BeagleBone Black board is the same file
+  const files = boardFiles(CADENCE).filter((f) => !f.includes("beaglebone-black-beagleboard"));
+
+  it.each(files.map((f) => [path.basename(f), f]))(
+    "%s is a valid document",
+    (_name, file) => {
+      const board = read(file);
+      // the writer validates what it writes: the schema, then every reference between keys
+      const document = toUniversalBoardDocument(board, {
+        origin: { type: "vendor", source: { vendor: "cadence", fileType: ".brd" } },
+      });
+      expect(document.layers[0]).toBeDefined();
+      expect(Object.keys(document.components).length).toBeGreaterThan(0);
+    },
+    180_000
+  );
+
+  it.skipIf(!existsSync(BBB_IPC))(
+    "puts every pad where Allegro's IPC-2581 export of the board puts it, on both sides",
+    () => {
+      const board = read(BBB);
+      const layers = new Map(board.layers.map((l) => [l.name, l]));
+      const outer = [copperNames(board)[0], copperNames(board).at(-1)!];
+
+      // the export: one <Pad> per pin and layer, with its location and padstack
+      const exported = new Map<string, string>();
+      const xml = readFileSync(BBB_IPC, "utf8");
+      for (const feature of xml.matchAll(
+        /<LayerFeature layerRef="([^"]*)">(.*?)<\/LayerFeature>/gs
+      )) {
+        if (!outer.includes(feature[1])) continue;
+        for (const pad of feature[2].matchAll(/<Pad padstackDefRef="([^"]*)">(.*?)<\/Pad>/gs)) {
+          const pin = /<PinRef pin="([^"]*)" componentRef="([^"]*)"/.exec(pad[2]);
+          const at = /<Location x="([^"]*)" y="([^"]*)"/.exec(pad[2]);
+          if (!pin || !at) continue;
+          exported.set(`${pin[2]}.${pin[1]}@${feature[1]}`, `${+at[1]},${+at[2]},${pad[1]}`);
+        }
+      }
+
+      // the document: each footprint pad through the placement rule
+      const placed = new Map<string, string>();
+      for (const [refdes, component] of Object.entries(board.components)) {
+        const mirrored = component.layer === outer[1];
+        const place = placer(component, mirrored);
+        for (const pad of board.footprints![component.footprint].pads) {
+          if (!pad.pin) continue; // the export names no pin for a mechanical hole
+          const [x, y] = place(pad.x, pad.y);
+          for (const layer of Object.keys(board.padstacks![pad.padstack].pads)) {
+            const on = mirrored ? (layers.get(layer)!.opposite ?? layer) : layer;
+            if (outer.includes(on))
+              placed.set(`${refdes}.${pad.pin}@${on}`, `${x},${y},${pad.padstack}`);
+          }
+        }
+      }
+
+      expect(exported.size).toBe(1903);
+      expect([...exported.keys()].filter((k) => k.endsWith(`@${outer[1]}`)).length).toBe(775);
+      expect(Object.fromEntries(placed)).toEqual(Object.fromEntries(exported));
+    },
+    180_000
+  );
+
+  it("draws each component's graphics once: in its footprint, or on the board", () => {
+    const board = read(DUNE);
+    // U102's footprint states its silkscreen; nothing of it is repeated among the board's drawings
+    const footprint = board.footprints![board.components.U102.footprint];
+    expect(Object.keys(footprint.drawings ?? {})).toContain("PACKAGE_GEOMETRY/SILKSCREEN_TOP");
+    // every text is a board drawing at its real position, the reference designators included
+    const labels = (board.drawings!["REF_DES/SILKSCREEN_TOP"] ?? []).flatMap((d) =>
+      "text" in d ? [d.text] : []
+    );
+    expect(labels).toContain("U102");
+    for (const fp of Object.values(board.footprints!)) {
+      for (const drawn of Object.values(fp.drawings ?? {})) {
+        expect(drawn.some((d) => "text" in d)).toBe(false);
+      }
+    }
+  });
+
+  it("names the layers of the stackup, top to bottom, with the dielectrics the board names", () => {
+    const stack = read(DUNE).layers.filter((l) => l.type === "copper" || l.type === "dielectric");
+    expect(stack.slice(0, 4)).toEqual([
+      {
+        name: "dielectric 1",
+        type: "dielectric",
+        thickness: 25.4,
+        material: "SOLDERMASK",
+        dielectricConstant: 4,
+        lossTangent: 0.022,
+      },
+      { name: "TOP", type: "copper", opposite: "BOTTOM", thickness: 35.56, material: "COPPER" },
+      {
+        name: "2116 HR PREGPREG 1",
+        type: "dielectric",
+        thickness: 109.22,
+        material: "FR4_4.2",
+        dielectricConstant: 4.2,
+        lossTangent: 0.023,
+      },
+      {
+        name: "2116 HR PREGPREG 2",
+        type: "dielectric",
+        thickness: 109.22,
+        material: "FR4_4.2",
+        dielectricConstant: 4.2,
+        lossTangent: 0.023,
+      },
+    ]);
+    expect(stack).toHaveLength(25);
+    expect(stack.filter((l) => l.type === "copper")).toHaveLength(8);
+  });
+
+  it("reads the solid shapes of a 16.x board as pours", () => {
+    const copper = read(XM).copper!;
+    const pours = Object.values(copper).flatMap((c) => c.pours ?? []);
+    expect(pours.length).toBe(1938);
+  });
+
+  it("keeps lengths to the file's resolution", () => {
+    // this board's database unit is 0.01 mil, 0.254 µm
+    const { x, y } = read(DUNE).components.U102;
+    expect([x, y]).toEqual([97964.752, 90350.086]);
+  });
+
+  it("mounts a bottom-side fiducial with no reference designator through a mirrored padstack", () => {
+    const board = read(BBB);
+    const fiducials = (board.copper![""].vias ?? []).filter((v) =>
+      v.padstack.startsWith("FUD_40C118MA")
+    );
+    expect(fiducials.map((v) => v.padstack).sort()).toEqual([
+      "FUD_40C118MA",
+      "FUD_40C118MA",
+      "FUD_40C118MA",
+      "FUD_40C118MA (mirrored)",
+      "FUD_40C118MA (mirrored)",
+      "FUD_40C118MA (mirrored)",
+    ]);
+    expect(Object.keys(board.padstacks!["FUD_40C118MA"].pads)).toContain("TOP");
+    expect(Object.keys(board.padstacks!["FUD_40C118MA (mirrored)"].pads)).toContain("BOTTOM");
+  });
+});
+
+describe("the placement rule", () => {
+  it("mirrors a bottom-side footprint left to right, then turns it", () => {
+    const at = { x: 100, y: 50, rotation: 90 };
+    expect(placer(at, false)(10, 2)).toEqual([98, 60]);
+    expect(placer(at, true)(10, 2)).toEqual([98, 40]);
+    // a mirror reverses the way an arc runs
+    expect(
+      placePoints(
+        [
+          [0, 0],
+          [2, 0, 1, 0, "cw"],
+        ],
+        at,
+        true
+      )
+    ).toEqual([
+      [100, 50],
+      [100, 48, 100, 49, "ccw"],
+    ]);
+  });
+});

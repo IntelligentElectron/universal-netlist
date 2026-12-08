@@ -292,6 +292,9 @@ describe.skipIf(!existsSync(BBB))("layers, graphics, text and copper shapes of a
       y: 5398,
       rotation: 270,
       height: 1016,
+      charWidth: 838,
+      spacing: 178,
+      lineWidth: 127,
       mirrored: true,
       justify: "left",
     });
