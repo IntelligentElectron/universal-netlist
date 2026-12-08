@@ -297,8 +297,11 @@ export const drawFilm = (
   };
 
   /** The document's name for a pad layer the film names by class and subclass. */
+  const named = new Set(board.layers.map((l) => l.name));
   const padLayer = (subclass: string, cls = "PIN") =>
-    copper.has(subclass) ? subclass : `${cls}/${subclass}`;
+    copper.has(subclass) || (named.has(subclass) && !named.has(`${cls}/${subclass}`))
+      ? subclass
+      : `${cls}/${subclass}`;
 
   const nets = netsByPin(board);
   /** Whether something on the layer connects to a pad of this net centred here. */

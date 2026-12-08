@@ -327,6 +327,11 @@ export interface PcbDocLeftOut {
   unknownPadShapes: number;
   /** Pads on a net that carry no pin name. */
   unnamedPins: number;
+  /**
+   * Mask or paste openings a figure asks for that the document cannot state: sized by a rule
+   * among several, smaller than the figure, or on a figure off the outer copper layers.
+   */
+  maskOpenings: number;
 }
 
 export interface PcbDocDocument {
@@ -463,9 +468,20 @@ const arcTo = (from: RegionVertex, to: RegionVertex): UnitPoint | undefined => {
 const padFigure = (
   figure: PadFigure,
   flip: "x" | "y" | undefined,
-  leftOut: PcbDocLeftOut
+  /** Counts a shape the reader does not know; absent for an opening, whose pad was counted. */
+  leftOut: PcbDocLeftOut | undefined,
+  /** How far the figure reaches beyond the pad on every side: a mask or paste opening. */
+  grow = 0
 ): BoardPad | undefined => {
+  // a round pad of no size is no copper, and still opens the mask by its expansion
+  if (figure.shape === 1 && figure.width === 0 && figure.height === 0 && grow > 0)
+    return { shape: "circle", width: um(2 * grow) };
   if (figure.width <= 0 || figure.height <= 0) return undefined;
+  const grown = { ...figure, width: figure.width + 2 * grow, height: figure.height + 2 * grow };
+  if (grown.width <= 0 || grown.height <= 0) return undefined;
+  // a rounded corner keeps its centre: its radius grows with the figure
+  const corner = (Math.min(figure.width, figure.height) / 2) * (figure.cornerPercent / 100) + grow;
+  figure = grown;
   const [width, height] = [um(figure.width), um(figure.height)];
   // every figure is its own mirror image; only where it sits from the hole changes
   const offsetX = um(flip === "x" ? -figure.offsetX : figure.offsetX);
@@ -480,7 +496,7 @@ const padFigure = (
     case 2:
       return rectangle;
     case 9: {
-      const radius = um((Math.min(figure.width, figure.height) / 2) * (figure.cornerPercent / 100));
+      const radius = um(Math.max(0, corner));
       return radius > 0 ? { shape: "roundrect", width, height, radius, ...offset } : rectangle;
     }
     case 3: {
@@ -500,7 +516,7 @@ const padFigure = (
       return { shape: "polygon", points: corners.map(([x, y]) => [um(x), um(y)]), ...offset };
     }
     default:
-      leftOut.unknownPadShapes++;
+      if (leftOut) leftOut.unknownPadShapes++;
       return undefined;
   }
 };
@@ -654,6 +670,7 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     otherRegions: 0,
     unknownPadShapes: 0,
     unnamedPins: 0,
+    maskOpenings: 0,
   };
 
   // Layer names: every layer number's, the outline's, and a keepout layer's per copper layer.
@@ -783,18 +800,96 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     }
   };
 
-  for (const t of tracks) state(t, trackShape(t));
-  for (const a of arcs) state(a, arcShape(a));
-  for (const f of fills) state(f, fillShape(f));
+  // A figure's own openings in the solder mask and the paste, by the stream and index of the figure.
+  const extended = records(doc, "ExtendedPrimitiveInformation");
+  if (typeof extended === "string") return extended;
+  const openings = new Map(
+    extended
+      .filter((f) => f.TYPE === "Mask")
+      .map((f) => [`${f.PRIMITIVEOBJECTID}#${f.PRIMITIVEINDEX}`, f])
+  );
+  const rulesData = readStream(doc, "Rules6/Data");
+  const rules = rulesData ? readTextRecords(rulesData, true) : [];
+  if (typeof rules === "string") return `Rules6: ${rules}`;
+  /**
+   * The expansion the rules give a track, arc, fill or region: that of the first enabled rule,
+   * in priority order, that is not one for pads or vias alone. It is stated when that rule
+   * is over every object; a rule with another query needs the query language.
+   */
+  const ruleExpansion = (kind: string): number | undefined => {
+    const rule = rules
+      .map((r) => r.fields)
+      .filter((f) => f.RULEKIND === kind && f.ENABLED !== "FALSE")
+      .sort((a, b) => (Number(a.PRIORITY) || 0) - (Number(b.PRIORITY) || 0))
+      .find((f) => !/^is(via|pad)$/i.test(f.SCOPE1EXPRESSION ?? ""));
+    return rule?.SCOPE1EXPRESSION === "All" ? units(rule.EXPANSION) : undefined;
+  };
+  /**
+   * State the openings a figure on an outer copper layer asks for: the figure grown by the
+   * expansion, which for an area is the area and a line of twice the expansion along its edges.
+   */
+  const open = (kind: string, index: number, h: Head, shape: Shape): void => {
+    const f = openings.get(`${kind}#${index}`);
+    // a keepout is drawn on no film, and neither is the opening its record asks for
+    if (!f || h.keepout) return;
+    for (const [mode, manual, rule, onTop, onBottom] of [
+      [
+        f.SOLDERMASKEXPANSIONMODE,
+        f.SOLDERMASKEXPANSION_MANUAL,
+        "SolderMaskExpansion",
+        LAYER.topSolder,
+        LAYER.bottomSolder,
+      ],
+      [
+        f.PASTEMASKEXPANSIONMODE,
+        f.PASTEMASKEXPANSION_MANUAL,
+        "PasteMaskExpansion",
+        LAYER.topPaste,
+        LAYER.bottomPaste,
+      ],
+    ] as const) {
+      if (mode !== "Rule" && mode !== "Manual") continue;
+      const grow = mode === "Manual" ? units(manual) : ruleExpansion(rule);
+      const layer = h.layer === top ? onTop : h.layer === bottom ? onBottom : undefined;
+      if (grow === undefined || layer === undefined || (grow < 0 && shape.width === undefined)) {
+        leftOut.maskOpenings++;
+        continue;
+      }
+      const on: Head = { ...h, layer, net: undefined, polygon: undefined, keepout: false };
+      if (shape.width !== undefined) {
+        if (shape.width + 2 * grow > 0) state(on, { ...shape, width: shape.width + 2 * grow });
+        continue;
+      }
+      state(on, shape);
+      if (grow > 0)
+        for (const ring of [shape.points, ...(shape.voids ?? [])]) {
+          const [first, last] = [ring[0], ring.at(-1)!];
+          const closed = first[0] === last[0] && first[1] === last[1];
+          state(on, {
+            points: closed ? ring : [...ring, [first[0], first[1]]],
+            width: 2 * grow,
+          });
+        }
+    }
+  };
+
+  /** State a figure and the openings it asks for. */
+  const figure = (kind: string, index: number, h: Head, shape: Shape): void => {
+    state(h, shape);
+    open(kind, index, h, shape);
+  };
+  for (const [k, t] of tracks.entries()) figure("Track", k, t, trackShape(t));
+  for (const [k, a] of arcs.entries()) figure("Arc", k, a, arcShape(a));
+  for (const [k, f] of fills.entries()) figure("Fill", k, f, fillShape(f));
   const cutouts: Shape[] = [];
-  for (const r of regions) {
+  for (const [k, r] of regions.entries()) {
     // an outline of fewer than three vertices encloses nothing; the files hold some of one
     if (r.outline.length < 3) {
       leftOut.emptyRegions++;
       continue;
     }
     if (r.boardCutout) cutouts.push(regionShape(r));
-    else if (r.kind === 0) state(r, regionShape(r));
+    else if (r.kind === 0) figure("Region", k, r, regionShape(r));
     else if (r.kind === 1) leftOut.cutouts++;
     else leftOut.otherRegions++;
   }
@@ -843,6 +938,24 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
       if (isPlaneLayer(n)) continue;
       const figure = padFigure(pad.figure(n), flip, leftOut);
       if (figure) figures[layerKey(n, false, flip !== undefined)] = figure;
+    }
+    // The openings over the pad: in the solder mask on a side the pad has copper on and is
+    // not tented, and in the paste for a pad of one side.
+    for (const [side, solder, paste, tented] of [
+      [top, LAYER.topSolder, LAYER.topPaste, pad.tentedTop],
+      [bottom, LAYER.bottomSolder, LAYER.bottomPaste, pad.tentedBottom],
+    ] as const) {
+      if (pad.layer !== LAYER.multiLayer && pad.layer !== side) continue;
+      const mirrored = flip !== undefined;
+      const opening = tented
+        ? undefined
+        : padFigure(pad.figure(side), flip, undefined, pad.solderExpansion);
+      if (opening) figures[layerKey(solder, false, mirrored)] = opening;
+      const pasted =
+        pad.layer === side
+          ? padFigure(pad.figure(side), flip, undefined, pad.pasteExpansion)
+          : undefined;
+      if (pasted) figures[layerKey(paste, false, mirrored)] = pasted;
     }
     return { ...hole(pad, flip), pads: figures };
   };
@@ -903,6 +1016,15 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     for (const n of span) {
       if (isPlaneLayer(n) || via.diameter(n) <= 0) continue;
       figures[layerKey(n, false, false)] = { shape: "circle", width: um(via.diameter(n)) };
+    }
+    // the solder mask opens over each end of the via that is on an outer layer and not tented
+    for (const [side, solder, tented] of [
+      [top, LAYER.topSolder, via.tentedTop],
+      [bottom, LAYER.bottomSolder, via.tentedBottom],
+    ] as const) {
+      const width = via.diameter(side) + 2 * via.solderExpansion;
+      if (span.includes(side) && !tented && via.diameter(side) > 0 && width > 0)
+        figures[layerKey(solder, false, false)] = { shape: "circle", width: um(width) };
     }
     const [x, y] = onBoard.map(via.x, via.y);
     (copperOf(netName(via.net) ?? "").vias ??= []).push({

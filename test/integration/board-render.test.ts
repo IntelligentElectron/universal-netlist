@@ -280,10 +280,11 @@ describe("Allegro boards drawn from the document match their Gerber films", () =
 });
 
 /**
- * Altium boards: the copper films of every fixture board that ships Gerbers, 58 films of
- * eight boards. A film is named by its extension: `GTL` the top layer, `GBL` the bottom,
- * `Gn` the n-th signal layer between them in stack order. No film has a pixel the document
- * draws and the Gerber does not.
+ * Altium boards: the copper, solder mask and paste films of every fixture board that ships
+ * Gerbers, 88 films of eight boards. A film is named by its extension: `GTL` the top layer,
+ * `GBL` the bottom, `Gn` the n-th signal layer between them in stack order, `GTS` and `GBS`
+ * the solder masks, `GTP` and `GBP` the pastes. No film has a pixel the document draws and
+ * the Gerber does not, and the 30 mask and paste films have no differing pixel at all.
  *
  * The document states no texts for an Altium board yet, so a text on copper is a gap, with
  * the count of pixels it accounts for. Inner-layer films are plotted with unconnected pads
@@ -298,6 +299,8 @@ interface AltiumCase {
   gerbers: string;
   films: number;
   gaps?: Record<string, [AltiumGap, number]>;
+  /** Films that draw nothing: the board has nothing on that layer either. */
+  empty?: string[];
 }
 
 const LIME_GAPS: AltiumCase["gaps"] = {
@@ -312,7 +315,7 @@ const ALTIUM_CASES: AltiumCase[] = [
       "cadence/LAUNCHXL-CC1310/hardware/devices/temperatureSensor/temperatureSensor/PCB/temperatureSensor.PcbDoc",
     gerbers:
       "cadence/LAUNCHXL-CC1310/hardware/devices/temperatureSensor/temperatureSensor/Project Outputs for temperatureSensor",
-    films: 2,
+    films: 6,
     gaps: { GTL: ["text on copper", 7537], GBL: ["text on copper", 8430] },
   },
   {
@@ -321,7 +324,7 @@ const ALTIUM_CASES: AltiumCase[] = [
       "altium/nRF52840-Development-Kit/PCA10056-nRF52840 Development Board 3_0_3/Altium Designer files/400236.PcbDoc",
     gerbers:
       "altium/nRF52840-Development-Kit/PCA10056-nRF52840 Development Board 3_0_3/Production files/GERBER",
-    films: 4,
+    films: 8,
   },
   {
     name: "nRF52840 NFC antenna",
@@ -329,14 +332,15 @@ const ALTIUM_CASES: AltiumCase[] = [
       "altium/nRF52840-Development-Kit/PCA64110-NFC antenna flexprint 1_0_1/Altium Designer files/400148.PcbDoc",
     gerbers:
       "altium/nRF52840-Development-Kit/PCA64110-NFC antenna flexprint 1_0_1/Production files/GERBER",
-    films: 2,
+    films: 6,
+    empty: ["GBS", "GTP", "GBP"],
   },
   {
     name: "aberrant sound module",
     board: "altium/aberrant-sound-module/PCB/main_board.PcbDoc",
     gerbers:
       "altium/aberrant-sound-module/Project Outputs for aberrant_sound_module/aberrant_sound_module 1.0.0",
-    films: 2,
+    films: 4,
   },
   ...[
     ["plug/1v2", "LimeSDR_1v2", "LimeSDR_1v2"],
@@ -347,14 +351,14 @@ const ALTIUM_CASES: AltiumCase[] = [
     name: `LimeSDR-USB ${dir}`,
     board: `altium/LimeSDR-USB/hardware/${dir}/PCB/${board}.PcbDoc`,
     gerbers: `altium/LimeSDR-USB/hardware/${dir}/Project Outputs for ${outputs}/Gerber`,
-    films: 12,
+    films: 16,
     gaps: LIME_GAPS,
   })),
 ];
 
-describe("Altium boards drawn from the document match their copper films", () => {
-  it("lists 58 films", () => {
-    expect(ALTIUM_CASES.reduce((n, c) => n + c.films, 0)).toBe(58);
+describe("Altium boards drawn from the document match their copper, mask and paste films", () => {
+  it("lists 88 films", () => {
+    expect(ALTIUM_CASES.reduce((n, c) => n + c.films, 0)).toBe(88);
   });
 
   for (const c of ALTIUM_CASES) {
@@ -369,12 +373,17 @@ describe("Altium boards drawn from the document match their copper films", () =>
         const box = outlineBox(board);
         const copper = board.layers.filter((l) => l.type === "copper");
         const signal = copper.filter((l) => !l.plane);
+        // the mask and the paste of the top come first among the layers of their type
+        const sided = (type: string, side: number): string | undefined =>
+          board.layers.filter((l) => l.type === type)[side]?.name;
         const layerOf = (film: string): string | undefined =>
           film === "GTL"
             ? copper[0].name
             : film === "GBL"
               ? copper.at(-1)!.name
-              : signal[Number(/^G(\d+)$/.exec(film)?.[1])]?.name;
+              : /^G[TB][SP]$/.test(film)
+                ? sided(film[2] === "S" ? "soldermask" : "paste", film[1] === "T" ? 0 : 1)
+                : signal[Number(/^G(\d+)$/.exec(film)?.[1])]?.name;
 
         let films = 0;
         for (const file of readdirSync(dir).sort()) {
@@ -392,7 +401,7 @@ describe("Altium boards drawn from the document match their copper films", () =>
           const film = drawGerber(readFileSync(path.join(dir, file), "latin1"), gerber);
           expect(film.unsupported, name).toEqual([]);
           const document = gerber.like();
-          // the names a film lists for one copper layer: its tracks and pours, pads and vias
+          // the names a film lists for one layer: its tracks and pours, pads and vias, drawings
           const lists = [`ETCH/${layer}`, `PIN/${layer}`, `VIA CLASS/${layer}`, layer];
           drawFilm(board, lists, document, {
             undefinedLineWidth: 0,
@@ -401,7 +410,8 @@ describe("Altium boards drawn from the document match their copper films", () =>
           const difference = compare(document, gerber, REACH);
           if (process.env.RENDER_REPORT)
             console.log(`${c.name} | ${name} | ${difference.onlyFirst} | ${difference.onlySecond}`);
-          expect(difference.filled, name).toBeGreaterThan(0);
+          if (c.empty?.includes(name)) expect(difference.filled, name).toBe(0);
+          else expect(difference.filled, name).toBeGreaterThan(0);
           expect.soft(difference.onlyFirst, `${name}: drawn by the document only`).toBe(0);
           const gap = c.gaps?.[name];
           if (!gap) expect.soft(difference.onlySecond, `${name}: drawn by the Gerber only`).toBe(0);
