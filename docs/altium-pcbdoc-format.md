@@ -248,6 +248,7 @@ A text record is a u32 byte length followed by that many bytes of text. The text
 - 5 of 41,843 `Components6` records end without the zero byte. A reader takes the length as given and drops any trailing zero bytes.
 - The top byte of the length is zero on every record.
 - Keys are upper case in every record of every text stream.
+- A record can write a key more than once. The `Board6` record is several `RECORD=Board` runs joined into one record, and it repeats `LAYER` with different values on every board, `LOCKED` on 8 and `SPLITLINECOUNT` on 204. `Components6` (464 records), `PrimitiveParameters` (8,564), `WaivedViolations` (14) and `Dimensions6` (1) repeat `UNICODE` with different values. Violation records repeat position keys with equal values.
 - In `Rules6` and `Dimensions6`, a u16 precedes each record's length. In `Rules6` it is the rule kind's number.
 - A storage's `Header` count equals the number of records in its `Data` in every text stream except `PrimitiveParameters`. One board is the exception: its three options storages each hold one record under a `Header` count of 0.
 - Bytes above `0x7F` occur in values. Most such records are not valid UTF-8 (**Unconfirmed:** they are text in the Windows code page of the machine that saved the file); in `Components6` and `PrimitiveParameters` some are valid UTF-8 (107 of 856 and 353 of 36,569 records with such bytes). No record carries a `%UTF8%` key, which the schematic format uses for this.
@@ -296,3 +297,4 @@ Every primitive's main block opens with the same 13 bytes.
 - The framing and contents of the storages marked **Unknown.** in §2.
 - The flag bits of the common header, and the polygon indexes past the end of `Polygons6` (§5).
 - What the GUID entries of `FileVersionInfo` mark (§3).
+- The code page of bytes above `0x7F`, and what the repeated `UNICODE` key carries (§4).

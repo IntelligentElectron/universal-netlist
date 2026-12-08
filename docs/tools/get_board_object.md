@@ -116,4 +116,5 @@ interface AttachmentContent extends PcbDocBase {
 
 ## Notes
 
+- An Altium text record can write a key more than once; `properties` gives the last value of each key.
 - A word is resolved when its value is a block key or a string id; a coordinate or count can coincide with one, so a resolution is a lead, not a fact. `referencedBy` has the same caveat.

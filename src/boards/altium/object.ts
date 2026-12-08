@@ -32,6 +32,8 @@ const TEXT_STREAMS = new Set([
   "Classes6",
   "Components6",
   "ConstraintManager",
+  "CustomMaskShapes",
+  "CustomShapes",
   "Design Rule Checker Options6",
   "DifferentialPairs6",
   "Dimensions6",
@@ -41,6 +43,7 @@ const TEXT_STREAMS = new Set([
   "FromTos6",
   "Models",
   "Nets6",
+  "PadViaLibraryLinks",
   "Pin Swap Options6",
   "Polygons6",
   "PrimitiveParameters",
@@ -48,6 +51,8 @@ const TEXT_STREAMS = new Set([
   "SignalClasses",
   "SmartUnions",
   "UniqueIDPrimitiveInformation",
+  "ViaStructureManager",
+  "ViaStructures",
   "WaivedViolations",
 ]);
 
@@ -119,7 +124,7 @@ const storages = (doc: PcbDoc): Array<{ name: string; bytes: number }> =>
   [...doc.streams]
     .filter(([p]) => !p.includes("/") || /^[^/]+\/Data$/.test(p))
     .map(([p, { size }]) => ({ name: p.replace(/\/Data$/, ""), bytes: size }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
 const attachments = (doc: PcbDoc): PcbDocAttachment[] => {
   const models = textRecords(doc, "Models") ?? [];
