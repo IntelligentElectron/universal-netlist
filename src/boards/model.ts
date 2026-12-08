@@ -50,6 +50,8 @@ export interface BoardPadstack {
   soldermaskBottom?: BoardPadFigure;
   pastemaskTop?: BoardPadFigure;
   pastemaskBottom?: BoardPadFigure;
+  /** The figure on Allegro's FILMMASKTOP layer, which some boards plot as their paste film. */
+  filmmaskTop?: BoardPadFigure;
   drillSymbol?: { figure: number; width: number; height: number; text?: string };
   properties?: Record<string, string>;
 }

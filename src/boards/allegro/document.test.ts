@@ -15,6 +15,10 @@ const BBB = path.join(
 );
 const BBB_IPC = path.join(FIXTURES, "ipc2581/BeagleBone Black_PCB_RevC_No Logo_210401.xml");
 const XM = path.join(CADENCE, "BeagleBoard-xM/PCB/ALLEGRO/BeagleBoard-xM.brd");
+const LAUNCHXL = path.join(
+  CADENCE,
+  "LAUNCHXL-CC1310/doc/hardware/cc1310/launchpad/design_files/Cadence/Allegro/LAUNCHXL-CC1310.brd"
+);
 const DUNE = path.join(CADENCE, "dune-gps-interface-board/gps_interface_boardv49dc_downrev.brd");
 
 const boardFiles = (dir: string): string[] =>
@@ -168,6 +172,52 @@ describe("an Allegro board as a Universal Board", () => {
     const copper = read(XM).copper!;
     const pours = Object.values(copper).flatMap((c) => c.pours ?? []);
     expect(pours.length).toBe(1938);
+  });
+
+  it("reads the mask, paste, slot and custom figures of a 16.x padstack", () => {
+    const board = read(XM);
+    const stacks = board.padstacks!;
+    expect(stacks["35X45OV"].pads).toEqual({
+      TOP: { shape: "oval", width: 889, height: 1143 },
+      "PIN/SOLDERMASK_TOP": { shape: "oval", width: 990.6, height: 1244.6 },
+      "PIN/PASTEMASK_TOP": { shape: "oval", width: 889, height: 1143 },
+    });
+    // an oblong hole is a slot, as the padstack's name says in mils
+    expect(stacks["28X86SLOT"]).toMatchObject({ slot: { width: 711.2, height: 2184.4 } });
+    expect(stacks["28X86SLOT"].drill).toBeUndefined();
+    // a drawn outline, offset from the pin
+    expect(stacks["45X130-C"].pads.TOP).toMatchObject({ shape: "polygon", x: 571.5 });
+  });
+
+  it("keys a via's mask figure by the via class, and a pin's by the pin class", () => {
+    // the films open the two apart: a soldermask film lists PIN, VIA CLASS or both
+    for (const [file, vias] of [
+      [XM, ["18RD8", "19RD8", "24RD12", "25RD12"]],
+      [BBB, ["18RD8", "18RD8-1", "24C12D"]],
+    ] as const) {
+      const stacks = read(file).padstacks!;
+      const masks = (name: string) => Object.keys(stacks[name].pads).filter((k) => k.includes("/"));
+      const onVias = Object.keys(stacks).filter((n) => masks(n).some((k) => k.startsWith("VIA_")));
+      expect(onVias.sort()).toEqual([...vias]);
+      for (const name of onVias)
+        expect(masks(name).every((k) => k.startsWith("VIA_CLASS/SOLDERMASK_"))).toBe(true);
+    }
+  });
+
+  it("reads the film-mask figure of a 16.6 padstack", () => {
+    const stacks = read(LAUNCHXL).padstacks!;
+    expect(stacks["950RECTX1000"].pads["PIN/FILMMASKTOP"]).toMatchObject({ shape: "polygon" });
+    expect(stacks.S1400OBL2100_600M1300.slot).toEqual({ width: 600, height: 1300 });
+  });
+
+  it("reads which texts of a 16.x board are mirrored", () => {
+    const texts = Object.values(read(XM).drawings!)
+      .flat()
+      .filter((f) => "text" in f);
+    expect(texts.filter((t) => "mirrored" in t && t.mirrored)).toHaveLength(3637);
+    expect(texts.find((t) => "text" in t && t.text === "500-5010-001 REV C1")).toMatchObject({
+      mirrored: true,
+    });
   });
 
   it("keeps lengths to the file's resolution", () => {

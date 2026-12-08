@@ -299,6 +299,7 @@ const PAD_LAYERS = {
   soldermaskBottom: "PIN/SOLDERMASK_BOTTOM",
   pastemaskTop: "PIN/PASTEMASK_TOP",
   pastemaskBottom: "PIN/PASTEMASK_BOTTOM",
+  filmmaskTop: "PIN/FILMMASKTOP",
 } as const;
 
 const OUTLINES = new Set(["OUTLINE", "DESIGN_OUTLINE", "CUTOUT"]);
@@ -394,12 +395,15 @@ export const brdToUniversalBoard = (
 
   const footprints: NonNullable<UniversalBoard["footprints"]> = {};
   const usedPadstacks = new Set<string>();
+  // which padstacks pins use and which vias use: the file keeps a mask figure of each apart
+  const [onPins, onVias] = [new Set<string>(), new Set<string>()];
   for (const fp of layout.footprints) {
     const users = byFootprint.get(fp.name);
     if (!users) continue; // a definition no component uses is not on the board
     const pads = fp.pins.flatMap((pin) => {
       if (!pin.padstack) return [];
       usedPadstacks.add(pin.padstack);
+      onPins.add(pin.padstack);
       return [
         {
           ...(pin.number ? { pin: pin.number } : {}),
@@ -525,6 +529,7 @@ export const brdToUniversalBoard = (
     for (const via of net.vias) {
       if (!via.padstack) continue;
       usedPadstacks.add(via.padstack);
+      onVias.add(via.padstack);
       c.vias.push({ x: via.x, y: via.y, padstack: via.padstack });
     }
     for (const shape of net.shapes) {
@@ -540,6 +545,7 @@ export const brdToUniversalBoard = (
     if (!loose.padstack) continue;
     const padstack = loose.mirrored ? fromBottom(loose.padstack) : loose.padstack;
     if (padstack === loose.padstack) usedPadstacks.add(padstack);
+    onPins.add(padstack);
     conductors(loose.net).vias.push({
       x: loose.x,
       y: loose.y,
@@ -560,9 +566,24 @@ export const brdToUniversalBoard = (
     const vias = values.viaPadstacks.filter((via) => defined.has(via));
     if (vias.length) values.viaPadstacks = vias;
     else delete values.viaPadstacks;
-    for (const via of vias) usedPadstacks.add(via);
+    for (const via of vias) {
+      usedPadstacks.add(via);
+      onVias.add(via);
+    }
   }
   for (const [name, stack] of defined) if (usedPadstacks.has(name)) padstacks[name] = stack;
+  // A via's mask and paste figures sit on the VIA CLASS layers, a pin's on the PIN layers. A
+  // padstack both use has the figure on both; a mirrored entry is a pin's.
+  for (const [name, stack] of Object.entries(padstacks)) {
+    if (!onVias.has(name)) continue;
+    const pads: BoardPadstack["pads"] = {};
+    for (const [layer, figure] of Object.entries(stack.pads)) {
+      const masked = layer.startsWith("PIN/");
+      if (!masked || onPins.has(name)) pads[layer] = figure;
+      if (masked) pads[`VIA_CLASS/${layer.slice(4)}`] = figure;
+    }
+    padstacks[name] = { ...stack, pads };
+  }
   const copperKey: NonNullable<UniversalBoard["copper"]> = {};
   for (const [net, c] of copperOf) {
     copperKey[net] = {

@@ -7,10 +7,11 @@
  * one grid of 25 µm pixels, from the document and from the Gerber file, and the pixels one
  * picture fills with no filled pixel of the other within one pixel are counted.
  *
- * Every film is listed: 68 films of five boards. 44 agree with no differing pixel either
- * way. No film has a pixel the document draws and the Gerber does not. The other 24 hold
- * something the document does not state, each named below with the count of pixels it
- * accounts for. Two pictures that agree do so to within 25 to 50 µm.
+ * Every film is listed: 68 films of five boards. 63 agree with no differing pixel either
+ * way. No film has a pixel the document draws and the Gerber does not. The other five are
+ * drill drawings, which hold symbols and a chart the document does not state, each named
+ * below with the count of pixels it accounts for. Two pictures that agree do so to within
+ * 25 to 50 µm.
  *
  * Text is the one thing left out of the comparison: the document states a text's string,
  * place and size, not its strokes, so a box around each text is ignored in both pictures.
@@ -34,12 +35,8 @@ const REACH = 1;
 
 /** What a film holds that the document does not state. */
 type Gap =
-  /** Pads whose shape is a drawn outline or a rounded rectangle; a 16.x board's padstacks state circles, rectangles and ovals only. */
-  | "pad shapes"
-  /** Mask and paste openings; a 16.x board's padstacks state copper pads only. */
-  | "mask and paste pads"
   /** Drill symbols and the drill chart; the document states each hole, not the symbol drawn for it. */
-  | "drill drawing";
+  "drill drawing";
 
 interface BoardCase {
   name: string;
@@ -92,13 +89,8 @@ const CASES: BoardCase[] = [
     layout: "CutiePi_V2_3.brd",
     texts: 3560,
     drills: ["CutiePi/CutiePi_V2_3_TapeOut/CutiePi_V2_3_CAM/cutiepi_v2_3-1-6.drl"],
-    // the ten more are 0.6 and 0.65 mm holes of slotted pads, which the rout file cuts
-    holes: { drillFiles: 1162, document: 1172 },
+    holes: { drillFiles: 1162, document: 1162 },
     gaps: {
-      "top.art": ["pad shapes", 1022],
-      "solder_top.art": ["mask and paste pads", 1701345],
-      "solder_bot.art": ["mask and paste pads", 514690],
-      "CutiePi_V2_3_SMT/paste_top.art": ["mask and paste pads", 798268],
       "drill-1-6.art": ["drill drawing", 30881],
     },
     undrawn: ["BOARD GEOMETRY", "PACKAGE GEOMETRY"].flatMap((cls) => [
@@ -122,11 +114,6 @@ const CASES: BoardCase[] = [
     ),
     holes: { drillFiles: 262, document: 262 },
     gaps: {
-      "Top.art": ["pad shapes", 22316],
-      "soldmask_top.art": ["mask and paste pads", 164878],
-      "soldmask_bottom.art": ["mask and paste pads", 139642],
-      "assembly/paste_top.art": ["mask and paste pads", 112910],
-      "assembly/paste_bottom.art": ["mask and paste pads", 79500],
       "drill.art": ["drill drawing", 40259],
     },
     undrawn: ["MANUFACTURING/NCLEGEND-1-2"],
@@ -142,14 +129,8 @@ const CASES: BoardCase[] = [
     drills: ["LAUNCHXL-CC1310-1-4.drl", "LAUNCHXL-CC1310-1-4-np.drl"].map(
       (n) => `LAUNCHXL-CC1310/doc/hardware/cc1310/launchpad/design_files/PCB/Drill/${n}`
     ),
-    // the two more are 0.6 mm holes
-    holes: { drillFiles: 613, document: 615 },
+    holes: { drillFiles: 613, document: 613 },
     gaps: {
-      "LAUNCHXL-CC1310_Top.art": ["pad shapes", 105591],
-      "LAUNCHXL-CC1310_soldmask_top.art": ["mask and paste pads", 952802],
-      "LAUNCHXL-CC1310_soldmask_bottom.art": ["mask and paste pads", 457598],
-      "LAUNCHXL-CC1310_paste_top.art": ["mask and paste pads", 372819],
-      "LAUNCHXL-CC1310_paste_bottom.art": ["mask and paste pads", 14128],
       "LAUNCHXL-CC1310_drill.art": ["drill drawing", 262934],
     },
     undrawn: ["DEVICE TYPE/SILKSCREEN_TOP", "DRAWING FORMAT/ANTENNA_GROUND"],
@@ -164,15 +145,9 @@ const CASES: BoardCase[] = [
     drills: ["1-2", "1-3", "1-6"].map(
       (span) => `BeagleBoard-xM/PCB/GERBER/DRILL/BeagleBoard_xM_RevC1_NCDRILL_${span}.tap`
     ),
-    // the six more are three 0.711 mm and three 1.016 mm holes
-    holes: { drillFiles: 1646, document: 1652 },
+    holes: { drillFiles: 1646, document: 1646 },
     suppressed: ["lyr2", "lyr3", "lyr4", "lyr5"].map((l) => `xM_RevC1_${l}.art`),
     gaps: {
-      "xM_RevC1_lyr6.art": ["pad shapes", 494],
-      "xM_RevC1_smc.art": ["mask and paste pads", 2143613],
-      "xM_RevC1_sms.art": ["mask and paste pads", 1902821],
-      "xM_RevC1_spc.art": ["mask and paste pads", 1018549],
-      "xM_RevC1_sps.art": ["mask and paste pads", 519390],
       "xM_RevC1_fab1.art": ["drill drawing", 359021],
     },
     undrawn: [
@@ -220,7 +195,7 @@ const drillFileHoles = (text: string): number =>
 describe("Allegro boards drawn from the document match their Gerber films", () => {
   it("lists 68 films, 44 of them with no gap", () => {
     expect(CASES.reduce((n, c) => n + c.films, 0)).toBe(68);
-    expect(CASES.reduce((n, c) => n + c.films - Object.keys(c.gaps ?? {}).length, 0)).toBe(44);
+    expect(CASES.reduce((n, c) => n + c.films - Object.keys(c.gaps ?? {}).length, 0)).toBe(63);
   });
 
   for (const c of CASES) {
