@@ -1,26 +1,93 @@
 # query_board_net
 
-Query nets by name pattern. Returns grouped connected pins, per-layer routing (segment counts, plus trace widths and lengths for centerline-routed copper), a compact via rollup, and layers used. Routing requires conductor/etch geometry in the export; it is empty if the export omits it.
+Look up the nets of a board by a regular expression on their names.
 
 ## Description
 
-Query nets by name pattern in an IPC-2581 file. Returns grouped connected pins, per-layer routing, and a compact via rollup (count per drill type). Routing is read from conductor-layer copper geometry in the export (`<Polyline>`/`<Line>` centerline traces and poured `<Contour>` shapes); trace widths and lengths are reported for centerline-routed copper and absent for shape/plane-routed (poured) copper, which has no centerline. If the export was generated without conductor/etch (cline) feature output, the file contains no conductor geometry and routing is empty even though pins, vias, and `layersUsed` still populate; re-export with conductor features enabled to recover widths/lengths/segment counts. Pass `detail="full"` for raw per-via coordinates (capped). Rejects patterns that match all nets.
+Each matching net gives its pins by component, its properties, and its copper on each layer it uses, in the board's layer order: the number of tracks, their length and widths, and the number of pours and their area. Then its vias by padstack, and the length of all its tracks. The numbers are computed from the board's [Universal Board](../schemas/universal-board.md) document. Lengths are in micrometres and include arcs; `pourArea` is in mm² with voids taken out.
 
-Finds all nets whose names match the given regex pattern, then collects connectivity and routing data for each match. Pin connectivity is grouped by component refdes to reduce response size. Empty routing/via fields and zero-value summary fields are omitted to keep payloads compact.
+`detail: "full"` adds `copper`, the net's entry in the document: its tracks, vias and pours with their points. At most 2,000 points and 500 vias are returned for a net; `truncated` marks a net whose copper was cut, and the counts beside it stay the true ones.
 
-Responses are token-bounded by design. By default (`detail="summary"`) the per-via coordinate array is replaced by `viaCounts` (a count per drill type + layer), so a query never balloons the caller's context. Callers that need every via coordinate pass `detail="full"`; even then the raw `viaRows` array is capped to 300 rows (with `truncated: true` set) so a `detail="full"` response stays within a tool-response budget even on the largest nets. When the cap applies, the 300 returned rows are apportioned across drill spans in proportion to each span's share of the total (rather than taken from whichever span appears first), so the truncated sample is representative of the whole net; `viaCounts` still carries the true per-span totals. The connected-pin list has its own, higher cap, so connectivity on high-fanout nets is not lost to the much smaller coordinate budget.
-
-If a pattern matches all nets in a design (for example `.`, `.*`, or `.+`), the tool rejects the query and asks for a more specific pattern.
+A pattern that matches every net of the board is refused.
 
 ## Input Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `board` | string | Yes | - | Path to an IPC-2581 XML file or an Allegro `.brd` file (Allegro 16.0 to 25.1) |
-| `pattern` | string | Yes | - | Regex pattern for net name (e.g., `^DDR_D0$`, `CLK`, `^VCC_3V3$`) |
-| `detail` | `"summary"` \| `"full"` | No | `"summary"` | `summary` returns via counts only; `full` adds raw per-via x/y coordinates (capped) |
+| `board` | string | Yes | - | Path to the board file |
+| `pattern` | string | Yes | - | Regular expression on net names (e.g. `^DDR_D0$`, `CLK`) |
+| `detail` | `"summary"` \| `"full"` | No | `"summary"` | `"full"` adds the net's copper with its points, capped |
 
 ## Response Schema
+
+```typescript
+interface BoardNetsResult {
+  pattern: string;
+  matches: Array<{
+    net: string;
+    pins: Record<string, string[]>;       // refdes to pins
+    pinCount: number;
+    properties?: Record<string, string>;  // named as the file names them
+    layers: Array<{
+      layer: string;
+      trackCount: number;
+      trackLength: number;                // micrometres
+      trackWidths: number[];
+      pourCount: number;
+      pourArea: number;                   // mm²
+    }>;
+    viaCount: number;
+    vias: Array<{ padstack: string; count: number }>;
+    totalLength: number;                  // micrometres, every track of the net
+    copper?: {                            // detail "full"
+      tracks?: Array<{ layer: string; width: number; points: Point[] }>;
+      vias?: Array<{ x: number; y: number; padstack: string }>;
+      pours?: Array<{ layer: string; points: Point[]; voids?: Point[][] }>;
+    };
+    truncated?: true;
+  }>;
+}
+```
+
+A `Point` is `[x, y]`, or `[x, y, cx, cy, "cw" | "ccw"]` for the end of an arc around `(cx, cy)` from the point before it.
+
+## Example
+
+`^POE_VC1$` on `reComputer J401_V1.0.brd`, with `detail: "full"`:
+
+```json
+{
+  "pattern": "^POE_VC1$",
+  "matches": [
+    {
+      "net": "POE_VC1",
+      "pins": { "J8": ["1"], "J6": ["11"] },
+      "pinCount": 2,
+      "layers": [
+        { "layer": "LAY3", "trackCount": 1, "trackLength": 11730.887805, "trackWidths": [304.8], "pourCount": 0, "pourArea": 0 }
+      ],
+      "viaCount": 0,
+      "vias": [],
+      "totalLength": 11730.887805,
+      "copper": {
+        "tracks": [
+          {
+            "layer": "LAY3",
+            "width": 304.8,
+            "points": [[-248131.33, 229912.418], [-247151.906, 229912.418], [-245618, 231446.324], [-245618, 233070.4], [-244348, 234340.4], [-244348, 235500.672], [-242416.33, 237432.342], [-242416.33, 238702.342]]
+          }
+        ]
+      }
+    }
+  ]
+}
+```
+
+## IPC-2581 files
+
+An IPC-2581 `.xml` file is answered from its XML, in the shape below.
+
+### Response Schema
 
 ```typescript
 interface QueryNetsResult {
@@ -42,9 +109,6 @@ interface QueryNetResult {
   totalVias?: number;                // omitted when 0
   totalTraceLength?: number;         // omitted when 0
   layersUsed: string[];
-  properties?: Record<string, string>; // .brd only: the net's named properties (VOLTAGE, TOTAL_ETCH_LENGTH, constraint sets, ...)
-  unroutedCount?: number;              // .brd only: pin pairs the routing does not connect yet
-  unrouted?: [string, string][];       // .brd only, detail="full": those pairs as REFDES.PIN
   truncated?: boolean;               // true when a detail array or the pins map was capped
 }
 
@@ -53,14 +117,11 @@ interface NetRouteInfo {
   traceWidths: number[]; // Unique widths in microns; empty for shape/plane-routed (poured) copper
   segmentCount: number;  // Number of conductor-bearing <Set> elements on the layer (centerline traces and/or poured shapes); a Set with multiple shapes counts once
   traceLength: number;   // microns; 0 for poured copper, which has no centerline length
-  shapeCount?: number;   // .brd only: copper shapes (pours, planes, fills, teardrops) on the layer
-  shapeArea?: number;    // .brd only: their copper area in mm², voids excluded
 }
 
 interface ViaCount {
   diameter: number;
   layer: string;
-  padstack?: string;     // .brd only: the vias' padstack; query_board_footprint gives its pads
   count: number;
 }
 
@@ -72,7 +133,7 @@ interface ViaDrill {
 type ViaRow = [x: number, y: number, drillIndex: number];
 ```
 
-## Examples
+### Examples
 
 **Query a signal net:**
 
@@ -208,7 +269,7 @@ Response (`viaColumns`/`viaRows` now present; each `viaRows` entry's `drillIndex
 }
 ```
 
-## Notes
+### Notes
 
 - Returns all matching nets, sorted by net name
 - Uses three passes: (1) match nets and collect LogicalNet/PhyNet data, (2) build a LineDesc dictionary, (3) collect routing and vias from LayerFeature sections
@@ -222,4 +283,3 @@ Response (`viaColumns`/`viaRows` now present; each `viaRows` entry's `drillIndex
 - All physical values are normalized to microns
 - `layersUsed` merges layers from PhyNet points and routing geometry
 - Routing within each match is sorted by layer name
-- For an Allegro `.brd`, routing comes from the board's own database on every copper layer: each track counts as one segment and each copper shape (pour, plane, fill, teardrop) as one segment with no width or length, and `shapeCount` and `shapeArea` give the shapes on the layer and their copper area in mm², voids and antipads excluded (equal within 0.5% to the copper contours of the board's IPC-2581 export where it has them). This tells a solid ground plane from power islands split across nets; `traceLength` adds straight spans only, as for IPC-2581. Vias are named by their drill span, `DRILL_<first>-<last>` in 1-based copper layers, as Allegro's IPC-2581 export names them, and counted per padstack, whose name `query_board_footprint` takes to give the via's pad, antipad and thermal on each layer. Unnamed nets are not matched

@@ -20,97 +20,60 @@ import {
   transformPin,
 } from "../../boards/ipc2581/geometry.js";
 import { parsePackageRef } from "../../boards/ipc2581/package-parser.js";
-import { isBoardFile, loadBoardLayout, pcbDocNotYetRead } from "../../boards/load.js";
+import { isBoardFile, loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
+import type { BoardComponent } from "../../boards/universal-board.js";
+import { cut, netsByPin, placedPads, type PlacedPad } from "../../boards/view.js";
 import { attr, numAttr, loadAllLines, streamAllLines } from "../../boards/ipc2581/xml-utils.js";
 import {
   extractMicronFactor,
   extractMicronFactorFromLines,
   validateFile,
 } from "../../boards/ipc2581/shared.js";
-import { capDetailRows, MAX_COORD_ROWS, MAX_PIN_ROWS, type Detail } from "../../boards/detail.js";
+import { capDetailRows, MAX_COORD_ROWS, type Detail } from "../../boards/detail.js";
 import type { ServiceContext } from "../context.js";
 
 const byPin = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
+
+/** What query_board_component returns for a board read as a Universal Board document. */
+export interface BoardComponentResult extends BoardComponent {
+  refdes: string;
+  /** The nets the component is on, each with its pins there. */
+  nets: Record<string, string[]>;
+  padCount: number;
+  /** The names of the padstacks its pads use. */
+  padstacks: string[];
+  /** `detail: "full"`: each pad where the component puts it on the board. */
+  pads?: PlacedPad[];
+  truncated?: true;
+}
+
+const MAX_PADS = 500;
 
 const queryBrdComponent = async (
   filePath: string,
   files: FileReader,
   refdes: string,
   detail: Detail
-): Promise<ComponentResult | ErrorResult> => {
-  const brd = await loadBoardLayout(filePath, files);
-  if (typeof brd === "string") return { error: brd };
-  const c = brd.layout.components.find((x) => x.refdes === refdes);
-  if (!c) return { error: `Component '${refdes}' not found` };
+): Promise<BoardComponentResult | ErrorResult> => {
+  const loaded = await loadBoard(filePath, files);
+  if (typeof loaded === "string") return { error: loaded };
+  const { board } = loaded;
+  if (!Object.hasOwn(board.components, refdes)) return { error: `Component '${refdes}' not found` };
 
-  const netPins = new Map<string, string[]>();
-  for (const p of c.pads) {
-    if (p.net) (netPins.get(p.net) ?? netPins.set(p.net, []).get(p.net)!).push(p.pin);
-  }
-  const netSize = new Map(brd.layout.nets.map((n) => [n.name, n.pins.length]));
-  const netRows: NetRow[] = [...netPins.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([net, pins]) => [net, pins.sort(byPin), netSize.get(net) ?? pins.length]);
-
-  const padShapes: PadShape[] = [];
-  const shapeIdx = new Map<string, number>();
-  const padRows: PadRow[] = c.pads
-    .map((p): PadRow => {
-      const key = `${p.shape}:${p.width}:${p.height}`;
-      let idx = shapeIdx.get(key);
-      if (idx === undefined) {
-        idx = padShapes.push({ shape: p.shape, width: p.width, height: p.height }) - 1;
-        shapeIdx.set(key, idx);
-      }
-      return [p.pin, p.x, p.y, idx];
-    })
-    .sort((a, b) => byPin(a[0], b[0]));
-
-  const nameParsed = parsePackageRef(c.packageRef);
-  const characteristics: Record<string, string> = {};
-  if (c.deviceType) characteristics.DEVICE_TYPE = c.deviceType;
-  if (c.value) characteristics.COMP_VALUE = c.value;
-  for (const [k, val] of Object.entries(c.properties ?? {}))
-    if (k !== "VALUE" && !(k in characteristics)) characteristics[k] = val;
-  const pinFunctions = c.pads
-    .filter((p) => p.pinName || p.gate)
-    .map((p): [string, string, string] => [p.pin, p.pinName ?? "", p.gate ?? ""])
-    .sort((a, b) => byPin(a[0], b[0]));
-  const padstacks = [...new Set(c.pads.flatMap((p) => p.padstack ?? []))].sort();
-  const result: ComponentResult = {
-    refdes: c.refdes,
-    units: "MICRON",
-    packageRef: c.packageRef,
-    ...(nameParsed
-      ? { parsed: { ...nameParsed, pinCount: c.pads.length || nameParsed.pinCount } }
-      : {}),
-    x: c.x,
-    y: c.y,
-    rotation: c.rotation,
-    layer: c.layer,
-    mountType: c.pads.some((p) => p.drill > 0) ? "THMT" : "SMT",
-    ...(c.deviceType ? { description: c.deviceType } : {}),
-    characteristics,
-    netColumns: ["netName", "pins", "pinCount"],
-    netRows,
-    padCount: padRows.length,
-    padShapes,
-    ...(padstacks.length ? { padstacks } : {}),
-    ...(pinFunctions.length
-      ? {
-          pinFunctionColumns: ["pin", "pinName", "gate"],
-          pinFunctions: pinFunctions.slice(0, MAX_PIN_ROWS),
-        }
-      : {}),
+  const nets: Record<string, string[]> = {};
+  for (const [net, members] of Object.entries(board.nets))
+    if (Object.hasOwn(members, refdes)) nets[net] = [...members[refdes]].sort(byPin);
+  const pads = placedPads(board, refdes, netsByPin(board));
+  const capped = cut(pads, MAX_PADS);
+  return {
+    refdes,
+    ...board.components[refdes],
+    nets,
+    padCount: pads.length,
+    padstacks: [...new Set(pads.map((p) => p.padstack))].sort(),
+    ...(detail === "full" ? { pads: capped.rows } : {}),
+    ...(detail === "full" && capped.truncated ? { truncated: true as const } : {}),
   };
-  if (pinFunctions.length > MAX_PIN_ROWS) result.truncated = true;
-  if (detail === "full") {
-    const capped = capDetailRows(padRows, MAX_COORD_ROWS);
-    result.padColumns = ["pin", "x", "y", "shapeIndex"];
-    result.padRows = capped.rows;
-    if (capped.truncated) result.truncated = true;
-  }
-  return result;
 };
 
 export const queryComponent = async (
@@ -118,7 +81,7 @@ export const queryComponent = async (
   refdes: string,
   detail: Detail,
   context: ServiceContext
-): Promise<ComponentResult | ErrorResult> => {
+): Promise<BoardComponentResult | ComponentResult | ErrorResult> => {
   if (!refdes || refdes.length > 200) {
     return { error: "refdes must be 1-200 characters" };
   }

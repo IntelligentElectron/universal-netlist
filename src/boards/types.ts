@@ -59,27 +59,17 @@ export interface BoardOutline {
 export interface DesignOverview {
   fileName: string;
   fileSizeBytes: number;
-  /** XML line count; absent for an Allegro .brd */
+  /** XML line count */
   totalLines?: number;
   units: string;
   ipc2581Revision?: string;
-  /** Allegro release that wrote a .brd file, e.g. "17.2" */
-  allegroVersion?: string;
-  /** Altium release that last saved a .PcbDoc, e.g. "Release 23.6" */
-  altiumVersion?: string;
   stepName?: string;
   layers: LayerInfo[];
   componentCount: number;
   netCount: number;
-  /** Allegro .brd only: artwork films and the CLASS/SUBCLASS layers each plots */
-  films?: Array<{ name: string; layers: string[] }>;
-  /** Allegro .brd only: named design-level properties */
-  properties?: Record<string, string>;
-  /** Allegro .brd only: every CLASS/SUBCLASS layer holding drawn items, with their count */
-  drawingLayers?: Array<{ name: string; itemCount: number }>;
   /** Board outline, when the file has one */
   outline?: BoardOutline;
-  /** XML top-level sections by size; absent for an Allegro .brd */
+  /** XML top-level sections by size */
   sections?: SectionInfo[];
 }
 
@@ -158,11 +148,6 @@ export interface ComponentResult {
   /** Per-pin pad coordinates. Only included when detail="full" is requested. */
   padColumns?: ["pin", "x", "y", "shapeIndex"];
   padRows?: PadRow[];
-  /** Allegro .brd only: padstack names the pads use (query_board_footprint describes them) */
-  padstacks?: string[];
-  /** Allegro .brd only: each pin's logical name and gate (slot), sorted by pin */
-  pinFunctionColumns?: ["pin", "pinName", "gate"];
-  pinFunctions?: Array<[string, string, string]>;
   /** True when a detail array was capped to stay within the response budget. */
   truncated?: boolean;
 }
@@ -193,10 +178,6 @@ export interface NetRouteInfo {
   // so this undercounts traces that contain arcs; treat it as a lower bound on
   // such nets.
   traceLength: number;
-  // Allegro .brd only: copper shapes (pours, planes, fills, teardrops) on the layer and their
-  // copper area in square millimetres, voids excluded.
-  shapeCount?: number;
-  shapeArea?: number;
 }
 
 /**
@@ -244,7 +225,6 @@ export interface ViaDrill {
 export interface ViaCount {
   diameter: number;
   layer: string;
-  padstack?: string; // .brd only: the vias' padstack, whose pads query_board_footprint gives
   count: number;
 }
 
@@ -286,11 +266,6 @@ export interface QueryNetResult {
   totalVias?: number;
   totalTraceLength?: number;
   layersUsed: string[];
-  /** Allegro .brd only: the net's named properties (voltage, constraint sets, ...) */
-  properties?: Record<string, string>;
-  /** Allegro .brd only: pin pairs the routing does not connect yet (ratsnest), and their pairs with detail="full" */
-  unroutedCount?: number;
-  unrouted?: Array<[string, string]>;
   /**
    * True when data was truncated to stay within the response budget: either the
    * detail="full" viaRows array or the connected-pin list (capped before being
@@ -317,7 +292,7 @@ export interface ConstraintObject {
   attributes: Record<string, { value: string; generic?: string }>;
   references: Array<{ kind: string; name: string }>;
   members: Array<{ kind: string; name: string }>;
-  /** The stackup of a Design object, as parsed. get_board_constraints leaves it out; get_board_stackup reports it. */
+  /** The stackup of a Design object, as parsed. The board's stack is read from it. */
   crossSection?: CrossSection;
   /** Object kind of a nested child (Constraint Manager XML `<c K>` containers) */
   kind?: string;
@@ -349,12 +324,8 @@ export interface CrossSection {
 export interface ConstraintsOverviewResult {
   fileName: string;
   fileSizeBytes: number;
-  /** Allegro release that wrote a .brd file, e.g. "17.2" */
-  allegroVersion?: string;
-  /** Why a .brd's binary (Brd*) sections are missing, e.g. an Allegro version not decoded */
   note?: string;
-  /** source: where a .brd section was read; units: of its lengths */
-  sections: Array<{ name: string; objectCount: number; source?: string; units?: string }>;
+  sections: Array<{ name: string; objectCount: number }>;
 }
 
 /**
@@ -363,8 +334,6 @@ export interface ConstraintsOverviewResult {
 export interface ConstraintsSectionResult {
   fileName: string;
   section: string;
-  source?: string;
-  units?: string;
   objects: ConstraintObject[];
 }
 
@@ -406,8 +375,6 @@ export interface StackupLayer {
 /** Result of get_board_stackup: the board's layers from top to bottom. */
 export interface BoardStackupResult {
   fileName: string;
-  /** Allegro release that wrote a .brd */
-  allegroVersion?: string;
   /** IPC-2581 revision of an .xml */
   ipc2581Revision?: string;
   units: "MICRON";

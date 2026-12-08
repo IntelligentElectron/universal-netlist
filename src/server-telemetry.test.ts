@@ -90,8 +90,8 @@ const CONSTRAINTS_BOARD = join(
 const samplesFor = (tool: string): Record<string, unknown> =>
   ["list_pages", "get_page", "search_notes", "render_page"].includes(tool)
     ? { ...SAMPLES, design: DSN_DESIGN }
-    : tool === "get_board_constraints"
-      ? { ...SAMPLES, board: CONSTRAINTS_BOARD } // constraint blocks are read from Allegro 17.2
+    : tool === "get_board_rules"
+      ? { ...SAMPLES, board: CONSTRAINTS_BOARD } // a board whose rules are read
       : SAMPLES;
 
 type ListedTool = {

@@ -1,107 +1,97 @@
 # query_board_footprint
 
-Look up footprint and padstack definitions of an Allegro `.brd` by name pattern.
+Look up the footprint and padstack definitions of a board by a regular expression on their names.
 
 ## Description
 
-A **footprint** (Allegro package symbol) is reported with its kind, the components placed with it, its pin count, the padstacks its pins use, its extent and its properties. `detail="full"` adds each pin's number, position, rotation and padstack in the footprint's own frame, and the footprint's template drawing (silkscreen, assembly outline, place bound, text) as [`get_board_layer`](get_board_layer.md) items in the footprint's frame.
+A **footprint** is the pattern a component is placed with: it gives its pad count, the padstacks its pads use, and the components placed with it. `detail: "full"` adds its pads and its drawings, in the footprint's own frame, as the board's [Universal Board](../schemas/universal-board.md) document states them.
 
-A **padstack** is reported with its drill (a slot's smaller side), slot size, plating and type (`smd`, `through`, `blind/buried`, `mechanical`), the pad, antipad and thermal-relief figure on each copper layer of its span, the soldermask and pastemask openings, custom pad outlines and the drill symbol. Consecutive layers with the same figures are merged (`"TOP..BOTTOM"`).
+A **padstack** is the definition of a pad or a via through the layers: its drill or slot, whether the hole is plated, and its pad on each layer. It lists the footprints that use it and how many vias use it.
 
-[`query_board_component`](query_board_component.md) gives a component's footprint name (`packageRef`) and the padstacks its pads use.
-
-Responses are token-bounded: at most 50 footprints and 50 padstacks, 50 refdes per footprint, and with `detail="full"` 300 pins and 300 drawing items per footprint (`truncated: true` when capped).
+The board's document states the footprints and padstacks the board uses. Lengths are in micrometres. At most 50 footprints and 50 padstacks are returned, 200 components for a footprint, 500 pads and 2,000 drawing points; `footprintCount`, `padstackCount` and `componentCount` are the true numbers, and `truncated` marks a cut answer.
 
 ## Input Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `board` | string | Yes | - | Path to an Allegro `.brd` file (Allegro 16.0 to 25.1) |
-| `pattern` | string | Yes | - | Case-insensitive regex on footprint and padstack names (e.g. `'^SOIC'`, `'QFN48'`, `'VIA'`) |
-| `detail` | `"summary"` \| `"full"` | No | `"summary"` | `full` adds footprint pins and template drawing |
+| `board` | string | Yes | - | Path to the board file |
+| `pattern` | string | Yes | - | Case-insensitive regular expression on footprint and padstack names |
+| `detail` | `"summary"` \| `"full"` | No | `"summary"` | `"full"` adds each footprint's pads and drawings, capped |
 
 ## Response Schema
 
 ```typescript
 interface FootprintQueryResult {
-  fileName: string;
-  units: "MICRON";
-  footprints: Footprint[];
-  padstacks: Padstack[];
-  truncated?: boolean;
+  pattern: string;
+  footprints: Array<{
+    name: string;
+    padCount: number;
+    padstacks: string[];
+    components: string[];
+    componentCount: number;
+    pads?: Array<{ pin?: string; x: number; y: number; rotation?: number; padstack: string }>; // detail "full"
+    drawings?: Record<string, Figure[]>;   // detail "full": layer name to lines, areas and texts
+  }>;
+  footprintCount: number;
+  padstacks: Array<{
+    name: string;
+    drill?: number;                         // a round hole's diameter
+    slot?: { width: number; height: number; rotation?: number };
+    plated?: false;                         // an unplated hole
+    pads: Record<string, Pad>;              // layer name to the pad on it
+    footprints: string[];
+    viaCount: number;
+  }>;
+  padstackCount: number;
+  truncated?: true;
 }
 
-interface Footprint {
-  name: string;
-  kind: number;              // 1 package symbol; 2 mechanical, 3 format, 4 shape, 7 flash (unconfirmed)
-  refdes: string[];          // components placed with it
-  placements: number;        // placed instances, with or without a refdes
-  pinCount: number;
-  padstacks: string[];       // padstacks its pins use
-  extent?: { minX: number; minY: number; maxX: number; maxY: number }; // footprint frame
-  properties?: Record<string, string>;
-  pins?: Array<{ number: string; x: number; y: number; rotation: number; padstack?: string }>; // full only
-  items?: BrdItem[];         // full only: template drawing, footprint frame (see get_board_layer)
-}
-
-interface Padstack {
-  name: string;
-  drill: number;             // 0 for no hole
-  slot?: { width: number; height: number };
-  plated?: boolean;          // drilled padstacks only
-  type: "smd" | "through" | "blind/buried" | "mechanical";
-  layers: Array<{ layer: string; pad?: PadFigure; antipad?: PadFigure; thermal?: PadFigure }>;
-  soldermaskTop?: PadFigure;
-  soldermaskBottom?: PadFigure;
-  pastemaskTop?: PadFigure;
-  pastemaskBottom?: PadFigure;
-  drillSymbol?: { figure: number; width: number; height: number; text?: string };
-  properties?: Record<string, string>;
-}
-
-interface PadFigure {
-  shape: string;             // circle, square, rectangle, oblong, octagon, rounded-rectangle, chamfered-rectangle, donut, custom, flash
-  width: number;
-  height: number;
-  offsetX?: number;
-  offsetY?: number;
-  radius?: number;           // corner radius, chamfer, or a donut's inner diameter
-  corners?: number;          // rounded or chamfered corners: bit 0 lower left, 1 lower right, 2 upper right, 3 upper left
-  outline?: OutlineContour[]; // custom and flash figures, in the pad's frame
-}
+type Pad =
+  | { shape: "circle"; width: number }
+  | { shape: "rectangle" | "oval"; width: number; height: number }
+  | { shape: "roundrect"; width: number; height: number; radius: number }
+  | { shape: "polygon"; points: Point[] };  // each with an optional x, y and rotation offset
 ```
 
 ## Example
 
+`^(R0402|VIA16D8)$` on `reComputer J401_V1.0.brd` (six of the footprint's 276 components shown):
+
 ```json
 {
-  "fileName": "board.brd",
-  "units": "MICRON",
-  "footprints": [],
+  "pattern": "^(R0402|VIA16D8)$",
+  "footprints": [
+    {
+      "name": "R0402",
+      "padCount": 2,
+      "padstacks": ["0_5X0_5MM_REC"],
+      "components": ["R285", "R284", "R283", "R282", "R233", "R281"],
+      "componentCount": 276
+    }
+  ],
+  "footprintCount": 1,
   "padstacks": [
     {
-      "name": "60S32D",
-      "drill": 889,
-      "type": "through",
-      "plated": true,
-      "layers": [
-        {
-          "layer": "TOP..BOTTOM",
-          "pad": { "shape": "square", "width": 1524, "height": 1524 },
-          "antipad": { "shape": "square", "width": 2032, "height": 2032 },
-          "thermal": { "shape": "rectangle", "width": 2642, "height": 2642 }
-        }
-      ],
-      "soldermaskTop": { "shape": "square", "width": 1676, "height": 1676 },
-      "soldermaskBottom": { "shape": "square", "width": 1676, "height": 1676 },
-      "drillSymbol": { "figure": 16, "width": 889, "height": 889 }
+      "name": "VIA16D8",
+      "drill": 203.2,
+      "pads": {
+        "TOP": { "shape": "circle", "width": 406.4 },
+        "GND02": { "shape": "circle", "width": 406.4 },
+        "LAY3": { "shape": "circle", "width": 406.4 },
+        "LAY4": { "shape": "circle", "width": 406.4 },
+        "PWR05": { "shape": "circle", "width": 406.4 },
+        "BOTTOM": { "shape": "circle", "width": 406.4 }
+      },
+      "footprints": [],
+      "viaCount": 1924
     }
-  ]
+  ],
+  "padstackCount": 1,
+  "truncated": true
 }
 ```
 
 ## Notes
 
-- IPC-2581 files are not read by this tool; `query_board_component` reports their pads.
-- For 16.x boards only the per-layer pad, antipad and thermal figures are read (no masks, offsets, slot, plating or drill symbol), and footprint pins come from a placed instance, so a footprint nothing is placed with has none.
-- The padstack figures, drills and plating equal the board's IPC-2581 export on the boards checked.
+- An IPC-2581 `.xml` file is not read by this tool yet.
+- A footprint placed on the bottom of the board is the same definition mirrored; [`query_board_component`](query_board_component.md) with `detail: "full"` gives a component's pads where they land.

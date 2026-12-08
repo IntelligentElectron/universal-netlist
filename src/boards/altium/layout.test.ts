@@ -3,9 +3,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { serviceContextFromEnvironment } from "../../service/context.js";
 import { callTool } from "../../tools/index.js";
-import { loadBoardLayout } from "../load.js";
+import { loadBoard } from "../load.js";
 import type { BoardLayout } from "../model.js";
-import type { DesignOverview } from "../types.js";
+import type { BoardOverview } from "../../service/tools/board-overview.js";
 import { layerOfToken, readLayers, readPcbDocLayout, readVertices } from "./layout.js";
 import { openPcbDoc } from "./pcbdoc.js";
 
@@ -245,22 +245,23 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
   const context = serviceContextFromEnvironment();
 
   it("get_board_overview gives the release, the layers, the counts and the outline", async () => {
-    const r = (await callTool("get_board_overview", { board: STM32 }, context)) as DesignOverview;
+    const r = (await callTool("get_board_overview", { board: STM32 }, context)) as BoardOverview;
     expect(r).toMatchObject({
-      fileName: "STM32_PCB_Design.PcbDoc",
-      units: "MICRON",
-      altiumVersion: "Release 23.6",
+      origin: {
+        type: "vendor",
+        source: { vendor: "altium", fileType: ".pcbdoc", formatVersion: "Release 23.6" },
+      },
+      size: { width: 31000, height: 33000 },
       componentCount: 35,
       netCount: 27,
-      layers: [
-        { name: "Top Layer", side: "TOP", layerFunction: "CONDUCTOR" },
-        { name: "L2 (GND)", side: "INTERNAL", layerFunction: "CONDUCTOR" },
-        { name: "L3 (GND)", side: "INTERNAL", layerFunction: "CONDUCTOR" },
-        { name: "Bottom Layer", side: "BOTTOM", layerFunction: "CONDUCTOR" },
-      ],
-      outline: { width: 31000, height: 33000 },
     });
-    expect(r).not.toHaveProperty("allegroVersion");
+    expect(r.layers.filter((l) => l.type === "copper")).toMatchObject([
+      { name: "Top Layer", opposite: "Bottom Layer" },
+      { name: "L2 (GND)", opposite: "L3 (GND)" },
+      { name: "L3 (GND)", opposite: "L2 (GND)" },
+      { name: "Bottom Layer", opposite: "Top Layer" },
+    ]);
+    expect(r.outlineCount).toBeGreaterThan(0);
   });
 
   it.skipIf(!existsSync(LIME_ASCII))("reports a file that is not a binary PcbDoc", async () => {
@@ -275,21 +276,24 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
 
   it("reads the same bytes under another board extension with that format's reader", async () => {
     const files = { ...context.parser.files, readFile: async () => readFileSync(STM32) };
-    expect(await loadBoardLayout("/boards/a.PcbDoc", files)).toMatchObject({ format: "altium" });
+    expect(await loadBoard("/boards/a.PcbDoc", files)).toMatchObject({
+      origin: { source: { vendor: "altium" } },
+    });
     // the board kept from the last read is not handed to the Allegro reader's callers
-    expect(await loadBoardLayout("/boards/a.brd", files)).toBeTypeOf("string");
-    expect(await loadBoardLayout("/boards/a.PcbDoc", files)).toMatchObject({ format: "altium" });
+    expect(await loadBoard("/boards/a.brd", files)).toBeTypeOf("string");
+    expect(await loadBoard("/boards/a.PcbDoc", files)).toMatchObject({
+      origin: { source: { vendor: "altium" } },
+    });
   });
 
   // Each of these is read in a later phase of the Altium reader.
   it.each([
     ["query_board_component", { refdes: "U1" }, "Components and pads"],
     ["query_board_net", { pattern: "GND" }, "Nets and routing"],
-    ["get_board_layer", { layer: "Top" }, "Layer contents"],
+    ["query_board_layer", { layer: "Top" }, "Layer contents"],
     ["query_board_footprint", { pattern: "." }, "Footprints and padstacks"],
-    ["get_board_drc", {}, "DRC violations"],
     ["get_board_stackup", {}, "Layer stack properties"],
-    ["get_board_constraints", {}, "Design rules"],
+    ["get_board_rules", {}, "Design rules"],
   ])("%s says its part is not yet read", async (tool, args, part) => {
     expect(await callTool(tool, { board: STM32, ...args }, context)).toEqual({
       error: `${part} are not yet read for Altium PcbDoc`,

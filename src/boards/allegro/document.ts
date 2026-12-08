@@ -20,7 +20,7 @@ import type {
   UniversalBoard,
 } from "../universal-board.js";
 import { readBrdConstraints, type BrdInfo } from "./brd.js";
-import { brdRules } from "./rules.js";
+import { brdRules, type BrdRulesLeftOut } from "./rules.js";
 import { readBrdLayout } from "./layout.js";
 
 type Drawn = BoardDrawings[string][number];
@@ -675,17 +675,38 @@ export const brdToUniversalBoard = (
   };
 };
 
+/** An Allegro board as a document, with what its rules leave out, or why it states none. */
+export interface BrdDocument {
+  board: UniversalBoard;
+  /** What the board's constraint database holds that `rules` cannot state. */
+  rulesLeftOut?: BrdRulesLeftOut;
+  /** Why the board's rules are not read, when they are not. */
+  rulesNotRead?: string;
+}
+
 /** Read an Allegro board file as a Universal Board, or return the reason it cannot be read. */
-export const readBrdBoard = (buf: Buffer, info: BrdInfo): UniversalBoard | string => {
+export const readBrdDocument = (buf: Buffer, info: BrdInfo): BrdDocument | string => {
   const layout = readBrdLayout(buf, info, true);
   if (typeof layout === "string") return layout;
   // the cross-section sits in the constraint database, which is decoded from 17.2 on
   const constraints = readBrdConstraints(buf, info);
   if (typeof constraints === "string")
-    return brdToUniversalBoard(layout, undefined, info.mmPerUnit * 1000);
-  const { rules } = brdRules(
+    return {
+      board: brdToUniversalBoard(layout, undefined, info.mmPerUnit * 1000),
+      rulesNotRead: constraints,
+    };
+  const { rules, leftOut } = brdRules(
     constraints,
     layout.etchList ?? layout.copperLayers.map((l) => ({ name: l.name, copper: true }))
   );
-  return brdToUniversalBoard(layout, constraints.BrdStackup?.[0], info.mmPerUnit * 1000, rules);
+  return {
+    board: brdToUniversalBoard(layout, constraints.BrdStackup?.[0], info.mmPerUnit * 1000, rules),
+    rulesLeftOut: leftOut,
+  };
+};
+
+/** The board alone. */
+export const readBrdBoard = (buf: Buffer, info: BrdInfo): UniversalBoard | string => {
+  const read = readBrdDocument(buf, info);
+  return typeof read === "string" ? read : read.board;
 };

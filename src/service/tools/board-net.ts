@@ -34,8 +34,130 @@ import {
   validatePattern,
   type Detail,
 } from "../../boards/detail.js";
-import { isBoardFile, loadBoardLayout, pcbDocNotYetRead } from "../../boards/load.js";
+import { isBoardFile, loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
+import { pathLength, ringArea } from "../../boards/measure.js";
+import { clean } from "../../boards/placement.js";
+import type { BoardNetCopper, UniversalBoard } from "../../boards/universal-board.js";
+import { cut } from "../../boards/view.js";
 import type { ServiceContext } from "../context.js";
+
+/** One net of a board read as a Universal Board document. */
+export interface BoardNetMatch {
+  net: string;
+  /** The net's pins by component: its entry in the document's `nets`. */
+  pins: Record<string, string[]>;
+  pinCount: number;
+  /** The net's entry in the document's `netProperties`. */
+  properties?: Record<string, string>;
+  /** The net's copper on each layer it is routed on, in the board's layer order. */
+  layers: Array<{
+    layer: string;
+    trackCount: number;
+    /** Micrometres, arcs included. */
+    trackLength: number;
+    trackWidths: number[];
+    pourCount: number;
+    /** Square millimetres, voids taken out. */
+    pourArea: number;
+  }>;
+  viaCount: number;
+  vias: Array<{ padstack: string; count: number }>;
+  /** The length of every track of the net, in micrometres, arcs included. */
+  totalLength: number;
+  /** `detail: "full"`: the net's copper as the document states it. */
+  copper?: BoardNetCopper;
+  truncated?: true;
+}
+
+/** What query_board_net returns for a board read as a Universal Board document. */
+export interface BoardNetsResult {
+  pattern: string;
+  matches: BoardNetMatch[];
+}
+
+const MAX_NET_POINTS = 2000;
+const MAX_NET_VIAS = 500;
+
+const netMatch = (board: UniversalBoard, net: string, detail: Detail): BoardNetMatch => {
+  const copper = board.copper?.[net] ?? {};
+  const [tracks, vias, pours] = [copper.tracks ?? [], copper.vias ?? [], copper.pours ?? []];
+  const byLayer = new Map<string, BoardNetMatch["layers"][number] & { widths: Set<number> }>();
+  const on = (layer: string) =>
+    byLayer.get(layer) ??
+    byLayer
+      .set(layer, {
+        layer,
+        trackCount: 0,
+        trackLength: 0,
+        trackWidths: [],
+        pourCount: 0,
+        pourArea: 0,
+        widths: new Set(),
+      })
+      .get(layer)!;
+  for (const track of tracks) {
+    const row = on(track.layer);
+    row.trackCount++;
+    row.trackLength += pathLength(track.points);
+    row.widths.add(track.width);
+  }
+  for (const pour of pours) {
+    const row = on(pour.layer);
+    row.pourCount++;
+    const holes = (pour.voids ?? []).reduce((sum, hole) => sum + ringArea(hole), 0);
+    row.pourArea += (ringArea(pour.points) - holes) / 1e6;
+  }
+  const order = new Map(board.layers.map((l, k) => [l.name, k]));
+  const layers = [...byLayer.values()]
+    .sort((a, b) => order.get(a.layer)! - order.get(b.layer)!)
+    .map(({ widths, ...row }) => ({
+      ...row,
+      trackLength: clean(row.trackLength),
+      trackWidths: [...widths].sort((a, b) => a - b),
+      pourArea: Math.round(row.pourArea * 1e4) / 1e4,
+    }));
+  const viaCounts = new Map<string, number>();
+  for (const via of vias) viaCounts.set(via.padstack, (viaCounts.get(via.padstack) ?? 0) + 1);
+  const pins = board.nets[net];
+  const result: BoardNetMatch = {
+    net,
+    pins,
+    pinCount: Object.values(pins).reduce((n, list) => n + list.length, 0),
+    ...(board.netProperties?.[net] ? { properties: board.netProperties[net] } : {}),
+    layers,
+    viaCount: vias.length,
+    vias: [...viaCounts].map(([padstack, count]) => ({ padstack, count })),
+    totalLength: clean(layers.reduce((sum, l) => sum + l.trackLength, 0)),
+  };
+  if (detail !== "full") return result;
+  // the cut is in document order: whole tracks, then whole pours, within the point budget
+  let points = 0;
+  const within = <
+    T extends { points: readonly unknown[]; voids?: readonly (readonly unknown[])[] },
+  >(
+    list: readonly T[]
+  ): T[] => {
+    const kept: T[] = [];
+    for (const item of list) {
+      const size = item.points.length + (item.voids ?? []).reduce((n, v) => n + v.length, 0);
+      if (points + size > MAX_NET_POINTS) break;
+      points += size;
+      kept.push(item);
+    }
+    return kept;
+  };
+  const keptTracks = within(tracks);
+  const keptPours = keptTracks.length === tracks.length ? within(pours) : [];
+  const keptVias = cut(vias, MAX_NET_VIAS);
+  result.copper = {
+    ...(keptTracks.length ? { tracks: keptTracks } : {}),
+    ...(keptVias.rows.length ? { vias: keptVias.rows } : {}),
+    ...(keptPours.length ? { pours: keptPours } : {}),
+  };
+  if (keptTracks.length < tracks.length || keptPours.length < pours.length || keptVias.truncated)
+    result.truncated = true;
+  return result;
+};
 
 const queryBrdNet = async (
   filePath: string,
@@ -43,116 +165,21 @@ const queryBrdNet = async (
   regex: RegExp,
   pattern: string,
   detail: Detail
-): Promise<QueryNetsResult | ErrorResult> => {
-  const brd = await loadBoardLayout(filePath, files);
-  if (typeof brd === "string") return { error: brd };
-  const named = brd.layout.nets.filter((n) => n.name);
-  const matched = named.filter((n) => regex.test(n.name));
+): Promise<BoardNetsResult | ErrorResult> => {
+  const loaded = await loadBoard(filePath, files);
+  if (typeof loaded === "string") return { error: loaded };
+  const { board } = loaded;
+  const named = Object.keys(board.nets);
+  const matched = named.filter((name) => regex.test(name));
   if (matched.length > 1 && matched.length === named.length) {
     return {
-      error: `Pattern '${pattern}' matches all ${named.length} physical nets. Use a more specific pattern, or use get_board_overview for net counts and discovery.`,
+      error: `Pattern '${pattern}' matches all ${named.length} nets of the board. Use a more specific pattern; get_board_overview gives the net count.`,
     };
   }
-  const sideOf = new Map(brd.layout.components.map((c) => [c.refdes, c.layer]));
-
-  const matches = matched
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map((net) => {
-      // one routed segment per track block or copper shape, as one IPC-2581 Set each
-      const byLayer = new Map<
-        string,
-        { widths: Set<number>; ids: Set<number>; shapes: number; area: number; length: number }
-      >();
-      const layerOf = (l: string) =>
-        byLayer.get(l) ??
-        byLayer
-          .set(l, { widths: new Set(), ids: new Set(), shapes: 0, area: 0, length: 0 })
-          .get(l)!;
-      for (const t of net.tracks) {
-        const r = layerOf(t.layer);
-        r.widths.add(t.width);
-        r.ids.add(t.id);
-        r.length += t.length;
-      }
-      for (const sh of net.shapes) {
-        const r = layerOf(sh.layer.slice("ETCH/".length));
-        r.shapes++;
-        r.area += sh.area ?? 0;
-      }
-      const routing: NetRouteInfo[] = [...byLayer.entries()]
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([layerName, r]) => ({
-          layerName,
-          traceWidths: [...r.widths].sort((a, b) => a - b),
-          segmentCount: r.ids.size + r.shapes,
-          traceLength: Math.round(r.length),
-          ...(r.shapes ? { shapeCount: r.shapes, shapeArea: Math.round(r.area * 1e4) / 1e4 } : {}),
-        }));
-
-      const drills: ViaCount[] = [];
-      const viaRows: ViaRow[] = net.vias.map((v) => {
-        let idx = drills.findIndex(
-          (d) => d.diameter === v.drill && d.layer === v.span && d.padstack === v.padstack
-        );
-        if (idx < 0)
-          idx =
-            drills.push({
-              diameter: v.drill,
-              layer: v.span,
-              ...(v.padstack ? { padstack: v.padstack } : {}),
-              count: 0,
-            }) - 1;
-        drills[idx].count++;
-        return [v.x, v.y, idx];
-      });
-
-      const layers = new Set(routing.map((r) => r.layerName));
-      for (const p of net.pins) {
-        const side = sideOf.get(p.refdes);
-        if (side) layers.add(side);
-      }
-      const cappedPins = capDetailRows(net.pins, MAX_PIN_ROWS);
-      const result: QueryNetResult = {
-        netName: net.name,
-        pinCount: net.pins.length,
-        pins: groupPinsByRefdes(cappedPins.rows),
-        layersUsed: [...layers].sort(),
-      };
-      if (cappedPins.truncated) result.truncated = true;
-      if (net.properties) result.properties = net.properties;
-      if (net.unrouted) {
-        result.unroutedCount = net.unrouted.length;
-        if (detail === "full") result.unrouted = net.unrouted.slice(0, MAX_PIN_ROWS);
-      }
-      if (routing.length) result.routing = routing;
-      if (drills.length) {
-        result.viaCounts = drills;
-        if (detail === "full") {
-          const capped = capRowsStratified(viaRows, MAX_COORD_ROWS, (row) => row[2]);
-          result.viaColumns = ["x", "y", "drillIndex"];
-          result.viaRows = capped.rows;
-          if (capped.truncated) result.truncated = true;
-        }
-      }
-      if (detail === "full" && net.tracks.length) {
-        const segments: RoutingSegment[] = net.tracks.map((t) => ({
-          layer: t.layer,
-          width: t.width,
-          points: t.points,
-          ...(t.arcs.length ? { arcs: t.arcs } : {}),
-        }));
-        const capped = capRowsStratified(segments, MAX_COORD_ROWS, (seg) => seg.layer);
-        result.segments = capped.rows;
-        if (capped.truncated) result.truncated = true;
-      }
-      const totalSegments = routing.reduce((sum, r) => sum + r.segmentCount, 0);
-      const totalTraceLength = routing.reduce((sum, r) => sum + r.traceLength, 0);
-      if (totalSegments) result.totalSegments = totalSegments;
-      if (viaRows.length) result.totalVias = viaRows.length;
-      if (totalTraceLength) result.totalTraceLength = totalTraceLength;
-      return result;
-    });
-  return { pattern, units: "MICRON", matches };
+  return {
+    pattern,
+    matches: matched.sort((a, b) => a.localeCompare(b)).map((net) => netMatch(board, net, detail)),
+  };
 };
 
 export const queryNet = async (
@@ -160,7 +187,7 @@ export const queryNet = async (
   pattern: string,
   detail: Detail,
   context: ServiceContext
-): Promise<QueryNetsResult | ErrorResult> => {
+): Promise<BoardNetsResult | QueryNetsResult | ErrorResult> => {
   const validation = validatePattern(pattern);
   if ("error" in validation) return validation;
   const { regex } = validation;

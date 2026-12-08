@@ -1,37 +1,28 @@
 /**
- * The board loader: picks the reader for a board file and returns the board
- * model it fills. Each board format adds one entry here.
+ * The board loader: picks the reader for a board file and returns the board as a
+ * Universal Board document. Each board format adds one entry here.
  *
- * IPC-2581 files are not loaded here: the tools read their XML directly and
- * build no board model.
+ * IPC-2581 files are not loaded here: the tools read their XML directly.
  */
 
 import path from "node:path";
 import type { FileReader } from "../parsers/context.js";
 import { readBrdInfo } from "./allegro/brd.js";
-import { readBrdLayout } from "./allegro/layout.js";
+import { readBrdDocument } from "./allegro/document.js";
+import type { BrdRulesLeftOut } from "./allegro/rules.js";
+import { pcbDocBoard } from "./altium/board.js";
 import { readPcbDocLayout } from "./altium/layout.js";
 import { altiumVersion, openPcbDoc } from "./altium/pcbdoc.js";
-import type { BoardLayout } from "./model.js";
+import type { UniversalBoard, UniversalBoardOrigin } from "./universal-board.js";
 
-/** The board formats the loader reads into a board model. */
-export type BoardFormat = "allegro" | "altium";
-
-export interface LoadedBoard {
-  readonly format: BoardFormat;
-  /** The version of the tool that saved the board, as the file records it; empty when it names none. */
-  readonly version: string;
-  readonly layout: BoardLayout;
-  /** The file's size in bytes. */
-  readonly size: number;
-}
+type BoardFormat = "allegro" | "altium";
 
 const READERS: Readonly<Record<string, BoardFormat>> = { ".brd": "allegro", ".pcbdoc": "altium" };
 
 const formatOf = (filePath: string): BoardFormat | undefined =>
   READERS[path.extname(filePath).toLowerCase()];
 
-/** Whether the loader reads this file into a board model, by its extension. */
+/** Whether the loader reads this file, by its extension. */
 export const isBoardFile = (filePath: string): boolean => formatOf(filePath) !== undefined;
 
 /**
@@ -75,44 +66,104 @@ const view = (bytes: Uint8Array): Buffer =>
 export const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
   a.byteLength === b.byteLength && view(a).equals(view(b));
 
+// =============================================================================
+// The board as a Universal Board document: what the tools answer from.
+// =============================================================================
+
+/** A board file read as a Universal Board document. */
+export interface LoadedDocument {
+  readonly board: UniversalBoard;
+  /** Where the document came from, as `metadata.origin` states it. */
+  readonly origin: UniversalBoardOrigin;
+  /** One sentence on the rules the file holds and the document does not, when there is something to say. */
+  readonly rulesNote?: string;
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** What a board's rules leave out, in words; undefined when they leave nothing out. */
+export const rulesLeftOutNote = (leftOut: BrdRulesLeftOut): string | undefined => {
+  const parts = [
+    leftOut.areaRules && plural(leftOut.areaRules, "area rule", "area rules"),
+    leftOut.spacingSetReferences &&
+      plural(
+        leftOut.spacingSetReferences,
+        "reference to a spacing rule set",
+        "references to spacing rule sets"
+      ),
+    leftOut.unnamedValues &&
+      plural(leftOut.unnamedValues, "rule value of a kind", "rule values of kinds") +
+        " this tool does not name",
+  ].filter(Boolean);
+  if (!parts.length) return undefined;
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
+  return (
+    `The file also holds ${list}, which the sections do not state.` +
+    (leftOut.spacingSetReferences
+      ? " A spacing rule set is named in `properties`; its values are not read."
+      : "")
+  );
+};
+
 // shortcut: only the last board read is kept in memory, and a hit still reads the file
 // to compare it (the FileReader has no stat); move to the context's CacheStore if repeat
 // queries over several boards turn out to matter.
-let cached: { bytes: Uint8Array; result: LoadedBoard } | undefined;
+let cachedDocument: { bytes: Uint8Array; path: string; result: LoadedDocument } | undefined;
 
 /**
- * Read a board file into the board model, or return an error message. The last
+ * Read a board file as a Universal Board document, or return an error message. The last
  * board read is kept, so repeat queries of an unchanged file skip the parse.
  */
-export const loadBoardLayout = async (
+export const loadBoard = async (
   filePath: string,
   files: FileReader
-): Promise<LoadedBoard | string> => {
+): Promise<LoadedDocument | string> => {
   const format = formatOf(filePath);
   if (!format) return `'${filePath}' is not a board file this loader reads`;
   const bytes = await readBoardBytes(files, filePath);
   if (typeof bytes === "string") return bytes;
-  if (cached?.result.format === format && sameBytes(cached.bytes, bytes)) return cached.result;
-  const read = format === "altium" ? readPcbDoc(bytes, filePath) : readBrd(bytes);
-  if (typeof read === "string") return read;
-  const result: LoadedBoard = { format, ...read, size: bytes.byteLength };
-  cached = { bytes, result };
+  if (cachedDocument?.path === filePath && sameBytes(cachedDocument.bytes, bytes))
+    return cachedDocument.result;
+  const result = format === "altium" ? documentOfPcbDoc(bytes, filePath) : documentOfBrd(bytes);
+  if (typeof result === "string") return result;
+  cachedDocument = { bytes, path: filePath, result };
   return result;
 };
 
-type Read = Pick<LoadedBoard, "version" | "layout"> | string;
-
-const readBrd = (bytes: Uint8Array): Read => {
+const documentOfBrd = (bytes: Uint8Array): LoadedDocument | string => {
   const buf = alignedBuffer(bytes);
   const info = readBrdInfo(buf);
   if (typeof info === "string") return info;
-  const layout = readBrdLayout(buf, info);
-  return typeof layout === "string" ? layout : { version: info.version, layout };
+  const read = readBrdDocument(buf, info);
+  if (typeof read === "string") return read;
+  const rulesNote = read.rulesLeftOut
+    ? rulesLeftOutNote(read.rulesLeftOut)
+    : "The design rules of this board are not read: it was saved by a release of its design tool whose rules this reader does not read.";
+  return {
+    board: read.board,
+    origin: {
+      type: "vendor",
+      source: { vendor: "cadence", fileType: ".brd", formatVersion: info.version },
+    },
+    ...(rulesNote ? { rulesNote } : {}),
+  };
 };
 
-const readPcbDoc = (bytes: Uint8Array, filePath: string): Read => {
+const documentOfPcbDoc = (bytes: Uint8Array, filePath: string): LoadedDocument | string => {
   const doc = openPcbDoc(bytes, path.basename(filePath));
   if (typeof doc === "string") return doc;
   const layout = readPcbDocLayout(doc);
-  return typeof layout === "string" ? layout : { version: altiumVersion(doc) ?? "", layout };
+  if (typeof layout === "string") return layout;
+  const formatVersion = altiumVersion(doc);
+  return {
+    board: pcbDocBoard(layout),
+    origin: {
+      type: "vendor",
+      source: {
+        vendor: "altium",
+        fileType: ".pcbdoc",
+        ...(formatVersion ? { formatVersion } : {}),
+      },
+    },
+  };
 };

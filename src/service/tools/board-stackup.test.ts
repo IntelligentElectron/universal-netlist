@@ -3,8 +3,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { BoardStackupResult, DesignOverview } from "../../boards/types.js";
 import { serviceContextFromEnvironment } from "../context.js";
-import { getDesignOverview } from "./board-overview.js";
-import { queryStackup } from "./board-stackup.js";
+import { getDesignOverview, type BoardOverview } from "./board-overview.js";
+import { queryStackup, type BoardStackup } from "./board-stackup.js";
 
 const context = serviceContextFromEnvironment();
 const FIXTURES = path.resolve(import.meta.dirname, "../../../test/fixtures");
@@ -24,6 +24,7 @@ const CC13 = path.join(
 );
 const DUNE = path.join(CADENCE, "dune-gps-interface-board/gps_interface_boardv49dc_downrev.brd");
 const stackup = async (file: string) => (await queryStackup(file, context)) as BoardStackupResult;
+const boardStackup = async (file: string) => (await queryStackup(file, context)) as BoardStackup;
 const isCopper = (type: string) => type === "conductor" || type === "plane";
 
 /** Every board file under a directory, for the tools-agree check. */
@@ -36,37 +37,30 @@ const boardsUnder = (dir: string, ext: string): string[] =>
 
 describe("get_board_stackup on Allegro boards", () => {
   it("reads the 17.4 cross-section, naming copper rows after the copper layers", async () => {
-    const result = await stackup(J401);
-    expect(result).toMatchObject({
-      allegroVersion: "17.4",
-      units: "MICRON",
-      totalThickness: 1612.4,
-    });
+    const result = await boardStackup(J401);
+    expect(result.totalThickness).toBe(1612.4);
     expect(result.layers.map((l) => l.name)).toEqual([
-      "SURFACE 1",
       "TOP",
-      "DIELECTRIC 1",
+      "dielectric 1",
       "GND02",
-      "DIELECTRIC 2",
+      "dielectric 2",
       "LAY3",
-      "DIELECTRIC 3",
+      "dielectric 3",
       "LAY4",
-      "DIELECTRIC 4",
+      "dielectric 4",
       "PWR05",
-      "DIELECTRIC 5",
+      "dielectric 5",
       "BOTTOM",
-      "SURFACE 2",
     ]);
-    expect(result.layers[1]).toEqual({
+    expect(result.layers[0]).toEqual({
       name: "TOP",
-      type: "conductor",
+      type: "copper",
+      opposite: "BOTTOM",
       thickness: 30.48,
       material: "COPPER",
-      dielectricConstant: 4.5,
-      lossTangent: 0,
-      attributes: { CDS_LAYER_ELECTRICAL_CONDUCTIVITY: "59590000" },
     });
-    expect(result.layers[6]).toMatchObject({
+    expect(result.layers[5]).toEqual({
+      name: "dielectric 3",
       type: "dielectric",
       thickness: 889,
       material: "FR-4",
@@ -76,71 +70,69 @@ describe("get_board_stackup on Allegro boards", () => {
   });
 
   it("reads the 17.2 cross-section with its planes", async () => {
-    const result = await stackup(BBB);
+    const result = await boardStackup(BBB);
     expect(result.totalThickness).toBe(1574.8);
     expect(
-      result.layers.filter((l) => isCopper(l.type)).map((l) => [l.name, l.type, l.thickness])
+      result.layers
+        .filter((l) => l.type === "copper")
+        .map((l) => [l.name, l.plane ?? false, l.thickness])
     ).toEqual([
-      ["TOP", "conductor", 60.96],
-      ["LYR2_GND", "plane", 30.48],
-      ["LYR3", "conductor", 30.48],
-      ["LYR4", "conductor", 30.48],
-      ["LYR5_PWR", "plane", 30.48],
-      ["BOTTOM", "conductor", 60.96],
+      ["TOP", false, 60.96],
+      ["LYR2_GND", true, 30.48],
+      ["LYR3", false, 30.48],
+      ["LYR4", false, 30.48],
+      ["LYR5_PWR", true, 30.48],
+      ["BOTTOM", false, 60.96],
     ]);
   });
 
   it("lists only the copper layers of a board whose cross-section is not decoded", async () => {
-    const result = await stackup(CC13);
-    expect(result).toEqual({
-      fileName: "CC13xxEM_5XD_7793_4L.brd",
-      allegroVersion: "16.6",
-      units: "MICRON",
+    expect(await boardStackup(CC13)).toEqual({
       layers: [
-        { name: "TOP", type: "conductor" },
-        { name: "L2", type: "conductor" },
-        { name: "L3", type: "conductor" },
-        { name: "BOTTOM", type: "conductor" },
+        { name: "TOP", type: "copper", opposite: "BOTTOM" },
+        { name: "L2", type: "copper", opposite: "L3" },
+        { name: "L3", type: "copper", opposite: "L2" },
+        { name: "BOTTOM", type: "copper", opposite: "TOP" },
       ],
     });
   });
 
   it("counts only copper on a board that lists its dielectrics among the copper subclasses", async () => {
     // 23 entries in the board's copper subclass list: 8 conductors and planes, 15 dielectrics.
-    const overview = (await getDesignOverview(DUNE, context)) as DesignOverview;
-    expect(overview.layers.map((l) => l.name)).toEqual([
-      "TOP",
-      "GND1",
-      "SIG",
-      "GND2",
-      "PWR1",
-      "PWR2",
-      "GND3",
-      "BOTTOM",
-    ]);
-    const copper = (await stackup(DUNE)).layers.filter((l) => isCopper(l.type));
-    expect(copper.map((l) => l.type)).toEqual([
-      "conductor",
-      "plane",
-      "conductor",
-      "plane",
-      "plane",
-      "plane",
-      "plane",
-      "conductor",
+    const { layers } = await boardStackup(DUNE);
+    // the cross-section adds a soldermask row on each side
+    expect(
+      layers.filter((l) => l.type === "dielectric" && l.material !== "SOLDERMASK")
+    ).toHaveLength(15);
+    expect(
+      layers.filter((l) => l.type === "copper").map((l) => [l.name, l.plane ?? false])
+    ).toEqual([
+      ["TOP", false],
+      ["GND1", true],
+      ["SIG", false],
+      ["GND2", true],
+      ["PWR1", true],
+      ["PWR2", true],
+      ["GND3", true],
+      ["BOTTOM", false],
     ]);
   });
 
-  it("agrees with get_board_overview's copper layers on every fixture board", async () => {
+  it("gives the first layers of get_board_overview on every fixture board", async () => {
     const boards = boardsUnder(CADENCE, ".brd");
     expect(boards.length).toBeGreaterThanOrEqual(11);
     for (const board of boards) {
-      const overview = (await getDesignOverview(board, context)) as DesignOverview;
-      const layers = (await stackup(board)).layers;
+      const overview = (await getDesignOverview(board, context)) as BoardOverview;
+      const { layers } = await boardStackup(board);
       expect(
-        layers.filter((l) => isCopper(l.type)).map((l) => l.name),
+        overview.layers.slice(0, layers.length).map(({ items: _, ...layer }) => layer),
         board
-      ).toEqual(overview.layers.map((l) => l.name));
+      ).toEqual(layers);
+      // no layer after the stack is copper or dielectric
+      expect(
+        overview.layers.slice(layers.length).filter((l) => /copper|dielectric/.test(l.type)),
+        board
+      ).toEqual([]);
     }
   }, 120_000); // reads every fixture board through two tools
 });

@@ -3,14 +3,16 @@ import { existsSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { queryComponent as queryComponentIn } from "./board-component.js";
-import { isErrorResult } from "../../types.js";
+import { isErrorResult, type ErrorResult } from "../../types.js";
+import type { ComponentResult } from "../../boards/types.js";
 import { MAX_COORD_ROWS } from "../../boards/detail.js";
 import { serviceContextFromEnvironment } from "../context.js";
 import type { Detail } from "../../boards/detail.js";
 
 const context = serviceContextFromEnvironment();
+// every file here is IPC-2581, which answers in its own result shape
 const queryComponent = (file: string, refdes: string, detail: Detail = "summary") =>
-  queryComponentIn(file, refdes, detail, context);
+  queryComponentIn(file, refdes, detail, context) as Promise<ComponentResult | ErrorResult>;
 
 const FIXTURE_DIR = path.resolve(import.meta.dirname, "../../../test/fixtures/ipc2581");
 const BEAGLEBONE_REVB6 = path.join(FIXTURE_DIR, "BeagleBone_Black_RevB6.xml");

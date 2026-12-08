@@ -3,21 +3,31 @@ import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { IPC2581_NOTE, queryConstraints as queryConstraintsIn } from "./board-constraints.js";
+import {
+  IPC2581_NOTE,
+  queryRules as queryRulesIn,
+  type BoardRulesOverview,
+  type BoardRulesSection,
+} from "./board-rules.js";
 import { groupCmArchives, parseCmObjects, scanZipMembers } from "../../boards/cadence-cm.js";
 import { readBrdConstraints, readBrdInfo, type BrdInfo } from "../../boards/allegro/brd.js";
 import { walkBrdBlocks } from "../../boards/allegro/blocks.js";
 import { isErrorResult } from "../../types.js";
-import type {
-  ConstraintObject,
-  ConstraintsOverviewResult,
-  ConstraintsSectionResult,
-} from "../../boards/types.js";
+import type { ConstraintObject, ConstraintsSectionResult } from "../../boards/types.js";
 import { serviceContextFromEnvironment } from "../context.js";
 
 const context = serviceContextFromEnvironment();
-const queryConstraints = (file: string, section?: string) =>
-  queryConstraintsIn(file, section, context);
+const queryConstraints = (file: string, section?: string) => queryRulesIn(file, section, context);
+/** The binary constraint sections of a board, as its reader returns them. */
+const binarySections = (buf: Buffer) =>
+  readBrdConstraints(buf, readBrdInfo(buf) as BrdInfo) as Record<string, ConstraintObject[]>;
+/** The objects of one section of a board's embedded Constraint Manager archives. */
+const archiveSection = (buf: Buffer, name: string) =>
+  parseCmObjects(
+    groupCmArchives(scanZipMembers(buf))
+      .find((a) => a.objects.has(name))!
+      .objects.get(name)!
+  );
 
 let tmpDir: string;
 
@@ -30,7 +40,7 @@ afterAll(async () => {
   await rm(tmpDir, { recursive: true, force: true });
 });
 
-describe("queryConstraints", () => {
+describe("get_board_rules file checks", () => {
   it("returns error for non-existent file", async () => {
     const result = await queryConstraints("/no/such/board.brd");
     expect(isErrorResult(result)).toBe(true);
@@ -43,16 +53,16 @@ describe("queryConstraints", () => {
     const txtPath = path.join(tmpDir, "wrong.txt");
     await writeFile(txtPath, "x", "utf-8");
     expect(await queryConstraints(txtPath)).toEqual({
-      error: "Expected an Allegro .brd board or an IPC-2581 .xml file, got: 'wrong.txt'",
+      error: "'wrong.txt' is not a board file this tool reads",
     });
   });
 
-  it("refuses constraint files exported from Allegro and asks for the board", async () => {
+  it("refuses exported rules files and asks for the board", async () => {
     for (const name of ["rules.tcfx", "rules.dcf"]) {
       const file = path.join(tmpDir, name);
       await writeFile(file, "x", "utf-8");
       expect(await queryConstraints(file)).toEqual({
-        error: `'${name}' is a constraint file exported from Allegro; exported constraint files are not read. Pass the .brd board the constraints came from.`,
+        error: `'${name}' is a rules file exported from a board; exported rules files are not read. Pass the board the rules came from.`,
       });
     }
   });
@@ -222,28 +232,19 @@ const syntheticBrd = (): Buffer => {
   return Buffer.concat([header, strTable, ...blocks, blob, padded]);
 };
 
-describe("queryConstraints on a board's embedded Constraint Manager archive", () => {
-  // A board whose header no family frames: the archive is still found, and only
-  // the binary blocks go unread.
-  let dcfPath: string;
-  beforeAll(async () => {
-    dcfPath = path.join(tmpDir, "archive-only.brd");
-    await writeFile(dcfPath, dcfArchive());
-  });
-
-  it("lists Constraint Manager sections and skips component data", async () => {
-    const result = (await queryConstraints(dcfPath)) as ConstraintsOverviewResult;
-    expect(result.sections.map((s) => s.name).sort()).toEqual([
+describe("a board's embedded Constraint Manager archive", () => {
+  it("lists Constraint Manager sections and skips component data", () => {
+    const [archive] = groupCmArchives(scanZipMembers(dcfArchive()));
+    expect([...archive.objects.keys()].sort()).toEqual([
       "Design",
       "ElectricalCSet",
       "PhysicalCSet",
     ]);
-    expect(result.sections[0].units).toBe("mm");
+    expect(archive.units).toBe("mm");
   });
 
-  it("reads per-layer values, generic values and short names", async () => {
-    const result = (await queryConstraints(dcfPath, "PhysicalCSet")) as ConstraintsSectionResult;
-    const diff = result.objects[0];
+  it("reads per-layer values, generic values and short names", () => {
+    const diff = archiveSection(dcfArchive(), "PhysicalCSet")[0];
     expect(diff.name).toBe("DIFF90");
     expect(diff.attributes.MIN_LINE_WIDTH).toEqual({
       value: "0.1000:0.0600",
@@ -252,20 +253,15 @@ describe("queryConstraints on a board's embedded Constraint Manager archive", ()
     expect(diff.attributes.DIFFP_PRIMARY_GAP.value).toBe("0.0800:0.0800");
   });
 
-  it("reads nested children, references and the cross-section", async () => {
-    const ecs = ((await queryConstraints(dcfPath, "ElectricalCSet")) as ConstraintsSectionResult)
-      .objects[0];
+  it("reads nested children, references and the cross-section", () => {
+    const ecs = archiveSection(dcfArchive(), "ElectricalCSet")[0];
     expect(ecs.attributes.DIFFP_PHASE_TOL.value).toBe("5 ps");
     expect(ecs.children?.[0]).toMatchObject({ name: "ECS_A:MG_A", kind: "MatchGroup" });
     expect(ecs.children?.[0].members).toEqual([{ kind: "PinPair", name: "ECS_A:U1.A1:U2.B1" }]);
 
-    const design = ((await queryConstraints(dcfPath, "Design")) as ConstraintsSectionResult)
-      .objects[0];
+    const design = archiveSection(dcfArchive(), "Design")[0];
     expect(design.references).toEqual([{ kind: "PhysicalCSet", name: "DEFAULT" }]);
-    // the cross-section is get_board_stackup's, so the constraints leave it out
-    expect(design).not.toHaveProperty("crossSection");
 
-    // the parser still reads it, for get_board_stackup
     const archive = groupCmArchives(scanZipMembers(dcfArchive()))[0];
     const parsed = parseCmObjects(archive.objects.get("Design")!)[0];
     expect(parsed.crossSection?.layers).toEqual([
@@ -279,22 +275,14 @@ describe("queryConstraints on a board's embedded Constraint Manager archive", ()
   });
 });
 
-describe("queryConstraints on Allegro .brd", () => {
-  let brdPath: string;
-  const section = async (name: string) =>
-    ((await queryConstraints(brdPath, name)) as ConstraintsSectionResult).objects;
-  beforeAll(async () => {
-    brdPath = path.join(tmpDir, "board.brd");
-    await writeFile(brdPath, syntheticBrd());
-  });
+describe("the binary constraint sections of an Allegro .brd", () => {
+  const section = async (name: string) => binarySections(syntheticBrd())[name];
 
-  it("lists embedded archive and binary sections", async () => {
-    const result = (await queryConstraints(brdPath)) as ConstraintsOverviewResult;
-    expect(result.allegroVersion).toBe("17.2");
-    const byName = Object.fromEntries(result.sections.map((s) => [s.name, s]));
-    expect(byName.SpacingCSet.source).toContain("Attach");
-    expect(byName.BrdPhysicalCSet).toMatchObject({ objectCount: 1, source: "binary", units: "mm" });
-    expect(Object.keys(byName)).toEqual(
+  it("lists the binary sections beside the embedded archive", () => {
+    expect(archiveSection(syntheticBrd(), "SpacingCSet").length).toBeGreaterThan(0);
+    const binary = binarySections(syntheticBrd());
+    expect(binary.BrdPhysicalCSet).toHaveLength(1);
+    expect(Object.keys(binary)).toEqual(
       expect.arrayContaining(["BrdElectricalCSet", "BrdNetClass", "BrdDiffPair", "BrdNet"])
     );
   });
@@ -341,14 +329,6 @@ describe("queryConstraints on Allegro .brd", () => {
     });
   });
 
-  it("leaves the cross-section to get_board_stackup", async () => {
-    const result = (await queryConstraints(brdPath)) as ConstraintsOverviewResult;
-    expect(result.sections.map((s) => s.name)).not.toContain("BrdStackup");
-    expect(await queryConstraints(brdPath, "BrdStackup")).toEqual({
-      error: "Section 'BrdStackup' not found in file",
-    });
-  });
-
   it("decodes the stackup in index order", async () => {
     const buf = syntheticBrd();
     const binary = readBrdConstraints(buf, readBrdInfo(buf) as BrdInfo) as Record<
@@ -369,7 +349,7 @@ describe("queryConstraints on Allegro .brd", () => {
     });
   });
 
-  it("keeps the embedded archives and says why binary sections are missing", async () => {
+  it("says why binary sections are missing, and still finds the embedded archive", () => {
     for (const [patch, reason] of [
       [(b: Buffer) => b.writeUInt32LE(0x00131500, 0), "16.6"],
       [(b: Buffer) => b.writeUInt8(9, 0x180), "units code 9"],
@@ -377,11 +357,12 @@ describe("queryConstraints on Allegro .brd", () => {
     ] as const) {
       const buf = syntheticBrd();
       patch(buf);
-      const file = path.join(tmpDir, "patched.brd");
-      await writeFile(file, buf);
-      const result = (await queryConstraints(file)) as ConstraintsOverviewResult;
-      expect(result.note).toContain(reason);
-      expect(result.sections.map((s) => s.name)).toEqual(["SpacingCSet"]);
+      const info = readBrdInfo(buf);
+      const unread = typeof info === "string" ? info : readBrdConstraints(buf, info);
+      expect(unread).toContain(reason);
+      expect(groupCmArchives(scanZipMembers(buf)).flatMap((a) => [...a.objects.keys()])).toEqual([
+        "SpacingCSet",
+      ]);
     }
   });
 
@@ -401,22 +382,19 @@ const PUBLIC_BRD = path.resolve(
   "../../../test/fixtures/cadence/OSHW-Jetson-Series/reComputer Jetson carrier board/reComputer J401/Layout/reComputer J401_V1.0.brd"
 );
 
-describe.skipIf(!existsSync(PUBLIC_BRD))("queryConstraints on a public Allegro 17.4 board", () => {
+describe.skipIf(!existsSync(PUBLIC_BRD))("a public Allegro 17.4 board", () => {
   it("reads binary and embedded sections", async () => {
-    const result = (await queryConstraints(PUBLIC_BRD)) as ConstraintsOverviewResult;
-    expect(result.allegroVersion).toBe("17.4");
-    const byName = Object.fromEntries(result.sections.map((s) => [s.name, s]));
-    expect(byName.BrdPhysicalCSet).toMatchObject({ objectCount: 4, units: "mm" });
-    expect(byName.PhysicalCSet).toMatchObject({ objectCount: 4, units: "mils" });
-    expect(byName.BrdDiffPair.objectCount).toBe(101);
+    const buf = await readFile(PUBLIC_BRD);
+    const binary = binarySections(buf);
+    expect(binary.BrdPhysicalCSet).toHaveLength(4);
+    expect(archiveSection(buf, "PhysicalCSet")).toHaveLength(4);
+    expect(binary.BrdDiffPair).toHaveLength(101);
   });
 
   it("decodes physical sets per layer, matching the embedded XML", async () => {
-    const binary = (
-      (await queryConstraints(PUBLIC_BRD, "BrdPhysicalCSet")) as ConstraintsSectionResult
-    ).objects;
-    const xml = ((await queryConstraints(PUBLIC_BRD, "PhysicalCSet")) as ConstraintsSectionResult)
-      .objects;
+    const buf = await readFile(PUBLIC_BRD);
+    const binary = binarySections(buf).BrdPhysicalCSet;
+    const xml = archiveSection(buf, "PhysicalCSet");
     expect(binary.map((o) => o.name).sort()).toEqual(xml.map((o) => o.name).sort());
     const set85 = binary.find((o) => o.name === "85")!;
     expect(set85.attributes.MIN_LINE_WIDTH.value).toBe("0.1041:0.1041:0.0787:0.0787:0.1041:0.1041");
@@ -430,6 +408,62 @@ describe.skipIf(!existsSync(PUBLIC_BRD))("queryConstraints on a public Allegro 1
     expect(def.attributes.MIN_LINE_WIDTH.value).toBe("0.1270");
     expect(def.attributes.MIN_BVIA_STAGGER.value).toBe("0.1270");
   });
+
+  it("get_board_rules counts the sections and says what they leave out", async () => {
+    expect(await queryConstraints(PUBLIC_BRD)).toEqual({
+      sections: [
+        { name: "defaults", count: 3 },
+        { name: "netClasses", count: 1 },
+        { name: "nets", count: 6 },
+        { name: "diffPairs", count: 101 },
+        { name: "matchGroups", count: 0 },
+        { name: "netProperties", count: 38 },
+      ],
+      note: "The file also holds 3 references to spacing rule sets and 2 rule values of kinds this tool does not name, which the sections do not state. A spacing rule set is named in `properties`; its values are not read.",
+    } satisfies BoardRulesOverview);
+  });
+
+  it("get_board_rules returns a section as the document states it", async () => {
+    const defaults = (await queryConstraints(PUBLIC_BRD, "defaults")) as BoardRulesSection;
+    expect(defaults).toMatchObject({
+      section: "defaults",
+      count: 3,
+      entries: { minTrackWidth: 127, viaPadstacks: ["VIA16D8"] },
+    });
+    const classes = (await queryConstraints(PUBLIC_BRD, "netClasses")) as BoardRulesSection;
+    expect(classes.entries).toEqual({
+      POE: {
+        nets: ["POE_VC4", "POE_VC3", "POE_VC2", "POE_VC1"],
+        properties: { SPACING_CONSTRAINT_SET: "25MIL" },
+      },
+    });
+    const pairs = (await queryConstraints(PUBLIC_BRD, "diffPairs")) as BoardRulesSection;
+    expect(pairs.count).toBe(101);
+    expect(pairs.entries.USBSS2_TX_P).toMatchObject({
+      positive: "USBSS2_TX_P",
+      negative: "USBSS2_TX_N",
+      minTrackWidth: { TOP: 106.7, LAY3: 83.8 },
+    });
+  });
+
+  it("refuses a section name it does not have, listing the ones it has", async () => {
+    expect(await queryConstraints(PUBLIC_BRD, "BrdNet")).toEqual({
+      error:
+        "No section 'BrdNet'. The sections are defaults, netClasses, nets, diffPairs, matchGroups, netProperties.",
+    });
+  });
+});
+
+const OLD_BRD = path.resolve(
+  import.meta.dirname,
+  "../../../test/fixtures/cadence/LAUNCHXL-CC1310/doc/hardware/cc1310/cc1310emk/swrc315_design_files/Cadence/CC13xxEM_5XD_7793_4L.brd"
+);
+describe.skipIf(!existsSync(OLD_BRD))("get_board_rules on a 16.6 board", () => {
+  it("says the board's rules are not read", async () => {
+    const r = (await queryConstraints(OLD_BRD)) as BoardRulesOverview;
+    expect(r.sections.every((s) => s.count === 0)).toBe(true);
+    expect(r.note).toMatch(/^The design rules of this board are not read/);
+  });
 });
 
 // A public Allegro 23.1 board whose bus of 111 nets fills one member container exactly
@@ -440,12 +474,17 @@ const FULL_CONTAINER_BRD = path.resolve(
 
 describe.skipIf(!existsSync(FULL_CONTAINER_BRD))("a group whose member container is full", () => {
   it("lists all 111 nets of the bus", async () => {
-    const result = (await queryConstraints(
-      FULL_CONTAINER_BRD,
-      "BrdBus"
-    )) as ConstraintsSectionResult;
-    const bus = result.objects.find((o) => o.name === "FMC[0..110]")!;
+    const bus = binarySections(await readFile(FULL_CONTAINER_BRD)).BrdBus.find(
+      (o) => o.name === "FMC[0..110]"
+    )!;
     expect(bus.members).toHaveLength(111);
+  });
+
+  it("cuts a long section and states its true count", async () => {
+    const nets = (await queryConstraints(FULL_CONTAINER_BRD, "nets")) as BoardRulesSection;
+    expect(nets.count).toBe(287);
+    expect(Object.keys(nets.entries)).toHaveLength(287);
+    expect(nets).not.toHaveProperty("truncated");
   });
 
   it("reads the member in the container's last slot from the container itself", async () => {

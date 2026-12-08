@@ -6,15 +6,22 @@ MCP server for querying EDA netlists and tracing circuit connectivity, and for r
 layouts. Schematics: Cadence OrCAD/CIS (.DSN), Altium Designer, KiCad, and Universal Netlist.
 Boards: Cadence Allegro (.brd) and IPC-2581 (.xml).
 
-Board readers live in `src/boards/`: `model.ts` is the board model every reader fills,
-`load.ts` picks the reader by file type, `allegro/` and `ipc2581/` are the readers. The
-board tools are `src/service/tools/board-*.ts`. IPC-2581 files keep their own code path:
-the tools read the XML directly and build no board model.
+Board readers live in `src/boards/`. `universal-board.ts` is the Universal Board, the one
+board document every board file is read into (`docs/schemas/universal-board.md`), and
+`load.ts` picks the reader by file type and returns that document. `allegro/document.ts`
+states an Allegro board as one; `altium/board.ts` is a small adapter that states what the
+Altium reader fills so far, and goes when that reader writes the document itself.
+`placement.ts` is the schema's placement rule, `naming.ts` the names a reader gives where a
+file gives none, `measure.ts` and `view.ts` the lengths, areas and placed pads the tools
+compute from a document. `model.ts` is the readers' own older model, used inside
+`allegro/` and `altium/` only.
 
-`src/boards/universal-board.ts` is the Universal Board, the one board document every
-reader is moving to (`docs/schemas/universal-board.md`). `allegro/document.ts` states an
-Allegro board as one; `placement.ts` is the schema's placement rule and `naming.ts` the
-names a reader gives where a file gives none. The tools still read the older model.
+The board tools are `src/service/tools/board-*.ts`. They answer from the Universal Board
+document alone: a key that is in the document keeps the document's name and shape, and what
+a tool adds is counts and sums. A list a tool cuts comes with its true count.
+`board-results.test.ts` runs every tool on every fixture board and fails on a field named
+after a vendor or a file format. IPC-2581 files keep their own code path until they are read
+into the document: the tools read the XML directly.
 
 No tool returns raw format records. Universal Netlist decodes vendor formats, and a client
 never sees a block key, a type number, a stream name, a hex word or an undecoded field. Raw
@@ -315,6 +322,11 @@ so it is not a source of truth and is not required reading. Treat it as read-onl
 `docs/cadence-constraint-manager.md` for Constraint Manager archives. The same rules apply as
 for the DSN spec: change `src/boards/allegro/` and `src/boards/cadence-cm.ts` only toward what
 the spec states, verify an open point on real files first, and record the result in the spec.
+
+No tool offers the Constraint Manager archives a board embeds: `get_board_rules` reports the
+board's own rules, from the document. Keep the archive reader (`src/boards/cadence-cm.ts`)
+and its tests in `src/service/tools/board-rules.test.ts`; the archives are an independent
+reference for the rule values the board reader decodes.
 
 ## Git Guidelines
 

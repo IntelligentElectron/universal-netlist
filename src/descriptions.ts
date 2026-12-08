@@ -17,7 +17,7 @@ Supported formats:
 - **Altium Designer**: .PrjPcb projects and their .SchDoc schematics.
 - **KiCad**: .kicad_pro projects or a root .kicad_sch.
 - **Universal Netlist**: .netlist.json.
-- **Boards**: Allegro .brd and IPC-2581 .xml.
+- **Boards**: Allegro .brd, IPC-2581 .xml, Altium .PcbDoc.
 
 ## Example Workflow
 
@@ -29,7 +29,7 @@ Supported formats:
 
 ## Board Workflow
 
-Board tools take a board file in \`board\`, schematic tools a design in \`design\`. \`list_boards\` finds them; then \`get_board_overview\` and \`get_board_stackup\`. \`get_board_constraints\` for rules. Allegro .brd only: \`get_board_layer\`, \`query_board_footprint\`, \`get_board_drc\`.
+Board tools take a board file in \`board\`, schematic tools a design in \`design\`. \`list_boards\` finds them; then \`get_board_overview\`, \`get_board_stackup\`, \`get_board_rules\`, \`query_board_*\`. Lengths are in micrometres. A .PcbDoc answers the overview only.
 
 ## Conventions
 
@@ -248,25 +248,22 @@ checked: they cannot be told apart from intentional no-connects.`;
 // =============================================================================
 
 export const GET_BOARD_OVERVIEW_DESCRIPTION =
-  "Get a high-level overview of a PCB design file: file metadata, the layer stackup, design units, the board outline (its width, height and extent, and its edge and cutout contours), and the total component and net counts. Use this first to understand a design's size and layers before querying specific components or nets. For an Allegro .brd the layers are the copper layers, top to bottom, and drawingLayers lists every CLASS/SUBCLASS layer that holds lines, shapes or text (silkscreen, assembly, place bounds, keepouts, copper shapes...) with its item count; get_board_layer reads them. For an Altium .PcbDoc the layers are the copper layers, top to bottom, under the names the board gives them, altiumVersion is the release that last saved the file, and the outline is relative to the board origin.";
+  "Get an overview of a board: where the file comes from (origin), the board's size, its component and net counts, its layers in order with each one's type and how many items it holds, and its outline. Lengths are in micrometres. A long outline is cut and marked truncated.";
 
 export const QUERY_BOARD_COMPONENT_DESCRIPTION =
-  "Look up a single component by its exact reference designator (refdes). Returns its placement (position, rotation, layer), package and BOM details, the nets connected to each pin, and a summary of its pads (count and the distinct pad shapes). The refdes must match exactly; it is not a pattern. Set detail='full' to additionally get the exact coordinate of every pad (sampled for components with very many pads).";
+  "Look up one component by its exact reference designator: its footprint, position, rotation, layer and properties, the nets on its pins, its pad count and the padstacks its pads use. detail='full' adds every pad where the component puts it, with its pin, padstack and net. Positions are in micrometres, rotation in degrees counterclockwise seen from the top.";
 
 export const QUERY_BOARD_NET_DESCRIPTION =
-  "Look up nets in a PCB layout by name and inspect their connectivity and routing. Provide a net-name pattern (a regular expression); for each matching net you get the connected component pins (grouped by component), the layers the net uses, a per-layer routing summary (trace widths, number of routed segments, and total routed length), and a via summary (count per drill size). All distances are in microns. Copper that is filled as a pour or plane instead of drawn as a trace is reported as routed on its layer but without a width or length, so a net can be fully routed yet show no trace width. A net that returns pins but no routing was most likely exported without its routed-copper data. Use a specific pattern: one that matches every net in the design is rejected. Set detail='full' to additionally return exact geometry: every via coordinate and the full point-by-point shape of each routed trace (including arcs for curved traces); for very large nets this geometry is sampled and the response is marked truncated.";
+  "Look up nets by a regular expression on their names. Each matching net gives its pins by component, its properties, and its copper per layer: the track count, track length and track widths, the pour count and pour area in mm², then its vias by padstack and its total track length. Lengths are in micrometres. A pattern that matches every net is refused. detail='full' adds the net's copper itself: tracks, vias and pours with their points, capped and marked truncated when cut.";
 
-export const GET_BOARD_LAYER_DESCRIPTION =
-  "List what is drawn on the layers of an Allegro .brd whose CLASS/SUBCLASS name matches a pattern: lines, rectangles, shapes (copper pours, keepouts, place bounds, soldermask openings, outlines) and text (refdes and value labels, pin numbers, notes). Layers are named as Allegro names them, e.g. 'BOARD_GEOMETRY/SILKSCREEN_TOP', 'PACKAGE_GEOMETRY/PLACE_BOUND_TOP', 'ETCH/TOP'; get_board_overview lists the layers that hold items. The summary gives per-layer counts, filled area and extent. Set detail='full' for each item's geometry and text. Routed tracks and vias are reported by query_board_net.";
+export const QUERY_BOARD_LAYER_DESCRIPTION =
+  "List what is on the layers whose name matches a regular expression: copper tracks and pours with their net, and drawn lines, areas and texts, a component's own drawings included. Each layer gives its type, a count of each kind and the bounds of what was counted; refdes and within narrow the query. detail='full' adds the items with their points, capped and marked truncated when cut, with itemCount giving the true total. Lengths are in micrometres.";
 
 export const QUERY_BOARD_FOOTPRINT_DESCRIPTION =
-  "Look up footprint (package symbol) and padstack definitions of an Allegro .brd by name pattern. A footprint gives its kind, the components placed with it, its pin count, the padstacks its pins use, its extent and properties; detail='full' adds each pin's position, rotation and padstack in the footprint's own frame, and its template drawing (silkscreen, assembly, place bound). A padstack gives its drill, slot, plating and type (smd, through, blind/buried), the pad, antipad and thermal figure on each copper layer, the soldermask and pastemask openings, custom pad outlines and the drill symbol. query_board_component gives a component's footprint name (packageRef) and each pad's padstack.";
+  "Look up footprint and padstack definitions by a regular expression on their names. A footprint gives its pad count, the padstacks its pads use and the components placed with it. A padstack gives its drill and its pad on each layer, the footprints that use it and how many vias use it. detail='full' adds each footprint's pads and drawings in the footprint's own frame. Lists are capped and marked truncated when cut, beside the true counts. Lengths are in micrometres.";
 
-export const GET_BOARD_DRC_DESCRIPTION =
-  "Report the DRC markers an Allegro .brd holds from its last DRC run, counted by check (e.g. LINE_TO_LINE_SPACING, PACKAGE_PACKAGE), and how many DRC checks the board has on, off or in batch mode. Set detail='full' for each marker's position, layer, constraint set and the two objects in conflict (pins as REFDES.PIN, vias, tracks and shapes with their net and layer), and the list of checks that are on. Markers are what the last DRC run found; edits since then are not reflected.";
-
-export const GET_BOARD_CONSTRAINTS_DESCRIPTION =
-  "Query the layout constraints stored in an Allegro .brd board (read directly, no Cadence install needed), or the specifications of an IPC-2581 .xml file. Without a section name, returns an overview of all sections and object counts. With a section name, returns all constraint objects with their attributes, references, members and children. Common sections: PhysicalCSet, SpacingCSet, ElectricalCSet, NetClass, MatchGroup, DiffPair, Design, Region. A .brd also has Brd* sections decoded from its binary database (BrdPhysicalCSet, BrdNetClass, BrdNet, ...): these are the board's live rules, while the XML sections are embedded Constraint Manager snapshots whose 'source' says where they came from. An IPC-2581 file has one section, Spec: each of its Spec entries (material, dielectric, conductor, impedance and other requirements) with the layers that use it; its overview's note says the format carries no design rule sets.";
+export const GET_BOARD_RULES_DESCRIPTION =
+  "Read a board's design rules. Without a section, returns the sections with the number of entries in each (defaults, netClasses, nets, diffPairs, matchGroups, netProperties) and a note on anything the file holds that the sections do not state. With a section, returns its entries: track widths, clearances, differential pair gaps, impedance and length limits per net class, net, differential pair or match group, and the nets each one lists. Lengths are in micrometres; a rule that differs by layer is a map from layer name to value.";
 
 export const LIST_BOARDS_DESCRIPTION = `\
 List the PCB board files in a directory, one path each: a Cadence Allegro .brd or an \
@@ -283,4 +280,4 @@ Each board gives its \`name\`, \`path\` and \`format\` (\`Cadence Allegro\` or \
 Schematic designs are found by list_designs.`;
 
 export const GET_BOARD_STACKUP_DESCRIPTION =
-  "Get a board's layer stackup from top to bottom: each layer's name and type (conductor, plane, dielectric, mask, surface...), and, where the file states them, its thickness in microns, material, dielectric constant, loss tangent and any other properties the file gives, named as the file names them, plus the total thickness. Reads an Allegro .brd (the cross-section of Allegro 17.2 and later; an older board lists its copper layers only) or an IPC-2581 .xml (its Stackup, with each layer's Spec). Allegro does not name its dielectric and surface rows, so they are named by their type and position, e.g. 'DIELECTRIC 2'.";
+  "Get a board's physical layers from top to bottom: each layer's name and type (copper, dielectric, mask, paste, silkscreen...), and, where the file states them, its thickness in micrometres, material, dielectric constant and loss tangent, plus the total thickness when every layer states one.";

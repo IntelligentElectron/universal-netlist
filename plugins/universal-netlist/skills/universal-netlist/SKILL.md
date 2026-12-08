@@ -57,7 +57,7 @@ Parsing a large design takes a second or two; a query on a parsed design takes m
 3. `query_component` and `query_xnet_by_*` give detail and connectivity.
 4. `run_erc` runs the electrical rule checks.
 5. `list_pages` and `get_page` read a Cadence `.DSN` page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).
-6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, then `query_board_component` and `query_board_net`; an Allegro `.brd` also answers `get_board_layer`, `query_board_footprint` and `get_board_drc`, and `get_board_constraints` reads its design rules.
+6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, then `query_board_component`, `query_board_net`, `query_board_layer` and `query_board_footprint` look things up by name, and `get_board_rules` reads its design rules.
 
 Answer questions about a design with these query tools. `export_design` writes a whole design as a `.netlist.json` file, and is only for a program that post-processes the netlist in that format; see [Command-line-only tools](#command-line-only-tools).
 
@@ -81,7 +81,7 @@ universal-netlist query_xnet_by_net_name hardware/board.DSN --net_name SPI_CLK -
 
 Each description is the MCP tool's own.
 
-Every tool but `list_designs`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `get_board_layer`, `query_board_footprint`, `get_board_drc`, `get_board_constraints` and `get_board_stackup` also takes `--design`, and every tool but `list_designs`, `list_pages`, `get_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `get_board_layer`, `query_board_footprint`, `get_board_drc`, `get_board_constraints` and `get_board_stackup` also takes `--design_variant`; neither is repeated below, and `--design` may be the first argument instead:
+Every tool but `list_designs`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules` and `get_board_stackup` also takes `--design`, and every tool but `list_designs`, `list_pages`, `get_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules` and `get_board_stackup` also takes `--design_variant`; neither is repeated below, and `--design` may be the first argument instead:
 
 - `--design` (required; string). Path to design file, as returned by list_designs.
 - `--design_variant` (string). Design variant name from list_designs' design_variants. Required when the design records named variants, which are its only builds. <Default> (alias: default) is the one build of a design that records none.
@@ -235,64 +235,56 @@ Each board gives its `name`, `path` and `format` (`Cadence Allegro` or `IPC-2581
 
 ### get_board_overview
 
-Get a high-level overview of a PCB design file: file metadata, the layer stackup, design units, the board outline (its width, height and extent, and its edge and cutout contours), and the total component and net counts. Use this first to understand a design's size and layers before querying specific components or nets. For an Allegro .brd the layers are the copper layers, top to bottom, and drawingLayers lists every CLASS/SUBCLASS layer that holds lines, shapes or text (silkscreen, assembly, place bounds, keepouts, copper shapes...) with its item count; get_board_layer reads them. For an Altium .PcbDoc the layers are the copper layers, top to bottom, under the names the board gives them, altiumVersion is the release that last saved the file, and the outline is relative to the board origin.
+Get an overview of a board: where the file comes from (origin), the board's size, its component and net counts, its layers in order with each one's type and how many items it holds, and its outline. Lengths are in micrometres. A long outline is cut and marked truncated.
 
-- `--board` (required; string). Path to an IPC-2581 XML file, an Allegro .brd file (Allegro 16.0 to 25.1) or an Altium .PcbDoc file.
+- `--board` (required; string). Path to the board file.
 
 ### query_board_component
 
-Look up a single component by its exact reference designator (refdes). Returns its placement (position, rotation, layer), package and BOM details, the nets connected to each pin, and a summary of its pads (count and the distinct pad shapes). The refdes must match exactly; it is not a pattern. Set detail='full' to additionally get the exact coordinate of every pad (sampled for components with very many pads).
+Look up one component by its exact reference designator: its footprint, position, rotation, layer and properties, the nets on its pins, its pad count and the padstacks its pads use. detail='full' adds every pad where the component puts it, with its pin, padstack and net. Positions are in micrometres, rotation in degrees counterclockwise seen from the top.
 
-- `--board` (required; string). Path to an IPC-2581 XML file or an Allegro .brd file (Allegro 16.0 to 25.1).
+- `--board` (required; string). Path to the board file.
 - `--refdes` (required; string). Exact component reference designator (e.g., 'U5', 'C10', 'R22').
-- `--detail` (string; default "summary"). How much to return. 'summary' (default) gives the pad count and distinct pad shapes. 'full' additionally returns the exact coordinate of each pad; components with very many pads are sampled. Use 'full' only when you need exact pad positions, since responses are larger.
+- `--detail` (string; default "summary"). 'summary' (default) gives the pad count and the padstacks used. 'full' adds every pad with its position, capped at 500.
 
 ### query_board_net
 
-Look up nets in a PCB layout by name and inspect their connectivity and routing. Provide a net-name pattern (a regular expression); for each matching net you get the connected component pins (grouped by component), the layers the net uses, a per-layer routing summary (trace widths, number of routed segments, and total routed length), and a via summary (count per drill size). All distances are in microns. Copper that is filled as a pour or plane instead of drawn as a trace is reported as routed on its layer but without a width or length, so a net can be fully routed yet show no trace width. A net that returns pins but no routing was most likely exported without its routed-copper data. Use a specific pattern: one that matches every net in the design is rejected. Set detail='full' to additionally return exact geometry: every via coordinate and the full point-by-point shape of each routed trace (including arcs for curved traces); for very large nets this geometry is sampled and the response is marked truncated.
+Look up nets by a regular expression on their names. Each matching net gives its pins by component, its properties, and its copper per layer: the track count, track length and track widths, the pour count and pour area in mm², then its vias by padstack and its total track length. Lengths are in micrometres. A pattern that matches every net is refused. detail='full' adds the net's copper itself: tracks, vias and pours with their points, capped and marked truncated when cut.
 
-- `--board` (required; string). Path to an IPC-2581 XML file or an Allegro .brd file (Allegro 16.0 to 25.1).
+- `--board` (required; string). Path to the board file.
 - `--pattern` (required; string). Regex pattern for net name (e.g., '^DDR_D0$', 'CLK', '^VCC_3V3$').
-- `--detail` (string; default "summary"). How much to return. 'summary' (default) gives the per-layer routing summary and via counts. 'full' additionally returns exact geometry: every via coordinate and the full shape of each routed trace (its vertices, width, and arc data for curved traces); large nets are sampled and the response is marked truncated. Use 'full' only when you need exact coordinates, since responses are larger.
+- `--detail` (string; default "summary"). 'summary' (default) gives each net's routing per layer and its via counts. 'full' adds the net's copper: every track, via and pour with its points, capped.
 
-### get_board_layer
+### query_board_layer
 
-List what is drawn on the layers of an Allegro .brd whose CLASS/SUBCLASS name matches a pattern: lines, rectangles, shapes (copper pours, keepouts, place bounds, soldermask openings, outlines) and text (refdes and value labels, pin numbers, notes). Layers are named as Allegro names them, e.g. 'BOARD_GEOMETRY/SILKSCREEN_TOP', 'PACKAGE_GEOMETRY/PLACE_BOUND_TOP', 'ETCH/TOP'; get_board_overview lists the layers that hold items. The summary gives per-layer counts, filled area and extent. Set detail='full' for each item's geometry and text. Routed tracks and vias are reported by query_board_net.
+List what is on the layers whose name matches a regular expression: copper tracks and pours with their net, and drawn lines, areas and texts, a component's own drawings included. Each layer gives its type, a count of each kind and the bounds of what was counted; refdes and within narrow the query. detail='full' adds the items with their points, capped and marked truncated when cut, with itemCount giving the true total. Lengths are in micrometres.
 
-- `--board` (required; string). Path to an Allegro .brd file (Allegro 16.0 to 25.1).
-- `--layer` (required; string). Case-insensitive regex on CLASS/SUBCLASS layer names (e.g. 'SILKSCREEN_TOP', '^PACKAGE_GEOMETRY/PLACE_BOUND', 'KEEPOUT').
+- `--board` (required; string). Path to the board file.
+- `--layer` (required; string). Case-insensitive regex on layer names (e.g. '^TOP$', 'silkscreen', 'keepout').
 - `--refdes` (string). Only items drawn by this component (exact refdes).
-- `--within` (string). Only items overlapping this box: 'minX,minY,maxX,maxY' in microns.
-- `--detail` (string; default "summary"). 'summary' (default) gives counts, filled area and extent per layer. 'full' adds every item's geometry and text, sampled across layers when there are very many.
+- `--within` (string). Only items overlapping this box: 'minX,minY,maxX,maxY' in micrometres.
+- `--detail` (string; default "summary"). 'summary' (default) gives counts and bounds per layer. 'full' adds the items with their points and text, capped at 500 items and 5,000 points.
 
 ### query_board_footprint
 
-Look up footprint (package symbol) and padstack definitions of an Allegro .brd by name pattern. A footprint gives its kind, the components placed with it, its pin count, the padstacks its pins use, its extent and properties; detail='full' adds each pin's position, rotation and padstack in the footprint's own frame, and its template drawing (silkscreen, assembly, place bound). A padstack gives its drill, slot, plating and type (smd, through, blind/buried), the pad, antipad and thermal figure on each copper layer, the soldermask and pastemask openings, custom pad outlines and the drill symbol. query_board_component gives a component's footprint name (packageRef) and each pad's padstack.
+Look up footprint and padstack definitions by a regular expression on their names. A footprint gives its pad count, the padstacks its pads use and the components placed with it. A padstack gives its drill and its pad on each layer, the footprints that use it and how many vias use it. detail='full' adds each footprint's pads and drawings in the footprint's own frame. Lists are capped and marked truncated when cut, beside the true counts. Lengths are in micrometres.
 
-- `--board` (required; string). Path to an Allegro .brd file (Allegro 16.0 to 25.1).
+- `--board` (required; string). Path to the board file.
 - `--pattern` (required; string). Case-insensitive regex on footprint and padstack names (e.g. '^SOIC', 'QFN48', 'VIA').
-- `--detail` (string; default "summary"). 'summary' (default) describes each definition. 'full' adds footprint pins and template drawing, capped.
+- `--detail` (string; default "summary"). 'summary' (default) describes each definition. 'full' adds each footprint's pads and drawings, capped.
 
-### get_board_drc
+### get_board_rules
 
-Report the DRC markers an Allegro .brd holds from its last DRC run, counted by check (e.g. LINE_TO_LINE_SPACING, PACKAGE_PACKAGE), and how many DRC checks the board has on, off or in batch mode. Set detail='full' for each marker's position, layer, constraint set and the two objects in conflict (pins as REFDES.PIN, vias, tracks and shapes with their net and layer), and the list of checks that are on. Markers are what the last DRC run found; edits since then are not reflected.
+Read a board's design rules. Without a section, returns the sections with the number of entries in each (defaults, netClasses, nets, diffPairs, matchGroups, netProperties) and a note on anything the file holds that the sections do not state. With a section, returns its entries: track widths, clearances, differential pair gaps, impedance and length limits per net class, net, differential pair or match group, and the nets each one lists. Lengths are in micrometres; a rule that differs by layer is a map from layer name to value.
 
-- `--board` (required; string). Path to an Allegro .brd file (Allegro 17.2 to 25.1).
-- `--check` (string). Only checks whose name matches this case-insensitive regex (e.g. 'SPACING', 'PACKAGE').
-- `--detail` (string; default "summary"). 'summary' (default) gives counts. 'full' adds each marker (sampled across checks) and the checks that are on.
-
-### get_board_constraints
-
-Query the layout constraints stored in an Allegro .brd board (read directly, no Cadence install needed), or the specifications of an IPC-2581 .xml file. Without a section name, returns an overview of all sections and object counts. With a section name, returns all constraint objects with their attributes, references, members and children. Common sections: PhysicalCSet, SpacingCSet, ElectricalCSet, NetClass, MatchGroup, DiffPair, Design, Region. A .brd also has Brd* sections decoded from its binary database (BrdPhysicalCSet, BrdNetClass, BrdNet, ...): these are the board's live rules, while the XML sections are embedded Constraint Manager snapshots whose 'source' says where they came from. An IPC-2581 file has one section, Spec: each of its Spec entries (material, dielectric, conductor, impedance and other requirements) with the layers that use it; its overview's note says the format carries no design rule sets.
-
-- `--board` (required; string). Path to an Allegro .brd board (Allegro 17.2 to 25.1) or an IPC-2581 XML file.
-- `--section` (string). Section name to query (e.g., 'PhysicalCSet', 'SpacingCSet'). Omit for overview.
+- `--board` (required; string). Path to the board file.
+- `--section` (string). The section to return: 'defaults', 'netClasses', 'nets', 'diffPairs', 'matchGroups' or 'netProperties'. Omit for the count of each.
 
 ### get_board_stackup
 
-Get a board's layer stackup from top to bottom: each layer's name and type (conductor, plane, dielectric, mask, surface...), and, where the file states them, its thickness in microns, material, dielectric constant, loss tangent and any other properties the file gives, named as the file names them, plus the total thickness. Reads an Allegro .brd (the cross-section of Allegro 17.2 and later; an older board lists its copper layers only) or an IPC-2581 .xml (its Stackup, with each layer's Spec). Allegro does not name its dielectric and surface rows, so they are named by their type and position, e.g. 'DIELECTRIC 2'.
+Get a board's physical layers from top to bottom: each layer's name and type (copper, dielectric, mask, paste, silkscreen...), and, where the file states them, its thickness in micrometres, material, dielectric constant and loss tangent, plus the total thickness when every layer states one.
 
-- `--board` (required; string). Path to an IPC-2581 XML file or an Allegro .brd file (Allegro 16.0 to 25.1).
+- `--board` (required; string). Path to the board file.
 
 ## Command-line-only tools
 

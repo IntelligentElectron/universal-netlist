@@ -16,6 +16,7 @@ It reads Cadence, Altium, and KiCad design files directly on macOS, Linux, and W
 | Universal Netlist Format | `.netlist.json` |
 | Cadence Allegro | `.brd` board (Allegro 16.0 to 25.1) |
 | IPC-2581 | `.xml` board layout (RevA, RevB, RevC) |
+| Altium Designer | `.PcbDoc` board (overview) |
 
 ## Install
 
