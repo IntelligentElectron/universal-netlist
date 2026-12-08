@@ -167,7 +167,7 @@ export const padOutline = (pad: BoardPad): { points: BoardPoint[]; voids?: Board
 export const readIpc2581Document = (text: string): IpcDocument | string => {
   const root = text.match(/<IPC-2581\b[^>]*>/)?.[0];
   if (!root) return "The file is not an IPC-2581 document";
-  const revision = root.match(/\srevision\s*=\s*"([^"]*)"/)?.[1];
+  const revision = root.match(/\srevision\s*=\s*["']([^"']*)["']/)?.[1];
 
   const leftOut: IpcLeftOut = {
     figures: 0,
@@ -309,8 +309,27 @@ export const readIpc2581Document = (text: string): IpcDocument | string => {
       }
       case "StandardPrimitiveRef": {
         const shape = shapeOf(el);
+        if (!shape) leftOut.figures++;
         return shape ? [padOutline(materialize(shape))] : [];
       }
+      // a standard shape written in place, which no file on hand does
+      case "Circle":
+      case "RectCenter":
+      case "RectRound":
+      case "RectCham":
+      case "RectCorner":
+      case "Oval":
+      case "Thermal":
+      case "Donut":
+      case "Diamond":
+      case "Hexagon":
+      case "Octagon":
+      case "Triangle":
+      case "Ellipse":
+      case "Butterfly":
+      case "Moire":
+        leftOut.figures++;
+        return [];
       default:
         return [];
     }
@@ -477,6 +496,8 @@ export const readIpc2581Document = (text: string): IpcDocument | string => {
     }
   >();
   const nets: NetConnections = {};
+  /** What the bill of materials states of each part. */
+  const bom = new Map<string, Record<string, string>>();
   const features: PadFeature[] = [];
   const holes: Hole[] = [];
   interface Slot {
@@ -747,6 +768,19 @@ export const readIpc2581Document = (text: string): IpcDocument | string => {
         case "Spec":
           leftOut.specs++;
           break;
+        case "Bom":
+          for (const item of el.children.filter((c) => c.tag === "BomItem")) {
+            const stated: Record<string, string> = {};
+            if (item.attributes.description) stated.description = item.attributes.description;
+            for (const group of item.children.filter((c) => c.tag === "Characteristics"))
+              for (const c of group.children)
+                if (c.tag === "Textual" && c.attributes.textualCharacteristicName)
+                  stated[c.attributes.textualCharacteristicName] =
+                    c.attributes.textualCharacteristicValue ?? "";
+            for (const ref of item.children)
+              if (ref.tag === "RefDes" && ref.attributes.name) bom.set(ref.attributes.name, stated);
+          }
+          break;
         case "PadStack": {
           // one placed stack of pads, as some tools write them in place of pad features
           const net = el.attributes.net;
@@ -791,6 +825,8 @@ export const readIpc2581Document = (text: string): IpcDocument | string => {
           break;
         }
         case "LogicalNet":
+          // a net with no pins is a net of the board all the same
+          if (el.attributes.name) nets[el.attributes.name] ??= {};
           for (const pin of el.children)
             if ((pin.tag === "PinRef" || pin.tag === "LogicalNetPin") && el.attributes.name)
               if (pin.attributes.componentRef && pin.attributes.pin)
@@ -832,6 +868,9 @@ export const readIpc2581Document = (text: string): IpcDocument | string => {
   // --- layers -------------------------------------------------------------------------
   const layers: BoardLayer[] = [];
   const taken = new Set<string>();
+  // the profile is the board's outline: a layer the file calls an outline beside it is a drawing
+  if (outline)
+    for (const [name, type] of layerTypes) if (type === "outline") layerTypes.set(name, "drawing");
   const stack = ipc2581Stackup(text, f);
   const inStack = new Set(stack?.layers.map((row) => row.name));
   const isCopper = (name: string) => layerTypes.get(name) === "copper";
@@ -898,8 +937,11 @@ export const readIpc2581Document = (text: string): IpcDocument | string => {
     if (isCopper(l.name) || layerTypes.get(l.name) === "dielectric") push(l.name);
   for (const l of declared) push(l.name);
   if (outline) {
-    if (!taken.has(OUTLINE_LAYER)) layers.push({ name: OUTLINE_LAYER, type: "outline" });
-    (drawings[OUTLINE_LAYER] ??= []).push(outline);
+    // the name is the profile's own layer: a layer the file declares under it keeps its drawings
+    let name = OUTLINE_LAYER;
+    for (let n = 2; taken.has(name); n++) name = `${OUTLINE_LAYER} ${n}`;
+    layers.push({ name, type: "outline" });
+    drawings[name] = [outline];
   }
 
   // --- components and the pins they place -------------------------------------------------
@@ -946,6 +988,8 @@ export const readIpc2581Document = (text: string): IpcDocument | string => {
         ? bottom
         : top;
     if (layer === undefined) continue;
+    // what the bill of materials says of the part, then what its placement says
+    const properties = { ...bom.get(refdes), ...part.properties };
     components[refdes] = {
       footprint: part.footprint,
       layer,
@@ -954,7 +998,7 @@ export const readIpc2581Document = (text: string): IpcDocument | string => {
       // a part on the bottom is mirrored, whether the file says so or leaves it to the layer.
       // The file turns a part and then mirrors it; the document mirrors and then turns
       rotation: copperOrder.length > 1 && layer === bottom ? turned(-part.rotation) : part.rotation,
-      ...(Object.keys(part.properties).length ? { properties: part.properties } : {}),
+      ...(Object.keys(properties).length ? { properties } : {}),
     };
     (users.get(part.footprint) ?? users.set(part.footprint, []).get(part.footprint)!).push(refdes);
   }
@@ -1036,18 +1080,8 @@ export const readIpc2581Document = (text: string): IpcDocument | string => {
         ? a
         : b
     );
-    // a pad that names a pin and is not where the pin is, with no padstack to say why, is a pad of its own
-    if (
-      nearest &&
-      (feature.name !== undefined ||
-        Math.hypot(nearest.x - feature.x, nearest.y - feature.y) <= tol ||
-        pinsAt.find(
-          feature.x,
-          feature.y,
-          tol,
-          (p) => p.slot === nearest.slot && p.refdes === nearest.refdes
-        ))
-    ) {
+    // a pad that names its pin is that pin's pad, wherever the layer shows it
+    if (nearest) {
       pin = nearest;
     } else if (!feature.via) {
       const found = pinsAt.find(
@@ -1270,8 +1304,9 @@ export const readIpc2581Document = (text: string): IpcDocument | string => {
           ? [refX, refY]
           : Math.hypot(entry.dx, entry.dy) <= 2 * tol
             ? [0, 0]
-            : undefined;
-      if (whole && offset) {
+            : // every use shows the pad at one offset from its pin: that is where the pad is
+              [entry.dx, entry.dy];
+      if (whole) {
         stack.pads[layer] = {
           ...entry.pad,
           ...(offset[0] ? { x: offset[0] } : {}),

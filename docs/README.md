@@ -19,7 +19,7 @@ The Universal Netlist MCP Server provides tools for querying electronic design n
 |--------|------------|-------------|
 | Cadence Allegro | `.brd` board | Reads the binary board database directly (Allegro 16.0 to 25.1), with no Cadence install: copper layers, placement, pads, routing, vias, copper pours, drawn layers, footprint and padstack definitions, and the design rules stored in the board |
 | Altium Designer | `.PcbDoc` board | A binary PcbDoc: copper layers, component and net counts and the board shape, in `get_board_overview` |
-| IPC-2581 | `.xml` board layout | RevA, RevB and RevC files exported from any compliant EDA tool: layer stackup, placement, pads, routing, vias, copper pours, drawn layers, and footprint and padstack definitions |
+| IPC-2581 | `.xml` board layout | RevA, RevB and RevC files exported from any compliant EDA tool: layer stackup, placement, BOM properties, pads, routing, vias, copper pours, drawn layers, and footprint and padstack definitions |
 
 Board tools take the board file's path in `board`, where schematic tools take a design path in `design`.
 

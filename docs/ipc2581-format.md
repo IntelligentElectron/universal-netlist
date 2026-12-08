@@ -37,13 +37,13 @@ Only the first `Step` of a file is read. Every sample file has one.
 | `metadata.origin` | `{ vendor: "ipc-2581", fileType: ".xml", formatVersion }`, the revision letter where the file writes one |
 | `layers` | `Layer` elements; copper in the order of the `Stackup` from the top down where the file has one; `layerFunction` gives the type |
 | layer `thickness`, `material`, dielectric properties | the copper and dielectric rows of the `Stackup`, and the `Spec` entries they name |
-| `components` | `Component`: refdes, package, position, turn, side, part |
-| `footprints` | `Package`: pins with their padstacks, and its outline and drawings |
+| `components` | `Component`: refdes, package, position, turn, side, part; `properties` also take the `BomItem` of the part: its `description` and each `Textual` characteristic by name |
+| `footprints` | `Package`: its pins, each with its padstack. A package's own outline and drawings are not read: the layers show them placed, and they are stated as `drawings` |
 | `padstacks` | `PadStackDef`: one pad per layer, the hole from `PadstackHoleDef` |
-| `nets` | `LogicalNet` and its `PinRef` entries |
+| `nets` | `LogicalNet` and its `PinRef` entries; a net with no pins is stated with none |
 | `copper` tracks and pours | `Polyline`, `Line`, `Arc` and `Contour` features on copper layers, under the net of their `Set` |
-| `copper` vias | a pad of a padstack with a hole that belongs to no component pin |
-| `drawings` | the features of every other layer, and the `Profile` as the board outline |
+| `copper` vias | every pad a layer shows that belongs to no component pin, as its padstack placed on its own, with or without a hole |
+| `drawings` | the features of every other layer, and the `Profile` as the board outline, on a layer of type `outline` named `outline` |
 
 Lengths are micrometres. A file's unit (`MILLIMETER`, `INCH`, `MICRON`) is taken from the
 `CadHeader`, and from the dictionary's own `units` for the shapes a dictionary defines.
@@ -75,8 +75,9 @@ from the layers: an exposed pad that sits on a via would take the via's drill.
 ### 3.4 Slots
 
 A slot is a `SlotCavity` with an outline. The reader states it as the padstack's `slot`
-(width, height, turn) when the slot lies at the centre of a pin or of a lone pad and every
-use of that padstack has the same slot; an outline of straight lines only is `square`. All
+(the width and height of the outline's box in the pin's own frame) when the slot lies at
+the centre of a pin or of a lone pad, along the pin's axes, and every use of that padstack
+has the same slot; an outline of straight lines only is `square`. All
 27 slots of the sample files are stated: 7 in each BeagleBone Black file, 9 in parallella
 and 4 in testcase5.
 
@@ -107,6 +108,31 @@ They differ where the export itself differs from the board:
 - the export writes an oval pad with its long side as the width and the pin turned a quarter:
   the same copper, factored differently.
 
+### 3.7 A pad that names its pin
+
+A pad on a layer may name the pin it belongs to. It is that pin's pad wherever the layer
+shows it. testcase6 shows the pads of 804 parts 50 µm from where the package puts the pin
+(`R644` pin 1: the package says x 102.7350, the layers 102.6850): the padstack states the
+pad at the offset the layers show when every use of it agrees, and the reader draws it on
+its layer otherwise. Read by position alone, those pads become 1,604 vias in testcase6 and
+180 in testcase5 that the boards do not have.
+
+### 3.8 The board outline
+
+The `Profile` is the board's outline. A layer the file declares with the `BOARD_OUTLINE`
+function beside a `Profile` is a drawing: testcase3 RevB puts 1,646 figures of its
+fabrication drawing on such a layer, and the board is 99,060 by 110,490 µm in RevA, RevB and
+RevC alike. Where a file already has a layer named `outline` (testcase6, a document layer),
+the profile's layer is `outline 2`.
+
+### 3.9 A stack's stated overall thickness
+
+A `Stackup` writes `overallThickness`, and it need not be the sum of its rows: BeagleBone
+Black RevC states 1193.8 µm over rows that add up to 1168.4, and the Zuken file states
+1620 µm over rows that are copper only and add up to 144. The document states each layer's
+thickness and no total. `get_board_stackup` gives the sum of the rows, and only when every
+layer has a thickness and the stack has a dielectric.
+
 ## 4. What the document does not state
 
 `get_board_rules` reports these as counts in a note.
@@ -122,18 +148,21 @@ They differ where the export itself differs from the board:
 A file holds no design rule sets: spacing, width and net class rules are in the board's own
 design file.
 
-Every pad a layer shows is in the document. Some pads the definitions state are on no layer:
-16 in parallella (one connector's inner layers), 116 in testcase5 and 1,606 in testcase6
-(surface pads the layers omit). The document states them, as the definitions do.
+Every pad a layer shows is in the document. 16 pads the definitions state are on no layer:
+one connector of parallella, on four inner layers. The document states them, as the
+definitions do.
+
+Also not read: a `BomItem`'s quantity and category, `overallThickness` (§3.9), and the
+copper weight a `Spec` gives.
 
 ## 5. Open points
 
-- **The stack's overall thickness.** A `Stackup` writes `overallThickness` (1193.8 µm in
-  BeagleBone Black RevC, whose rows add up to 1168.4; 1620 µm in the Zuken file, whose rows
-  are copper only and add up to 144). The document has no key for it, so
-  `get_board_stackup` gives a total only when every layer has a thickness and the stack
-  has a dielectric.
 - **Panels.** A file with several `Step` elements is read as its first. No sample file has
   more than one.
+- **A pad figure written in place.** A standard shape written inside `Features` in place of
+  a reference to the dictionary is counted and not stated. No sample file writes one.
+- **A slot off the axes of its pin.** It is counted and not stated. No sample file has one.
+- **A part's refdes written twice.** testcase6 has 11 `Component` elements whose refdes is
+  already taken; the first is kept. What the repeats are is not known from the file.
 - **Layers the file does not declare.** BeagleBone Black RevC puts 464 pads and figures on
   layer names with no `Layer` element. Which layers they belong to is not known from the file.

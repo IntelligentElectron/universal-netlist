@@ -12,16 +12,19 @@ export interface XmlElement {
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
+/** A numbered character, or the reference as written when no character has that number. */
+const character = (name: string, whole: string): string => {
+  const code =
+    name[1].toLowerCase() === "x"
+      ? Number.parseInt(name.slice(2), 16)
+      : Number.parseInt(name.slice(1), 10);
+  return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+};
+
 const decode = (value: string): string =>
   value.includes("&")
     ? value.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (whole, name: string) =>
-        name[0] === "#"
-          ? String.fromCodePoint(
-              name[1].toLowerCase() === "x"
-                ? Number.parseInt(name.slice(2), 16)
-                : Number.parseInt(name.slice(1), 10)
-            )
-          : (ENTITIES[name] ?? whole)
+        name[0] === "#" ? character(name, whole) : (ENTITIES[name] ?? whole)
       )
     : value;
 

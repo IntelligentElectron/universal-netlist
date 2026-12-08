@@ -245,6 +245,45 @@ describe("an IPC-2581 file read as a board document", () => {
     expect(more.board).toEqual(board);
   });
 
+  it("keeps a pad that names its pin with that pin, wherever the layer shows it", () => {
+    // the pads name no padstack, and R1 pin 1 is shown 50 µm from where its part puts it
+    const plain = ipc2581Sample().replaceAll('<Pad padstackDefRef="SMD">', "<Pad>");
+    const there = read(plain).board;
+    const moved = read(
+      plain.replaceAll('<Location x="5" y="4.2"/>', '<Location x="5.05" y="4.2"/>')
+    ).board;
+    expect(moved.nets).toEqual(there.nets);
+    expect(moved.copper?.A.vias).toEqual(there.copper?.A.vias);
+    expect(moved.copper?.A.vias).toHaveLength(1);
+  });
+
+  it("states what the bill of materials says of a part, a net without pins, and a numbered character", () => {
+    const more = read(
+      ipc2581Sample(
+        '<Bom><BomItem OEMDesignNumberRef="RES" description="resistor &#x2126; &#x110000;"><RefDes name="R1"/>' +
+          '<Characteristics><Textual textualCharacteristicName="VALUE" textualCharacteristicValue="10K"/></Characteristics></BomItem></Bom>' +
+          '<LogicalNet name="SPARE"/>'
+      )
+    );
+    expect(more.board.components.R1.properties).toMatchObject({
+      description: "resistor \u2126 &#x110000;",
+      VALUE: "10K",
+    });
+    expect(more.board.nets.SPARE).toEqual({});
+  });
+
+  it("keeps the profile on a layer of its own beside a layer the file names outline", () => {
+    const named = read(
+      ipc2581Sample().replace(
+        '<Layer name="DRILL"',
+        '<Layer name="outline" layerFunction="DOCUMENT" side="ALL" polarity="POSITIVE"/><Layer name="FAB" layerFunction="BOARD_OUTLINE" side="ALL" polarity="POSITIVE"/><Layer name="DRILL"'
+      )
+    );
+    const types = Object.fromEntries(named.board.layers.map((l) => [l.name, l.type]));
+    expect(types).toMatchObject({ outline: "drawing", FAB: "drawing", "outline 2": "outline" });
+    expect(named.board.drawings?.["outline 2"]).toEqual(board.drawings?.outline);
+  });
+
   it("reads each length in the unit its part of the file states", () => {
     const inch = read(
       ipc2581Sample().replace('<CadHeader units="MILLIMETER">', '<CadHeader units="INCH">')
@@ -278,7 +317,7 @@ const BOARDS: Array<[string, string | undefined, number[], Record<string, number
   ["BeagleBone_Black_RevB6.xml", "B", [6, 391, 43, 329, 484, 2343, 854, 1334], { specs: 11 }],
   ["parallella-RevB.xml", "B", [12, 552, 42, 66, 638, 2763, 1846, 81], { figures: 107, specs: 23 }],
   ["testcase1-RevC.xml", "C", [12, 1656, 105, 90, 2436, 9972, 5800, 379], { specs: 23 }],
-  ["testcase3-RevA.xml", "A", [6, 42, 8, 9, 261, 295, 111, 294], {}],
+  ["testcase3-RevA.xml", "A", [6, 42, 8, 9, 262, 295, 111, 294], {}],
   ["testcase3-RevB.xml", "B", [6, 42, 8, 9, 261, 295, 111, 294], { specs: 22 }],
   ["testcase3-RevC.xml", "C", [6, 42, 8, 9, 261, 295, 111, 294], { specs: 11 }],
   [
@@ -287,8 +326,8 @@ const BOARDS: Array<[string, string | undefined, number[], Record<string, number
     [8, 720, 28, 66, 1549, 2925, 3916, 5373],
     { negativeSets: 328 },
   ],
-  ["testcase5-RevA.xml", "A", [13, 927, 63, 99, 1077, 4488, 3019, 144], {}],
-  ["testcase6-RevA.xml", undefined, [9, 1267, 58, 72, 956, 5078, 3938, 116], {}],
+  ["testcase5-RevA.xml", "A", [13, 927, 63, 82, 1078, 4488, 2839, 144], {}],
+  ["testcase6-RevA.xml", undefined, [9, 1267, 58, 67, 956, 5078, 2334, 116], {}],
   ["testcase9-RevC.xml", "C", [6, 60, 15, 29, 79, 286, 151, 9], { specs: 15 }],
 ];
 const copperCount = (board: UniversalBoard, kind: "tracks" | "vias" | "pours") =>

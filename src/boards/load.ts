@@ -226,7 +226,7 @@ const documentOfIpc2581 = (bytes: Uint8Array, filePath: string): LoadedDocument 
   const text = view(bytes).toString("utf-8");
   if (!text.includes("<IPC-2581")) return `'${path.basename(filePath)}' is not an IPC-2581 file`;
   // a file cut short would read as a board with part of its copper
-  if (!text.includes("</IPC-2581>", text.length - 4096))
+  if (text.lastIndexOf("</IPC-2581>") < 0)
     return `'${path.basename(filePath)}' ends before its closing tag: the file is cut short`;
   const read = readIpc2581Document(text);
   if (typeof read === "string") return read;
