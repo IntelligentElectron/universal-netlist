@@ -24,8 +24,9 @@ complete small board that uses every key.
    seen from the top of the board, X to the right and Y up.
 3. **Names are the designer's.** A layer, net, footprint or padstack name is the name the
    designer sees in their tool, unchanged.
-4. **A small fixed vocabulary.** Seven layer types, five pad shapes, two line ends, two
-   arc directions and eleven rule names are all the fixed words there are.
+4. **A small fixed vocabulary.** Seven layer types, five pad shapes, two line ends,
+   three text justifications, two arc directions and eleven rule names are all the fixed
+   words there are.
 
 ## Overview
 
@@ -55,7 +56,7 @@ only geometry the schema has. Every track, outline, pour and polygon is a list o
 
 - A list with a `width` is a **stroked path**. Its ends are round unless it says
   `"cap": "square"` or `"cap": "flat"`. A `width` of 0 is a line the file draws with
-  no stated width.
+  no stated width; a renderer draws it as the thinnest line it can show.
 - A list without a `width` is a **closed, filled area**. Its last point joins its first
   without repeating it. It may have `voids`, a list of point lists, each a hole in it.
 - A full circle is two half-circle arc points.
@@ -177,8 +178,13 @@ dimensions, keepout areas and the board outline. An item is one of three things:
 
 - a **line**: `points` with a `width`, and an optional `cap`;
 - an **area**: `points` without a `width`, with optional `voids`;
-- a **text**: `text`, `x`, `y`, `height`, an optional `rotation`, and optional `shapes`,
-  the lines and areas that draw the text as the original tool draws it.
+- a **text**: `text`, `x`, `y`, `height` and an optional `rotation`, with what the file
+  states about how it is set, each optional: `charWidth` (the width of one character),
+  `lineWidth` (the width of its strokes), `spacing` (the gap between characters),
+  `mirrored: true`, `justify` (`left`, `center` or `right`: which point of the text sits
+  at `x`, `y`) and `font` (the font's name, where the file names one). `shapes`, also
+  optional, holds the lines and areas that draw the text as the original tool draws it;
+  a renderer draws them and needs no font.
 
 The board outline is the area drawn on a layer of type `outline`; cutouts are its voids
 or further areas there. Text and other figures on a copper layer that belong to no net

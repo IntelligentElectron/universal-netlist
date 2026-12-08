@@ -1059,6 +1059,33 @@
                 "rotation": {
                   "type": "number"
                 },
+                "charWidth": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "lineWidth": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "spacing": {
+                  "type": "number"
+                },
+                "mirrored": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "justify": {
+                  "type": "string",
+                  "enum": [
+                    "left",
+                    "center",
+                    "right"
+                  ]
+                },
+                "font": {
+                  "type": "string",
+                  "minLength": 1
+                },
                 "shapes": {
                   "type": "array",
                   "items": {

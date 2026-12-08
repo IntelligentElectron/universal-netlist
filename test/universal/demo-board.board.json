@@ -2,7 +2,7 @@
   "universalBoardSchemaVersion": 1,
   "metadata": {
     "generatedAt": "2026-12-07T12:00:00.000Z",
-    "boardHash": "sha256:46084e3119f994a770c4aff5314f7e111b5466cfcd56496757eea30c080f0346",
+    "boardHash": "sha256:4a4c990725750d172e5c0ad4678b4f184af815fb987e331aacb139b8b3f78eb4",
     "origin": {
       "type": "native"
     }
@@ -364,6 +364,10 @@
         "y": 9200,
         "height": 800,
         "rotation": 0,
+        "charWidth": 600,
+        "lineWidth": 120,
+        "spacing": 150,
+        "justify": "center",
         "shapes": [
           {
             "points": [

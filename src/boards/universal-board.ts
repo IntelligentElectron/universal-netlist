@@ -100,6 +100,13 @@ const text = z.strictObject({
   y: length,
   height: size,
   rotation: angle.optional(),
+  // What the file states about how the text is set.
+  charWidth: size.optional(),
+  lineWidth: stroke.optional(),
+  spacing: length.optional(),
+  mirrored: z.literal(true).optional(),
+  justify: z.enum(["left", "center", "right"]).optional(),
+  font: name.optional(),
   // The lines and areas that draw the text as the original tool draws it.
   shapes: z.array(z.union([line, area])).optional(),
 });
