@@ -1,7 +1,7 @@
 /**
  * Cadence Constraint Manager databases stored as zip archives of XML.
  *
- * A `.dcf` file is one such archive. An Allegro `.brd` file embeds several
+ * An Allegro `.brd` file embeds several
  * (a physical database, a technology "Attach" and sometimes a logical view),
  * each starting with a `FileType.txt` member. The object files
  * (`objects/PhysicalCSet.xml`, `objects/MatchGroup.xml`, ...) are single-line

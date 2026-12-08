@@ -17,8 +17,7 @@ The Universal Netlist MCP Server provides tools for querying electronic design n
 
 | Format | Input Files | Description |
 |--------|------------|-------------|
-| Cadence Allegro | `.brd` board | Reads the binary board database directly (Allegro 16.0 to 25.1), with no Cadence install: copper layers, placement, pads, routing, vias, copper shapes, drawn layers, footprint and padstack definitions, and stored DRC markers |
-| Cadence Constraint Manager | `.dcf`, `.tcfx` constraints | Rule sets, net classes, differential pairs, match groups and stackup, read by `get_board_constraints`, which also reads the constraints inside an Allegro `.brd` |
+| Cadence Allegro | `.brd` board | Reads the binary board database directly (Allegro 16.0 to 25.1), with no Cadence install: copper layers, placement, pads, routing, vias, copper shapes, drawn layers, footprint and padstack definitions, stored DRC markers, and the layout constraints stored in the board |
 | IPC-2581 | `.xml` board layout | RevA, RevB and RevC files exported from any compliant EDA tool: layer stackup, placement, BOM data, pads, routing and vias |
 
 Board tools take the board file's path in `board`, where schematic tools take a design path in `design`.
@@ -31,7 +30,7 @@ The project's own specifications of the vendor formats it reads. Each fact carri
 |------|--------|
 | [cadence-dsn-format.md](cadence-dsn-format.md) | Cadence OrCAD Capture `.DSN` schematic |
 | [cadence-brd-format.md](cadence-brd-format.md) | Cadence Allegro `.brd` board database |
-| [cadence-constraint-manager.md](cadence-constraint-manager.md) | Cadence Constraint Manager archives (`.dcf`, and the archives inside a `.brd`) |
+| [cadence-constraint-manager.md](cadence-constraint-manager.md) | Cadence Constraint Manager archives, as an Allegro `.brd` embeds them |
 | [altium-format.md](altium-format.md) | Altium Designer schematic documents |
 | [kicad-schematic-reader.md](kicad-schematic-reader.md) | How the KiCad schematic reader maps KiCad's openly specified format |
 
@@ -93,7 +92,7 @@ The schema captures identification (MPN, description) but not electrical specifi
 | [`query_board_footprint`](tools/query_board_footprint.md) | Look up footprint and padstack definitions of an Allegro `.brd` by name: pins, drill, plating, pads, antipads and thermals per layer, masks |
 | [`get_board_drc`](tools/get_board_drc.md) | Report the DRC markers of an Allegro `.brd` by check, with the objects in conflict, and its DRC check settings |
 | [`get_board_object`](tools/get_board_object.md) | Inventory the binary database of an Allegro `.brd`, read any block by key and any attachment |
-| [`get_board_constraints`](tools/get_board_constraints.md) | Read layout constraints from a Cadence `.tcfx`, `.dcf` or Allegro `.brd` file: rule sets, net classes, differential pairs, match groups and stackup |
+| [`get_board_constraints`](tools/get_board_constraints.md) | Read the layout constraints stored in an Allegro `.brd`: rule sets, net classes, differential pairs, match groups and stackup |
 
 ## Schematic Authoring
 

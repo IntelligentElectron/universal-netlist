@@ -29,7 +29,7 @@ Supported formats:
 
 ## Board Workflow
 
-Board tools take a board file in \`board\`, schematic tools a design in \`design\`. \`list_boards\` finds them; start with \`get_board_overview\`. Allegro .brd only: \`get_board_layer\`, \`query_board_footprint\`, \`get_board_drc\`, \`get_board_object\`, and \`get_board_constraints\`, also for .dcf and .tcfx.
+Board tools take a board file in \`board\`, schematic tools a design in \`design\`. \`list_boards\` finds them; start with \`get_board_overview\`. Allegro .brd only: \`get_board_layer\`, \`query_board_footprint\`, \`get_board_drc\`, \`get_board_object\`, \`get_board_constraints\`.
 
 ## Conventions
 
@@ -269,7 +269,7 @@ export const GET_BOARD_OBJECT_DESCRIPTION =
   "Look inside the binary database of an Allegro .brd, for data the other tools do not cover. Without arguments: every block type with Allegro's name and count, and the attachments (embedded files such as the last-save record, Constraint Manager archives, 3D models, DBDoctor logs). With 'type': the keys of the blocks of that type. With 'key': that block's words, each word that names another block or a string resolved, and the blocks whose words hold this key. With 'attachment': that attachment's text, decompressed when zlib. Use the named tools first; this is the backstop.";
 
 export const GET_BOARD_CONSTRAINTS_DESCRIPTION =
-  "Query layout constraints from a Cadence .tcfx file, a Constraint Manager .dcf file, or an Allegro .brd board (read directly, no Cadence install needed). Without a section name, returns an overview of all sections and object counts. With a section name, returns all constraint objects with their attributes, references, members and children. Common sections: PhysicalCSet, SpacingCSet, ElectricalCSet, NetClass, MatchGroup, DiffPair, Design (stackup), Region. A .brd also has Brd* sections decoded from its binary database (BrdPhysicalCSet, BrdNetClass, BrdNet, BrdStackup, ...): these are the board's live rules, while the XML sections are embedded Constraint Manager snapshots whose 'source' says where they came from.";
+  "Query the layout constraints stored in an Allegro .brd board (read directly, no Cadence install needed). Without a section name, returns an overview of all sections and object counts. With a section name, returns all constraint objects with their attributes, references, members and children. Common sections: PhysicalCSet, SpacingCSet, ElectricalCSet, NetClass, MatchGroup, DiffPair, Design (stackup), Region. A .brd also has Brd* sections decoded from its binary database (BrdPhysicalCSet, BrdNetClass, BrdNet, BrdStackup, ...): these are the board's live rules, while the XML sections are embedded Constraint Manager snapshots whose 'source' says where they came from.";
 
 export const LIST_BOARDS_DESCRIPTION = `\
 List the PCB board files in a directory, one path each: a Cadence Allegro .brd or an \

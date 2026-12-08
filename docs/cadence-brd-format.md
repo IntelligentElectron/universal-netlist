@@ -10113,7 +10113,7 @@ This section holds what earlier, shorter format notes had and the sections above
 
 ## 23.4 Constraint Manager archives and XML (§14.12)
 
-The archive and XML format is in cadence-constraint-manager.md, with the other Constraint Manager files (.dcf).
+The archive and XML format is in [cadence-constraint-manager.md](cadence-constraint-manager.md).
 
 ## 23.5 Where the earlier notes and this document disagree
 
