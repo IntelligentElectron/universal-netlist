@@ -25,5 +25,5 @@
 | [`query_board_footprint`](query_board_footprint.md) | Look up footprint and padstack definitions of an Allegro `.brd` by name: pins, drill, plating, pads, antipads and thermals per layer, masks |
 | [`get_board_drc`](get_board_drc.md) | Report the DRC markers of an Allegro `.brd` by check, with the objects in conflict, and its DRC check settings |
 | [`get_board_object`](get_board_object.md) | Inventory the binary database of an Allegro `.brd`, read any block by key and any attachment |
-| [`get_board_constraints`](get_board_constraints.md) | Read the layout constraints stored in an Allegro `.brd`: rule sets, net classes, differential pairs and match groups |
+| [`get_board_constraints`](get_board_constraints.md) | Read the layout constraints stored in an Allegro `.brd` (rule sets, net classes, differential pairs and match groups), or the specifications of an IPC-2581 `.xml` |
 | [`get_board_stackup`](get_board_stackup.md) | Get a board's layer stackup from top to bottom: layer types, thickness, materials and dielectric properties, from an Allegro `.brd` or an IPC-2581 `.xml` |

@@ -1,7 +1,8 @@
 /**
  * get_board_constraints: design rules, net classes, differential pairs and
  * match groups of an Allegro .brd, from its embedded Constraint Manager archives
- * and its binary constraint blocks. The cross-section is left to get_board_stackup.
+ * and its binary constraint blocks, or the <Spec> entries of an IPC-2581 file.
+ * The cross-section is left to get_board_stackup.
  */
 
 import path from "node:path";
@@ -11,6 +12,7 @@ import type { ErrorResult } from "../../types.js";
 import { groupCmArchives, parseCmObjects, scanZipMembers } from "../../boards/cadence-cm.js";
 import { readBrdConstraints, readBrdInfo } from "../../boards/allegro/brd.js";
 import { alignedBuffer, readBoardBytes } from "../../boards/load.js";
+import { readIpcSpecs } from "../../boards/ipc2581/specs.js";
 import type {
   ConstraintObject,
   ConstraintsOverviewResult,
@@ -34,8 +36,10 @@ const validateBoard = async (files: FileReader, filePath: string): Promise<Error
   }
   const bytes = await readBoardBytes(files, filePath);
   if (typeof bytes === "string") return { error: bytes };
-  if (ext !== ".brd") {
-    return { error: `Expected an Allegro .brd board, got: '${path.basename(filePath)}'` };
+  if (ext !== ".brd" && !filePath.endsWith(".xml")) {
+    return {
+      error: `Expected an Allegro .brd board or an IPC-2581 .xml file, got: '${path.basename(filePath)}'`,
+    };
   }
   return null;
 };
@@ -145,6 +149,40 @@ const queryCadence = async (
 };
 
 // =============================================================================
+// IPC-2581: the file's <Spec> entries
+// =============================================================================
+
+/** The overview's note on an IPC-2581 file. */
+export const IPC2581_NOTE =
+  "IPC-2581 describes the board as manufactured and carries no design rule sets; read the native board file for spacing, width and net class rules.";
+
+const queryIpc2581 = async (
+  files: FileReader,
+  filePath: string,
+  section?: string
+): Promise<ConstraintsOverviewResult | ConstraintsSectionResult | ErrorResult> => {
+  const bytes = await files.readFile(filePath);
+  const text = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("utf-8");
+  if (!text.includes("<IPC-2581")) {
+    return { error: `'${path.basename(filePath)}' is not an IPC-2581 file` };
+  }
+  const specs = readIpcSpecs(text);
+  const fileName = path.basename(filePath);
+  if (section) {
+    if (section !== "Spec" || !specs.length) {
+      return { error: `Section '${section}' not found in file` };
+    }
+    return { fileName, section, objects: specs };
+  }
+  return {
+    fileName,
+    fileSizeBytes: bytes.byteLength,
+    note: IPC2581_NOTE,
+    sections: specs.length ? [{ name: "Spec", objectCount: specs.length }] : [],
+  };
+};
+
+// =============================================================================
 // Main entry point
 // =============================================================================
 
@@ -157,5 +195,6 @@ export const queryConstraints = async (
   const files = readOnce(context.parser.files);
   const refused = await validateBoard(files, filePath);
   if (refused) return refused;
+  if (filePath.endsWith(".xml")) return queryIpc2581(files, filePath, section);
   return queryCadence(files, filePath, section);
 };

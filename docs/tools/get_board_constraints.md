@@ -1,10 +1,10 @@
 # get_board_constraints
 
-Read the layout constraints of an Allegro `.brd` board: rule sets, net classes, differential pairs, match groups and regions.
+Read the layout constraints of an Allegro `.brd` board (rule sets, net classes, differential pairs, match groups and regions), or the specifications an IPC-2581 `.xml` file carries.
 
 ## Description
 
-Reads the constraints stored inside an Allegro `.brd` board directly, with no Cadence installation. Operates in two modes:
+Reads the constraints stored inside an Allegro `.brd` board directly, with no Cadence installation, or the `<Spec>` entries of an IPC-2581 file. Operates in two modes:
 
 - **Overview mode** (no `section`): Returns the file size and a list of sections with object counts, useful for discovering what constraint categories exist.
 - **Section mode** (with `section`): Returns all constraint objects in the specified section, each with attributes, references, members and nested children.
@@ -16,11 +16,20 @@ A board holds constraints in two places:
 
 Constraint files exported from Allegro (`.tcfx`, `.dcf`) are not read: pass the `.brd` board they came from.
 
+### IPC-2581 files
+
+IPC-2581 describes a board as manufactured, so it carries no design rule sets. The overview says so in its `note`, and lists one section, `Spec`, when the file has `<Spec>` entries (an empty `sections` list otherwise). Each object of `Spec` is one `<Spec>` entry:
+
+- `attributes`: one per specification element of the entry (General, Dielectric, Conductor, Impedance, Technology, Tool, Temperature, Backdrill, Compliance, V_Cut, Thieving, EdgeChamfer, as the IPC-2581 schema lists them), named `<Element>.<type>`, or `<Element>.<comment>` for type `OTHER` (`General.MATERIAL`, `General.LAYER_TYPE`, `Dielectric.DIELECTRIC_CONSTANT`). The value is each `<Property>`'s `text`, or its `value` and `unit`, with a tolerance as `(+plus/-minus)` when the file states one; several properties are joined with `; `.
+- `members`: the layers, stackups and stackup layers that reference the entry with `<SpecRef>`, as `{ kind: "Layer", name }`. An entry no element references (a panel or fabrication note) has none.
+
+On the IPC-2581 fixtures, 6 of 11 files carry `<Spec>` entries, 105 in all; every `<SpecRef>` sits in a stackup layer, and each of those entries describes one layer's material and electrical properties.
+
 ## Input Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `board` | string | Yes | - | Path to an Allegro `.brd` board |
+| `board` | string | Yes | - | Path to an Allegro `.brd` board or an IPC-2581 `.xml` file |
 | `section` | string | No | - | Section name to query (e.g., `PhysicalCSet`, `BrdNetClass`). Omit for overview. |
 
 ## Response Schema
@@ -32,7 +41,7 @@ interface ConstraintsOverviewResult {
   fileName: string;
   fileSizeBytes: number;
   allegroVersion?: string;                 // .brd: release that wrote the file, e.g. "17.2"
-  note?: string;                           // .brd: why the Brd* sections are missing, if they are
+  note?: string;                           // .brd: why the Brd* sections are missing, if they are; .xml: that the format carries no rule sets
   sections: Array<{
     name: string;
     objectCount: number;
@@ -130,6 +139,32 @@ Response:
 ```json
 {
   "error": "Section 'FooBar' not found in file"
+}
+```
+
+**IPC-2581 file** (overview, then the second `Spec` entry):
+
+```json
+{
+  "fileName": "testcase3-RevC.xml",
+  "fileSizeBytes": 3025111,
+  "note": "IPC-2581 describes the board as manufactured and carries no design rule sets; read the native board file for spacing, width and net class rules.",
+  "sections": [{ "name": "Spec", "objectCount": 11 }]
+}
+```
+
+```json
+{
+  "name": "SPEC_LAYER_DIELECTRIC_INDEX_2",
+  "attributes": {
+    "General.MATERIAL": { "value": "FR-4" },
+    "General.LAYER_TYPE": { "value": "DIELECTRIC" },
+    "Conductor.CONDUCTIVITY": { "value": "0.0 MHO/CM" },
+    "Dielectric.DIELECTRIC_CONSTANT": { "value": "4.500" },
+    "Dielectric.LOSS_TANGENT": { "value": "0.035" }
+  },
+  "references": [],
+  "members": [{ "kind": "Layer", "name": "DIELECTRIC_INDEX_2" }]
 }
 ```
 

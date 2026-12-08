@@ -3,7 +3,7 @@ import { writeFile, mkdir, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { queryConstraints as queryConstraintsIn } from "./board-constraints.js";
+import { IPC2581_NOTE, queryConstraints as queryConstraintsIn } from "./board-constraints.js";
 import { groupCmArchives, parseCmObjects, scanZipMembers } from "../../boards/cadence-cm.js";
 import { readBrdConstraints, readBrdInfo, type BrdInfo } from "../../boards/allegro/brd.js";
 import { isErrorResult } from "../../types.js";
@@ -39,10 +39,10 @@ describe("queryConstraints", () => {
   });
 
   it("returns error for a file that is not a board", async () => {
-    const xmlPath = path.join(tmpDir, "wrong.xml");
-    await writeFile(xmlPath, "<root/>", "utf-8");
-    expect(await queryConstraints(xmlPath)).toEqual({
-      error: "Expected an Allegro .brd board, got: 'wrong.xml'",
+    const txtPath = path.join(tmpDir, "wrong.txt");
+    await writeFile(txtPath, "x", "utf-8");
+    expect(await queryConstraints(txtPath)).toEqual({
+      error: "Expected an Allegro .brd board or an IPC-2581 .xml file, got: 'wrong.txt'",
     });
   });
 
@@ -428,5 +428,65 @@ describe.skipIf(!existsSync(PUBLIC_BRD))("queryConstraints on a public Allegro 1
     expect(defXml.attributes.MIN_LINE_WIDTH.value).toBe("5.00");
     expect(def.attributes.MIN_LINE_WIDTH.value).toBe("0.1270");
     expect(def.attributes.MIN_BVIA_STAGGER.value).toBe("0.1270");
+  });
+});
+
+describe("queryConstraints on IPC-2581 files", () => {
+  const IPC = path.resolve(import.meta.dirname, "../../../test/fixtures/ipc2581");
+  const RevC = path.join(IPC, "testcase3-RevC.xml");
+  const RevB = path.join(IPC, "testcase3-RevB.xml");
+  const RevA = path.join(IPC, "testcase3-RevA.xml");
+
+  it.skipIf(!existsSync(RevC))("lists the Spec section with the note", async () => {
+    expect(await queryConstraints(RevC)).toEqual({
+      fileName: "testcase3-RevC.xml",
+      fileSizeBytes: 3025111,
+      note: IPC2581_NOTE,
+      sections: [{ name: "Spec", objectCount: 11 }],
+    });
+  });
+
+  it.skipIf(!existsSync(RevC))("reads each Spec with the stackup layer that uses it", async () => {
+    const result = (await queryConstraints(RevC, "Spec")) as ConstraintsSectionResult;
+    expect(result.objects[1]).toEqual({
+      name: "SPEC_LAYER_DIELECTRIC_INDEX_2",
+      attributes: {
+        "General.MATERIAL": { value: "FR-4" },
+        "General.LAYER_TYPE": { value: "DIELECTRIC" },
+        "Conductor.CONDUCTIVITY": { value: "0.0 MHO/CM" },
+        "Dielectric.DIELECTRIC_CONSTANT": { value: "4.500" },
+        "Dielectric.LOSS_TANGENT": { value: "0.035" },
+      },
+      references: [],
+      members: [{ kind: "Layer", name: "DIELECTRIC_INDEX_2" }],
+    });
+  });
+
+  it.skipIf(!existsSync(RevB))("keeps Spec entries no layer references", async () => {
+    const objects = ((await queryConstraints(RevB, "Spec")) as ConstraintsSectionResult).objects;
+    expect(objects).toHaveLength(22);
+    expect(objects.filter((o) => o.members.length === 0)).toHaveLength(9);
+    expect(objects[0]).toEqual({
+      name: "PanelRev",
+      attributes: { "General.CONFIGURATION": { value: "1.0" } },
+      references: [],
+      members: [],
+    });
+  });
+
+  it.skipIf(!existsSync(RevA))(
+    "answers a file without Spec entries with empty sections",
+    async () => {
+      expect(await queryConstraints(RevA)).toMatchObject({ note: IPC2581_NOTE, sections: [] });
+      expect(await queryConstraints(RevA, "Spec")).toEqual({
+        error: "Section 'Spec' not found in file",
+      });
+    }
+  );
+
+  it("refuses an .xml that is not IPC-2581", async () => {
+    const file = path.join(tmpDir, "other.xml");
+    await writeFile(file, "<root/>", "utf-8");
+    expect(await queryConstraints(file)).toEqual({ error: "'other.xml' is not an IPC-2581 file" });
   });
 });

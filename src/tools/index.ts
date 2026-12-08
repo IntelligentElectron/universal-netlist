@@ -711,7 +711,9 @@ export const getBoardConstraintsTool = defineTool({
   description: GET_BOARD_CONSTRAINTS_DESCRIPTION,
   annotations: READ_ONLY,
   inputSchema: z.strictObject({
-    board: z.string().describe("Path to an Allegro .brd board (Allegro 17.2 to 25.1)"),
+    board: z
+      .string()
+      .describe("Path to an Allegro .brd board (Allegro 17.2 to 25.1) or an IPC-2581 XML file"),
     section: z
       .string()
       .optional()

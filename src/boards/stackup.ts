@@ -44,8 +44,9 @@ export const allegroStackup = (
 ): StackupLayer[] => {
   const rows = crossSection?.crossSection?.layers;
   const conductors = rows?.filter((r) => r.type === "CONDUCTOR" || r.type === "PLANE").length;
-  // Rows are named by matching copper rows to copper layers one to one; without that
-  // match (none seen: 7 of 7 decoded boards match) only the copper layers are certain.
+  // Rows are named by matching copper rows to copper layers one to one. Without that
+  // match only the copper layer list is reported: 4 of 144 distinct boards read, among them a
+  // design whose layer list also names its dielectric layers.
   if (!rows || conductors !== copper.length) {
     return copper.map((l) => ({ name: l.name, type: l.plane ? "plane" : "conductor" }));
   }
