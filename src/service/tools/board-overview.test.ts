@@ -34,6 +34,13 @@ describe("file validation", () => {
     });
   });
 
+  it("refuses an IPC-2581 file that is cut short", async () => {
+    const whole = ipc2581Sample();
+    expect(await getDesignOverview(write("cut.xml", whole.slice(0, whole.length / 2)))).toEqual({
+      error: "'cut.xml' ends before its closing tag: the file is cut short",
+    });
+  });
+
   it("refuses an XML file that is not IPC-2581, and one named in capitals", async () => {
     expect(await getDesignOverview(write("other.xml", "<eagle/>"))).toEqual({
       error: "'other.xml' is not an IPC-2581 file",
