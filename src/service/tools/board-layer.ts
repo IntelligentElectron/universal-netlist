@@ -5,7 +5,7 @@
 import { readOnce } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
-import { isBoardFile, loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
+import { loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
 import type { ServiceContext } from "../context.js";
 import { validatePattern, type Detail } from "../../boards/detail.js";
 import { boundsOf, joinBounds, type Bounds } from "../../boards/measure.js";
@@ -99,7 +99,7 @@ export const queryLayer = async (
   const filePath = resolvePath(board, context.root);
   const pending = pcbDocNotYetRead(filePath, "Layer contents");
   if (pending) return pending;
-  if (!isBoardFile(filePath))
+  if (filePath.toLowerCase().endsWith(".xml"))
     return {
       error:
         "query_board_layer does not read IPC-2581 files yet; get_board_overview lists their layers",
@@ -110,7 +110,10 @@ export const queryLayer = async (
   if (opts.within) {
     const parts = opts.within.split(",");
     box = parts.map(Number);
-    if (box.length !== 4 || parts.some((part, k) => !part.trim() || !Number.isFinite(box![k])))
+    if (box.length !== 4 || parts.some((part, k) => !part.trim() || !Number.isFinite(box![k])) ||
+      box[0] > box[2] ||
+      box[1] > box[3]
+    )
       return {
         error: `'within' must be minX,minY,maxX,maxY in micrometres, not '${opts.within}'`,
       };

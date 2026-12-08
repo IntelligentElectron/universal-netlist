@@ -464,6 +464,12 @@ describe.skipIf(!existsSync(OLD_BRD))("get_board_rules on a 16.6 board", () => {
     expect(r.sections.every((s) => s.count === 0)).toBe(true);
     expect(r.note).toMatch(/^The design rules of this board are not read/);
   });
+
+  it("says so on a section too, where an empty list would read as no rules", async () => {
+    const r = (await queryConstraints(OLD_BRD, "netClasses")) as BoardRulesSection;
+    expect(r).toMatchObject({ count: 0, entries: {} });
+    expect(r.note).toMatch(/^The design rules of this board are not read/);
+  });
 });
 
 // A public Allegro 23.1 board whose bus of 111 nets fills one member container exactly

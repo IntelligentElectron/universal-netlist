@@ -252,7 +252,7 @@ Look up one component by its exact reference designator: its footprint, position
 Look up nets by a regular expression on their names. Each matching net gives its pins by component, its properties, and its copper per layer: the track count, track length and track widths, the pour count and pour area, then its vias by padstack and its total track length. Lengths are in micrometres. A pattern that matches every net is refused. detail='full' adds the net's copper itself: tracks, vias and pours with their points, capped and marked truncated when cut.
 
 - `--board` (required; string). Path to the board file.
-- `--pattern` (required; string). Regex pattern for net name (e.g., '^DDR_D0$', 'CLK', '^VCC_3V3$').
+- `--pattern` (required; string). Regex pattern for net name, case-insensitive (e.g., '^DDR_D0$', 'CLK', '^VCC_3V3$').
 - `--detail` (string; default "summary"). 'summary' (default) gives each net's routing per layer and its via counts. 'full' adds the net's copper: every track, via and pour with its points, capped.
 
 ### query_board_layer

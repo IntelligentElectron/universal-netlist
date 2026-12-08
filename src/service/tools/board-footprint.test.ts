@@ -89,6 +89,7 @@ describe.skipIf(!existsSync(BBB))("query_board_footprint on an Allegro .brd", ()
       padstack: "1_3X1_4MM_REC",
     });
     expect(fp.drawings!["PACKAGE_GEOMETRY/SILKSCREEN_TOP"].length).toBeGreaterThan(0);
+    expect(fp.drawingCount).toBe(Object.values(fp.drawings!).reduce((n, f) => n + f.length, 0));
   });
 
   it("cuts a long answer and states the true counts", async () => {

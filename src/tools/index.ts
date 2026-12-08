@@ -589,7 +589,7 @@ export const queryBoardNetTool = defineTool({
     board: BOARD,
     pattern: z
       .string()
-      .describe("Regex pattern for net name (e.g., '^DDR_D0$', 'CLK', '^VCC_3V3$')"),
+      .describe("Regex pattern for net name, case-insensitive (e.g., '^DDR_D0$', 'CLK', '^VCC_3V3$')"),
     detail: z
       .enum(["summary", "full"])
       .default("summary")

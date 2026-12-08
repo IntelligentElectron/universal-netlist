@@ -20,7 +20,7 @@ A copper layer names the layer `opposite` it in the stack, and is marked `plane:
 interface BoardStackup {
   layers: Array<{
     name: string;
-    type: string;               // "copper", "dielectric", "mask", "paste", "silkscreen", ...
+    type: string;               // "copper", "dielectric", "soldermask", "paste", "silkscreen", ...
     plane?: true;               // copper: a plane layer
     opposite?: string;          // the layer a mirrored footprint lands on
     thickness?: number;         // micrometres

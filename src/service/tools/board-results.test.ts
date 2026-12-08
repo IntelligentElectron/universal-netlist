@@ -96,6 +96,9 @@ describe("board tool results on every fixture board", () => {
     async (_, board) => {
       for (const [tool, args] of await calls(board)) {
         const result = (await callTool(tool, { board, ...args })) as Record<string, unknown>;
+        // every call on a .brd answers: an error would pass the scan with nothing to scan
+        if (board.endsWith(".brd"))
+          expect(result, `${tool} ${JSON.stringify(args)}`).not.toHaveProperty("error");
         // this section is net name to property name: both are the file's names
         if (args.section === "netProperties") delete result.entries;
         for (const name of fieldNames(result)) {
@@ -160,7 +163,8 @@ describe("board tool results on every fixture board", () => {
       expect(fp.padstackCount).toBe(Object.keys(doc.padstacks ?? {}).length);
       expect(fp.footprints.length).toBe(Math.min(25, fp.footprintCount));
       expect(fp.padstacks.length).toBe(Math.min(25, fp.padstackCount));
-      expect(fp.truncated === true).toBe(fp.footprintCount > 25 || fp.padstackCount > 25);
+      // the component cut sets it too
+      if (fp.footprintCount > 25 || fp.padstackCount > 25) expect(fp.truncated).toBe(true);
 
       const overview = (await callTool("get_board_overview", { board })) as {
         componentCount: number;

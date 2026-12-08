@@ -5,7 +5,7 @@
 import { readOnce } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
-import { isBoardFile, loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
+import { loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
 import type { ServiceContext } from "../context.js";
 import type { BoardFootprint, BoardPadstack } from "../../boards/universal-board.js";
 import { validatePattern, type Detail } from "../../boards/detail.js";
@@ -28,6 +28,8 @@ export interface FootprintRow {
   /** `detail: "full"`: the footprint's pads and drawings, as the document states them. */
   pads?: BoardFootprint["pads"];
   drawings?: BoardFootprint["drawings"];
+  /** `detail: "full"`: how many figures the footprint draws; `drawings` lists the first of them when cut. */
+  drawingCount?: number;
 }
 
 export type PadstackRow = BoardPadstack & {
@@ -57,7 +59,7 @@ export const queryFootprint = async (
   const filePath = resolvePath(board, context.root);
   const pending = pcbDocNotYetRead(filePath, "Footprints and padstacks");
   if (pending) return pending;
-  if (!isBoardFile(filePath))
+  if (filePath.toLowerCase().endsWith(".xml"))
     return {
       error:
         "query_board_footprint does not read IPC-2581 files yet; query_board_component gives a component's pads there",
@@ -118,11 +120,14 @@ export const queryFootprint = async (
     truncated ||= pads.truncated;
     // drawings are cut in document order: whole figures, within the point budget
     const drawings: NonNullable<BoardFootprint["drawings"]> = {};
+    row.drawingCount = Object.values(footprint.drawings ?? {}).reduce((n, f) => n + f.length, 0);
+    let full = false;
     for (const [layer, figures] of Object.entries(footprint.drawings ?? {})) {
       const kept = [];
       for (const figure of figures) {
-        if (pointCount(figure) > left.points) {
-          truncated = true;
+        // once a figure does not fit, nothing after it is listed
+        if (full || pointCount(figure) > left.points) {
+          full = truncated = true;
           break;
         }
         left.points -= pointCount(figure);

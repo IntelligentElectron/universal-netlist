@@ -12,6 +12,7 @@ import type { OutlineContour } from "../types.js";
 import type { BoardPoint, UniversalBoard } from "../universal-board.js";
 
 const ring = (contour: OutlineContour): BoardPoint[] => {
+  // an open line that ends where it starts keeps its last point: that segment is drawn
   const arcs = new Map((contour.arcs ?? []).map((arc) => [arc.index, arc]));
   const points = contour.points.map(([x, y], k): BoardPoint => {
     const arc = arcs.get(k);
@@ -20,7 +21,7 @@ const ring = (contour: OutlineContour): BoardPoint[] => {
   // an area's last point joins its first without repeating it
   const [first, last] = [points[0], points.at(-1)!];
   const repeats = points.length > 2 && first[0] === last[0] && first[1] === last[1];
-  return repeats && last.length === 2 ? points.slice(0, -1) : points;
+  return repeats && last.length === 2 && contour.closed !== false ? points.slice(0, -1) : points;
 };
 
 export const pcbDocBoard = (layout: BoardLayout): UniversalBoard => {

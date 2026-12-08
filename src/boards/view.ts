@@ -47,12 +47,15 @@ export interface PlacedPad {
   net?: string;
 }
 
-/** The net each pin is on, as `refdes.pin`. */
+// a NUL cannot be in a name, so two pins never share a key
+const pinKey = (refdes: string, pin: string): string => `${refdes}\0${pin}`;
+
+/** The net each pin is on. */
 export const netsByPin = (board: UniversalBoard): Map<string, string> => {
   const out = new Map<string, string>();
   for (const [net, members] of Object.entries(board.nets))
     for (const [refdes, pins] of Object.entries(members))
-      for (const pin of pins) out.set(`${refdes}.${pin}`, net);
+      for (const pin of pins) out.set(pinKey(refdes, pin), net);
   return out;
 };
 
@@ -71,7 +74,7 @@ export const placedPads = (
     const [x, y] = place(pad.x, pad.y);
     // a mirror turns a pad's own angle the other way
     const rotation = turned(component.rotation + (mirrored ? -1 : 1) * (pad.rotation ?? 0));
-    const net = pad.pin === undefined ? undefined : nets.get(`${refdes}.${pad.pin}`);
+    const net = pad.pin === undefined ? undefined : nets.get(pinKey(refdes, pad.pin));
     return {
       ...(pad.pin === undefined ? {} : { pin: pad.pin }),
       x,
@@ -98,11 +101,32 @@ export const placedDrawings = (
   for (const [name, figures] of Object.entries(footprint.drawings)) {
     const layer = mirrored ? (opposite.get(name) ?? name) : name;
     for (const figure of figures) {
+      const move = (points: readonly BoardPoint[]) => placePoints(points, component, mirrored);
       if ("text" in figure) {
         const [x, y] = place(figure.x, figure.y);
-        out.push({ layer, figure: { ...figure, x, y } });
+        // a mirror turns the text's own angle the other way and flips how it reads
+        const rotation = turned(component.rotation + (mirrored ? -1 : 1) * (figure.rotation ?? 0));
+        const { rotation: _own, mirrored: flipped, shapes, ...rest } = figure;
+        out.push({
+          layer,
+          figure: {
+            ...rest,
+            x,
+            y,
+            ...(rotation ? { rotation } : {}),
+            ...(mirrored !== (flipped === true) ? { mirrored: true as const } : {}),
+            ...(shapes
+              ? {
+                  shapes: shapes.map((shape) => ({
+                    ...shape,
+                    points: move(shape.points),
+                    ...("voids" in shape && shape.voids ? { voids: shape.voids.map(move) } : {}),
+                  })) as typeof shapes,
+                }
+              : {}),
+          },
+        });
       } else {
-        const move = (points: readonly BoardPoint[]) => placePoints(points, component, mirrored);
         out.push({
           layer,
           figure: {

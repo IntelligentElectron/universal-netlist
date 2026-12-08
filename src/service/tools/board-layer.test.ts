@@ -62,9 +62,10 @@ describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => 
   });
 
   it("refuses a box with a missing number", async () => {
-    expect(await queryLayer(BBB, ".", { within: "36000,34000,37000," })).toMatchObject({
-      error: expect.stringContaining("'within' must be minX,minY,maxX,maxY"),
-    });
+    for (const within of ["36000,34000,37000,", "37000,34000,36000,35000"])
+      expect(await queryLayer(BBB, ".", { within })).toMatchObject({
+        error: expect.stringContaining("'within' must be minX,minY,maxX,maxY"),
+      });
   });
 
   it("caps full detail, says so and keeps the true count", async () => {

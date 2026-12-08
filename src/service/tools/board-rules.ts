@@ -67,6 +67,8 @@ export interface BoardRulesSection {
   count: number;
   entries: Record<string, unknown>;
   truncated?: true;
+  /** Why the section is empty, when the file's rules are not read. */
+  note?: string;
 }
 
 const MAX_ENTRIES = 50;
@@ -99,6 +101,8 @@ const queryDocument = async (
     // the cut is in document order
     entries: Object.fromEntries(all.slice(0, MAX_ENTRIES)),
     ...(all.length > MAX_ENTRIES ? { truncated: true as const } : {}),
+    // an unread board's empty section is not a statement that the board has no rules
+    ...(!board.rules && section !== "netProperties" ? { note: rulesNote ?? NO_RULES_NOTE } : {}),
   };
 };
 
