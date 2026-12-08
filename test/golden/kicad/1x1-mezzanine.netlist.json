@@ -1,0 +1,2180 @@
+{
+  "universalNetlistSchemaVersion": 4,
+  "metadata": {
+    "generatedAt": "2026-12-08T03:25:03.105Z",
+    "netlistHash": "sha256:8c8d01392239a29bb17b39109704e6e079780a050543dca06948a36062b292a8",
+    "origin": {
+      "type": "vendor",
+      "source": {
+        "vendor": "KiCad",
+        "fileType": ".kicad_pro"
+      }
+    }
+  },
+  "nets": {
+    "/pad_0": {
+      "U101": [
+        "8"
+      ],
+      "U102": [
+        "1"
+      ]
+    },
+    "/pad_1": {
+      "U101": [
+        "7"
+      ],
+      "U102": [
+        "2"
+      ]
+    },
+    "/pad_2": {
+      "U101": [
+        "6"
+      ],
+      "U102": [
+        "3"
+      ]
+    },
+    "/pad_3": {
+      "U101": [
+        "5"
+      ],
+      "U102": [
+        "4"
+      ]
+    },
+    "/pad_4": {
+      "U101": [
+        "4"
+      ],
+      "U102": [
+        "5"
+      ]
+    },
+    "/pad_5": {
+      "U101": [
+        "3"
+      ],
+      "U102": [
+        "6"
+      ]
+    },
+    "/pad_6": {
+      "U101": [
+        "2"
+      ],
+      "U102": [
+        "7"
+      ]
+    },
+    "/pad_7": {
+      "U101": [
+        "1"
+      ],
+      "U102": [
+        "8"
+      ]
+    },
+    "/pad_9": {
+      "U101": [
+        "70"
+      ],
+      "U102": [
+        "10"
+      ]
+    },
+    "/pad_10": {
+      "U101": [
+        "69"
+      ],
+      "U102": [
+        "11"
+      ]
+    },
+    "/pad_11": {
+      "U101": [
+        "68"
+      ],
+      "U102": [
+        "12"
+      ]
+    },
+    "/pad_12": {
+      "U101": [
+        "67"
+      ],
+      "U102": [
+        "13"
+      ]
+    },
+    "/pad_13": {
+      "U101": [
+        "66"
+      ],
+      "U102": [
+        "14"
+      ]
+    },
+    "/pad_14": {
+      "U101": [
+        "65"
+      ],
+      "U102": [
+        "15"
+      ]
+    },
+    "/pad_15": {
+      "U101": [
+        "64"
+      ],
+      "U102": [
+        "16"
+      ]
+    },
+    "/pad_16": {
+      "U101": [
+        "63"
+      ],
+      "U102": [
+        "17"
+      ]
+    },
+    "/pad_19": {
+      "U101": [
+        "60"
+      ],
+      "U102": [
+        "20"
+      ]
+    },
+    "/pad_20": {
+      "U101": [
+        "59"
+      ],
+      "U102": [
+        "21"
+      ]
+    },
+    "/pad_21": {
+      "U101": [
+        "58"
+      ],
+      "U102": [
+        "22"
+      ]
+    },
+    "/pad_22": {
+      "U101": [
+        "57"
+      ],
+      "U102": [
+        "23"
+      ]
+    },
+    "/pad_23": {
+      "U101": [
+        "56"
+      ],
+      "U102": [
+        "24"
+      ]
+    },
+    "/pad_24": {
+      "U101": [
+        "55"
+      ],
+      "U102": [
+        "25"
+      ]
+    },
+    "/pad_27": {
+      "U101": [
+        "52"
+      ],
+      "U102": [
+        "28"
+      ]
+    },
+    "/pad_28": {
+      "U101": [
+        "51"
+      ],
+      "U102": [
+        "29"
+      ]
+    },
+    "/pad_29": {
+      "U101": [
+        "50"
+      ],
+      "U102": [
+        "30"
+      ]
+    },
+    "/pad_30": {
+      "U101": [
+        "49"
+      ],
+      "U102": [
+        "31"
+      ]
+    },
+    "/pad_31": {
+      "U101": [
+        "48"
+      ],
+      "U102": [
+        "32"
+      ]
+    },
+    "/pad_32": {
+      "U101": [
+        "47"
+      ],
+      "U102": [
+        "33"
+      ]
+    },
+    "/pad_37": {
+      "U101": [
+        "43"
+      ],
+      "U102": [
+        "38"
+      ]
+    },
+    "/pad_38": {
+      "U101": [
+        "42"
+      ],
+      "U102": [
+        "39"
+      ]
+    },
+    "/pad_39": {
+      "U101": [
+        "41"
+      ],
+      "U102": [
+        "40"
+      ]
+    },
+    "/pad_40": {
+      "U101": [
+        "40"
+      ],
+      "U102": [
+        "41"
+      ]
+    },
+    "/pad_41": {
+      "U101": [
+        "39"
+      ],
+      "U102": [
+        "42"
+      ]
+    },
+    "/pad_42": {
+      "U101": [
+        "38"
+      ],
+      "U102": [
+        "43"
+      ]
+    },
+    "/pad_43": {
+      "U101": [
+        "37"
+      ],
+      "U102": [
+        "44"
+      ]
+    },
+    "/pad_44": {
+      "U101": [
+        "36"
+      ],
+      "U102": [
+        "45"
+      ]
+    },
+    "/pad_46": {
+      "U101": [
+        "35"
+      ],
+      "U102": [
+        "47"
+      ]
+    },
+    "/pad_47": {
+      "U101": [
+        "34"
+      ],
+      "U102": [
+        "48"
+      ]
+    },
+    "/pad_48": {
+      "U101": [
+        "33"
+      ],
+      "U102": [
+        "49"
+      ]
+    },
+    "/pad_49": {
+      "U101": [
+        "32"
+      ],
+      "U102": [
+        "50"
+      ]
+    },
+    "/pad_50": {
+      "U101": [
+        "31"
+      ],
+      "U102": [
+        "51"
+      ]
+    },
+    "/pad_51": {
+      "U101": [
+        "30"
+      ],
+      "U102": [
+        "52"
+      ]
+    },
+    "/pad_52": {
+      "U101": [
+        "29"
+      ],
+      "U102": [
+        "53"
+      ]
+    },
+    "/pad_53": {
+      "U101": [
+        "28"
+      ],
+      "U102": [
+        "54"
+      ]
+    },
+    "/pad_54": {
+      "U101": [
+        "27"
+      ],
+      "U102": [
+        "55"
+      ]
+    },
+    "/pad_55": {
+      "U101": [
+        "26"
+      ],
+      "U102": [
+        "56"
+      ]
+    },
+    "/pad_58": {
+      "U101": [
+        "23"
+      ],
+      "U102": [
+        "59"
+      ]
+    },
+    "/pad_59": {
+      "U101": [
+        "22"
+      ],
+      "U102": [
+        "60"
+      ]
+    },
+    "/pad_60": {
+      "U101": [
+        "21"
+      ],
+      "U102": [
+        "61"
+      ]
+    },
+    "/pad_61": {
+      "U101": [
+        "20"
+      ],
+      "U102": [
+        "62"
+      ]
+    },
+    "/pad_64": {
+      "U101": [
+        "17"
+      ],
+      "U102": [
+        "65"
+      ]
+    },
+    "/pad_65": {
+      "U101": [
+        "16"
+      ],
+      "U102": [
+        "66"
+      ]
+    },
+    "/pad_66": {
+      "U101": [
+        "15"
+      ],
+      "U102": [
+        "67"
+      ]
+    },
+    "/pad_67": {
+      "U101": [
+        "14"
+      ],
+      "U102": [
+        "68"
+      ]
+    },
+    "/pad_68": {
+      "U101": [
+        "13"
+      ],
+      "U102": [
+        "69"
+      ]
+    },
+    "/pad_69": {
+      "U101": [
+        "12"
+      ],
+      "U102": [
+        "70"
+      ]
+    },
+    "GND": {
+      "C101": [
+        "2"
+      ],
+      "C102": [
+        "2"
+      ],
+      "C103": [
+        "2"
+      ],
+      "C104": [
+        "2"
+      ],
+      "C105": [
+        "2"
+      ],
+      "C106": [
+        "2"
+      ],
+      "C107": [
+        "2"
+      ],
+      "C108": [
+        "2"
+      ],
+      "U101": [
+        "10",
+        "18",
+        "25",
+        "45",
+        "53",
+        "61",
+        "MP"
+      ],
+      "U102": [
+        "19",
+        "27",
+        "34",
+        "36",
+        "46",
+        "57",
+        "63",
+        "71",
+        "73",
+        "75",
+        "76",
+        "77",
+        "78",
+        "79",
+        "80",
+        "81",
+        "9"
+      ]
+    },
+    "Net-(U2-GND-Pad10)": {
+      "U2": [
+        "10",
+        "18",
+        "25",
+        "45",
+        "53",
+        "61",
+        "MP"
+      ]
+    },
+    "PWR_AUX_0": {
+      "C105": [
+        "1"
+      ],
+      "U101": [
+        "54"
+      ],
+      "U102": [
+        "26"
+      ]
+    },
+    "PWR_AUX_1": {
+      "C106": [
+        "1"
+      ],
+      "U101": [
+        "19"
+      ],
+      "U102": [
+        "64"
+      ]
+    },
+    "VDD_CORE_0": {
+      "C103": [
+        "1"
+      ],
+      "U101": [
+        "46"
+      ],
+      "U102": [
+        "35"
+      ]
+    },
+    "VDD_CORE_1": {
+      "C104": [
+        "1"
+      ],
+      "U101": [
+        "11"
+      ],
+      "U102": [
+        "72"
+      ]
+    },
+    "VDD_IO_0": {
+      "C107": [
+        "1"
+      ],
+      "U101": [
+        "62"
+      ],
+      "U102": [
+        "18"
+      ]
+    },
+    "VDD_IO_1": {
+      "C101": [
+        "1"
+      ],
+      "U101": [
+        "44"
+      ],
+      "U102": [
+        "37"
+      ]
+    },
+    "VDD_IO_2": {
+      "C108": [
+        "1"
+      ],
+      "U101": [
+        "24"
+      ],
+      "U102": [
+        "58"
+      ]
+    },
+    "VDD_IO_3": {
+      "C102": [
+        "1"
+      ],
+      "U101": [
+        "9"
+      ],
+      "U102": [
+        "74"
+      ]
+    },
+    "unconnected-(U2-PWR_AUX-Pad19)": {
+      "U2": [
+        "19"
+      ]
+    },
+    "unconnected-(U2-PWR_AUX-Pad54)": {
+      "U2": [
+        "54"
+      ]
+    },
+    "unconnected-(U2-VDD_CORE-Pad11)": {
+      "U2": [
+        "11"
+      ]
+    },
+    "unconnected-(U2-VDD_CORE-Pad46)": {
+      "U2": [
+        "46"
+      ]
+    },
+    "unconnected-(U2-VDD_IO-Pad9)": {
+      "U2": [
+        "9"
+      ]
+    },
+    "unconnected-(U2-VDD_IO-Pad24)": {
+      "U2": [
+        "24"
+      ]
+    },
+    "unconnected-(U2-VDD_IO-Pad44)": {
+      "U2": [
+        "44"
+      ]
+    },
+    "unconnected-(U2-VDD_IO-Pad62)": {
+      "U2": [
+        "62"
+      ]
+    },
+    "unconnected-(U2-pad_0-Pad8)": {
+      "U2": [
+        "8"
+      ]
+    },
+    "unconnected-(U2-pad_1-Pad7)": {
+      "U2": [
+        "7"
+      ]
+    },
+    "unconnected-(U2-pad_2-Pad6)": {
+      "U2": [
+        "6"
+      ]
+    },
+    "unconnected-(U2-pad_3-Pad5)": {
+      "U2": [
+        "5"
+      ]
+    },
+    "unconnected-(U2-pad_4-Pad4)": {
+      "U2": [
+        "4"
+      ]
+    },
+    "unconnected-(U2-pad_5-Pad3)": {
+      "U2": [
+        "3"
+      ]
+    },
+    "unconnected-(U2-pad_6-Pad2)": {
+      "U2": [
+        "2"
+      ]
+    },
+    "unconnected-(U2-pad_7-Pad1)": {
+      "U2": [
+        "1"
+      ]
+    },
+    "unconnected-(U2-pad_9-Pad70)": {
+      "U2": [
+        "70"
+      ]
+    },
+    "unconnected-(U2-pad_10-Pad69)": {
+      "U2": [
+        "69"
+      ]
+    },
+    "unconnected-(U2-pad_11-Pad68)": {
+      "U2": [
+        "68"
+      ]
+    },
+    "unconnected-(U2-pad_12-Pad67)": {
+      "U2": [
+        "67"
+      ]
+    },
+    "unconnected-(U2-pad_13-Pad66)": {
+      "U2": [
+        "66"
+      ]
+    },
+    "unconnected-(U2-pad_14-Pad65)": {
+      "U2": [
+        "65"
+      ]
+    },
+    "unconnected-(U2-pad_15-Pad64)": {
+      "U2": [
+        "64"
+      ]
+    },
+    "unconnected-(U2-pad_16-Pad63)": {
+      "U2": [
+        "63"
+      ]
+    },
+    "unconnected-(U2-pad_19-Pad60)": {
+      "U2": [
+        "60"
+      ]
+    },
+    "unconnected-(U2-pad_20-Pad59)": {
+      "U2": [
+        "59"
+      ]
+    },
+    "unconnected-(U2-pad_21-Pad58)": {
+      "U2": [
+        "58"
+      ]
+    },
+    "unconnected-(U2-pad_22-Pad57)": {
+      "U2": [
+        "57"
+      ]
+    },
+    "unconnected-(U2-pad_23-Pad56)": {
+      "U2": [
+        "56"
+      ]
+    },
+    "unconnected-(U2-pad_24-Pad55)": {
+      "U2": [
+        "55"
+      ]
+    },
+    "unconnected-(U2-pad_27-Pad52)": {
+      "U2": [
+        "52"
+      ]
+    },
+    "unconnected-(U2-pad_28-Pad51)": {
+      "U2": [
+        "51"
+      ]
+    },
+    "unconnected-(U2-pad_29-Pad50)": {
+      "U2": [
+        "50"
+      ]
+    },
+    "unconnected-(U2-pad_30-Pad49)": {
+      "U2": [
+        "49"
+      ]
+    },
+    "unconnected-(U2-pad_31-Pad48)": {
+      "U2": [
+        "48"
+      ]
+    },
+    "unconnected-(U2-pad_32-Pad47)": {
+      "U2": [
+        "47"
+      ]
+    },
+    "unconnected-(U2-pad_37-Pad43)": {
+      "U2": [
+        "43"
+      ]
+    },
+    "unconnected-(U2-pad_38-Pad42)": {
+      "U2": [
+        "42"
+      ]
+    },
+    "unconnected-(U2-pad_39-Pad41)": {
+      "U2": [
+        "41"
+      ]
+    },
+    "unconnected-(U2-pad_40-Pad40)": {
+      "U2": [
+        "40"
+      ]
+    },
+    "unconnected-(U2-pad_41-Pad39)": {
+      "U2": [
+        "39"
+      ]
+    },
+    "unconnected-(U2-pad_42-Pad38)": {
+      "U2": [
+        "38"
+      ]
+    },
+    "unconnected-(U2-pad_43-Pad37)": {
+      "U2": [
+        "37"
+      ]
+    },
+    "unconnected-(U2-pad_44-Pad36)": {
+      "U2": [
+        "36"
+      ]
+    },
+    "unconnected-(U2-pad_46-Pad35)": {
+      "U2": [
+        "35"
+      ]
+    },
+    "unconnected-(U2-pad_47-Pad34)": {
+      "U2": [
+        "34"
+      ]
+    },
+    "unconnected-(U2-pad_48-Pad33)": {
+      "U2": [
+        "33"
+      ]
+    },
+    "unconnected-(U2-pad_49-Pad32)": {
+      "U2": [
+        "32"
+      ]
+    },
+    "unconnected-(U2-pad_50-Pad31)": {
+      "U2": [
+        "31"
+      ]
+    },
+    "unconnected-(U2-pad_51-Pad30)": {
+      "U2": [
+        "30"
+      ]
+    },
+    "unconnected-(U2-pad_52-Pad29)": {
+      "U2": [
+        "29"
+      ]
+    },
+    "unconnected-(U2-pad_53-Pad28)": {
+      "U2": [
+        "28"
+      ]
+    },
+    "unconnected-(U2-pad_54-Pad27)": {
+      "U2": [
+        "27"
+      ]
+    },
+    "unconnected-(U2-pad_55-Pad26)": {
+      "U2": [
+        "26"
+      ]
+    },
+    "unconnected-(U2-pad_58-Pad23)": {
+      "U2": [
+        "23"
+      ]
+    },
+    "unconnected-(U2-pad_59-Pad22)": {
+      "U2": [
+        "22"
+      ]
+    },
+    "unconnected-(U2-pad_60-Pad21)": {
+      "U2": [
+        "21"
+      ]
+    },
+    "unconnected-(U2-pad_61-Pad20)": {
+      "U2": [
+        "20"
+      ]
+    },
+    "unconnected-(U2-pad_64-Pad17)": {
+      "U2": [
+        "17"
+      ]
+    },
+    "unconnected-(U2-pad_65-Pad16)": {
+      "U2": [
+        "16"
+      ]
+    },
+    "unconnected-(U2-pad_66-Pad15)": {
+      "U2": [
+        "15"
+      ]
+    },
+    "unconnected-(U2-pad_67-Pad14)": {
+      "U2": [
+        "14"
+      ]
+    },
+    "unconnected-(U2-pad_68-Pad13)": {
+      "U2": [
+        "13"
+      ]
+    },
+    "unconnected-(U2-pad_69-Pad12)": {
+      "U2": [
+        "12"
+      ]
+    }
+  },
+  "components": {
+    "C101": {
+      "pins": {
+        "1": {
+          "net": "VDD_IO_1",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "1 uF",
+      "description": "Unpolarized capacitor, small symbol"
+    },
+    "C102": {
+      "pins": {
+        "1": {
+          "net": "VDD_IO_3",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "1 uF",
+      "description": "Unpolarized capacitor, small symbol"
+    },
+    "C103": {
+      "pins": {
+        "1": {
+          "net": "VDD_CORE_0",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "1 uF",
+      "description": "Unpolarized capacitor, small symbol"
+    },
+    "C104": {
+      "pins": {
+        "1": {
+          "net": "VDD_CORE_1",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "1 uF",
+      "description": "Unpolarized capacitor, small symbol"
+    },
+    "C105": {
+      "pins": {
+        "1": {
+          "net": "PWR_AUX_0",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "1 uF",
+      "description": "Unpolarized capacitor, small symbol"
+    },
+    "C106": {
+      "pins": {
+        "1": {
+          "net": "PWR_AUX_1",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "1 uF",
+      "description": "Unpolarized capacitor, small symbol"
+    },
+    "C107": {
+      "pins": {
+        "1": {
+          "net": "VDD_IO_0",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "1 uF",
+      "description": "Unpolarized capacitor, small symbol"
+    },
+    "C108": {
+      "pins": {
+        "1": {
+          "net": "VDD_IO_2",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "1 uF",
+      "description": "Unpolarized capacitor, small symbol"
+    },
+    "U2": {
+      "pins": {
+        "1": {
+          "name": "rsvd",
+          "net": "unconnected-(U2-pad_7-Pad1)",
+          "type": "unspecified"
+        },
+        "2": {
+          "name": "rsvd",
+          "net": "unconnected-(U2-pad_6-Pad2)",
+          "type": "unspecified"
+        },
+        "3": {
+          "name": "rsvd",
+          "net": "unconnected-(U2-pad_5-Pad3)",
+          "type": "unspecified"
+        },
+        "4": {
+          "name": "rsvd",
+          "net": "unconnected-(U2-pad_4-Pad4)",
+          "type": "unspecified"
+        },
+        "5": {
+          "name": "rsvd",
+          "net": "unconnected-(U2-pad_3-Pad5)",
+          "type": "unspecified"
+        },
+        "6": {
+          "name": "ctrl_sel_rst_n",
+          "net": "unconnected-(U2-pad_2-Pad6)",
+          "type": "input"
+        },
+        "7": {
+          "name": "ctrl_sel_inc",
+          "net": "unconnected-(U2-pad_1-Pad7)",
+          "type": "input"
+        },
+        "8": {
+          "name": "ctrl_ena",
+          "net": "unconnected-(U2-pad_0-Pad8)",
+          "type": "input"
+        },
+        "9": {
+          "name": "VDD_IO",
+          "net": "unconnected-(U2-VDD_IO-Pad9)",
+          "type": "power_in"
+        },
+        "10": {
+          "name": "GND",
+          "net": "Net-(U2-GND-Pad10)",
+          "type": "power_in"
+        },
+        "11": {
+          "name": "VDD_CORE",
+          "net": "unconnected-(U2-VDD_CORE-Pad11)",
+          "type": "power_in"
+        },
+        "12": {
+          "name": "analog_20",
+          "net": "unconnected-(U2-pad_69-Pad12)",
+          "type": "bidirectional"
+        },
+        "13": {
+          "name": "analog_19",
+          "net": "unconnected-(U2-pad_68-Pad13)",
+          "type": "bidirectional"
+        },
+        "14": {
+          "name": "analog_19",
+          "net": "unconnected-(U2-pad_67-Pad14)",
+          "type": "bidirectional"
+        },
+        "15": {
+          "name": "analog_18",
+          "net": "unconnected-(U2-pad_66-Pad15)",
+          "type": "bidirectional"
+        },
+        "16": {
+          "name": "analog_17",
+          "net": "unconnected-(U2-pad_65-Pad16)",
+          "type": "bidirectional"
+        },
+        "17": {
+          "name": "analog_16",
+          "net": "unconnected-(U2-pad_64-Pad17)",
+          "type": "bidirectional"
+        },
+        "18": {
+          "name": "GND",
+          "net": "Net-(U2-GND-Pad10)",
+          "type": "power_in"
+        },
+        "19": {
+          "name": "PWR_AUX",
+          "net": "unconnected-(U2-PWR_AUX-Pad19)",
+          "type": "power_in"
+        },
+        "20": {
+          "name": "analog_15",
+          "net": "unconnected-(U2-pad_61-Pad20)",
+          "type": "bidirectional"
+        },
+        "21": {
+          "name": "analog_14",
+          "net": "unconnected-(U2-pad_60-Pad21)",
+          "type": "bidirectional"
+        },
+        "22": {
+          "name": "analog_13",
+          "net": "unconnected-(U2-pad_59-Pad22)",
+          "type": "bidirectional"
+        },
+        "23": {
+          "name": "analog_12",
+          "net": "unconnected-(U2-pad_58-Pad23)",
+          "type": "bidirectional"
+        },
+        "24": {
+          "name": "VDD_IO",
+          "net": "unconnected-(U2-VDD_IO-Pad24)",
+          "type": "power_in"
+        },
+        "25": {
+          "name": "GND",
+          "net": "Net-(U2-GND-Pad10)",
+          "type": "power_in"
+        },
+        "26": {
+          "name": "u_clk",
+          "net": "unconnected-(U2-pad_55-Pad26)",
+          "type": "input"
+        },
+        "27": {
+          "name": "u_rst_n",
+          "net": "unconnected-(U2-pad_54-Pad27)",
+          "type": "input"
+        },
+        "28": {
+          "name": "ui_7",
+          "net": "unconnected-(U2-pad_53-Pad28)",
+          "type": "input"
+        },
+        "29": {
+          "name": "ui_6",
+          "net": "unconnected-(U2-pad_52-Pad29)",
+          "type": "input"
+        },
+        "30": {
+          "name": "ui_5",
+          "net": "unconnected-(U2-pad_51-Pad30)",
+          "type": "input"
+        },
+        "31": {
+          "name": "ui_4",
+          "net": "unconnected-(U2-pad_50-Pad31)",
+          "type": "input"
+        },
+        "32": {
+          "name": "ui_3",
+          "net": "unconnected-(U2-pad_49-Pad32)",
+          "type": "input"
+        },
+        "33": {
+          "name": "ui_2",
+          "net": "unconnected-(U2-pad_48-Pad33)",
+          "type": "input"
+        },
+        "34": {
+          "name": "ui_1",
+          "net": "unconnected-(U2-pad_47-Pad34)",
+          "type": "input"
+        },
+        "35": {
+          "name": "ui_0",
+          "net": "unconnected-(U2-pad_46-Pad35)",
+          "type": "input"
+        },
+        "36": {
+          "name": "uio_7",
+          "net": "unconnected-(U2-pad_44-Pad36)",
+          "type": "bidirectional"
+        },
+        "37": {
+          "name": "uio_6",
+          "net": "unconnected-(U2-pad_43-Pad37)",
+          "type": "bidirectional"
+        },
+        "38": {
+          "name": "uio_5",
+          "net": "unconnected-(U2-pad_42-Pad38)",
+          "type": "bidirectional"
+        },
+        "39": {
+          "name": "uio_4",
+          "net": "unconnected-(U2-pad_41-Pad39)",
+          "type": "bidirectional"
+        },
+        "40": {
+          "name": "uio_3",
+          "net": "unconnected-(U2-pad_40-Pad40)",
+          "type": "bidirectional"
+        },
+        "41": {
+          "name": "uio_2",
+          "net": "unconnected-(U2-pad_39-Pad41)",
+          "type": "bidirectional"
+        },
+        "42": {
+          "name": "uio_1",
+          "net": "unconnected-(U2-pad_38-Pad42)",
+          "type": "bidirectional"
+        },
+        "43": {
+          "name": "uio_0",
+          "net": "unconnected-(U2-pad_37-Pad43)",
+          "type": "bidirectional"
+        },
+        "44": {
+          "name": "VDD_IO",
+          "net": "unconnected-(U2-VDD_IO-Pad44)",
+          "type": "power_in"
+        },
+        "45": {
+          "name": "GND",
+          "net": "Net-(U2-GND-Pad10)",
+          "type": "power_in"
+        },
+        "46": {
+          "name": "VDD_CORE",
+          "net": "unconnected-(U2-VDD_CORE-Pad46)",
+          "type": "power_in"
+        },
+        "47": {
+          "name": "analog_11",
+          "net": "unconnected-(U2-pad_32-Pad47)",
+          "type": "bidirectional"
+        },
+        "48": {
+          "name": "analog_10",
+          "net": "unconnected-(U2-pad_31-Pad48)",
+          "type": "bidirectional"
+        },
+        "49": {
+          "name": "analog_9",
+          "net": "unconnected-(U2-pad_30-Pad49)",
+          "type": "bidirectional"
+        },
+        "50": {
+          "name": "analog_8",
+          "net": "unconnected-(U2-pad_29-Pad50)",
+          "type": "bidirectional"
+        },
+        "51": {
+          "name": "analog_7",
+          "net": "unconnected-(U2-pad_28-Pad51)",
+          "type": "bidirectional"
+        },
+        "52": {
+          "name": "analog_6",
+          "net": "unconnected-(U2-pad_27-Pad52)",
+          "type": "bidirectional"
+        },
+        "53": {
+          "name": "GND",
+          "net": "Net-(U2-GND-Pad10)",
+          "type": "power_in"
+        },
+        "54": {
+          "name": "PWR_AUX",
+          "net": "unconnected-(U2-PWR_AUX-Pad54)",
+          "type": "power_in"
+        },
+        "55": {
+          "name": "analog_5",
+          "net": "unconnected-(U2-pad_24-Pad55)",
+          "type": "bidirectional"
+        },
+        "56": {
+          "name": "analog_4",
+          "net": "unconnected-(U2-pad_23-Pad56)",
+          "type": "bidirectional"
+        },
+        "57": {
+          "name": "analog_3",
+          "net": "unconnected-(U2-pad_22-Pad57)",
+          "type": "bidirectional"
+        },
+        "58": {
+          "name": "analog_2",
+          "net": "unconnected-(U2-pad_21-Pad58)",
+          "type": "bidirectional"
+        },
+        "59": {
+          "name": "analog_1",
+          "net": "unconnected-(U2-pad_20-Pad59)",
+          "type": "bidirectional"
+        },
+        "60": {
+          "name": "analog_0",
+          "net": "unconnected-(U2-pad_19-Pad60)",
+          "type": "bidirectional"
+        },
+        "61": {
+          "name": "GND",
+          "net": "Net-(U2-GND-Pad10)",
+          "type": "power_in"
+        },
+        "62": {
+          "name": "VDD_IO",
+          "net": "unconnected-(U2-VDD_IO-Pad62)",
+          "type": "power_in"
+        },
+        "63": {
+          "name": "uo_7",
+          "net": "unconnected-(U2-pad_16-Pad63)",
+          "type": "output"
+        },
+        "64": {
+          "name": "uo_6",
+          "net": "unconnected-(U2-pad_15-Pad64)",
+          "type": "output"
+        },
+        "65": {
+          "name": "uo_5",
+          "net": "unconnected-(U2-pad_14-Pad65)",
+          "type": "output"
+        },
+        "66": {
+          "name": "uo_4",
+          "net": "unconnected-(U2-pad_13-Pad66)",
+          "type": "output"
+        },
+        "67": {
+          "name": "uo_3",
+          "net": "unconnected-(U2-pad_12-Pad67)",
+          "type": "output"
+        },
+        "68": {
+          "name": "uo_2",
+          "net": "unconnected-(U2-pad_11-Pad68)",
+          "type": "output"
+        },
+        "69": {
+          "name": "uo_1",
+          "net": "unconnected-(U2-pad_10-Pad69)",
+          "type": "output"
+        },
+        "70": {
+          "name": "uo_0",
+          "net": "unconnected-(U2-pad_9-Pad70)",
+          "type": "output"
+        },
+        "MP": {
+          "name": "GND",
+          "net": "Net-(U2-GND-Pad10)",
+          "type": "power_in"
+        }
+      },
+      "value": "~"
+    },
+    "U101": {
+      "pins": {
+        "1": {
+          "name": "pad_7",
+          "net": "/pad_7",
+          "type": "unspecified"
+        },
+        "2": {
+          "name": "pad_6",
+          "net": "/pad_6",
+          "type": "unspecified"
+        },
+        "3": {
+          "name": "pad_5",
+          "net": "/pad_5",
+          "type": "unspecified"
+        },
+        "4": {
+          "name": "pad_4",
+          "net": "/pad_4",
+          "type": "unspecified"
+        },
+        "5": {
+          "name": "pad_3",
+          "net": "/pad_3",
+          "type": "unspecified"
+        },
+        "6": {
+          "name": "pad_2",
+          "net": "/pad_2",
+          "type": "unspecified"
+        },
+        "7": {
+          "name": "pad_1",
+          "net": "/pad_1",
+          "type": "unspecified"
+        },
+        "8": {
+          "name": "pad_0",
+          "net": "/pad_0",
+          "type": "unspecified"
+        },
+        "9": {
+          "name": "VDD_IO",
+          "net": "VDD_IO_3",
+          "type": "power_in"
+        },
+        "10": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "11": {
+          "name": "VDD_CORE",
+          "net": "VDD_CORE_1",
+          "type": "power_in"
+        },
+        "12": {
+          "name": "pad_69",
+          "net": "/pad_69",
+          "type": "unspecified"
+        },
+        "13": {
+          "name": "pad_68",
+          "net": "/pad_68",
+          "type": "unspecified"
+        },
+        "14": {
+          "name": "pad_67",
+          "net": "/pad_67",
+          "type": "unspecified"
+        },
+        "15": {
+          "name": "pad_66",
+          "net": "/pad_66",
+          "type": "unspecified"
+        },
+        "16": {
+          "name": "pad_65",
+          "net": "/pad_65",
+          "type": "unspecified"
+        },
+        "17": {
+          "name": "pad_64",
+          "net": "/pad_64",
+          "type": "unspecified"
+        },
+        "18": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "19": {
+          "name": "PWR_AUX",
+          "net": "PWR_AUX_1",
+          "type": "power_in"
+        },
+        "20": {
+          "name": "pad_61",
+          "net": "/pad_61",
+          "type": "unspecified"
+        },
+        "21": {
+          "name": "pad_60",
+          "net": "/pad_60",
+          "type": "unspecified"
+        },
+        "22": {
+          "name": "pad_59",
+          "net": "/pad_59",
+          "type": "unspecified"
+        },
+        "23": {
+          "name": "pad_58",
+          "net": "/pad_58",
+          "type": "unspecified"
+        },
+        "24": {
+          "name": "VDD_IO",
+          "net": "VDD_IO_2",
+          "type": "power_in"
+        },
+        "25": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "26": {
+          "name": "pad_55",
+          "net": "/pad_55",
+          "type": "unspecified"
+        },
+        "27": {
+          "name": "pad_54",
+          "net": "/pad_54",
+          "type": "unspecified"
+        },
+        "28": {
+          "name": "pad_53",
+          "net": "/pad_53",
+          "type": "unspecified"
+        },
+        "29": {
+          "name": "pad_52",
+          "net": "/pad_52",
+          "type": "unspecified"
+        },
+        "30": {
+          "name": "pad_51",
+          "net": "/pad_51",
+          "type": "unspecified"
+        },
+        "31": {
+          "name": "pad_50",
+          "net": "/pad_50",
+          "type": "unspecified"
+        },
+        "32": {
+          "name": "pad_49",
+          "net": "/pad_49",
+          "type": "unspecified"
+        },
+        "33": {
+          "name": "pad_48",
+          "net": "/pad_48",
+          "type": "unspecified"
+        },
+        "34": {
+          "name": "pad_47",
+          "net": "/pad_47",
+          "type": "unspecified"
+        },
+        "35": {
+          "name": "pad_46",
+          "net": "/pad_46",
+          "type": "unspecified"
+        },
+        "36": {
+          "name": "pad_44",
+          "net": "/pad_44",
+          "type": "unspecified"
+        },
+        "37": {
+          "name": "pad_43",
+          "net": "/pad_43",
+          "type": "unspecified"
+        },
+        "38": {
+          "name": "pad_42",
+          "net": "/pad_42",
+          "type": "unspecified"
+        },
+        "39": {
+          "name": "pad_41",
+          "net": "/pad_41",
+          "type": "unspecified"
+        },
+        "40": {
+          "name": "pad_40",
+          "net": "/pad_40",
+          "type": "unspecified"
+        },
+        "41": {
+          "name": "pad_39",
+          "net": "/pad_39",
+          "type": "unspecified"
+        },
+        "42": {
+          "name": "pad_38",
+          "net": "/pad_38",
+          "type": "unspecified"
+        },
+        "43": {
+          "name": "pad_37",
+          "net": "/pad_37",
+          "type": "unspecified"
+        },
+        "44": {
+          "name": "VDD_IO",
+          "net": "VDD_IO_1",
+          "type": "power_in"
+        },
+        "45": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "46": {
+          "name": "VDD_CORE",
+          "net": "VDD_CORE_0",
+          "type": "power_in"
+        },
+        "47": {
+          "name": "pad_32",
+          "net": "/pad_32",
+          "type": "unspecified"
+        },
+        "48": {
+          "name": "pad_31",
+          "net": "/pad_31",
+          "type": "unspecified"
+        },
+        "49": {
+          "name": "pad_30",
+          "net": "/pad_30",
+          "type": "unspecified"
+        },
+        "50": {
+          "name": "pad_29",
+          "net": "/pad_29",
+          "type": "unspecified"
+        },
+        "51": {
+          "name": "pad_28",
+          "net": "/pad_28",
+          "type": "unspecified"
+        },
+        "52": {
+          "name": "pad_27",
+          "net": "/pad_27",
+          "type": "unspecified"
+        },
+        "53": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "54": {
+          "name": "PWR_AUX",
+          "net": "PWR_AUX_0",
+          "type": "power_in"
+        },
+        "55": {
+          "name": "pad_24",
+          "net": "/pad_24",
+          "type": "unspecified"
+        },
+        "56": {
+          "name": "pad_23",
+          "net": "/pad_23",
+          "type": "unspecified"
+        },
+        "57": {
+          "name": "pad_22",
+          "net": "/pad_22",
+          "type": "unspecified"
+        },
+        "58": {
+          "name": "pad_21",
+          "net": "/pad_21",
+          "type": "unspecified"
+        },
+        "59": {
+          "name": "pad_20",
+          "net": "/pad_20",
+          "type": "unspecified"
+        },
+        "60": {
+          "name": "pad_19",
+          "net": "/pad_19",
+          "type": "unspecified"
+        },
+        "61": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "62": {
+          "name": "VDD_IO",
+          "net": "VDD_IO_0",
+          "type": "power_in"
+        },
+        "63": {
+          "name": "pad_16",
+          "net": "/pad_16",
+          "type": "unspecified"
+        },
+        "64": {
+          "name": "pad_15",
+          "net": "/pad_15",
+          "type": "unspecified"
+        },
+        "65": {
+          "name": "pad_14",
+          "net": "/pad_14",
+          "type": "unspecified"
+        },
+        "66": {
+          "name": "pad_13",
+          "net": "/pad_13",
+          "type": "unspecified"
+        },
+        "67": {
+          "name": "pad_12",
+          "net": "/pad_12",
+          "type": "unspecified"
+        },
+        "68": {
+          "name": "pad_11",
+          "net": "/pad_11",
+          "type": "unspecified"
+        },
+        "69": {
+          "name": "pad_10",
+          "net": "/pad_10",
+          "type": "unspecified"
+        },
+        "70": {
+          "name": "pad_9",
+          "net": "/pad_9",
+          "type": "unspecified"
+        },
+        "MP": {
+          "net": "GND",
+          "type": "power_in"
+        }
+      },
+      "value": "~"
+    },
+    "U102": {
+      "pins": {
+        "1": {
+          "name": "pad_0",
+          "net": "/pad_0",
+          "type": "unspecified"
+        },
+        "2": {
+          "name": "pad_1",
+          "net": "/pad_1",
+          "type": "unspecified"
+        },
+        "3": {
+          "name": "pad_2",
+          "net": "/pad_2",
+          "type": "unspecified"
+        },
+        "4": {
+          "name": "pad_3",
+          "net": "/pad_3",
+          "type": "unspecified"
+        },
+        "5": {
+          "name": "pad_4",
+          "net": "/pad_4",
+          "type": "unspecified"
+        },
+        "6": {
+          "name": "pad_5",
+          "net": "/pad_5",
+          "type": "unspecified"
+        },
+        "7": {
+          "name": "pad_6",
+          "net": "/pad_6",
+          "type": "unspecified"
+        },
+        "8": {
+          "name": "pad_7",
+          "net": "/pad_7",
+          "type": "unspecified"
+        },
+        "9": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "10": {
+          "name": "pad_9",
+          "net": "/pad_9",
+          "type": "unspecified"
+        },
+        "11": {
+          "name": "pad_10",
+          "net": "/pad_10",
+          "type": "unspecified"
+        },
+        "12": {
+          "name": "pad_11",
+          "net": "/pad_11",
+          "type": "unspecified"
+        },
+        "13": {
+          "name": "pad_12",
+          "net": "/pad_12",
+          "type": "unspecified"
+        },
+        "14": {
+          "name": "pad_13",
+          "net": "/pad_13",
+          "type": "unspecified"
+        },
+        "15": {
+          "name": "pad_14",
+          "net": "/pad_14",
+          "type": "unspecified"
+        },
+        "16": {
+          "name": "pad_15",
+          "net": "/pad_15",
+          "type": "unspecified"
+        },
+        "17": {
+          "name": "pad_16",
+          "net": "/pad_16",
+          "type": "unspecified"
+        },
+        "18": {
+          "name": "VDD_IO",
+          "net": "VDD_IO_0",
+          "type": "power_in"
+        },
+        "19": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "20": {
+          "name": "pad_19",
+          "net": "/pad_19",
+          "type": "unspecified"
+        },
+        "21": {
+          "name": "pad_20",
+          "net": "/pad_20",
+          "type": "unspecified"
+        },
+        "22": {
+          "name": "pad_21",
+          "net": "/pad_21",
+          "type": "unspecified"
+        },
+        "23": {
+          "name": "pad_22",
+          "net": "/pad_22",
+          "type": "unspecified"
+        },
+        "24": {
+          "name": "pad_23",
+          "net": "/pad_23",
+          "type": "unspecified"
+        },
+        "25": {
+          "name": "pad_24",
+          "net": "/pad_24",
+          "type": "unspecified"
+        },
+        "26": {
+          "name": "PWR_AUX",
+          "net": "PWR_AUX_0",
+          "type": "power_in"
+        },
+        "27": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "28": {
+          "name": "pad_27",
+          "net": "/pad_27",
+          "type": "unspecified"
+        },
+        "29": {
+          "name": "pad_28",
+          "net": "/pad_28",
+          "type": "unspecified"
+        },
+        "30": {
+          "name": "pad_29",
+          "net": "/pad_29",
+          "type": "unspecified"
+        },
+        "31": {
+          "name": "pad_30",
+          "net": "/pad_30",
+          "type": "unspecified"
+        },
+        "32": {
+          "name": "pad_31",
+          "net": "/pad_31",
+          "type": "unspecified"
+        },
+        "33": {
+          "name": "pad_32",
+          "net": "/pad_32",
+          "type": "unspecified"
+        },
+        "34": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "35": {
+          "name": "VDD_CORE",
+          "net": "VDD_CORE_0",
+          "type": "power_in"
+        },
+        "36": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "37": {
+          "name": "VDD_IO",
+          "net": "VDD_IO_1",
+          "type": "power_in"
+        },
+        "38": {
+          "name": "pad_37",
+          "net": "/pad_37",
+          "type": "unspecified"
+        },
+        "39": {
+          "name": "pad_38",
+          "net": "/pad_38",
+          "type": "unspecified"
+        },
+        "40": {
+          "name": "pad_39",
+          "net": "/pad_39",
+          "type": "unspecified"
+        },
+        "41": {
+          "name": "pad_40",
+          "net": "/pad_40",
+          "type": "unspecified"
+        },
+        "42": {
+          "name": "pad_41",
+          "net": "/pad_41",
+          "type": "unspecified"
+        },
+        "43": {
+          "name": "pad_42",
+          "net": "/pad_42",
+          "type": "unspecified"
+        },
+        "44": {
+          "name": "pad_43",
+          "net": "/pad_43",
+          "type": "unspecified"
+        },
+        "45": {
+          "name": "pad_44",
+          "net": "/pad_44",
+          "type": "unspecified"
+        },
+        "46": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "47": {
+          "name": "pad_46",
+          "net": "/pad_46",
+          "type": "unspecified"
+        },
+        "48": {
+          "name": "pad_47",
+          "net": "/pad_47",
+          "type": "unspecified"
+        },
+        "49": {
+          "name": "pad_48",
+          "net": "/pad_48",
+          "type": "unspecified"
+        },
+        "50": {
+          "name": "pad_49",
+          "net": "/pad_49",
+          "type": "unspecified"
+        },
+        "51": {
+          "name": "pad_50",
+          "net": "/pad_50",
+          "type": "unspecified"
+        },
+        "52": {
+          "name": "pad_51",
+          "net": "/pad_51",
+          "type": "unspecified"
+        },
+        "53": {
+          "name": "pad_52",
+          "net": "/pad_52",
+          "type": "unspecified"
+        },
+        "54": {
+          "name": "pad_53",
+          "net": "/pad_53",
+          "type": "unspecified"
+        },
+        "55": {
+          "name": "pad_54",
+          "net": "/pad_54",
+          "type": "unspecified"
+        },
+        "56": {
+          "name": "pad_55",
+          "net": "/pad_55",
+          "type": "unspecified"
+        },
+        "57": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "58": {
+          "name": "VDD_IO",
+          "net": "VDD_IO_2",
+          "type": "power_in"
+        },
+        "59": {
+          "name": "pad_58",
+          "net": "/pad_58",
+          "type": "unspecified"
+        },
+        "60": {
+          "name": "pad_59",
+          "net": "/pad_59",
+          "type": "unspecified"
+        },
+        "61": {
+          "name": "pad_60",
+          "net": "/pad_60",
+          "type": "unspecified"
+        },
+        "62": {
+          "name": "pad_61",
+          "net": "/pad_61",
+          "type": "unspecified"
+        },
+        "63": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "64": {
+          "name": "PWR_AUX",
+          "net": "PWR_AUX_1",
+          "type": "power_in"
+        },
+        "65": {
+          "name": "pad_64",
+          "net": "/pad_64",
+          "type": "unspecified"
+        },
+        "66": {
+          "name": "pad_65",
+          "net": "/pad_65",
+          "type": "unspecified"
+        },
+        "67": {
+          "name": "pad_66",
+          "net": "/pad_66",
+          "type": "unspecified"
+        },
+        "68": {
+          "name": "pad_67",
+          "net": "/pad_67",
+          "type": "unspecified"
+        },
+        "69": {
+          "name": "pad_68",
+          "net": "/pad_68",
+          "type": "unspecified"
+        },
+        "70": {
+          "name": "pad_69",
+          "net": "/pad_69",
+          "type": "unspecified"
+        },
+        "71": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "72": {
+          "name": "VDD_CORE",
+          "net": "VDD_CORE_1",
+          "type": "power_in"
+        },
+        "73": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "74": {
+          "name": "VDD_IO",
+          "net": "VDD_IO_3",
+          "type": "power_in"
+        },
+        "75": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "76": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "77": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "78": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "79": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "80": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "81": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        }
+      },
+      "value": "~"
+    }
+  }
+}
