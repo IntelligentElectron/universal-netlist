@@ -197,7 +197,9 @@ describe("an Allegro board as a Universal Board", () => {
     ] as const) {
       const stacks = read(file).padstacks!;
       const masks = (name: string) => Object.keys(stacks[name].pads).filter((k) => k.includes("/"));
-      const onVias = Object.keys(stacks).filter((n) => masks(n).some((k) => k.startsWith("VIA CLASS/")));
+      const onVias = Object.keys(stacks).filter((n) =>
+        masks(n).some((k) => k.startsWith("VIA CLASS/"))
+      );
       expect(onVias.sort()).toEqual([...vias]);
       for (const name of onVias)
         expect(masks(name).every((k) => k.startsWith("VIA CLASS/SOLDERMASK_"))).toBe(true);
