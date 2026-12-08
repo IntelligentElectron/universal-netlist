@@ -63,6 +63,13 @@ describe("the rules of an Allegro board", () => {
     expect(Object.keys(bbb.padstacks!)).toContain("18RD8-1");
   });
 
+  it("lets an object's own value override its constraint set's", () => {
+    // the bus CLK_TO_SFP sets its own line width (0.2032) over its set 100R_DIFF (0.3302)
+    const board = read("dune-gps-interface-board/gps_interface_boardv49dc_downrev.brd");
+    expect(board.rules!.nets!["CLK_TO_SFP.CLK_TO_SFP_N5"].minTrackWidth).toBe(203.2);
+    expect(board.rules!.diffPairs!.RECOV_ACLK_CLK.minTrackWidth).toBe(330.2);
+  });
+
   it("lists an Xnet side of a pair as its nets", () => {
     const board = read(
       "OSHW-Jetson-Series/reServer Jetson carrier board/reServer Industrial J401/Layout/reServer industrial J401 Carrier Board v11.brd"
@@ -127,6 +134,14 @@ describe("the rules of an Allegro board", () => {
     expect(byPolarity("HDMI_TXC+", "HDMI_TXC-")).toEqual(["HDMI_TXC+", "HDMI_TXC-"]);
     expect(byPolarity("CLK_N3", "CLK_P3")).toEqual(["CLK_P3", "CLK_N3"]);
     expect(byPolarity("N717833", "N717829")).toBeUndefined();
-    expect(byPolarity("DDR_DQSN0", "DDR_DQS0")).toBeUndefined();
+    // one name is the other with an N put in
+    expect(byPolarity("DDR_DQSN0", "DDR_DQS0")).toEqual(["DDR_DQS0", "DDR_DQSN0"]);
+    expect(byPolarity("DDR_CLK", "DDR_CLKN")).toEqual(["DDR_CLK", "DDR_CLKN"]);
+    // a trailing number each net carries is not part of the name compared
+    expect(byPolarity("USB2_A_N_31554805", "USB2_A_P_31554812")).toEqual([
+      "USB2_A_P_31554812",
+      "USB2_A_N_31554805",
+    ]);
+    expect(byPolarity("SDA", "SCL")).toBeUndefined();
   });
 });

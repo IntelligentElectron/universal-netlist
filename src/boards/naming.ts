@@ -11,15 +11,25 @@ export const mirroredPadstackName = (name: string): string => `${name} (mirrored
 
 /**
  * The two nets of a differential pair, positive first, where the file does not say which is
- * which: the names decide when they differ in one character that marks polarity (`P`/`N`,
- * `+`/`-`, `P`/`M`). Undefined when the names do not say.
+ * which. The names decide, compared without a trailing `_<digits>` each may carry:
+ * they differ in one character that marks polarity (`P`/`N`, `+`/`-`, `P`/`M`), or one is
+ * the other with an `N` put in (`CLK` and `CLKN`). Undefined when the names do not say.
  */
 export const byPolarity = (a: string, b: string): [string, string] | undefined => {
-  if (a.length !== b.length) return undefined;
-  const differ = [...a].flatMap((ch, k) => (ch === b[k] ? [] : [k]));
-  if (differ.length !== 1) return undefined;
-  const pair = (a[differ[0]] + b[differ[0]]).toUpperCase();
-  if (pair === "PN" || pair === "+-" || pair === "PM") return [a, b];
-  if (pair === "NP" || pair === "-+" || pair === "MP") return [b, a];
+  const [x, y] = [a, b].map((name) => name.replace(/_\d+$/, "").toUpperCase());
+  if (x.length === y.length) {
+    const differ = [...x].flatMap((ch, k) => (ch === y[k] ? [] : [k]));
+    if (differ.length !== 1) return undefined;
+    const pair = x[differ[0]] + y[differ[0]];
+    if (pair === "PN" || pair === "+-" || pair === "PM") return [a, b];
+    if (pair === "NP" || pair === "-+" || pair === "MP") return [b, a];
+    return undefined;
+  }
+  // the longer name with one `N` taken out is the shorter: the longer is the negative
+  const withN = (long: string, short: string) =>
+    long.length === short.length + 1 &&
+    [...long].some((ch, k) => ch === "N" && long.slice(0, k) + long.slice(k + 1) === short);
+  if (withN(x, y)) return [b, a];
+  if (withN(y, x)) return [a, b];
   return undefined;
 };

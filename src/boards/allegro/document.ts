@@ -557,8 +557,10 @@ export const brdToUniversalBoard = (
   ]) {
     if (!values?.viaPadstacks) continue;
     // shortcut: a via the rule lists but the board does not define is left out of the list
-    values.viaPadstacks = values.viaPadstacks.filter((via) => defined.has(via));
-    for (const via of values.viaPadstacks) usedPadstacks.add(via);
+    const vias = values.viaPadstacks.filter((via) => defined.has(via));
+    if (vias.length) values.viaPadstacks = vias;
+    else delete values.viaPadstacks;
+    for (const via of vias) usedPadstacks.add(via);
   }
   for (const [name, stack] of defined) if (usedPadstacks.has(name)) padstacks[name] = stack;
   const copperKey: NonNullable<UniversalBoard["copper"]> = {};
