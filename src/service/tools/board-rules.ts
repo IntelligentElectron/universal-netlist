@@ -69,7 +69,7 @@ export interface BoardRulesSection {
   truncated?: true;
 }
 
-const MAX_ENTRIES = 500;
+const MAX_ENTRIES = 50;
 
 const NO_RULES_NOTE = "The file holds no design rules.";
 

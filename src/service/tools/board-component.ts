@@ -47,7 +47,7 @@ export interface BoardComponentResult extends BoardComponent {
   truncated?: true;
 }
 
-const MAX_PADS = 500;
+const MAX_PADS = 300;
 
 const queryBrdComponent = async (
   filePath: string,

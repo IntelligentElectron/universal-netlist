@@ -7,7 +7,7 @@ Read a board's design rules: its defaults, net classes, per-net rules, different
 The rules come from the `rules` and `netProperties` keys of the board's [Universal Board](../schemas/universal-board.md) document, and have one shape for every board file type. The tool works in two modes:
 
 1. **Overview** (no `section`): the six sections with the number of entries in each, and a `note` when the file holds rules the sections do not state, or holds none.
-2. **Section** (with `section`): the entries of that section, as the document states them. At most 500 entries are returned; `count` is the true number, and `truncated` marks a cut section.
+2. **Section** (with `section`): the entries of that section, as the document states them. At most 50 entries are returned; `count` is the true number, and `truncated` marks a cut section.
 
 | Section | Entries |
 |---------|---------|

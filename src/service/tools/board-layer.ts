@@ -45,8 +45,8 @@ export interface LayerQueryResult {
   truncated?: true;
 }
 
-const MAX_ITEMS = 500;
-const MAX_POINTS = 5000;
+const MAX_ITEMS = 200;
+const MAX_POINTS = 1000;
 
 interface Entry {
   item: LayerItem;

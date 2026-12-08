@@ -483,8 +483,8 @@ describe.skipIf(!existsSync(FULL_CONTAINER_BRD))("a group whose member container
   it("cuts a long section and states its true count", async () => {
     const nets = (await queryConstraints(FULL_CONTAINER_BRD, "nets")) as BoardRulesSection;
     expect(nets.count).toBe(287);
-    expect(Object.keys(nets.entries)).toHaveLength(287);
-    expect(nets).not.toHaveProperty("truncated");
+    expect(Object.keys(nets.entries)).toHaveLength(50);
+    expect(nets.truncated).toBe(true);
   });
 
   it("reads the member in the container's last slot from the container itself", async () => {

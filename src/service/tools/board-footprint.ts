@@ -11,10 +11,11 @@ import type { BoardFootprint, BoardPadstack } from "../../boards/universal-board
 import { validatePattern, type Detail } from "../../boards/detail.js";
 import { cut, pointCount } from "../../boards/view.js";
 
-const MAX_DEFINITIONS = 50;
-const MAX_COMPONENTS = 200;
-const MAX_PADS = 500;
-const MAX_DRAWING_POINTS = 2000;
+const MAX_DEFINITIONS = 25;
+// what one answer holds, over all its footprints
+const MAX_COMPONENTS = 500;
+const MAX_PADS = 300;
+const MAX_DRAWING_POINTS = 1000;
 
 export interface FootprintRow {
   name: string;
@@ -92,6 +93,7 @@ export const queryFootprint = async (
       viaCounts.set(via.padstack, (viaCounts.get(via.padstack) ?? 0) + 1);
 
   let truncated = false;
+  const left = { components: MAX_COMPONENTS, pads: MAX_PADS, points: MAX_DRAWING_POINTS };
   const keptFootprints = cut(footprintNames, MAX_DEFINITIONS);
   const keptPadstacks = cut(padstackNames, MAX_DEFINITIONS);
   truncated ||= keptFootprints.truncated || keptPadstacks.truncated;
@@ -99,7 +101,8 @@ export const queryFootprint = async (
   const footprints = keptFootprints.rows.map((name): FootprintRow => {
     const footprint = document.footprints![name];
     const placed = users.get(name) ?? [];
-    const components = cut(placed, MAX_COMPONENTS);
+    const components = cut(placed, left.components);
+    left.components -= components.rows.length;
     truncated ||= components.truncated;
     const row: FootprintRow = {
       name,
@@ -109,20 +112,20 @@ export const queryFootprint = async (
       componentCount: placed.length,
     };
     if (detail !== "full") return row;
-    const pads = cut(footprint.pads, MAX_PADS);
+    const pads = cut(footprint.pads, left.pads);
+    left.pads -= pads.rows.length;
     row.pads = pads.rows;
     truncated ||= pads.truncated;
     // drawings are cut in document order: whole figures, within the point budget
-    let points = 0;
     const drawings: NonNullable<BoardFootprint["drawings"]> = {};
     for (const [layer, figures] of Object.entries(footprint.drawings ?? {})) {
       const kept = [];
       for (const figure of figures) {
-        if (points + pointCount(figure) > MAX_DRAWING_POINTS) {
+        if (pointCount(figure) > left.points) {
           truncated = true;
           break;
         }
-        points += pointCount(figure);
+        left.points -= pointCount(figure);
         kept.push(figure);
       }
       if (kept.length) drawings[layer] = kept;

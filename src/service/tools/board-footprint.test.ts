@@ -94,7 +94,7 @@ describe.skipIf(!existsSync(BBB))("query_board_footprint on an Allegro .brd", ()
   it("cuts a long answer and states the true counts", async () => {
     const r = (await queryFootprint(BBB, ".")) as FootprintQueryResult;
     expect(r).toMatchObject({ footprintCount: 41, padstackCount: 63, truncated: true });
-    expect([r.footprints.length, r.padstacks.length]).toEqual([41, 50]);
+    expect([r.footprints.length, r.padstacks.length]).toEqual([25, 25]);
   });
 
   it("gives a component's properties and padstacks", async () => {

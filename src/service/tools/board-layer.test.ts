@@ -64,16 +64,19 @@ describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => 
   it("caps full detail, says so and keeps the true count", async () => {
     const r = (await queryLayer(BBB, "PACKAGE_GEOMETRY", { detail: "full" })) as LayerQueryResult;
     expect(r.itemCount).toBe(7416);
-    expect(r.items).toHaveLength(500);
+    expect(r.items!.length).toBeGreaterThan(0);
+    expect(r.items!.length).toBeLessThanOrEqual(200);
     expect(r.truncated).toBe(true);
     const points = r.items!.reduce((n, i) => n + ("points" in i ? i.points.length : 1), 0);
-    expect(points).toBeLessThanOrEqual(5000);
+    expect(points).toBeLessThanOrEqual(1000);
     // a copper layer lists its tracks and pours with their net
     const copper = (await queryLayer(BBB, "^LYR2_GND$", { detail: "full" })) as LayerQueryResult;
     expect(copper.layers[0].counts).toMatchObject({ tracks: 61, pours: 2, texts: 2 });
     expect(copper.items![0]).toMatchObject({ kind: "track", net: "GND_EARTH", width: 889 });
-    expect(copper.items).toHaveLength(65);
-    expect(copper).not.toHaveProperty("truncated");
+    // the cut stops at the first item past the point budget: a plane's pour
+    expect(copper.itemCount).toBe(65);
+    expect(copper.items).toHaveLength(62);
+    expect(copper.truncated).toBe(true);
   });
 
   it("counts what get_board_overview counts on each layer", async () => {

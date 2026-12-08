@@ -72,13 +72,24 @@ export interface BoardNetMatch {
 /** What query_board_net returns for a board read as a Universal Board document. */
 export interface BoardNetsResult {
   pattern: string;
+  /** How many nets the pattern matches; `matches` lists the first of them when cut. */
+  matchCount: number;
   matches: BoardNetMatch[];
+  truncated?: true;
 }
 
-const MAX_NET_POINTS = 2000;
-const MAX_NET_VIAS = 500;
+const MAX_MATCHES = 50;
+// `detail: "full"`: what one answer holds of copper, over all its nets
+const MAX_POINTS = 1000;
+const MAX_VIAS = 200;
 
-const netMatch = (board: UniversalBoard, net: string, detail: Detail): BoardNetMatch => {
+/** What is left of an answer's copper budget. */
+interface Budget {
+  points: number;
+  vias: number;
+}
+
+const netMatch = (board: UniversalBoard, net: string, budget?: Budget): BoardNetMatch => {
   const copper = board.copper?.[net] ?? {};
   const [tracks, vias, pours] = [copper.tracks ?? [], copper.vias ?? [], copper.pours ?? []];
   const byLayer = new Map<string, BoardNetMatch["layers"][number] & { widths: Set<number> }>();
@@ -129,9 +140,8 @@ const netMatch = (board: UniversalBoard, net: string, detail: Detail): BoardNetM
     vias: [...viaCounts].map(([padstack, count]) => ({ padstack, count })),
     totalLength: clean(layers.reduce((sum, l) => sum + l.trackLength, 0)),
   };
-  if (detail !== "full") return result;
+  if (!budget) return result;
   // the cut is in document order: whole tracks, then whole pours, within the point budget
-  let points = 0;
   const within = <
     T extends { points: readonly unknown[]; voids?: readonly (readonly unknown[])[] },
   >(
@@ -140,15 +150,16 @@ const netMatch = (board: UniversalBoard, net: string, detail: Detail): BoardNetM
     const kept: T[] = [];
     for (const item of list) {
       const size = item.points.length + (item.voids ?? []).reduce((n, v) => n + v.length, 0);
-      if (points + size > MAX_NET_POINTS) break;
-      points += size;
+      if (size > budget.points) break;
+      budget.points -= size;
       kept.push(item);
     }
     return kept;
   };
   const keptTracks = within(tracks);
   const keptPours = keptTracks.length === tracks.length ? within(pours) : [];
-  const keptVias = cut(vias, MAX_NET_VIAS);
+  const keptVias = cut(vias, budget.vias);
+  budget.vias -= keptVias.rows.length;
   result.copper = {
     ...(keptTracks.length ? { tracks: keptTracks } : {}),
     ...(keptVias.rows.length ? { vias: keptVias.rows } : {}),
@@ -176,9 +187,14 @@ const queryBrdNet = async (
       error: `Pattern '${pattern}' matches all ${named.length} nets of the board. Use a more specific pattern; get_board_overview gives the net count.`,
     };
   }
+  // nets in the document's order
+  const kept = cut(matched, MAX_MATCHES);
+  const budget = detail === "full" ? { points: MAX_POINTS, vias: MAX_VIAS } : undefined;
   return {
     pattern,
-    matches: matched.sort((a, b) => a.localeCompare(b)).map((net) => netMatch(board, net, detail)),
+    matchCount: matched.length,
+    matches: kept.rows.map((net) => netMatch(board, net, budget)),
+    ...(kept.truncated ? { truncated: true as const } : {}),
   };
 };
 

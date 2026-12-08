@@ -96,7 +96,7 @@ export interface BoardOverview {
 }
 
 const MAX_OUTLINE_ITEMS = 50;
-const MAX_OUTLINE_POINTS = 2000;
+const MAX_OUTLINE_POINTS = 1000;
 
 /** The number of figures on each layer: copper, board drawings, and each component's footprint drawings. */
 export const itemsByLayer = (board: UniversalBoard): Map<string, number> => {

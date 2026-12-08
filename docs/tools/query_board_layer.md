@@ -6,7 +6,7 @@ List what is on the layers of a board whose name matches a regular expression.
 
 A layer holds copper (the tracks and pours of each net) and drawings (lines, areas and texts): silkscreen, assembly, keepouts, the outline. The tool reads both from the board's [Universal Board](../schemas/universal-board.md) document, and puts each component's own footprint drawings where the component is placed. Lengths are in micrometres.
 
-The summary gives, for each matching layer that holds something, its type, the count of each kind of item and the `bounds` of what was counted. `detail: "full"` adds the items, in the document's order, each with its `layer` and `kind`; a track or a pour has its `net`, a drawing that belongs to a component has its `refdes`. At most 500 items and 5,000 points are returned; `itemCount` is the true number, and `truncated` marks a cut list.
+The summary gives, for each matching layer that holds something, its type, the count of each kind of item and the `bounds` of what was counted. `detail: "full"` adds the items, in the document's order, each with its `layer` and `kind`; a track or a pour has its `net`, a drawing that belongs to a component has its `refdes`. At most 200 items and 1,000 points are returned; `itemCount` is the true number, and `truncated` marks a cut list.
 
 `refdes` keeps only the drawings of one component's footprint. `within` keeps only the items whose bounds overlap a box.
 

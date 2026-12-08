@@ -14,7 +14,7 @@ Positions are in micrometres. `rotation` is in degrees counterclockwise seen fro
 |-----------|------|----------|---------|-------------|
 | `board` | string | Yes | - | Path to the board file |
 | `refdes` | string | Yes | - | Exact reference designator (e.g. `U5`, `C10`) |
-| `detail` | `"summary"` \| `"full"` | No | `"summary"` | `"full"` adds every pad with its position, capped at 500 |
+| `detail` | `"summary"` \| `"full"` | No | `"summary"` | `"full"` adds every pad with its position, capped at 300 |
 
 ## Response Schema
 
@@ -30,7 +30,7 @@ interface BoardComponentResult {
   nets: Record<string, string[]>;   // net name to the component's pins on it
   padCount: number;
   padstacks: string[];              // the padstacks its pads use
-  pads?: Array<{                    // detail "full": pads on the board, at most 500
+  pads?: Array<{                    // detail "full": pads on the board, at most 300
     pin?: string;
     x: number;
     y: number;

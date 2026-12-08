@@ -245,7 +245,7 @@ Look up one component by its exact reference designator: its footprint, position
 
 - `--board` (required; string). Path to the board file.
 - `--refdes` (required; string). Exact component reference designator (e.g., 'U5', 'C10', 'R22').
-- `--detail` (string; default "summary"). 'summary' (default) gives the pad count and the padstacks used. 'full' adds every pad with its position, capped at 500.
+- `--detail` (string; default "summary"). 'summary' (default) gives the pad count and the padstacks used. 'full' adds every pad with its position, capped at 300.
 
 ### query_board_net
 
@@ -263,7 +263,7 @@ List what is on the layers whose name matches a regular expression: copper track
 - `--layer` (required; string). Case-insensitive regex on layer names (e.g. '^TOP$', 'silkscreen', 'keepout').
 - `--refdes` (string). Only items drawn by this component (exact refdes).
 - `--within` (string). Only items overlapping this box: 'minX,minY,maxX,maxY' in micrometres.
-- `--detail` (string; default "summary"). 'summary' (default) gives counts and bounds per layer. 'full' adds the items with their points and text, capped at 500 items and 5,000 points.
+- `--detail` (string; default "summary"). 'summary' (default) gives counts and bounds per layer. 'full' adds the items with their points and text, capped at 200 items and 1,000 points; narrow the pattern or pass `within` to reach the rest.
 
 ### query_board_footprint
 

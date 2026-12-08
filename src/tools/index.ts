@@ -574,7 +574,7 @@ export const queryBoardComponentTool = defineTool({
       .enum(["summary", "full"])
       .default("summary")
       .describe(
-        "'summary' (default) gives the pad count and the padstacks used. 'full' adds every pad with its position, capped at 500."
+        "'summary' (default) gives the pad count and the padstacks used. 'full' adds every pad with its position, capped at 300."
       ),
   }),
   run: ({ board, refdes, detail }, context) => queryBoardComponent(board, refdes, detail, context),
@@ -619,7 +619,7 @@ export const queryBoardLayerTool = defineTool({
       .enum(["summary", "full"])
       .default("summary")
       .describe(
-        "'summary' (default) gives counts and bounds per layer. 'full' adds the items with their points and text, capped at 500 items and 5,000 points."
+        "'summary' (default) gives counts and bounds per layer. 'full' adds the items with their points and text, capped at 200 items and 1,000 points; narrow the pattern or pass `within` to reach the rest."
       ),
   }),
   run: ({ board, layer, refdes, within, detail }, context) =>

@@ -6,7 +6,7 @@ Look up the nets of a board by a regular expression on their names.
 
 Each matching net gives its pins by component, its properties, and its copper on each layer it uses, in the board's layer order: the number of tracks, their length and widths, and the number of pours and their area. Then its vias by padstack, and the length of all its tracks. The numbers are computed from the board's [Universal Board](../schemas/universal-board.md) document. Lengths are in micrometres and include arcs; `pourArea` is in mm² with voids taken out.
 
-`detail: "full"` adds `copper`, the net's entry in the document: its tracks, vias and pours with their points. At most 2,000 points and 500 vias are returned for a net; `truncated` marks a net whose copper was cut, and the counts beside it stay the true ones.
+`detail: "full"` adds `copper`, the net's entry in the document: its tracks, vias and pours with their points. `matches` lists at most 50 nets, in the document's order; `matchCount` is the true number, and a top-level `truncated` marks a cut list. One answer holds at most 1,000 copper points and 200 vias over all its nets; `truncated` on a net marks copper that was cut, and the counts beside it stay the true ones.
 
 A pattern that matches every net of the board is refused.
 
@@ -23,6 +23,8 @@ A pattern that matches every net of the board is refused.
 ```typescript
 interface BoardNetsResult {
   pattern: string;
+  matchCount: number;                     // nets the pattern matches
+  truncated?: true;                       // `matches` lists the first 50 of them
   matches: Array<{
     net: string;
     pins: Record<string, string[]>;       // refdes to pins
@@ -58,6 +60,7 @@ A `Point` is `[x, y]`, or `[x, y, cx, cy, "cw" | "ccw"]` for the end of an arc a
 ```json
 {
   "pattern": "^POE_VC1$",
+  "matchCount": 1,
   "matches": [
     {
       "net": "POE_VC1",

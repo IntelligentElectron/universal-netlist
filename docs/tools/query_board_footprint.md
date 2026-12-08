@@ -8,7 +8,7 @@ A **footprint** is the pattern a component is placed with: it gives its pad coun
 
 A **padstack** is the definition of a pad or a via through the layers: its drill or slot, whether the hole is plated, and its pad on each layer. It lists the footprints that use it and how many vias use it.
 
-The board's document states the footprints and padstacks the board uses. Lengths are in micrometres. At most 50 footprints and 50 padstacks are returned, 200 components for a footprint, 500 pads and 2,000 drawing points; `footprintCount`, `padstackCount` and `componentCount` are the true numbers, and `truncated` marks a cut answer.
+The board's document states the footprints and padstacks the board uses. Lengths are in micrometres. At most 25 footprints and 25 padstacks are returned, and over all the footprints of one answer 500 components, 300 pads and 1,000 drawing points; `footprintCount`, `padstackCount` and `componentCount` are the true numbers, and `truncated` marks a cut answer.
 
 ## Input Parameters
 

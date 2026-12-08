@@ -120,8 +120,34 @@ describe("board tool results on every fixture board", () => {
         layer: ".",
         detail: "full",
       })) as { itemCount: number; items: unknown[]; truncated?: true };
-      expect(layer.items.length).toBeLessThanOrEqual(500);
+      expect(layer.items.length).toBeLessThanOrEqual(200);
+      // an answer stays far below what an MCP client accepts
+      expect(JSON.stringify(layer).length).toBeLessThan(80_000);
       expect(layer.truncated === true).toBe(layer.items.length < layer.itemCount);
+
+      const nets = (await callTool("query_board_net", {
+        board,
+        pattern: "\\d",
+        detail: "full",
+      })) as {
+        error?: string;
+        matchCount: number;
+        matches: Array<{ net: string }>;
+        truncated?: true;
+      };
+      // a pattern that matches every net is refused
+      if (!nets.error) {
+        expect(nets.matchCount).toBe(Object.keys(doc.nets).filter((n) => /\d/.test(n)).length);
+        expect(nets.matches.length).toBe(Math.min(50, nets.matchCount));
+        expect(nets.truncated === true).toBe(nets.matches.length < nets.matchCount);
+        // the nets come in the document's order
+        expect(nets.matches.map((m) => m.net)).toEqual(
+          Object.keys(doc.nets)
+            .filter((n) => /\d/.test(n))
+            .slice(0, 50)
+        );
+        expect(JSON.stringify(nets).length).toBeLessThan(80_000);
+      }
 
       const fp = (await callTool("query_board_footprint", { board, pattern: "." })) as {
         footprints: unknown[];
@@ -132,9 +158,9 @@ describe("board tool results on every fixture board", () => {
       };
       expect(fp.footprintCount).toBe(Object.keys(doc.footprints ?? {}).length);
       expect(fp.padstackCount).toBe(Object.keys(doc.padstacks ?? {}).length);
-      expect(fp.footprints.length).toBe(Math.min(50, fp.footprintCount));
-      expect(fp.padstacks.length).toBe(Math.min(50, fp.padstackCount));
-      expect(fp.truncated === true).toBe(fp.footprintCount > 50 || fp.padstackCount > 50);
+      expect(fp.footprints.length).toBe(Math.min(25, fp.footprintCount));
+      expect(fp.padstacks.length).toBe(Math.min(25, fp.padstackCount));
+      expect(fp.truncated === true).toBe(fp.footprintCount > 25 || fp.padstackCount > 25);
 
       const overview = (await callTool("get_board_overview", { board })) as {
         componentCount: number;

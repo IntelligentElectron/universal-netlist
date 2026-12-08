@@ -7,7 +7,7 @@ Get an overview of a board: where the file comes from, the board's size, its com
 Use this first on a board. The result is read from the board's [Universal Board](../schemas/universal-board.md) document, so it has one shape for every board file type. Lengths are in micrometres.
 
 - `layers` is the document's layer list in order: the physical stack from top to bottom first, then the other layers. Each layer adds `items`, the number of tracks, pours and drawings on it, a component's own drawings included. [`query_board_layer`](query_board_layer.md) reads what a layer holds.
-- `outline` lists the lines and areas on the layers of type `outline`, each with its `layer`. A board that draws its edge on two layers lists it twice. At most 50 figures and 2,000 points are returned; `outlineCount` is the true number of figures, and `truncated` marks a cut list.
+- `outline` lists the lines and areas on the layers of type `outline`, each with its `layer`. A board that draws its edge on two layers lists it twice. At most 50 figures and 1,000 points are returned; `outlineCount` is the true number of figures, and `truncated` marks a cut list.
 - `size` is the box around the outline, arcs included. It is absent when the board draws no outline.
 
 ## Input Parameters
