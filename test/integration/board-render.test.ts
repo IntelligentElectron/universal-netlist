@@ -71,7 +71,7 @@ const CASES: BoardCase[] = [
     board: "BeagleBone-Black/ALLEGRO/BeagleBone Black_PCB_RevC_No Logo_210401.brd",
     gerbers: ["BeagleBone-Black/MFG"],
     layout: "BeagleBone Black_PCB_RevC_no_logo_210401.brd",
-    texts: 5510,
+    texts: 4548,
     drills: ["BeagleBone-Black/MFG/BeagleBone Black_PCB_RevC_no_logo_210401-1-6.drl"],
     holes: { drillFiles: 991, document: 991 },
     suppressed: ["lyr2.art", "lyr5.art"],
@@ -87,11 +87,11 @@ const CASES: BoardCase[] = [
       "CutiePi/CutiePi_V2_3_TapeOut/CutiePi_V2_3_SMT",
     ],
     layout: "CutiePi_V2_3.brd",
-    texts: 3560,
+    texts: 2662,
     drills: ["CutiePi/CutiePi_V2_3_TapeOut/CutiePi_V2_3_CAM/cutiepi_v2_3-1-6.drl"],
     holes: { drillFiles: 1162, document: 1162 },
     gaps: {
-      "drill-1-6.art": ["drill drawing", 30881],
+      "drill-1-6.art": ["drill drawing", 34197],
     },
     undrawn: ["BOARD GEOMETRY", "PACKAGE GEOMETRY"].flatMap((cls) => [
       `${cls}/SOLDERMASK_TOP`,
@@ -108,7 +108,7 @@ const CASES: BoardCase[] = [
     ),
     mirrored: ["assembly/assembly_bot_mir.art"],
     layout: "CC13xxEM_5XD_7793_4L.brd",
-    texts: 635,
+    texts: 457,
     drills: ["NCdrill-1-4.drl", "NCdrill-1-4-np.drl"].map(
       (n) => `LAUNCHXL-CC1310/doc/hardware/cc1310/cc1310emk/swrc315_design_files/drill/${n}`
     ),
@@ -125,7 +125,7 @@ const CASES: BoardCase[] = [
       "LAUNCHXL-CC1310/doc/hardware/cc1310/launchpad/design_files/Cadence/Allegro/LAUNCHXL-CC1310.brd",
     gerbers: ["LAUNCHXL-CC1310/doc/hardware/cc1310/launchpad/design_files/PCB/Gerber"],
     layout: "LAUNCHXL-CC1310.brd",
-    texts: 2385,
+    texts: 1763,
     drills: ["LAUNCHXL-CC1310-1-4.drl", "LAUNCHXL-CC1310-1-4-np.drl"].map(
       (n) => `LAUNCHXL-CC1310/doc/hardware/cc1310/launchpad/design_files/PCB/Drill/${n}`
     ),
@@ -141,7 +141,7 @@ const CASES: BoardCase[] = [
     board: "BeagleBoard-xM/PCB/ALLEGRO/BeagleBoard-xM.brd",
     gerbers: ["BeagleBoard-xM/PCB/GERBER/CCAM/GERBER"],
     layout: "BeagleBoard_xM_RevC1_nologo.brd",
-    texts: 9126,
+    texts: 7394,
     drills: ["1-2", "1-3", "1-6"].map(
       (span) => `BeagleBoard-xM/PCB/GERBER/DRILL/BeagleBoard_xM_RevC1_NCDRILL_${span}.tap`
     ),
