@@ -74,18 +74,15 @@ const DSN_DESIGN = join(
   "multio",
   "MULTIO.DSN"
 );
-/** An Allegro 17.4 board, whose constraint blocks are decoded. */
+/** A board whose constraint blocks are decoded, and a small one: the call reads it whole. */
 const CONSTRAINTS_BOARD = join(
   import.meta.dirname,
   "..",
   "test",
   "fixtures",
   "cadence",
-  "OSHW-Jetson-Series",
-  "reComputer Jetson carrier board",
-  "reComputer J401",
-  "Layout",
-  "reComputer J401_V1.0.brd"
+  "dune-gps-interface-board",
+  "gps_interface_boardv49dc_downrev.brd"
 );
 const samplesFor = (tool: string): Record<string, unknown> =>
   ["list_pages", "get_page", "search_notes", "render_page"].includes(tool)
@@ -176,8 +173,7 @@ describe("tool call telemetry", () => {
       expect(otel, tool.name).toEqual([expect.objectContaining({ "gen_ai.tool.name": tool.name })]);
       expect(otel[0], tool.name).not.toHaveProperty("error.type");
     }
-    // it reads a full board and calls every tool once
-  }, 20_000);
+  });
 
   it("records a call its input schema refuses once, as an invalid argument", async () => {
     for (const tool of tools) {
