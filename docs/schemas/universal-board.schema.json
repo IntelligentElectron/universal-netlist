@@ -1,0 +1,1358 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "universalBoardSchemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "boardHash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "native"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "vendor"
+                },
+                "source": {
+                  "type": "object",
+                  "properties": {
+                    "vendor": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fileType": {
+                      "type": "string",
+                      "pattern": "^\\.[a-z0-9][a-z0-9_+-]*$"
+                    },
+                    "formatVersion": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "vendor",
+                    "fileType"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "type",
+                "source"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "generatedAt",
+        "boardHash",
+        "origin"
+      ],
+      "additionalProperties": false
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "copper",
+              "dielectric",
+              "soldermask",
+              "paste",
+              "silkscreen",
+              "outline",
+              "drawing"
+            ]
+          },
+          "thickness": {
+            "type": "number",
+            "minimum": 0
+          },
+          "material": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dielectricConstant": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "lossTangent": {
+            "type": "number",
+            "minimum": 0
+          },
+          "plane": {
+            "type": "boolean",
+            "const": true
+          },
+          "negative": {
+            "type": "boolean",
+            "const": true
+          },
+          "opposite": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "nets": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "minLength": 1
+        },
+        "additionalProperties": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    "components": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "footprint": {
+            "type": "string",
+            "minLength": 1
+          },
+          "layer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "rotation": {
+            "type": "number"
+          },
+          "properties": {
+            "allOf": [
+              {
+                "$ref": "#/definitions/Properties"
+              }
+            ]
+          }
+        },
+        "required": [
+          "footprint",
+          "layer",
+          "x",
+          "y",
+          "rotation"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "footprints": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "pads": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pin": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "rotation": {
+                  "type": "number"
+                },
+                "padstack": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "padstack"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "drawings": {
+            "allOf": [
+              {
+                "$ref": "#/definitions/Drawings"
+              }
+            ]
+          }
+        },
+        "required": [
+          "pads"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "padstacks": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "drill": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "slot": {
+            "type": "object",
+            "properties": {
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "rotation": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "width",
+              "height"
+            ],
+            "additionalProperties": false
+          },
+          "square": {
+            "type": "boolean",
+            "const": true
+          },
+          "plated": {
+            "type": "boolean",
+            "const": false
+          },
+          "pads": {
+            "$ref": "#/definitions/PadsByLayer"
+          },
+          "antipads": {
+            "allOf": [
+              {
+                "$ref": "#/definitions/PadsByLayer"
+              }
+            ]
+          },
+          "thermals": {
+            "allOf": [
+              {
+                "$ref": "#/definitions/PadsByLayer"
+              }
+            ]
+          }
+        },
+        "required": [
+          "pads"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "copper": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "tracks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "layer": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "width": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "points": {
+                  "$ref": "#/definitions/Points"
+                },
+                "cap": {
+                  "type": "string",
+                  "enum": [
+                    "square",
+                    "flat"
+                  ]
+                }
+              },
+              "required": [
+                "layer",
+                "width",
+                "points"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "vias": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "rotation": {
+                  "type": "number"
+                },
+                "padstack": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "padstack"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "pours": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "layer": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "points": {
+                  "$ref": "#/definitions/Points"
+                },
+                "voids": {
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/Voids"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "layer",
+                "points"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "drawings": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/Drawings"
+        }
+      ]
+    },
+    "rules": {
+      "type": "object",
+      "properties": {
+        "defaults": {
+          "type": "object",
+          "properties": {
+            "trackWidth": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
+            "minTrackWidth": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
+            "maxTrackWidth": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
+            "clearance": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
+            "diffPairWidth": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
+            "diffPairGap": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
+            "impedance": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
+            "minLength": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
+            "maxLength": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
+            "tolerance": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
+            "viaPadstacks": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "properties": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/Properties"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "netClasses": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "nets": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "trackWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "minTrackWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxTrackWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "clearance": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "diffPairWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "diffPairGap": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "impedance": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "minLength": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxLength": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "tolerance": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "viaPadstacks": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "properties": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/Properties"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "nets"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "nets": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "trackWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "minTrackWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxTrackWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "clearance": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "diffPairWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "diffPairGap": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "impedance": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "minLength": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxLength": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "tolerance": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "viaPadstacks": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "properties": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/Properties"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "diffPairs": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "positive": {
+                "$ref": "#/definitions/PairSide"
+              },
+              "negative": {
+                "$ref": "#/definitions/PairSide"
+              },
+              "trackWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "minTrackWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxTrackWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "clearance": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "diffPairWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "diffPairGap": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "impedance": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "minLength": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxLength": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "tolerance": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "viaPadstacks": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "properties": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/Properties"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "positive",
+              "negative"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "matchGroups": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "nets": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "trackWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "minTrackWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxTrackWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "clearance": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "diffPairWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "diffPairGap": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "impedance": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "minLength": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxLength": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "tolerance": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "viaPadstacks": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "properties": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/Properties"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "nets"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "netProperties": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "minLength": 1
+        },
+        "additionalProperties": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "required": [
+    "universalBoardSchemaVersion",
+    "metadata",
+    "layers",
+    "nets",
+    "components"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "Properties": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "Drawings": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "points": {
+                  "$ref": "#/definitions/Points"
+                },
+                "width": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "cap": {
+                  "type": "string",
+                  "enum": [
+                    "square",
+                    "flat"
+                  ]
+                }
+              },
+              "required": [
+                "points",
+                "width"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "points": {
+                  "$ref": "#/definitions/Points"
+                },
+                "voids": {
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/Voids"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "points"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "rotation": {
+                  "type": "number"
+                },
+                "shapes": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "points": {
+                            "$ref": "#/definitions/Points"
+                          },
+                          "width": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "cap": {
+                            "type": "string",
+                            "enum": [
+                              "square",
+                              "flat"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "points",
+                          "width"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "points": {
+                            "$ref": "#/definitions/Points"
+                          },
+                          "voids": {
+                            "allOf": [
+                              {
+                                "$ref": "#/definitions/Voids"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "points"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "text",
+                "x",
+                "y",
+                "height"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      }
+    },
+    "Points": {
+      "minItems": 2,
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "additionalItems": false,
+            "minItems": 2,
+            "maxItems": 2
+          },
+          {
+            "type": "array",
+            "items": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "cw",
+                  "ccw"
+                ]
+              }
+            ],
+            "additionalItems": false,
+            "minItems": 5,
+            "maxItems": 5
+          }
+        ]
+      }
+    },
+    "Voids": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Points"
+      }
+    },
+    "PadsByLayer": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "shape": {
+                "type": "string",
+                "const": "circle"
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "rotation": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "shape": {
+                "type": "string",
+                "enum": [
+                  "rectangle",
+                  "oval"
+                ]
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "rotation": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width",
+              "height"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "shape": {
+                "type": "string",
+                "const": "roundrect"
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "radius": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "rotation": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "width",
+              "height",
+              "radius"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "shape": {
+                "type": "string",
+                "const": "polygon"
+              },
+              "points": {
+                "$ref": "#/definitions/Points"
+              },
+              "voids": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/Voids"
+                  }
+                ]
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "rotation": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "shape",
+              "points"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "RuleValue": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      ]
+    },
+    "PairSide": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ]
+    }
+  }
+}

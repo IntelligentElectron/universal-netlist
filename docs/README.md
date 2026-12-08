@@ -132,6 +132,7 @@ See the [tools/](tools/) directory for detailed documentation on each tool's par
 ## Response Schemas
 
 - [schemas/universal-netlist.md](schemas/universal-netlist.md) - Core netlist data model (JSON Schema)
+- [schemas/universal-board.md](schemas/universal-board.md) - Board data model (JSON Schema)
 - [schemas/shared-types.md](schemas/shared-types.md) - Shared response types (JSON Schema)
 
 ## Error Handling
