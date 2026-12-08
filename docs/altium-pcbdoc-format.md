@@ -555,6 +555,7 @@ An outline vertex:
 | `+0x15`, `+0x1D` | f64, f64 | The arc's start and end angle |
 
 - **An arc's direction of travel** is the one that starts at its own vertex, as on the board shape (§7): counterclockwise where the point of the circle at the start angle lies on the vertex, clockwise where the point at the end angle does. 5 arcs fit neither way.
+- **An outline of one vertex:** 234 regions, in both storages, 3 of them of kind 1. A single point encloses nothing. No region has an outline of two vertices.
 - **`KIND`** is `0` on 85,297 regions, a filled figure; `1` on 22,569, a cutout of the pours around it; `2` on 52, all of one board. **Unknown.** What kind 2 is.
 - **`ISBOARDCUTOUT=TRUE`** marks a hole through the board: 195 regions, each also `KEEPOUT=TRUE` with a keepout byte (§5) of 0.
 - **`V7_LAYER`** is a layer token. 170 regions lack it, the 195 board cutouts state `MULTILAYER` on layer 56, and 77 regions state `CONNECT` on layer 1 or 32. On the other 107,476 it is the token of the layer byte's layer, with `KEEPOUT` for layer 56.
@@ -589,7 +590,7 @@ An outline vertex:
 | A component's key | Its designator text; where that is empty, `SOURCEDESIGNATOR`; where both are missing, `component 1`, `component 2` in file order. A designator a board shows twice gets ` (2)` on the later component. |
 | A component's `layer` | A copper layer: the stack layer `LAYER` names; for an overlay, paste or solder token the outer copper layer of that side; for a token with no side (`DRILLGUIDE`) the top layer, since the file places such a component unmirrored. |
 | A component's `rotation` | `ROTATION` on the top side. On the bottom side `ROTATION` plus half a turn: the document mirrors a bottom footprint left to right, which is the file's flip (§9) turned half way round. |
-| A component's `footprint` | `PATTERN`; where it is empty, `footprint 1`, `footprint 2` in file order. The footprint is the component's own primitives with its placement undone. Components whose footprints agree to within the grid's rounding (§12) share one entry, stated with the coordinates of an unrotated top-side component where there is one, else of the first in file order. A footprint that differs beyond that under the same name gets ` (2)`, ` (3)` after it. A placed pad or figure therefore lies within 14.4 nm of where the file states it; copper on a net is stated on the board and keeps the file's own coordinates. |
+| A component's `footprint` | `PATTERN`; where it is empty, `footprint 1`, `footprint 2` in file order. The footprint is the component's own primitives with its placement undone. Components whose footprints agree to within the grid's rounding (§12) share one entry, stated with the coordinates of an unrotated top-side component where there is one, else of the first in file order. A footprint that differs beyond that under the same name gets ` (2)`, ` (3)` after it. A component's placed pad therefore lies within 14.4 nm of the file's coordinate, because equal footprint instances share one entry; copper on a net keeps the file's coordinates exactly. |
 | A footprint's pads | The component's pads: `pin` the pad's name, `padstack` its padstack, and its rotation in the footprint's frame. A pad with no name states no pin. |
 | A padstack | A pad's figures by layer, its hole and whether the hole is plated. A slot is a hole with a width, a height and a rotation. Equal padstacks are one entry, named `padstack 1`, `padstack 2` in the order first met; the file names none. A figure on layer 74 is stated on every copper layer. |
 | `nets` | Every net of `Nets6` with the pins of the pads that carry its index. |
@@ -598,6 +599,6 @@ An outline vertex:
 | A pad of no component | A via with the pad's padstack and rotation. On the bottom side it names the padstack's mirrored entry, `<name> (mirrored)`. |
 | A keepout (§5) | A drawing on a layer named `<layer> keepout`, of type `drawing`, listed after the file's layers, with the other side's keepout layer as its `opposite`. |
 | `drawings` | Every other track, arc, fill and region of kind 0, on its layer: the board's own under `drawings`, a component's in its footprint. |
-| Left out | Figures on internal plane layers, regions of kind 1 and 2, and texts. A pour states its own voids, so a kind 1 region adds nothing to it. The board's note counts its regions of kind 2 and its pads on a net that have no name. |
+| Left out | Figures on internal plane layers, regions of kind 1 and 2, regions whose outline is fewer than three vertices, and texts. A pour states its own voids, so a kind 1 region adds nothing to it. The board's note counts its regions of kind 2 and its pads on a net that have no name. |
 
 No file examined reaches the `component N` or `footprint N` name.

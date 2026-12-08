@@ -33,6 +33,7 @@ const TEMPERATURE = fixture(
   "cadence/LAUNCHXL-CC1310/hardware/devices/temperatureSensor/temperatureSensor/PCB/temperatureSensor.PcbDoc"
 );
 const ABERRANT = fixture("altium/aberrant-sound-module/PCB/main_board.PcbDoc");
+const ABERRANT_OLDER = fixture("altium/aberrant-sound-module/main_board.PcbDoc");
 
 const read = (file: string) => {
   const doc = openPcbDoc(readFileSync(file), path.basename(file));
@@ -253,10 +254,27 @@ describe("the board outline", () => {
   });
 });
 
+describe.skipIf(!existsSync(ABERRANT_OLDER))("a region of one vertex", () => {
+  it("encloses nothing: it is counted and states no figure", () => {
+    // the board's one region has an outline of a single vertex, in both region storages
+    const { board, leftOut } = read(ABERRANT_OLDER);
+    expect(leftOut.emptyRegions).toBe(1);
+    expect(leftOut.cutouts).toBe(0);
+    const figures = [
+      ...Object.values(board.drawings ?? {}).flat(),
+      ...Object.values(board.footprints ?? {}).flatMap((f) =>
+        Object.values(f.drawings ?? {}).flat()
+      ),
+    ];
+    expect(figures.every((f) => "text" in f || "width" in f || f.points.length >= 3)).toBe(true);
+  });
+});
+
 describe("the note of an Altium board", () => {
   const none = {
     planeFigures: 0,
     cutouts: 0,
+    emptyRegions: 0,
     otherRegions: 0,
     unknownPadShapes: 0,
     unnamedPins: 0,

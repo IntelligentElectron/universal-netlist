@@ -319,6 +319,8 @@ export interface PcbDocLeftOut {
   planeFigures: number;
   /** Regions that cut a pour: the pours already have them as voids. */
   cutouts: number;
+  /** Regions whose outline is fewer than three vertices: they enclose nothing. */
+  emptyRegions: number;
   /** Regions of a kind other than a filled figure or a cutout. */
   otherRegions: number;
   /** Pad figures of a shape the reader does not know. */
@@ -648,6 +650,7 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
   const leftOut: PcbDocLeftOut = {
     planeFigures: 0,
     cutouts: 0,
+    emptyRegions: 0,
     otherRegions: 0,
     unknownPadShapes: 0,
     unnamedPins: 0,
@@ -785,7 +788,11 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
   for (const f of fills) state(f, fillShape(f));
   const cutouts: Shape[] = [];
   for (const r of regions) {
-    if (r.outline.length < 2) continue;
+    // an outline of fewer than three vertices encloses nothing; the files hold some of one
+    if (r.outline.length < 3) {
+      leftOut.emptyRegions++;
+      continue;
+    }
     if (r.boardCutout) cutouts.push(regionShape(r));
     else if (r.kind === 0) state(r, regionShape(r));
     else if (r.kind === 1) leftOut.cutouts++;
