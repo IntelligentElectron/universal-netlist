@@ -8,7 +8,7 @@ A **footprint** is the pattern a component is placed with: it gives its pad coun
 
 A **padstack** is the definition of a pad or a via through the layers: its drill or slot, whether the hole is plated, and its pad on each layer. It lists the footprints that use it and how many vias use it.
 
-The board's document states the footprints and padstacks the board uses. Lengths are in micrometres. The definitions are paged, footprints first and then padstacks: `max_results` of them from `offset`. `footprintCount` and `padstackCount` are the true numbers, a note in `notes` says which definitions the page shows, and `next_offset` is the `offset` of the next page. Over all the footprints of one answer at most 500 components, 300 pads and 1,000 drawing points are listed; `componentCount`, `padCount` and `drawingCount` are the true numbers, and `truncated` marks an answer cut that way. A drawing with more points than one answer holds comes without its `points`, with `pointCount`, `bounds`, `areaMm2` when it is an area, and `truncated: true`; its full geometry is in the board's `*.board.json` export.
+The board's document states the footprints and padstacks the board uses. Lengths are in micrometres. The definitions are paged, footprints first and then padstacks: `max_results` of them from `offset`. `footprintCount` and `padstackCount` are the true numbers, a note in `notes` says which definitions the page shows, and `next_offset` is the `offset` of the next page. Over all the footprints of one answer at most 500 components, 300 pads and 1,000 drawing points are listed; `componentCount`, `padCount` and `drawingCount` are the true numbers, a page ends before a footprint that does not fit, so it can hold fewer definitions than `max_results`, and `next_offset` starts at that footprint. A footprint too large for any page comes first on its page, cut, and `truncated` marks that answer. A drawing with more points than one answer holds comes without its `points`, with `pointCount`, `bounds`, `areaMm2` when it is an area, and `truncated: true`; its full geometry is in the board's `*.board.json` export.
 
 ## Input Parameters
 
@@ -90,8 +90,7 @@ type Pad =
       "viaCount": 1924
     }
   ],
-  "padstackCount": 1,
-  "truncated": true
+  "padstackCount": 1
 }
 ```
 

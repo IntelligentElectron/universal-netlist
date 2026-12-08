@@ -249,7 +249,7 @@ Look up one component by its exact reference designator: its footprint, position
 
 ### query_board_net
 
-Look up nets by a regular expression on their names. Each matching net gives its pins by component, its properties, and its copper per layer: the track count, track length and track widths, the pour count and pour area, then its vias by padstack and its total track length. Lengths are in micrometres. A pattern that matches every net is refused. The nets are paged: max_results of them from offset, with matchCount the true number and next_offset the next page. detail='full' adds the net's copper itself: tracks, vias and pours with their points, up to 1,000 points and 200 vias an answer, a net cut short marked truncated. A track or pour with more points than that comes without its points, with pointCount, bounds and, for a pour, areaMm2.
+Look up nets by a regular expression on their names. Each matching net gives its pins by component, its properties, and its copper per layer: the track count, track length and track widths, the pour count and pour area, then its vias by padstack and its total track length. Lengths are in micrometres. A pattern that matches every net is refused. The nets are paged: max_results of them from offset, with matchCount the true number and next_offset the next page. detail='full' adds the net's copper itself: tracks, vias and pours with their points, up to 1,000 points and 200 vias an answer: a page ends before a net that does not fit, and a net too large for any page is cut and marked truncated. A track or pour with more points than that comes without its points, with pointCount, bounds and, for a pour, areaMm2.
 
 - `--board` (required; string). Path to the board file.
 - `--pattern` (required; string). Regex pattern for net name, case-insensitive (e.g., '^DDR_D0$', 'CLK', '^VCC_3V3$').
@@ -271,7 +271,7 @@ List what is on the layers whose name matches a regular expression: copper track
 
 ### query_board_footprint
 
-Look up footprint and padstack definitions by a regular expression on their names. A footprint gives its pad count, the padstacks its pads use and the components placed with it. A padstack gives its drill and its pad on each layer, the footprints that use it and how many vias use it. The definitions are paged, footprints first: max_results of them from offset, with footprintCount and padstackCount the true numbers and next_offset the next page. detail='full' adds each footprint's pads and drawings in the footprint's own frame; a footprint's components, pads and drawings are capped and marked truncated when cut, beside the true counts. Lengths are in micrometres.
+Look up footprint and padstack definitions by a regular expression on their names. A footprint gives its pad count, the padstacks its pads use and the components placed with it. A padstack gives its drill and its pad on each layer, the footprints that use it and how many vias use it. The definitions are paged, footprints first: max_results of them from offset, with footprintCount and padstackCount the true numbers and next_offset the next page. detail='full' adds each footprint's pads and drawings in the footprint's own frame; an answer holds a budget of components, pads and drawing points: a page ends before a footprint that does not fit, and a footprint too large for any page is cut and marked truncated, beside the true counts. Lengths are in micrometres.
 
 - `--board` (required; string). Path to the board file.
 - `--pattern` (required; string). Case-insensitive regex on footprint and padstack names (e.g. '^SOIC', 'QFN48', 'VIA').
@@ -285,8 +285,8 @@ Read a board's design rules. Without a section, returns the sections with the nu
 
 - `--board` (required; string). Path to the board file.
 - `--section` (string). The section to return: 'defaults', 'netClasses', 'nets', 'diffPairs', 'matchGroups' or 'netProperties'. Omit for the count of each.
-- `--max_results` (number; default 50). Max entries entries to return. Default: 50.
-- `--offset` (number; default 0). Index of the first entries entry to return, from next_offset. Default: 0.
+- `--max_results` (number; default 50). Max section entries to return. Default: 50.
+- `--offset` (number; default 0). Index of the first section entry to return, from next_offset. Default: 0.
 
 ### get_board_stackup
 

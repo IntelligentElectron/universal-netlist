@@ -98,7 +98,7 @@ interface BoardRulesSection {
 
 ## IPC-2581 files
 
-An IPC-2581 `.xml` file is answered from its XML, in the shape below.
+An IPC-2581 `.xml` file is answered from its XML, in the shape below. `max_results` and `offset` do not apply to it.
 
 IPC-2581 describes a board as manufactured, so it carries no design rule sets. The overview says so in its `note`, and lists one section, `Spec`, when the file has `<Spec>` entries (an empty `sections` list otherwise). Each object of `Spec` is one `<Spec>` entry:
 

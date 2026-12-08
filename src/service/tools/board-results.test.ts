@@ -152,16 +152,21 @@ describe("board tool results on every fixture board", () => {
       })) as {
         error?: string;
         matchCount: number;
-        matches: Array<{ net: string }>;
+        matches: Array<{ net: string; truncated?: true }>;
         next_offset?: number;
       };
       // a pattern that matches every net is refused
       if (!nets.error) {
         const named = Object.keys(doc.nets).filter((n) => /\d/.test(n));
         expect(nets.matchCount).toBe(named.length);
-        expect(nets.next_offset).toBe(named.length > 50 ? 50 : undefined);
+        // a page of copper ends where the answer's budget does: only its first net may be cut
+        const shown = nets.matches.length;
+        expect(shown).toBeGreaterThan(0);
+        expect(shown).toBeLessThanOrEqual(50);
+        expect(nets.matches.slice(1).filter((m) => m.truncated)).toEqual([]);
+        expect(nets.next_offset).toBe(shown < named.length ? shown : undefined);
         // the nets come in the document's order
-        expect(nets.matches.map((m) => m.net)).toEqual(named.slice(0, 50));
+        expect(nets.matches.map((m) => m.net)).toEqual(named.slice(0, shown));
         expect(JSON.stringify(nets).length).toBeLessThan(80_000);
         // a key the result adds has its own name
         for (const match of nets.matches) {
@@ -172,10 +177,10 @@ describe("board tool results on every fixture board", () => {
           const next = (await callTool("query_board_net", {
             board,
             pattern: "\\d",
-            offset: 50,
+            offset: shown,
             max_results: 7,
           })) as { matches: Array<{ net: string }> };
-          expect(next.matches.map((m) => m.net)).toEqual(named.slice(50, 57));
+          expect(next.matches.map((m) => m.net)).toEqual(named.slice(shown, shown + 7));
         }
       }
 
@@ -194,10 +199,13 @@ describe("board tool results on every fixture board", () => {
       expect(fp.padstackCount).toBe(padstackNames.length);
       // one page of the definitions, footprints first
       const definitions = [...footprintNames, ...padstackNames];
+      const listed = fp.footprints.length + fp.padstacks.length;
+      expect(listed).toBeGreaterThan(0);
+      expect(listed).toBeLessThanOrEqual(50);
       expect([...fp.footprints, ...fp.padstacks].map((d) => d.name)).toEqual(
-        definitions.slice(0, 50)
+        definitions.slice(0, listed)
       );
-      expect(fp.next_offset).toBe(definitions.length > 50 ? 50 : undefined);
+      expect(fp.next_offset).toBe(listed < definitions.length ? listed : undefined);
       for (const row of [...fp.footprints, ...fp.padstacks]) {
         expect(row).not.toHaveProperty("padstacks");
         expect(row).not.toHaveProperty("components");

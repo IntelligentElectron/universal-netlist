@@ -213,12 +213,19 @@ const queryBrdNet = async (
     };
   }
   // nets in the document's order
-  const page = pageEntries(matched, "matches", maxResults, offset);
   const budget = detail === "full" ? { points: MAX_POINTS, vias: MAX_VIAS } : undefined;
+  const matches: BoardNetMatch[] = [];
+  for (const net of matched.slice(offset, offset + maxResults)) {
+    const match = netMatch(board, net, budget);
+    // a page ends before a net the answer's budget cannot hold; a page's first net is cut instead
+    if (match.truncated && matches.length) break;
+    matches.push(match);
+  }
+  const page = pageEntries(matched, "matches", Math.max(matches.length, 1), offset);
   return {
     pattern,
     matchCount: matched.length,
-    matches: page.items.map((net) => netMatch(board, net, budget)),
+    matches,
     ...(page.note ? { notes: [page.note] } : {}),
     ...(page.next_offset !== undefined ? { next_offset: page.next_offset } : {}),
   };

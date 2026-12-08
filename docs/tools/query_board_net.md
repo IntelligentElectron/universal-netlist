@@ -6,7 +6,7 @@ Look up the nets of a board by a regular expression on their names.
 
 Each matching net gives its pins by component, its properties, and its copper on each layer it uses, in the board's layer order: the number of tracks, their length and widths, and the number of pours and their area. Then its vias by padstack, and the length of all its tracks. The numbers are computed from the board's [Universal Board](../schemas/universal-board.md) document. Lengths are in micrometres and include arcs; `pourAreaMm2` is in mm² with voids taken out.
 
-`detail: "full"` adds `copper`, the net's entry in the document: its tracks, vias and pours with their points. `matches` is one page of the nets, in the document's order: `max_results` of them from `offset`. `matchCount` is the true number, a note in `notes` says which the page shows, and `next_offset` is the `offset` of the next page. One answer holds at most 1,000 copper points and 200 vias over all its nets; `truncated` on a net marks copper that was cut, and the counts beside it stay the true ones. The cut keeps whole tracks, then whole pours, and stops at the first that does not fit; [`query_board_layer`](query_board_layer.md) pages through everything on a layer.
+`detail: "full"` adds `copper`, the net's entry in the document: its tracks, vias and pours with their points. `matches` is one page of the nets, in the document's order: `max_results` of them from `offset`. `matchCount` is the true number, a note in `notes` says which the page shows, and `next_offset` is the `offset` of the next page. One answer holds at most 1,000 copper points and 200 vias over all its nets; a page ends before a net that does not fit, so it can hold fewer nets than `max_results`, and `next_offset` starts at that net. A net too large for any page comes first on its page, cut: `truncated` on it marks the cut, and the counts beside it stay the true ones. The cut keeps whole tracks, then whole pours, and stops at the first that does not fit; [`query_board_layer`](query_board_layer.md) pages through everything on a layer.
 
 An item with more points than one answer holds comes without its `points` and `voids`. It keeps its other keys and adds `pointCount`, `bounds`, `areaMm2` when it is closed (a pour or an area, voids taken out) and `truncated: true`, and the list goes on after it. Its full geometry is in the board's `*.board.json` export.
 
@@ -93,7 +93,7 @@ A `Point` is `[x, y]`, or `[x, y, cx, cy, "cw" | "ccw"]` for the end of an arc a
 
 ## IPC-2581 files
 
-An IPC-2581 `.xml` file is answered from its XML, in the shape below.
+An IPC-2581 `.xml` file is answered from its XML, in the shape below. `max_results` and `offset` do not apply to it.
 
 ### Response Schema
 

@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { withoutPoints } from "../../boards/view.js";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { queryLayer as queryLayerIn, type LayerQueryResult } from "./board-layer.js";
@@ -169,5 +170,32 @@ describe("query_board_layer errors", () => {
   it("reads .brd files only and names a layer pattern with no items", async () => {
     expect(await queryLayer("board.xml", "TOP")).toHaveProperty("error");
     if (existsSync(BBB)) expect(await queryLayer(BBB, "NO_SUCH_LAYER")).toHaveProperty("error");
+  });
+});
+
+describe("an item stated without its points", () => {
+  it("keeps the count, the box and, when closed, the area with voids taken out", () => {
+    const square = [
+      [0, 0],
+      [2000, 0],
+      [2000, 2000],
+      [0, 2000],
+    ] as never;
+    const hole = [
+      [500, 500],
+      [1500, 500],
+      [1500, 1500],
+      [500, 1500],
+    ] as never;
+    expect(withoutPoints({ layer: "TOP", points: square, voids: [hole] }, true)).toEqual({
+      layer: "TOP",
+      pointCount: 8,
+      bounds: { minX: 0, minY: 0, maxX: 2000, maxY: 2000 },
+      areaMm2: 3,
+      truncated: true,
+    });
+    const open = withoutPoints({ width: 100, points: square }, false);
+    expect(open).toMatchObject({ width: 100, pointCount: 4, truncated: true });
+    expect(open).not.toHaveProperty("areaMm2");
   });
 });

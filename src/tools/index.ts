@@ -680,8 +680,8 @@ export const getBoardRulesTool = defineTool({
       .describe(
         "The section to return: 'defaults', 'netClasses', 'nets', 'diffPairs', 'matchGroups' or 'netProperties'. Omit for the count of each."
       ),
-    max_results: maxResults("entries"),
-    offset: offset("entries"),
+    max_results: maxResults("section"),
+    offset: offset("section"),
   }),
   run: ({ board, section, max_results, offset }, context) =>
     queryRules(board, section, { maxResults: max_results, offset }, context),

@@ -107,18 +107,20 @@ export const queryFootprint = async (
   let truncated = false;
   const left = { components: MAX_COMPONENTS, pads: MAX_PADS, points: MAX_DRAWING_POINTS };
   // one page of the definitions, counted across the footprints and then the padstacks
-  const page = pageGroups(
-    [
-      ["footprints", footprintNames],
-      ["padstacks", padstackNames],
-    ] as const,
-    "definitions",
-    maxResults,
-    offset
-  );
-  const shown = new Map(page.groups);
+  const pageOf = (count: number) =>
+    pageGroups(
+      [
+        ["footprints", footprintNames],
+        ["padstacks", padstackNames],
+      ] as const,
+      "definitions",
+      count,
+      offset
+    );
+  let page = pageOf(maxResults);
+  let shown = new Map(page.groups);
 
-  const footprints = (shown.get("footprints") ?? []).map((name): FootprintRow => {
+  const footprintRow = (name: string): FootprintRow => {
     const footprint = document.footprints![name];
     const placed = users.get(name) ?? [];
     const components = cut(placed, left.components);
@@ -160,7 +162,22 @@ export const queryFootprint = async (
     }
     if (Object.keys(drawings).length) row.drawings = drawings;
     return row;
-  });
+  };
+  const footprints: FootprintRow[] = [];
+  for (const name of shown.get("footprints") ?? []) {
+    // a page ends before a footprint the answer's budget cannot hold; a page's first is cut instead
+    const before = { ...left };
+    const row = truncated ? undefined : footprintRow(name);
+    if (truncated && footprints.length) {
+      // the page's first footprint keeps its cut; a later one takes nothing from the budget
+      if (row) Object.assign(left, before);
+      truncated = !row;
+      page = pageOf(footprints.length);
+      shown = new Map(page.groups);
+      break;
+    }
+    footprints.push(row!);
+  }
   const padstacks = (shown.get("padstacks") ?? []).map((name): PadstackRow => ({
     name,
     ...document.padstacks![name],

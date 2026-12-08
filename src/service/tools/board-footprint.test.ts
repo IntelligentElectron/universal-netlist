@@ -109,7 +109,13 @@ describe.skipIf(!existsSync(BBB))("query_board_footprint on an Allegro .brd", ()
     })) as FootprintQueryResult;
     expect([rest.footprints.length, rest.padstacks.length]).toEqual([0, 54]);
     expect(rest.next_offset).toBeUndefined();
-    expect(rest.padstacks[0].name).not.toBe(r.padstacks[8].name);
+    const all = (await queryFootprint(BBB, ".", "summary", {
+      maxResults: 500,
+      offset: 0,
+    })) as FootprintQueryResult;
+    expect([...r.padstacks, ...rest.padstacks].map((p) => p.name)).toEqual(
+      all.padstacks.map((p) => p.name)
+    );
   });
 
   it("gives a component's properties and padstacks", async () => {
@@ -129,5 +135,24 @@ describe("query_board_footprint errors", () => {
     expect(await queryFootprint("board.xml", "X")).toHaveProperty("error");
     if (existsSync(BBB))
       expect(await queryFootprint(BBB, "NO_SUCH_FOOTPRINT")).toHaveProperty("error");
+  });
+});
+
+describe("a page of footprints in full detail", () => {
+  it("ends before a footprint the answer cannot hold, and the next page starts there", async () => {
+    const seen: string[] = [];
+    for (let offset: number | undefined = 0, pages = 0; offset !== undefined; pages++) {
+      if (pages > 60) throw new Error("the pages do not end");
+      const r = (await queryFootprint(BBB, ".", "full", {
+        maxResults: 50,
+        offset,
+      })) as FootprintQueryResult;
+      // only a page's first footprint may be cut
+      if (r.truncated) expect(r.footprints.length).toBe(1);
+      seen.push(...r.footprints.map((f) => f.name), ...r.padstacks.map((p) => p.name));
+      offset = r.next_offset;
+    }
+    expect(seen.length).toBe(104);
+    expect(new Set(seen).size).toBe(104);
   });
 });
