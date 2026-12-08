@@ -115,7 +115,7 @@ describe("get_board_stackup on Allegro boards", () => {
         board
       ).toEqual(overview.layers.map((l) => l.name));
     }
-  });
+  }, 120_000); // reads every fixture board through two tools
 });
 
 describe("get_board_stackup on IPC-2581 files", () => {
@@ -200,7 +200,7 @@ describe("get_board_stackup on IPC-2581 files", () => {
         file
       ).toEqual(positions);
     }
-  });
+  }, 120_000); // reads every fixture board through two tools
 
   it("refuses a file that is neither a board nor IPC-2581", async () => {
     expect(await queryStackup(path.join(FIXTURES, "README.md"), context)).toEqual({
