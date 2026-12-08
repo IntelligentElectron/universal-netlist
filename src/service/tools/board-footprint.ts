@@ -9,9 +9,10 @@ import { loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
 import type { ServiceContext } from "../context.js";
 import type { BoardFootprint, BoardPadstack } from "../../boards/universal-board.js";
 import { validatePattern, type Detail } from "../../boards/detail.js";
-import { cut, pointCount } from "../../boards/view.js";
+import { cut, pointCount, withoutPoints, type WithoutPoints } from "../../boards/view.js";
+import { pageGroups } from "../pagination.js";
+import type { PageOptions } from "./board-rules.js";
 
-const MAX_DEFINITIONS = 25;
 // what one answer holds, over all its footprints
 const MAX_COMPONENTS = 500;
 const MAX_PADS = 300;
@@ -21,21 +22,22 @@ export interface FootprintRow {
   name: string;
   padCount: number;
   /** The names of the padstacks its pads use. */
-  padstacks: string[];
-  /** The components that use the footprint. */
-  components: string[];
+  padstackNames: string[];
+  /** The reference designators of the components that use the footprint. */
+  componentRefdes: string[];
   componentCount: number;
   /** `detail: "full"`: the footprint's pads and drawings, as the document states them. */
   pads?: BoardFootprint["pads"];
-  drawings?: BoardFootprint["drawings"];
+  /** A figure with more points than one answer holds is stated without them. */
+  drawings?: Record<string, Array<Drawn | WithoutPoints<Extract<Drawn, { points: unknown }>>>>;
   /** `detail: "full"`: how many figures the footprint draws; `drawings` lists the first of them when cut. */
   drawingCount?: number;
 }
 
 export type PadstackRow = BoardPadstack & {
   name: string;
-  /** The footprints with a pad of this padstack. */
-  footprints: string[];
+  /** The names of the footprints with a pad of this padstack. */
+  footprintNames: string[];
   /** The vias of this padstack on the board. */
   viaCount: number;
 };
@@ -43,17 +45,25 @@ export type PadstackRow = BoardPadstack & {
 export interface FootprintQueryResult {
   pattern: string;
   footprints: FootprintRow[];
-  /** How many footprints the pattern matches; `footprints` lists the first of them when cut. */
+  /** How many footprints the pattern matches; `footprints` and `padstacks` are one page of the definitions, footprints first. */
   footprintCount: number;
   padstacks: PadstackRow[];
   padstackCount: number;
+  /** A footprint's components, pads or drawings are cut to what one answer holds. */
   truncated?: true;
+  /** Which definitions the page shows. */
+  notes?: string[];
+  /** The `offset` of the next page, when there is one. */
+  next_offset?: number;
 }
+
+type Drawn = NonNullable<BoardFootprint["drawings"]>[string][number];
 
 export const queryFootprint = async (
   board: string,
   pattern: string,
   detail: Detail,
+  { maxResults, offset }: PageOptions,
   context: ServiceContext
 ): Promise<FootprintQueryResult | ErrorResult> => {
   const filePath = resolvePath(board, context.root);
@@ -96,11 +106,19 @@ export const queryFootprint = async (
 
   let truncated = false;
   const left = { components: MAX_COMPONENTS, pads: MAX_PADS, points: MAX_DRAWING_POINTS };
-  const keptFootprints = cut(footprintNames, MAX_DEFINITIONS);
-  const keptPadstacks = cut(padstackNames, MAX_DEFINITIONS);
-  truncated ||= keptFootprints.truncated || keptPadstacks.truncated;
+  // one page of the definitions, counted across the footprints and then the padstacks
+  const page = pageGroups(
+    [
+      ["footprints", footprintNames],
+      ["padstacks", padstackNames],
+    ] as const,
+    "definitions",
+    maxResults,
+    offset
+  );
+  const shown = new Map(page.groups);
 
-  const footprints = keptFootprints.rows.map((name): FootprintRow => {
+  const footprints = (shown.get("footprints") ?? []).map((name): FootprintRow => {
     const footprint = document.footprints![name];
     const placed = users.get(name) ?? [];
     const components = cut(placed, left.components);
@@ -109,8 +127,8 @@ export const queryFootprint = async (
     const row: FootprintRow = {
       name,
       padCount: footprint.pads.length,
-      padstacks: [...new Set(footprint.pads.map((p) => p.padstack))].sort(),
-      components: components.rows,
+      padstackNames: [...new Set(footprint.pads.map((p) => p.padstack))].sort(),
+      componentRefdes: components.rows,
       componentCount: placed.length,
     };
     if (detail !== "full") return row;
@@ -119,12 +137,17 @@ export const queryFootprint = async (
     row.pads = pads.rows;
     truncated ||= pads.truncated;
     // drawings are cut in document order: whole figures, within the point budget
-    const drawings: NonNullable<BoardFootprint["drawings"]> = {};
+    const drawings: NonNullable<FootprintRow["drawings"]> = {};
     row.drawingCount = Object.values(footprint.drawings ?? {}).reduce((n, f) => n + f.length, 0);
     let full = false;
     for (const [layer, figures] of Object.entries(footprint.drawings ?? {})) {
-      const kept = [];
+      const kept: NonNullable<FootprintRow["drawings"]>[string] = [];
       for (const figure of figures) {
+        if (!full && "points" in figure && pointCount(figure) > MAX_DRAWING_POINTS) {
+          // more points than any answer holds: stated without them, and the list goes on
+          kept.push(withoutPoints(figure, !("width" in figure)));
+          continue;
+        }
         // once a figure does not fit, nothing after it is listed
         if (full || pointCount(figure) > left.points) {
           full = truncated = true;
@@ -138,10 +161,10 @@ export const queryFootprint = async (
     if (Object.keys(drawings).length) row.drawings = drawings;
     return row;
   });
-  const padstacks = keptPadstacks.rows.map((name): PadstackRow => ({
+  const padstacks = (shown.get("padstacks") ?? []).map((name): PadstackRow => ({
     name,
     ...document.padstacks![name],
-    footprints: [...(footprintsOf.get(name) ?? [])].sort(),
+    footprintNames: [...(footprintsOf.get(name) ?? [])].sort(),
     viaCount: viaCounts.get(name) ?? 0,
   }));
   return {
@@ -151,5 +174,7 @@ export const queryFootprint = async (
     padstacks,
     padstackCount: padstackNames.length,
     ...(truncated ? { truncated: true as const } : {}),
+    ...(page.note ? { notes: [page.note] } : {}),
+    ...(page.next_offset !== undefined ? { next_offset: page.next_offset } : {}),
   };
 };

@@ -264,7 +264,7 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
     expect(r.outlineCount).toBeGreaterThan(0);
     // layer contents are not read, so no layer states a count that would read as empty
     expect(r.layers.every((l) => !("items" in l))).toBe(true);
-    expect(r.note).toContain("what the layers hold is not read yet");
+    expect(r.notes).toEqual([expect.stringContaining("what the layers hold is not read yet")]);
   });
 
   it("get_board_overview counts every component of the file", async () => {

@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { queryLayer as queryLayerIn, type LayerQueryResult } from "./board-layer.js";
 import { getDesignOverview as getDesignOverviewIn, type BoardOverview } from "./board-overview.js";
+import { queryNet as queryNetIn, type BoardNetsResult } from "./board-net.js";
 import { serviceContextFromEnvironment } from "../context.js";
 import type { Detail } from "../../boards/detail.js";
 
@@ -10,7 +11,13 @@ const context = serviceContextFromEnvironment();
 const queryLayer = (
   file: string,
   pattern: string,
-  opts: { refdes?: string; within?: string; detail?: Detail } = {}
+  opts: {
+    refdes?: string;
+    within?: string;
+    detail?: Detail;
+    maxResults?: number;
+    offset?: number;
+  } = {}
 ) => queryLayerIn(file, pattern, opts, context);
 const getDesignOverview = (file: string) => getDesignOverviewIn(file, context);
 
@@ -68,22 +75,56 @@ describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => 
       });
   });
 
-  it("caps full detail, says so and keeps the true count", async () => {
+  it("pages full detail and keeps the true count", async () => {
     const r = (await queryLayer(BBB, "PACKAGE_GEOMETRY", { detail: "full" })) as LayerQueryResult;
     expect(r.itemCount).toBe(7416);
     expect(r.items!.length).toBeGreaterThan(0);
-    expect(r.items!.length).toBeLessThanOrEqual(200);
-    expect(r.truncated).toBe(true);
+    expect(r.items!.length).toBeLessThanOrEqual(50);
+    expect(r.next_offset).toBe(r.items!.length);
+    expect(r.notes).toEqual([
+      `items shows entries 1-${r.items!.length} of 7416. Pass offset=${r.items!.length} for the next page.`,
+    ]);
     const points = r.items!.reduce((n, i) => n + ("points" in i ? i.points.length : 1), 0);
     expect(points).toBeLessThanOrEqual(1000);
     // a copper layer lists its tracks and pours with their net
-    const copper = (await queryLayer(BBB, "^LYR2_GND$", { detail: "full" })) as LayerQueryResult;
+    const copper = (await queryLayer(BBB, "^LYR2_GND$", {
+      detail: "full",
+      maxResults: 100,
+    })) as LayerQueryResult;
     expect(copper.layers[0].counts).toMatchObject({ tracks: 61, pours: 2, texts: 2 });
     expect(copper.items![0]).toMatchObject({ kind: "track", net: "GND_EARTH", width: 889 });
-    // the cut stops at the first item past the point budget: a plane's pour
+    // all 65 items in one page: a pour with more points than a page holds comes without them
     expect(copper.itemCount).toBe(65);
-    expect(copper.items).toHaveLength(62);
-    expect(copper.truncated).toBe(true);
+    expect(copper.items).toHaveLength(65);
+    expect(copper.next_offset).toBeUndefined();
+    const plane = copper.items!.find((i) => i.kind === "pour" && "pointCount" in i)!;
+    expect(plane).toMatchObject({ kind: "pour", truncated: true });
+    expect(plane).not.toHaveProperty("points");
+    expect(plane).not.toHaveProperty("voids");
+  });
+
+  it("reaches every item once through the pages", async () => {
+    const seen: unknown[] = [];
+    for (let offset: number | undefined = 0; offset !== undefined;) {
+      const page = (await queryLayer(BBB, "^LYR2_GND$", {
+        detail: "full",
+        maxResults: 20,
+        offset,
+      })) as LayerQueryResult;
+      seen.push(...page.items!);
+      offset = page.next_offset;
+    }
+    const whole = (await queryLayer(BBB, "^LYR2_GND$", {
+      detail: "full",
+      maxResults: 100,
+    })) as LayerQueryResult;
+    expect(seen).toEqual(whole.items);
+    const past = (await queryLayer(BBB, "^LYR2_GND$", {
+      detail: "full",
+      offset: 99,
+    })) as LayerQueryResult;
+    expect(past.items).toEqual([]);
+    expect(past.notes).toEqual(["offset 99 is past the last of 65 items entries."]);
   });
 
   it("counts what get_board_overview counts on each layer", async () => {
@@ -94,6 +135,33 @@ describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => 
     });
     const all = (await queryLayer(BBB, ".")) as LayerQueryResult;
     expect(all.itemCount).toBe(overview.layers.reduce((n, l) => n + l.items!, 0));
+  });
+});
+
+describe.skipIf(!existsSync(BBB))("copper with more points than an answer holds", () => {
+  it("states a plane's pour without its points and goes on with the list", async () => {
+    const r = (await queryNetIn(
+      BBB,
+      "^VDD_3V3B$",
+      "full",
+      { maxResults: 50, offset: 0 },
+      context
+    )) as BoardNetsResult;
+    const pours = r.matches[0].copper!.pours!;
+    const k = pours.findIndex((p) => "pointCount" in p);
+    const large = pours[k];
+    if (!("pointCount" in large)) throw new Error("no pour without points");
+    expect(large.pointCount).toBeGreaterThan(1000);
+    expect(large).toMatchObject({ layer: "LYR5_PWR", truncated: true });
+    expect(large.areaMm2).toBeGreaterThan(1000);
+    expect(large.bounds!.maxX - large.bounds!.minX).toBeGreaterThan(50000);
+    expect(large).not.toHaveProperty("points");
+    expect(large).not.toHaveProperty("voids");
+    // the list goes on after it
+    expect(pours.length).toBeGreaterThan(k + 1);
+    // the areas of the pours, with or without points, are the layer's total
+    const onPlane = r.matches[0].copperByLayer.find((l) => l.layer === "LYR5_PWR")!;
+    expect(onPlane.pourAreaMm2).toBeGreaterThanOrEqual(large.areaMm2!);
   });
 });
 

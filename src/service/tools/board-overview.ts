@@ -94,7 +94,7 @@ export interface BoardOverview {
   outlineCount: number;
   truncated?: true;
   /** What the answer leaves out, when the file is read in part. */
-  note?: string;
+  notes?: string[];
 }
 
 const PARTIAL_NOTE =
@@ -152,7 +152,7 @@ const overviewOf = ({ board, origin, partial }: LoadedDocument): BoardOverview =
     outline,
     outlineCount: all.length,
     ...(outline.length < all.length ? { truncated: true as const } : {}),
-    ...(partial ? { note: PARTIAL_NOTE } : {}),
+    ...(partial ? { notes: [PARTIAL_NOTE] } : {}),
   };
 };
 

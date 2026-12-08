@@ -17,7 +17,8 @@ import type { ConstraintObject, ConstraintsSectionResult } from "../../boards/ty
 import { serviceContextFromEnvironment } from "../context.js";
 
 const context = serviceContextFromEnvironment();
-const queryConstraints = (file: string, section?: string) => queryRulesIn(file, section, context);
+const queryConstraints = (file: string, section?: string, page = { maxResults: 50, offset: 0 }) =>
+  queryRulesIn(file, section, page, context);
 /** The binary constraint sections of a board, as its reader returns them. */
 const binarySections = (buf: Buffer) =>
   readBrdConstraints(buf, readBrdInfo(buf) as BrdInfo) as Record<string, ConstraintObject[]>;
@@ -419,7 +420,9 @@ describe.skipIf(!existsSync(PUBLIC_BRD))("a public Allegro 17.4 board", () => {
         { name: "matchGroups", count: 0 },
         { name: "netProperties", count: 38 },
       ],
-      note: "The file also holds 3 references to spacing rule sets and 2 rule values of kinds this tool does not name, which the sections do not state. A spacing rule set is named in `properties`; its values are not read.",
+      notes: [
+        "The file also holds 3 references to spacing rule sets and 2 rule values of kinds this tool does not name, which the sections do not state. A spacing rule set is named in `properties`; its values are not read.",
+      ],
     } satisfies BoardRulesOverview);
   });
 
@@ -462,13 +465,17 @@ describe.skipIf(!existsSync(OLD_BRD))("get_board_rules on a 16.6 board", () => {
   it("says the board's rules are not read", async () => {
     const r = (await queryConstraints(OLD_BRD)) as BoardRulesOverview;
     expect(r.sections.every((s) => s.count === 0)).toBe(true);
-    expect(r.note).toMatch(/^The design rules of this board are not read/);
+    expect(r.notes).toEqual([
+      expect.stringMatching(/^The design rules of this board are not read/),
+    ]);
   });
 
   it("says so on a section too, where an empty list would read as no rules", async () => {
     const r = (await queryConstraints(OLD_BRD, "netClasses")) as BoardRulesSection;
     expect(r).toMatchObject({ count: 0, entries: {} });
-    expect(r.note).toMatch(/^The design rules of this board are not read/);
+    expect(r.notes).toEqual([
+      expect.stringMatching(/^The design rules of this board are not read/),
+    ]);
   });
 });
 
@@ -486,11 +493,31 @@ describe.skipIf(!existsSync(FULL_CONTAINER_BRD))("a group whose member container
     expect(bus.members).toHaveLength(111);
   });
 
-  it("cuts a long section and states its true count", async () => {
+  it("pages a long section and states its true count", async () => {
     const nets = (await queryConstraints(FULL_CONTAINER_BRD, "nets")) as BoardRulesSection;
     expect(nets.count).toBe(287);
     expect(Object.keys(nets.entries)).toHaveLength(50);
-    expect(nets.truncated).toBe(true);
+    expect(nets.notes).toEqual([
+      "nets shows entries 1-50 of 287. Pass offset=50 for the next page.",
+    ]);
+    expect(nets.next_offset).toBe(50);
+    // the pages together are the section, each entry once
+    const seen = new Set(Object.keys(nets.entries));
+    for (let offset = 50; offset < 287; offset += 100) {
+      const page = (await queryConstraints(FULL_CONTAINER_BRD, "nets", {
+        maxResults: 100,
+        offset,
+      })) as BoardRulesSection;
+      for (const name of Object.keys(page.entries)) seen.add(name);
+      expect(page.next_offset).toBe(offset + 100 < 287 ? offset + 100 : undefined);
+    }
+    expect(seen.size).toBe(287);
+    const past = (await queryConstraints(FULL_CONTAINER_BRD, "nets", {
+      maxResults: 50,
+      offset: 300,
+    })) as BoardRulesSection;
+    expect(past).toMatchObject({ count: 287, entries: {} });
+    expect(past.notes).toEqual(["offset 300 is past the last of 287 nets entries."]);
   });
 
   it("reads the member in the container's last slot from the container itself", async () => {

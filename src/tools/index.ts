@@ -589,15 +589,20 @@ export const queryBoardNetTool = defineTool({
     board: BOARD,
     pattern: z
       .string()
-      .describe("Regex pattern for net name, case-insensitive (e.g., '^DDR_D0$', 'CLK', '^VCC_3V3$')"),
+      .describe(
+        "Regex pattern for net name, case-insensitive (e.g., '^DDR_D0$', 'CLK', '^VCC_3V3$')"
+      ),
     detail: z
       .enum(["summary", "full"])
       .default("summary")
       .describe(
         "'summary' (default) gives each net's routing per layer and its via counts. 'full' adds the net's copper: every track, via and pour with its points, capped."
       ),
+    max_results: maxResults("matches"),
+    offset: offset("matches"),
   }),
-  run: ({ board, pattern, detail }, context) => queryBoardNet(board, pattern, detail, context),
+  run: ({ board, pattern, detail, max_results, offset }, context) =>
+    queryBoardNet(board, pattern, detail, { maxResults: max_results, offset }, context),
 });
 
 export const queryBoardLayerTool = defineTool({
@@ -619,11 +624,13 @@ export const queryBoardLayerTool = defineTool({
       .enum(["summary", "full"])
       .default("summary")
       .describe(
-        "'summary' (default) gives counts and bounds per layer. 'full' adds the items with their points and text, capped at 200 items and 1,000 points; narrow the pattern or pass `within` to reach the rest."
+        "'summary' (default) gives counts and bounds per layer. 'full' adds one page of the items with their points and text; a page holds up to 1,000 points."
       ),
+    max_results: maxResults("items"),
+    offset: offset("items"),
   }),
-  run: ({ board, layer, refdes, within, detail }, context) =>
-    queryLayer(board, layer, { refdes, within, detail }, context),
+  run: ({ board, layer, refdes, within, detail, max_results, offset }, context) =>
+    queryLayer(board, layer, { refdes, within, detail, maxResults: max_results, offset }, context),
 });
 
 export const queryBoardFootprintTool = defineTool({
@@ -644,8 +651,11 @@ export const queryBoardFootprintTool = defineTool({
       .describe(
         "'summary' (default) describes each definition. 'full' adds each footprint's pads and drawings, capped."
       ),
+    max_results: maxResults("definitions"),
+    offset: offset("definitions"),
   }),
-  run: ({ board, pattern, detail }, context) => queryFootprint(board, pattern, detail, context),
+  run: ({ board, pattern, detail, max_results, offset }, context) =>
+    queryFootprint(board, pattern, detail, { maxResults: max_results, offset }, context),
 });
 
 export const getBoardStackupTool = defineTool({
@@ -670,8 +680,11 @@ export const getBoardRulesTool = defineTool({
       .describe(
         "The section to return: 'defaults', 'netClasses', 'nets', 'diffPairs', 'matchGroups' or 'netProperties'. Omit for the count of each."
       ),
+    max_results: maxResults("entries"),
+    offset: offset("entries"),
   }),
-  run: ({ board, section }, context) => queryRules(board, section, context),
+  run: ({ board, section, max_results, offset }, context) =>
+    queryRules(board, section, { maxResults: max_results, offset }, context),
 });
 
 // =============================================================================

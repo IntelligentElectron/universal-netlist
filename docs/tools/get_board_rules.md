@@ -6,8 +6,8 @@ Read a board's design rules: its defaults, net classes, per-net rules, different
 
 The rules come from the `rules` and `netProperties` keys of the board's [Universal Board](../schemas/universal-board.md) document, and have one shape for every board file type. The tool works in two modes:
 
-1. **Overview** (no `section`): the six sections with the number of entries in each, and a `note` when the file holds rules the sections do not state, or holds none.
-2. **Section** (with `section`): the entries of that section, as the document states them. At most 50 entries are returned; `count` is the true number, and `truncated` marks a cut section. A section of a board whose rules are not read carries the overview's `note`.
+1. **Overview** (no `section`): the six sections with the number of entries in each, and a sentence in `notes` when the file holds rules the sections do not state, or holds none.
+2. **Section** (with `section`): the entries of that section, as the document states them. The entries are paged: `max_results` of them from `offset`. `count` is the true number, a note in `notes` says which entries the page shows, and `next_offset` is the `offset` of the next page. A section of a board whose rules are not read carries the overview's sentence in `notes`.
 
 | Section | Entries |
 |---------|---------|
@@ -28,20 +28,23 @@ A rule set a file applies to several objects is resolved onto each of them, so e
 |-----------|------|----------|---------|-------------|
 | `board` | string | Yes | - | Path to the board file |
 | `section` | string | No | - | `defaults`, `netClasses`, `nets`, `diffPairs`, `matchGroups` or `netProperties`. Omit for the overview. |
+| `max_results` | number | No | 50 | How many entries of a section one page holds |
+| `offset` | number | No | 0 | Index of the first of them, from `next_offset` |
 
 ## Response Schema
 
 ```typescript
 interface BoardRulesOverview {
   sections: Array<{ name: string; count: number }>;  // defaults counts its rule values
-  note?: string;
+  notes?: string[];
 }
 
 interface BoardRulesSection {
   section: string;
   count: number;
-  entries: Record<string, unknown>;   // that part of the document
-  truncated?: true;
+  entries: Record<string, unknown>;   // one page of that part of the document
+  notes?: string[];
+  next_offset?: number;
 }
 ```
 
@@ -59,7 +62,9 @@ interface BoardRulesSection {
     { "name": "matchGroups", "count": 0 },
     { "name": "netProperties", "count": 38 }
   ],
-  "note": "The file also holds 3 references to spacing rule sets and 2 rule values of kinds this tool does not name, which the sections do not state. A spacing rule set is named in `properties`; its values are not read."
+  "notes": [
+    "The file also holds 3 references to spacing rule sets and 2 rule values of kinds this tool does not name, which the sections do not state. A spacing rule set is named in `properties`; its values are not read."
+  ]
 }
 ```
 
@@ -88,7 +93,7 @@ interface BoardRulesSection {
 
 ## Notes
 
-- The rules of a Cadence Allegro board are read from boards saved by release 17.2 or later. An older board answers with every count at zero and a `note` that says its rules are not read.
+- The rules of a Cadence Allegro board are read from boards saved by release 17.2 or later. An older board answers with every count at zero and a sentence in `notes` that says its rules are not read. A board of a later release whose rules cannot be read says so in its own sentence.
 - Which net of a differential pair is positive comes from the two net names where they say so (`_P`/`_N`, `+`/`-`); otherwise the file's order is kept.
 
 ## IPC-2581 files

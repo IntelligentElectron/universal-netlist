@@ -6,7 +6,9 @@ Look up the nets of a board by a regular expression on their names.
 
 Each matching net gives its pins by component, its properties, and its copper on each layer it uses, in the board's layer order: the number of tracks, their length and widths, and the number of pours and their area. Then its vias by padstack, and the length of all its tracks. The numbers are computed from the board's [Universal Board](../schemas/universal-board.md) document. Lengths are in micrometres and include arcs; `pourAreaMm2` is in mm² with voids taken out.
 
-`detail: "full"` adds `copper`, the net's entry in the document: its tracks, vias and pours with their points. `matches` lists at most 50 nets, in the document's order; `matchCount` is the true number, and a top-level `truncated` marks a cut list. One answer holds at most 1,000 copper points and 200 vias over all its nets; `truncated` on a net marks copper that was cut, and the counts beside it stay the true ones. The cut keeps whole tracks, then whole pours, and stops at the first that does not fit: a pour with more points than the budget is not listed, and its area stays in `pourAreaMm2`.
+`detail: "full"` adds `copper`, the net's entry in the document: its tracks, vias and pours with their points. `matches` is one page of the nets, in the document's order: `max_results` of them from `offset`. `matchCount` is the true number, a note in `notes` says which the page shows, and `next_offset` is the `offset` of the next page. One answer holds at most 1,000 copper points and 200 vias over all its nets; `truncated` on a net marks copper that was cut, and the counts beside it stay the true ones. The cut keeps whole tracks, then whole pours, and stops at the first that does not fit; [`query_board_layer`](query_board_layer.md) pages through everything on a layer.
+
+An item with more points than one answer holds comes without its `points` and `voids`. It keeps its other keys and adds `pointCount`, `bounds`, `areaMm2` when it is closed (a pour or an area, voids taken out) and `truncated: true`, and the list goes on after it. Its full geometry is in the board's `*.board.json` export.
 
 A pattern that matches every net of the board is refused.
 
@@ -17,6 +19,8 @@ A pattern that matches every net of the board is refused.
 | `board` | string | Yes | - | Path to the board file |
 | `pattern` | string | Yes | - | Regular expression on net names, case-insensitive (e.g. `^DDR_D0$`, `CLK`) |
 | `detail` | `"summary"` \| `"full"` | No | `"summary"` | `"full"` adds the net's copper with its points, capped |
+| `max_results` | number | No | 50 | How many nets one page holds |
+| `offset` | number | No | 0 | Index of the first of them, from `next_offset` |
 
 ## Response Schema
 
@@ -24,13 +28,14 @@ A pattern that matches every net of the board is refused.
 interface BoardNetsResult {
   pattern: string;
   matchCount: number;                     // nets the pattern matches
-  truncated?: true;                       // `matches` lists the first 50 of them
+  notes?: string[];                       // which entries the page shows
+  next_offset?: number;                   // the offset of the next page, when there is one
   matches: Array<{
     net: string;
     pins: Record<string, string[]>;       // refdes to pins
     pinCount: number;
     properties?: Record<string, string>;  // named as the file names them
-    layers: Array<{
+    copperByLayer: Array<{
       layer: string;
       trackCount: number;
       trackLength: number;                // micrometres
@@ -39,14 +44,14 @@ interface BoardNetsResult {
       pourAreaMm2: number;
     }>;
     viaCount: number;
-    vias: Array<{ padstack: string; count: number }>;
+    viasByPadstack: Array<{ padstack: string; count: number }>;
     totalLength: number;                  // micrometres, every track of the net
     copper?: {                            // detail "full"
       tracks?: Array<{ layer: string; width: number; points: Point[] }>;
       vias?: Array<{ x: number; y: number; padstack: string }>;
       pours?: Array<{ layer: string; points: Point[]; voids?: Point[][] }>;
-    };
-    truncated?: true;
+    };                                    // a track or pour too large for an answer: see above
+    truncated?: true;                     // the answer's budget ran out inside this net
   }>;
 }
 ```
@@ -66,11 +71,11 @@ A `Point` is `[x, y]`, or `[x, y, cx, cy, "cw" | "ccw"]` for the end of an arc a
       "net": "POE_VC1",
       "pins": { "J8": ["1"], "J6": ["11"] },
       "pinCount": 2,
-      "layers": [
+      "copperByLayer": [
         { "layer": "LAY3", "trackCount": 1, "trackLength": 11730.887805, "trackWidths": [304.8], "pourCount": 0, "pourAreaMm2": 0 }
       ],
       "viaCount": 0,
-      "vias": [],
+      "viasByPadstack": [],
       "totalLength": 11730.887805,
       "copper": {
         "tracks": [

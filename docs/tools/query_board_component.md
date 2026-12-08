@@ -29,7 +29,7 @@ interface BoardComponentResult {
   properties?: Record<string, string>;
   nets: Record<string, string[]>;   // net name to the component's pins on it
   padCount: number;
-  padstacks: string[];              // the padstacks its pads use
+  padstackNames: string[];          // the padstacks its pads use
   pads?: Array<{                    // detail "full": pads on the board, at most 300
     pin?: string;
     x: number;
@@ -57,7 +57,7 @@ interface BoardComponentResult {
   "properties": { "DEVICE_TYPE": "R_R0402_0R", "VALUE": "0R", "DEVICE_CLASS": "R" },
   "nets": { "CGND": ["2"], "GND": ["1"] },
   "padCount": 2,
-  "padstacks": ["0_5X0_5MM_REC"],
+  "padstackNames": ["0_5X0_5MM_REC"],
   "pads": [
     { "pin": "2", "x": -233482.134, "y": 227223.32, "rotation": 180, "padstack": "0_5X0_5MM_REC", "net": "CGND" },
     { "pin": "1", "x": -232557.066, "y": 227223.32, "rotation": 180, "padstack": "0_5X0_5MM_REC", "net": "GND" }

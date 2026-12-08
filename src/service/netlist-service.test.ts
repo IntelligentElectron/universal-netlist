@@ -47,13 +47,11 @@ const memoryReader = (files: Map<string, Uint8Array>, withListDir = true): FileR
         children.set(head, rest.length > 0 || children.get(head) === true);
       }
       if (children.size === 0) throw missing(dir);
-      return [...children].map(
-        ([name, isDir]): DirEntry => ({
-          name,
-          isFile: () => !isDir,
-          isDirectory: () => isDir,
-        })
-      );
+      return [...children].map(([name, isDir]): DirEntry => ({
+        name,
+        isFile: () => !isDir,
+        isDirectory: () => isDir,
+      }));
     };
   }
   return Object.assign(reader, { reads });

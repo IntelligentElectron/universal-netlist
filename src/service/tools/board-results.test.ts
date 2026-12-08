@@ -1,6 +1,7 @@
 /**
  * Every board tool, on every fixture board: a result names nothing after a vendor
- * or a file format, and a cut list comes with its true count.
+ * or a file format, a paged or cut list comes with its true count, and a key the result
+ * adds does not take the name of a document key of another shape.
  */
 
 import { existsSync, readdirSync } from "node:fs";
@@ -103,8 +104,10 @@ describe("board tool results on every fixture board", () => {
         if (args.section === "netProperties") delete result.entries;
         for (const name of fieldNames(result)) {
           expect(name, `${tool} ${JSON.stringify(args)}`).not.toMatch(VENDOR);
-          // a field is written in camelCase: a name in capitals came from the file
-          expect(name, `${tool} ${JSON.stringify(args)}`).toMatch(/^[a-z][A-Za-z0-9]*$/);
+          // a field is written in camelCase: a name in capitals came from the file.
+          // `next_offset` is the paging key every tool of this server uses.
+          if (name !== "next_offset")
+            expect(name, `${tool} ${JSON.stringify(args)}`).toMatch(/^[a-z][A-Za-z0-9]*$/);
         }
       }
     },
@@ -112,7 +115,7 @@ describe("board tool results on every fixture board", () => {
   );
 
   it.each(boards.filter((b) => b.endsWith(".brd")).map((b) => [path.basename(b), b]))(
-    "%s: a cut list comes with its true count",
+    "%s: a paged or cut list comes with its true count",
     async (_, board) => {
       const loaded = await loadBoard(board, nodeFileReader);
       if (typeof loaded === "string") throw new Error(loaded);
@@ -122,11 +125,25 @@ describe("board tool results on every fixture board", () => {
         board,
         layer: ".",
         detail: "full",
-      })) as { itemCount: number; items: unknown[]; truncated?: true };
-      expect(layer.items.length).toBeLessThanOrEqual(200);
+      })) as { itemCount: number; items: unknown[]; next_offset?: number };
+      expect(layer.items.length).toBeGreaterThan(0);
+      expect(layer.items.length).toBeLessThanOrEqual(50);
       // an answer stays far below what an MCP client accepts
       expect(JSON.stringify(layer).length).toBeLessThan(80_000);
-      expect(layer.truncated === true).toBe(layer.items.length < layer.itemCount);
+      expect(layer.next_offset).toBe(
+        layer.items.length < layer.itemCount ? layer.items.length : undefined
+      );
+      // the next page starts where this one ended
+      if (layer.next_offset !== undefined) {
+        const next = (await callTool("query_board_layer", {
+          board,
+          layer: ".",
+          detail: "full",
+          offset: layer.next_offset,
+        })) as { items: unknown[] };
+        expect(next.items.length).toBeGreaterThan(0);
+        expect(next.items[0]).not.toEqual(layer.items[0]);
+      }
 
       const nets = (await callTool("query_board_net", {
         board,
@@ -136,35 +153,65 @@ describe("board tool results on every fixture board", () => {
         error?: string;
         matchCount: number;
         matches: Array<{ net: string }>;
-        truncated?: true;
+        next_offset?: number;
       };
       // a pattern that matches every net is refused
       if (!nets.error) {
-        expect(nets.matchCount).toBe(Object.keys(doc.nets).filter((n) => /\d/.test(n)).length);
-        expect(nets.matches.length).toBe(Math.min(50, nets.matchCount));
-        expect(nets.truncated === true).toBe(nets.matches.length < nets.matchCount);
+        const named = Object.keys(doc.nets).filter((n) => /\d/.test(n));
+        expect(nets.matchCount).toBe(named.length);
+        expect(nets.next_offset).toBe(named.length > 50 ? 50 : undefined);
         // the nets come in the document's order
-        expect(nets.matches.map((m) => m.net)).toEqual(
-          Object.keys(doc.nets)
-            .filter((n) => /\d/.test(n))
-            .slice(0, 50)
-        );
+        expect(nets.matches.map((m) => m.net)).toEqual(named.slice(0, 50));
         expect(JSON.stringify(nets).length).toBeLessThan(80_000);
+        // a key the result adds has its own name
+        for (const match of nets.matches) {
+          expect(match).not.toHaveProperty("layers");
+          expect(match).not.toHaveProperty("vias");
+        }
+        if (nets.next_offset !== undefined) {
+          const next = (await callTool("query_board_net", {
+            board,
+            pattern: "\\d",
+            offset: 50,
+            max_results: 7,
+          })) as { matches: Array<{ net: string }> };
+          expect(next.matches.map((m) => m.net)).toEqual(named.slice(50, 57));
+        }
       }
 
       const fp = (await callTool("query_board_footprint", { board, pattern: "." })) as {
-        footprints: unknown[];
+        footprints: Array<{ name: string }>;
         footprintCount: number;
-        padstacks: unknown[];
+        padstacks: Array<{ name: string }>;
         padstackCount: number;
-        truncated?: true;
+        next_offset?: number;
       };
-      expect(fp.footprintCount).toBe(Object.keys(doc.footprints ?? {}).length);
-      expect(fp.padstackCount).toBe(Object.keys(doc.padstacks ?? {}).length);
-      expect(fp.footprints.length).toBe(Math.min(25, fp.footprintCount));
-      expect(fp.padstacks.length).toBe(Math.min(25, fp.padstackCount));
-      // the component cut sets it too
-      if (fp.footprintCount > 25 || fp.padstackCount > 25) expect(fp.truncated).toBe(true);
+      const [footprintNames, padstackNames] = [
+        Object.keys(doc.footprints ?? {}),
+        Object.keys(doc.padstacks ?? {}),
+      ];
+      expect(fp.footprintCount).toBe(footprintNames.length);
+      expect(fp.padstackCount).toBe(padstackNames.length);
+      // one page of the definitions, footprints first
+      const definitions = [...footprintNames, ...padstackNames];
+      expect([...fp.footprints, ...fp.padstacks].map((d) => d.name)).toEqual(
+        definitions.slice(0, 50)
+      );
+      expect(fp.next_offset).toBe(definitions.length > 50 ? 50 : undefined);
+      for (const row of [...fp.footprints, ...fp.padstacks]) {
+        expect(row).not.toHaveProperty("padstacks");
+        expect(row).not.toHaveProperty("components");
+        expect(row).not.toHaveProperty("footprints");
+      }
+      // the last page holds the last definitions
+      const last = (await callTool("query_board_footprint", {
+        board,
+        pattern: ".",
+        offset: Math.max(0, definitions.length - 3),
+      })) as { footprints: Array<{ name: string }>; padstacks: Array<{ name: string }> };
+      expect([...last.footprints, ...last.padstacks].map((d) => d.name)).toEqual(
+        definitions.slice(-3)
+      );
 
       const overview = (await callTool("get_board_overview", { board })) as {
         componentCount: number;

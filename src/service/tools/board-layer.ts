@@ -7,6 +7,7 @@ import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
 import { loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
 import type { ServiceContext } from "../context.js";
+import { pageEntries } from "../pagination.js";
 import { validatePattern, type Detail } from "../../boards/detail.js";
 import { boundsOf, joinBounds, type Bounds } from "../../boards/measure.js";
 import type { BoardLayer, BoardNetCopper, UniversalBoard } from "../../boards/universal-board.js";
@@ -15,6 +16,8 @@ import {
   kindOf,
   placedDrawings,
   pointCount,
+  withoutPoints,
+  type WithoutPoints,
   type Figure,
   type FigureKind,
 } from "../../boards/view.js";
@@ -38,14 +41,20 @@ export interface LayerSummary {
 
 export interface LayerQueryResult {
   layers: LayerSummary[];
-  /** How many items the query matches; `items` lists the first of them when cut. */
+  /** How many items the query matches; `items` is one page of them. */
   itemCount: number;
-  /** `detail: "full"`: the items, in the document's order. */
-  items?: LayerItem[];
-  truncated?: true;
+  /**
+   * `detail: "full"`: one page of the items, in the document's order. An item with more
+   * points than one answer holds is stated without them.
+   */
+  items?: Array<LayerItem | WithoutPoints<Extract<LayerItem, { points: unknown }>>>;
+  /** Which items the page shows. */
+  notes?: string[];
+  /** The `offset` of the next page, when there is one. */
+  next_offset?: number;
 }
 
-const MAX_ITEMS = 200;
+// what one page holds of points, over all its items
 const MAX_POINTS = 1000;
 
 interface Entry {
@@ -93,7 +102,7 @@ const entries = (board: UniversalBoard, refdes: string | undefined): Entry[] => 
 export const queryLayer = async (
   board: string,
   pattern: string,
-  opts: { refdes?: string; within?: string; detail?: Detail },
+  opts: { refdes?: string; within?: string; detail?: Detail; maxResults?: number; offset?: number },
   context: ServiceContext
 ): Promise<LayerQueryResult | ErrorResult> => {
   const filePath = resolvePath(board, context.root);
@@ -110,7 +119,9 @@ export const queryLayer = async (
   if (opts.within) {
     const parts = opts.within.split(",");
     box = parts.map(Number);
-    if (box.length !== 4 || parts.some((part, k) => !part.trim() || !Number.isFinite(box![k])) ||
+    if (
+      box.length !== 4 ||
+      parts.some((part, k) => !part.trim() || !Number.isFinite(box![k])) ||
       box[0] > box[2] ||
       box[1] > box[3]
     )
@@ -159,16 +170,25 @@ export const queryLayer = async (
     itemCount: matched.length,
   };
   if (opts.detail === "full") {
-    // the cut is in document order: whole items, within the item and point budgets
-    const items: LayerItem[] = [];
+    // a page is in document order: whole items, as many as asked for and as the point budget holds
+    const { maxResults = 50, offset = 0 } = opts;
+    const items: NonNullable<LayerQueryResult["items"]> = [];
     let points = 0;
-    for (const entry of matched) {
-      if (items.length >= MAX_ITEMS || points + entry.points > MAX_POINTS) break;
-      points += entry.points;
-      items.push(entry.item);
+    for (const { item, points: size } of matched.slice(offset)) {
+      if (items.length >= maxResults) break;
+      if ("points" in item && size > MAX_POINTS) {
+        // more points than any page holds: stated without them, and the list goes on
+        items.push(withoutPoints(item, item.kind === "pour" || item.kind === "area"));
+        continue;
+      }
+      if (points + size > MAX_POINTS) break;
+      points += size;
+      items.push(item);
     }
+    const page = pageEntries(matched, "items", Math.max(items.length, 1), offset);
     result.items = items;
-    if (items.length < matched.length) result.truncated = true;
+    if (page.note) result.notes = [page.note];
+    if (page.next_offset !== undefined) result.next_offset = page.next_offset;
   }
   return result;
 };

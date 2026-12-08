@@ -3,7 +3,7 @@
  * component, the kind of a drawn figure, the figures on a layer.
  */
 
-import { boundsOf, type Bounds } from "./measure.js";
+import { boundsOf, ringArea, type Bounds } from "./measure.js";
 import { clean, placePoints, placer } from "./placement.js";
 import type { BoardDrawings, BoardPoint, UniversalBoard } from "./universal-board.js";
 
@@ -139,6 +139,35 @@ export const placedDrawings = (
     }
   }
   return out;
+};
+
+/** A track, pour or figure too large for one answer: stated without its points. */
+export type WithoutPoints<T> = Omit<T, "points" | "voids"> & {
+  /** How many points the item has, its voids included. */
+  pointCount: number;
+  bounds?: Bounds;
+  /** A closed item's area in square millimetres, voids taken out. */
+  areaMm2?: number;
+  truncated: true;
+};
+
+/** State an item without its points: their count, the box around them and, when closed, the area. */
+export const withoutPoints = <
+  T extends { points: readonly BoardPoint[]; voids?: ReadonlyArray<readonly BoardPoint[]> },
+>(
+  item: T,
+  closed: boolean
+): WithoutPoints<T> => {
+  const { points, voids, ...rest } = item;
+  const holes = (voids ?? []).reduce((sum, hole) => sum + ringArea(hole), 0);
+  const bounds = boundsOf([points], closed);
+  return {
+    ...rest,
+    pointCount: points.length + (voids ?? []).reduce((n, v) => n + v.length, 0),
+    ...(bounds ? { bounds } : {}),
+    ...(closed ? { areaMm2: Math.round((ringArea(points) - holes) / 100) / 1e4 } : {}),
+    truncated: true,
+  };
 };
 
 /** Cut a list at `cap` entries, in its own order. */
