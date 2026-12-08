@@ -14,7 +14,8 @@ over those files. The reader is `src/boards/ipc2581/document.ts`; its tests are
 ## 1. What a file is
 
 A file has an `<IPC-2581>` root with a `revision` attribute (`A`, `B` or `C`; two of the
-eleven files write none). The reader refuses an `.xml` file without that root.
+eleven files write none). The reader refuses an `.xml` file without that root, and one
+that ends before the root closes.
 
 A file states a board twice:
 
