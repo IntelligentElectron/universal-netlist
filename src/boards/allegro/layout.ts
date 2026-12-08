@@ -142,26 +142,37 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo): BoardLayout | string 
   // Copper layers: the header layer map holds a 0x2A layer list key per class at 0x42C + 8 *
   // class; ETCH is class 6. A list is [0x2A | count << 16], one more word in 17.4, then count
   // entries, then its key. An entry is [name string, flags, 0], or before 16.5 a 32-byte inline
-  // name and flags. Flag 0x8000 marks a routable (signal) layer.
+  // name and flags. Flag 0x8000 marks a signal conductor and 0x0100 a plane; an entry with
+  // neither is not copper (some boards list their dielectrics here too). Copper items and
+  // padstack rows index the whole list, so it is kept whole and the copper layers are its
+  // entries with either flag (docs/cadence-brd-format.md, 9.6).
   const etchList = w[(0x42c >>> 2) + 2 * 6];
   const extra = v174 ? 1 : 0;
   const entry = pre165 ? 9 : 3;
-  let copperLayers: BoardLayout["copperLayers"] = [];
+  let etchEntries: Array<{ name: string; plane: boolean; copper: boolean }> = [];
   const etch = etchList ? find(etchList, 0x2a) : undefined;
   if (etch !== undefined) {
     const count = w[etch] >>> 16;
     const e = etch + 1 + extra; // first entry
-    copperLayers = Array.from({ length: count }, (_, j) => {
+    etchEntries = Array.from({ length: count }, (_, j) => {
       const name = pre165
         ? buf.toString("latin1", (e + 9 * j) * 4, buf.indexOf(0, (e + 9 * j) * 4))
         : str(w[e + 3 * j]);
+      const flags = w[e + entry * j + (pre165 ? 8 : 1)];
       return {
         name: name || `ETCH_${j + 1}`,
-        plane: !(w[e + entry * j + (pre165 ? 8 : 1)] & 0x8000),
+        plane: !(flags & 0x8000),
+        copper: (flags & 0x8100) !== 0,
       };
     });
   }
-  const layerName = (index: number) => copperLayers[index]?.name ?? `ETCH_${index + 1}`;
+  const copperLayers: BoardLayout["copperLayers"] = etchEntries
+    .filter((l) => l.copper)
+    .map(({ name, plane }) => ({ name, plane }));
+  const layerName = (index: number) => etchEntries[index]?.name ?? `ETCH_${index + 1}`;
+  // The 1-based position among the copper layers of the list entry at or before `index`.
+  const copperNumber = (index: number) =>
+    Math.max(1, etchEntries.slice(0, index + 1).filter((l) => l.copper).length);
 
   // Every class: [built-in subclass count][0x2A list key] at 0x428 + 8 * class, 28 classes
   const subclassLists = Array.from({ length: 28 }, (_, c) => {
@@ -527,12 +538,12 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo): BoardLayout | string 
         // via: x, y, then its padstack
         const ps = padstack(w[i + O.viaPadstack]);
         const first = ps?.first ?? 0;
-        const last = ps && ps.layers > 1 ? first + ps.layers - 1 : copperLayers.length - 1;
+        const last = ps && ps.layers > 1 ? first + ps.layers - 1 : etchEntries.length - 1;
         net.vias.push({
           x: um(i32(i + O.viaX)),
           y: um(i32(i + O.viaX + 1)),
           drill: ps?.drill ?? 0,
-          span: `DRILL_${first + 1}-${Math.max(last, first) + 1}`,
+          span: `DRILL_${copperNumber(first)}-${copperNumber(Math.max(last, first))}`,
           ...(ps ? { padstack: str(w[padstackAt(w[i + O.viaPadstack])! + 3]) } : {}),
         });
       } else if (t === 0x05) {
@@ -693,20 +704,23 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo): BoardLayout | string 
         ? count === 1
           ? "smd"
           : "mechanical"
-        : first === 0 && count === copperLayers.length
+        : first === 0 && count === etchEntries.length
           ? "through"
           : "blind/buried",
-      layers: Array.from({ length: Math.min(count, 256) }, (_, j) => ({
-        layer: layerName(first + j),
-        pad: perConductor(j, 2),
-        antipad: perConductor(j, 0),
-        thermal: perConductor(j, 1),
-      })).map(
-        (l) =>
-          Object.fromEntries(
-            Object.entries(l).filter(([, v]) => v !== undefined)
-          ) as BoardPadstack["layers"][number]
-      ),
+      layers: Array.from({ length: Math.min(count, 256) }, (_, j) => j)
+        .filter((j) => etchEntries[first + j]?.copper ?? true)
+        .map((j) => ({
+          layer: layerName(first + j),
+          pad: perConductor(j, 2),
+          antipad: perConductor(j, 0),
+          thermal: perConductor(j, 1),
+        }))
+        .map(
+          (l) =>
+            Object.fromEntries(
+              Object.entries(l).filter(([, v]) => v !== undefined)
+            ) as BoardPadstack["layers"][number]
+        ),
     };
     if (!v16) {
       if (i32(p + 20) > 0) ps.slot = { width: um(i32(p + 19)), height: um(i32(p + 20)) };

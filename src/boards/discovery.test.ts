@@ -57,7 +57,7 @@ describe("list_boards", () => {
 
   it("finds every Allegro board among the fixtures", async () => {
     const result = (await list(CADENCE)) as ListBoardsResult;
-    expect(result.boards).toHaveLength(11);
+    expect(result.boards).toHaveLength(12);
     expect(new Set(result.boards.map((b) => b.format))).toEqual(new Set(["Cadence Allegro"]));
   });
 

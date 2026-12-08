@@ -479,8 +479,9 @@ export const readBrdConstraints = (
     const obj = newObject(nameOf.get(w[i + 1])!.name);
     Object.assign(obj.attributes, fields.get(w[i + 1]));
     const keys = new Set<number>(linked.get(w[i + 1]));
-    // members: chained 0x37 arrays [37][key][previous][next][capacity][used][capacity + 1 key slots],
-    // where previous is the table for the first array; empty slots hold 0
+    // members: chained 0x37 arrays [37][key][previous][next][capacity][used], then capacity key
+    // slots from word 8 (word 7 up to g14.04), where previous is the table for the first array;
+    // empty slots hold 0 (docs/cadence-brd-format.md, 5b.26)
     const seen = new Set<number>();
     let k = w[i + 7];
     let prev = w[i + 1];
@@ -488,8 +489,9 @@ export const readBrdConstraints = (
       seen.add(k);
       const a = byKey.get(k);
       if (a === undefined || type(a) !== 0x37 || w[a + 2] !== prev) break;
-      for (let j = 0; j <= Math.min(w[a + 4], n - a - 7); j++) {
-        if (nameOf.has(w[a + 6 + j])) keys.add(w[a + 6 + j]);
+      const slots = a + (at(info.layout) >= at("g14.09") ? 8 : 7);
+      for (let j = 0; j < Math.min(w[a + 4], n - slots); j++) {
+        if (nameOf.has(w[slots + j])) keys.add(w[slots + j]);
       }
       prev = k;
       k = w[a + 3];
