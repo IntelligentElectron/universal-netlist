@@ -42,6 +42,7 @@ import {
   GET_BOARD_OBJECT_DESCRIPTION,
   GET_BOARD_CONSTRAINTS_DESCRIPTION,
   LIST_BOARDS_DESCRIPTION,
+  GET_BOARD_STACKUP_DESCRIPTION,
 } from "../descriptions.js";
 import { getDesignOverview } from "../service/tools/board-overview.js";
 import { queryComponent as queryBoardComponent } from "../service/tools/board-component.js";
@@ -52,6 +53,7 @@ import { queryDrc } from "../service/tools/board-drc.js";
 import { queryObject } from "../service/tools/board-object.js";
 import { queryConstraints } from "../service/tools/board-constraints.js";
 import { listBoards } from "../service/tools/list-boards.js";
+import { queryStackup } from "../service/tools/board-stackup.js";
 import { listComponents } from "../service/tools/list-components.js";
 import { listDesigns } from "../service/tools/list-designs.js";
 import { listNets } from "../service/tools/list-nets.js";
@@ -694,6 +696,15 @@ export const getBoardObjectTool = defineTool({
     queryObject(board, { key, type, attachment }, context),
 });
 
+export const getBoardStackupTool = defineTool({
+  name: "get_board_stackup",
+  title: "Board layer stackup",
+  description: GET_BOARD_STACKUP_DESCRIPTION,
+  annotations: READ_ONLY,
+  inputSchema: z.strictObject({ board: ANY_BOARD }),
+  run: ({ board }, context) => queryStackup(board, context),
+});
+
 export const getBoardConstraintsTool = defineTool({
   name: "get_board_constraints",
   title: "Board layout constraints",
@@ -739,6 +750,7 @@ export const TOOLS: readonly AnyToolDefinition[] = Object.freeze([
   getBoardDrcTool,
   getBoardObjectTool,
   getBoardConstraintsTool,
+  getBoardStackupTool,
 ] as AnyToolDefinition[]);
 
 /** The tool with this exact name, or undefined when this build offers none. */

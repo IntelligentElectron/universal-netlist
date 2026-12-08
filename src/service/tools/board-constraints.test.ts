@@ -4,8 +4,14 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { queryConstraints as queryConstraintsIn } from "./board-constraints.js";
+import { groupCmArchives, parseCmObjects, scanZipMembers } from "../../boards/cadence-cm.js";
+import { readBrdConstraints, readBrdInfo, type BrdInfo } from "../../boards/allegro/brd.js";
 import { isErrorResult } from "../../types.js";
-import type { ConstraintsOverviewResult, ConstraintsSectionResult } from "../../boards/types.js";
+import type {
+  ConstraintObject,
+  ConstraintsOverviewResult,
+  ConstraintsSectionResult,
+} from "../../boards/types.js";
 import { serviceContextFromEnvironment } from "../context.js";
 
 const context = serviceContextFromEnvironment();
@@ -255,14 +261,20 @@ describe("queryConstraints on a board's embedded Constraint Manager archive", ()
     const design = ((await queryConstraints(dcfPath, "Design")) as ConstraintsSectionResult)
       .objects[0];
     expect(design.references).toEqual([{ kind: "PhysicalCSet", name: "DEFAULT" }]);
-    expect(design.crossSection?.layers).toEqual([
+    // the cross-section is get_board_stackup's, so the constraints leave it out
+    expect(design).not.toHaveProperty("crossSection");
+
+    // the parser still reads it, for get_board_stackup
+    const archive = groupCmArchives(scanZipMembers(dcfArchive()))[0];
+    const parsed = parseCmObjects(archive.objects.get("Design")!)[0];
+    expect(parsed.crossSection?.layers).toEqual([
       { type: "CONDUCTOR", attributes: { CDS_LAYER_NAME: "TOP", CDS_LAYER_FUNCTION: "CONDUCTOR" } },
       {
         type: "DIELECTRIC",
         attributes: { CDS_LAYER_THICKNESS: "0.05", CDS_LAYER_FUNCTION: "DIELECTRIC" },
       },
     ]);
-    expect(design.crossSection?.bottomIndex).toBe(2);
+    expect(parsed.crossSection?.bottomIndex).toBe(2);
   });
 });
 
@@ -328,8 +340,21 @@ describe("queryConstraints on Allegro .brd", () => {
     });
   });
 
+  it("leaves the cross-section to get_board_stackup", async () => {
+    const result = (await queryConstraints(brdPath)) as ConstraintsOverviewResult;
+    expect(result.sections.map((s) => s.name)).not.toContain("BrdStackup");
+    expect(await queryConstraints(brdPath, "BrdStackup")).toEqual({
+      error: "Section 'BrdStackup' not found in file",
+    });
+  });
+
   it("decodes the stackup in index order", async () => {
-    const [stackup] = await section("BrdStackup");
+    const buf = syntheticBrd();
+    const binary = readBrdConstraints(buf, readBrdInfo(buf) as BrdInfo) as Record<
+      string,
+      ConstraintObject[]
+    >;
+    const [stackup] = binary.BrdStackup;
     expect(stackup.crossSection?.layers.map((l) => l.type)).toEqual([
       "SURFACE",
       "CONDUCTOR",
@@ -403,18 +428,5 @@ describe.skipIf(!existsSync(PUBLIC_BRD))("queryConstraints on a public Allegro 1
     expect(defXml.attributes.MIN_LINE_WIDTH.value).toBe("5.00");
     expect(def.attributes.MIN_LINE_WIDTH.value).toBe("0.1270");
     expect(def.attributes.MIN_BVIA_STAGGER.value).toBe("0.1270");
-  });
-
-  it("decodes the 17.4 cross-section", async () => {
-    const [stackup] = (
-      (await queryConstraints(PUBLIC_BRD, "BrdStackup")) as ConstraintsSectionResult
-    ).objects;
-    const layers = stackup.crossSection!.layers;
-    expect(layers).toHaveLength(13);
-    expect(layers.filter((l) => l.type === "CONDUCTOR" || l.type === "PLANE")).toHaveLength(6);
-    expect(layers[1].attributes).toMatchObject({
-      CDS_LAYER_MATERIAL: "COPPER",
-      CDS_LAYER_THICKNESS: "0.03048",
-    });
   });
 });

@@ -381,3 +381,34 @@ export interface ListBoardsResult {
   root: string;
   boards: BoardEntry[];
 }
+
+/**
+ * One layer of a board's stackup. Lengths are in microns. Each optional field
+ * is present only where the file states it.
+ */
+export interface StackupLayer {
+  name: string;
+  /** conductor, plane, dielectric, mask, paste, silkscreen, surface, surface finish, or the file's own word */
+  type: string;
+  thickness?: number;
+  material?: string;
+  dielectricConstant?: number;
+  lossTangent?: number;
+  /** Copper weight as the file states it, e.g. "1 oz" */
+  copperWeight?: string;
+  /** Anything else the file gives for the layer, named as the file names it */
+  attributes?: Record<string, string>;
+}
+
+/** Result of get_board_stackup: the board's layers from top to bottom. */
+export interface BoardStackupResult {
+  fileName: string;
+  /** Allegro release that wrote a .brd */
+  allegroVersion?: string;
+  /** IPC-2581 revision of an .xml */
+  ipc2581Revision?: string;
+  units: "MICRON";
+  layers: StackupLayer[];
+  /** The board's total thickness in microns: stated by the file, or the sum of every layer's */
+  totalThickness?: number;
+}

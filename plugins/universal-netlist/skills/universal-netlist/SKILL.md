@@ -57,7 +57,7 @@ Parsing a large design takes a second or two; a query on a parsed design takes m
 3. `query_component` and `query_xnet_by_*` give detail and connectivity.
 4. `run_erc` runs the electrical rule checks.
 5. `list_pages` and `get_page` read a Cadence `.DSN` page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).
-6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` first, then `query_board_component` and `query_board_net`; an Allegro `.brd` also answers `get_board_layer`, `query_board_footprint`, `get_board_drc` and `get_board_object`, and `get_board_constraints` reads its design rules.
+6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, then `query_board_component` and `query_board_net`; an Allegro `.brd` also answers `get_board_layer`, `query_board_footprint`, `get_board_drc` and `get_board_object`, and `get_board_constraints` reads its design rules.
 
 Answer questions about a design with these query tools. `export_design` writes a whole design as a `.netlist.json` file, and is only for a program that post-processes the netlist in that format; see [Command-line-only tools](#command-line-only-tools).
 
@@ -81,7 +81,7 @@ universal-netlist query_xnet_by_net_name hardware/board.DSN --net_name SPI_CLK -
 
 Each description is the MCP tool's own.
 
-Every tool but `list_designs`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `get_board_layer`, `query_board_footprint`, `get_board_drc`, `get_board_object` and `get_board_constraints` also takes `--design`, and every tool but `list_designs`, `list_pages`, `get_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `get_board_layer`, `query_board_footprint`, `get_board_drc`, `get_board_object` and `get_board_constraints` also takes `--design_variant`; neither is repeated below, and `--design` may be the first argument instead:
+Every tool but `list_designs`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `get_board_layer`, `query_board_footprint`, `get_board_drc`, `get_board_object`, `get_board_constraints` and `get_board_stackup` also takes `--design`, and every tool but `list_designs`, `list_pages`, `get_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `get_board_layer`, `query_board_footprint`, `get_board_drc`, `get_board_object`, `get_board_constraints` and `get_board_stackup` also takes `--design_variant`; neither is repeated below, and `--design` may be the first argument instead:
 
 - `--design` (required; string). Path to design file, as returned by list_designs.
 - `--design_variant` (string). Design variant name from list_designs' design_variants. Required when the design records named variants, which are its only builds. <Default> (alias: default) is the one build of a design that records none.
@@ -292,10 +292,16 @@ Look inside the binary database of an Allegro .brd, for data the other tools do 
 
 ### get_board_constraints
 
-Query the layout constraints stored in an Allegro .brd board (read directly, no Cadence install needed). Without a section name, returns an overview of all sections and object counts. With a section name, returns all constraint objects with their attributes, references, members and children. Common sections: PhysicalCSet, SpacingCSet, ElectricalCSet, NetClass, MatchGroup, DiffPair, Design (stackup), Region. A .brd also has Brd* sections decoded from its binary database (BrdPhysicalCSet, BrdNetClass, BrdNet, BrdStackup, ...): these are the board's live rules, while the XML sections are embedded Constraint Manager snapshots whose 'source' says where they came from.
+Query the layout constraints stored in an Allegro .brd board (read directly, no Cadence install needed). Without a section name, returns an overview of all sections and object counts. With a section name, returns all constraint objects with their attributes, references, members and children. Common sections: PhysicalCSet, SpacingCSet, ElectricalCSet, NetClass, MatchGroup, DiffPair, Design, Region. A .brd also has Brd* sections decoded from its binary database (BrdPhysicalCSet, BrdNetClass, BrdNet, ...): these are the board's live rules, while the XML sections are embedded Constraint Manager snapshots whose 'source' says where they came from.
 
 - `--board` (required; string). Path to an Allegro .brd board (Allegro 17.2 to 25.1).
 - `--section` (string). Section name to query (e.g., 'PhysicalCSet', 'SpacingCSet'). Omit for overview.
+
+### get_board_stackup
+
+Get a board's layer stackup from top to bottom: each layer's name and type (conductor, plane, dielectric, mask, surface...), and, where the file states them, its thickness in microns, material, dielectric constant, loss tangent and any other properties the file gives, named as the file names them, plus the total thickness. Reads an Allegro .brd (the cross-section of Allegro 17.2 and later; an older board lists its copper layers only) or an IPC-2581 .xml (its Stackup, with each layer's Spec). Allegro does not name its dielectric and surface rows, so they are named by their type and position, e.g. 'DIELECTRIC 2'.
+
+- `--board` (required; string). Path to an IPC-2581 XML file or an Allegro .brd file (Allegro 16.0 to 25.1).
 
 ## Command-line-only tools
 
