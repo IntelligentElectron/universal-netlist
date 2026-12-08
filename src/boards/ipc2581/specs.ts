@@ -76,7 +76,9 @@ export const readIpcSpecs = (text: string): ConstraintObject[] => {
       const values = [...inner.matchAll(/<Property\b[^>]*>/g)]
         .map((p) => propertyText(p[0]))
         .filter((v): v is string => v !== undefined);
-      attributes[key] = { value: values.join("; ") };
+      const value = values.join("; ");
+      // the same element and type twice in one Spec: keep both values
+      attributes[key] = { value: attributes[key] ? `${attributes[key].value}; ${value}` : value };
     }
     objects.push({ name, attributes, references: [], members: members.get(name) ?? [] });
   }

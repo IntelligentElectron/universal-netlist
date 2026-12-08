@@ -22,6 +22,9 @@ const DOC = `<IPC-2581 revision="C">
         <Impedance type="IMPEDANCE">
           <Property value="50" unit="OHM" tolPlus="10" tolMinus="10" tolPercent="true"/>
           </Impedance>
+        <Impedance type="IMPEDANCE">
+          <Property value="100" unit="OHM"/>
+          </Impedance>
         </Spec>
       </CadHeader>
     <CadData>
@@ -54,7 +57,7 @@ describe("readIpcSpecs", () => {
       },
       {
         name: "Z50",
-        attributes: { "Impedance.IMPEDANCE": { value: "50 OHM (+10%/-10%)" } },
+        attributes: { "Impedance.IMPEDANCE": { value: "50 OHM (+10%/-10%); 100 OHM" } },
         references: [],
         members: [{ kind: "Layer", name: "TOP" }],
       },
