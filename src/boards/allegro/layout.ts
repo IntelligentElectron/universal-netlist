@@ -89,6 +89,13 @@ const V16: typeof V17 = {
   drill: 4,
 };
 
+type MaskKey =
+  | "soldermaskTop"
+  | "soldermaskBottom"
+  | "pastemaskTop"
+  | "pastemaskBottom"
+  | "filmmaskTop";
+
 /** Read a board's layout, or an error string when its object stream cannot be walked. */
 export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardLayout | string => {
   if (buf.byteOffset % 4) buf = Buffer.from(buf); // shortcut: assumes a little-endian host, as all supported targets are
@@ -240,7 +247,7 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
   // components follow the header, then one group per copper layer whose third component is the
   // pad. 17.x: a 48-word header, 21 fixed, 4 per layer, 9 words each as [shape, ?, width,
   // height, ...]. 16.x: a 21-word header (20 before 16.5), 11 fixed (10), 3 per layer, 7 words
-  // each as [?, shape, width, height, ...].
+  // each as [flash name, shape, width, height, offset x, offset y, outline].
   const [psHeader, psFixed, perLayer, compWords] = v16
     ? pre165
       ? [20, 10, 3, 7]
@@ -589,7 +596,7 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
   });
 
   // Text 0x30: word 5 its style (byte 0 the 1-based text block, byte 2 the justification, byte 3
-  // the mirror flag: 1 in g14.04 and g14.09, bit 1 later, not known in 16.x), then x, y and the
+  // the mirror flag: 1 up to g14.09, bit 1 later), then x, y and the
   // rotation (words 6 and 9 in 16.x, 10 and 13 in g14.04, one later from g14.09). 0x31: the
   // layer, the 0x30 in word 2, x and y, the length with its NUL in the upper half of word 5,
   // then the characters (one word later from g14.09). Text blocks: the 0x36 table of
@@ -628,7 +635,7 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
       if (!v16) item.lineWidth = um(i32(row + (rowWords === 17 ? 8 : 7)));
     }
     const mirror = style >>> 24;
-    if (!v16) item.mirrored = f >= at("g14.14") ? Boolean(mirror & 2) : mirror === 1;
+    item.mirrored = f >= at("g14.14") ? Boolean(mirror & 2) : mirror === 1;
     const justify = JUSTIFY[((style >>> 16) & 0xff) as 1 | 2 | 3];
     if (justify) item.justify = justify;
     return item;
@@ -705,8 +712,9 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
   // (width, height, figure, four characters) from word 23 (30 from g15.00). Then 9-word figures
   // from word 48 (56 from g15.00): 21 fixed ones (14 to 17 the soldermask and pastemask, top and
   // bottom) and four per conductor (antipad, thermal, pad, unknown), each [figure | corners << 16,
-  // 0, width, height, radius, offset x, offset y, flash name, 0x28 outline]. In 16.x only the
-  // per-conductor figures are read: three of 7 words, [?, figure, width, height, ...].
+  // 0, width, height, radius, offset x, offset y, flash name, 0x28 outline]. In 16.x a figure is
+  // 7 words, [flash name, figure, width, height, offset x, offset y, 0x28 outline], three per
+  // conductor, and the slot's width and height are in words 18 and 19.
   const figure = (c: number): BoardPadFigure | undefined => {
     const code = w[c + shapeAt] & 0xff;
     if (!code || c + 8 >= n) return undefined;
@@ -715,19 +723,21 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
       width: um(i32(c + 2)),
       height: um(i32(c + 3)),
     };
-    if (v16) return f;
     if (code === 0x05) f.height = f.width;
-    if (i32(c + 5) || i32(c + 6)) [f.offsetX, f.offsetY] = [um(i32(c + 5)), um(i32(c + 6))];
-    if (code === 0x19 || code === 0x1b || code === 0x1c) f.radius = um(i32(c + 4));
-    if (code === 0x1b || code === 0x1c) f.corners = (w[c] >>> 16) & 0xf;
-    const shape = code === 0x16 || code === 0x17 ? find(w[c + 8], 0x28) : undefined;
+    const offset = v16 ? c + 4 : c + 5;
+    if (i32(offset) || i32(offset + 1))
+      [f.offsetX, f.offsetY] = [um(i32(offset)), um(i32(offset + 1))];
+    if (!v16 && (code === 0x19 || code === 0x1b || code === 0x1c)) f.radius = um(i32(c + 4));
+    if (!v16 && (code === 0x1b || code === 0x1c)) f.corners = (w[c] >>> 16) & 0xf;
+    const shape =
+      code === 0x16 || code === 0x17 ? find(w[c + (v16 ? 6 : 8)], 0x28) : undefined;
     if (shape !== undefined) f.outline = contours(segments(shape, w[shape + O.shapeSeg]), true);
     return f;
   };
   const padstacks: BoardPadstack[] = list(6, 0x1c).map((p) => {
     const { drill, first, layers: count } = padstack(w[p + 1])!;
     const slots = p + psHeader;
-    const fixed = (k: number) => (v16 ? undefined : figure(slots + k * compWords));
+    const fixed = (k: number) => figure(slots + k * compWords);
     const perConductor = (layer: number, k: number) =>
       figure(slots + (psFixed + perLayer * layer + k) * compWords);
     const ps: BoardPadstack = {
@@ -755,20 +765,26 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
             ) as BoardPadstack["layers"][number]
         ),
     };
+    const slotAt = v16 ? 18 : 19;
+    if (i32(p + slotAt + 1) > 0)
+      ps.slot = { width: um(i32(p + slotAt)), height: um(i32(p + slotAt + 1)) };
+    // the fixed figures the films prove (docs/cadence-brd-format.md, 10.4 and 10.6)
+    const masks: Partial<Record<MaskKey, number>> = v16
+      ? {
+          soldermaskTop: 1,
+          soldermaskBottom: 5,
+          pastemaskTop: 6,
+          // from 16.5 only: no film decides these two on a 16.4 board
+          ...(pre165 ? {} : { pastemaskBottom: 7, filmmaskTop: 8 }),
+        }
+      : { soldermaskTop: 14, soldermaskBottom: 15, pastemaskTop: 16, pastemaskBottom: 17 };
+    for (const [k, slot] of Object.entries(masks)) {
+      const f = fixed(slot);
+      if (f) ps[k as MaskKey] = f;
+    }
     if (!v16) {
-      if (i32(p + 20) > 0) ps.slot = { width: um(i32(p + 19)), height: um(i32(p + 20)) };
       // byte 2 of word 7 bit 0x20: a plated hole (Allegro's IPC-2581 export agrees on every hole)
       if (drill) ps.plated = Boolean((w[p + 7] >>> 16) & 0x20);
-      const masks = {
-        soldermaskTop: 14,
-        soldermaskBottom: 15,
-        pastemaskTop: 16,
-        pastemaskBottom: 17,
-      } as const;
-      for (const [k, slot] of Object.entries(masks)) {
-        const f = fixed(slot);
-        if (f) ps[k as keyof typeof masks] = f;
-      }
       const sym = p + (v18 ? 30 : 23);
       if (w[sym + 2] || i32(sym)) {
         const text = buf.toString("latin1", (sym + 3) * 4, (sym + 4) * 4).replace(/\0.*$/s, "");
@@ -909,12 +925,17 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
       if (name && state) checks[name] = state;
     }
 
-  // Films (list 14): 0x38 word 4 the name, word 3 its 0x39, whose word 3 heads a chain of 0x3A
-  // entries (through word 2, back to the 0x39), each naming a class and subclass
+  // Films (list 14): 0x38 word 4 the name (before g13.15 the name itself, 20 bytes from word
+  // 4), word 3 its 0x39, whose word 3 heads a chain of 0x3A entries (through word 2, back to
+  // the 0x39), each naming a class and subclass
   const films = list(14, 0x38).map((i) => {
     const block = find(w[i + 3], 0x39);
     const entries = block === undefined ? [] : chain(w[block + 3], w[block + 1], 0x3a);
-    return { name: str(w[i + 4]) ?? "", layers: entries.flatMap((e) => layerOf(e) ?? []) };
+    const name =
+      f < at("g13.15")
+        ? buf.toString("latin1", (i + 4) * 4, (i + 9) * 4).replace(/\0.*$/s, "")
+        : str(w[i + 4]);
+    return { name: name ?? "", layers: entries.flatMap((e) => layerOf(e) ?? []) };
   });
 
   return {

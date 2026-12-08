@@ -289,7 +289,8 @@ export const drawFilm = (
   };
 
   /** The document's name for a pad layer the film names by class and subclass. */
-  const padLayer = (subclass: string) => (copper.has(subclass) ? subclass : `PIN/${subclass}`);
+  const padLayer = (subclass: string, cls = "PIN") =>
+    copper.has(subclass) ? subclass : `${cls}/${subclass}`;
 
   const nets = netsByPin(board);
   /** Whether something on the layer connects to a pad of this net centred here. */
@@ -384,7 +385,7 @@ export const drawFilm = (
           pad(shape, via.x, via.y, via.rotation ?? 0, false);
       }
     } else if (cls === "VIA CLASS") {
-      const layer = padLayer(subclass);
+      const layer = padLayer(subclass, "VIA_CLASS");
       for (const [net, conductors] of Object.entries(board.copper ?? {}))
         for (const via of conductors.vias ?? []) {
           const shape = board.padstacks?.[via.padstack]?.pads[layer];
