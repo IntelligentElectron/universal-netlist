@@ -159,6 +159,8 @@ interface LibPin {
   at: Point;
   unit: number;
   style: number;
+  /** The pin's alternate functions: name to electrical type. */
+  alternates: Map<string, string>;
 }
 
 interface LibSymbol {
@@ -186,6 +188,8 @@ interface PlacedSymbol {
   onBoard: boolean;
   /** Instance path (`/root/sheet`) to reference and unit: a reused sheet can place another unit. */
   references: Map<string, { reference: string; unit: number }>;
+  /** Pin number to the alternate function the designer chose for that pin of this symbol. */
+  alternates: Map<string, string>;
 }
 
 interface SheetSymbol {
@@ -287,6 +291,7 @@ function parseLibSymbol(node: SExprNode[]): LibSymbol {
         at: pointOf(at),
         unit,
         style,
+        alternates: new Map(findAll(pin, "alternate").map((a) => [str(a[1]), str(a[2])])),
       });
     }
   };
@@ -532,6 +537,12 @@ function parseSheetFile(content: string): SheetFile {
       dnp: yes(node, "dnp"),
       onBoard: findNode(node, "on_board")?.[1] !== "no",
       references,
+      alternates: new Map(
+        findAll(node, "pin").flatMap((pin): [string, string][] => {
+          const alternate = getAttr(pin, "alternate");
+          return alternate == null ? [] : [[str(pin[1]), str(alternate)]];
+        })
+      ),
     };
   });
 
@@ -680,7 +691,10 @@ export interface PinNode {
   /** The reference with its unit letter for multi-unit symbols (U1A), as KiCad names nets. */
   unitReference: string;
   pin: string;
+  /** The pin's name in its library symbol, which KiCad names the pin's own net after. */
   name: string;
+  /** The alternate function chosen for the pin, which KiCad's netlist reports as its name. */
+  alternate?: string;
   type: string;
   hidden: boolean;
   sharesName: boolean;
@@ -1093,7 +1107,12 @@ export function analyzeSchematic(
       for (const pin of unitPins) {
         const node = uf.add();
         const at = placed(pin.at);
-        const drawn = { number: pin.number, name: pin.name, type: pin.type, at };
+        // A chosen alternate function gives the pin the name and type KiCad's netlist reports.
+        // The pin's own net is still named after its library name, and the library type
+        // decides what it joins: see docs/kicad-schematic-reader.md, "Pin alternates".
+        const alternate = symbol.alternates.get(pin.number);
+        const shownType = (alternate !== undefined && pin.alternates.get(alternate)) || pin.type;
+        const drawn = { number: pin.number, name: alternate ?? pin.name, type: shownType, at };
         part.pins.push(pin.type === "no_connect" ? drawn : onNet(drawn, node));
         blockers.add(key(at));
         // A no-connect pin touches nothing: KiCad never joins it to a wire, a flag, or a pin.
@@ -1110,7 +1129,8 @@ export function analyzeSchematic(
           unitReference: lib && lib.units > 1 ? `${reference}${unitLetter(unit)}` : reference,
           pin: pin.number,
           name: pin.name,
-          type: pin.type,
+          ...(alternate !== undefined && { alternate }),
+          type: shownType,
           hidden: pin.hidden,
           // Another pin of the unit shares its name: KiCad then keeps the pad number in the net name.
           sharesName:
@@ -1336,7 +1356,7 @@ export function analyzeSchematic(
         pins: onBoard.map((p) => ({
           reference: p.reference,
           pin: p.pin,
-          name: p.name,
+          name: p.alternate ?? p.name,
           type: p.type,
         })),
         ...(flagged.has(rootNode) ? { noConnect: true } : {}),
@@ -1345,7 +1365,7 @@ export function analyzeSchematic(
     for (const p of unique) {
       p.component.pins.push({
         number: p.pin,
-        name: p.name,
+        name: p.alternate ?? p.name,
         type: p.type,
         net: name,
         ...(p.hidden && { hidden: true as const }),

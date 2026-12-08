@@ -1,0 +1,826 @@
+{
+  "universalNetlistSchemaVersion": 4,
+  "metadata": {
+    "generatedAt": "2026-12-08T03:25:02.621Z",
+    "netlistHash": "sha256:340d4bf150f3df011acb38ec2e96af0fc878dfa4ab1612a1c73d44691dcb11cb",
+    "origin": {
+      "type": "vendor",
+      "source": {
+        "vendor": "KiCad",
+        "fileType": ".kicad_pro"
+      }
+    }
+  },
+  "nets": {
+    "/I2C_SCL": {
+      "IC1": [
+        "14"
+      ],
+      "J2": [
+        "3"
+      ]
+    },
+    "/I2C_SDA": {
+      "IC1": [
+        "15"
+      ],
+      "J2": [
+        "4"
+      ]
+    },
+    "/ICSP_CLK": {
+      "IC1": [
+        "27"
+      ],
+      "J1": [
+        "5"
+      ]
+    },
+    "/ICSP_DAT": {
+      "IC1": [
+        "28"
+      ],
+      "J1": [
+        "4"
+      ]
+    },
+    "/ICSP_VPP": {
+      "IC1": [
+        "1"
+      ],
+      "J1": [
+        "1"
+      ]
+    },
+    "/LCD_C0": {
+      "IC1": [
+        "25"
+      ],
+      "LCD1": [
+        "1"
+      ]
+    },
+    "/LCD_C1": {
+      "IC1": [
+        "26"
+      ],
+      "LCD1": [
+        "2"
+      ]
+    },
+    "/LCD_C2": {
+      "IC1": [
+        "13"
+      ],
+      "LCD1": [
+        "3"
+      ]
+    },
+    "/LCD_C3": {
+      "IC1": [
+        "6"
+      ],
+      "LCD1": [
+        "4"
+      ]
+    },
+    "/LCD_S0": {
+      "IC1": [
+        "10"
+      ],
+      "LCD1": [
+        "5"
+      ]
+    },
+    "/LCD_S1": {
+      "IC1": [
+        "9"
+      ],
+      "LCD1": [
+        "6"
+      ]
+    },
+    "/LCD_S2": {
+      "IC1": [
+        "5"
+      ],
+      "LCD1": [
+        "7"
+      ]
+    },
+    "/LCD_S3": {
+      "IC1": [
+        "4"
+      ],
+      "LCD1": [
+        "8"
+      ]
+    },
+    "/LCD_S4": {
+      "IC1": [
+        "3"
+      ],
+      "LCD1": [
+        "9"
+      ]
+    },
+    "/LCD_S5": {
+      "IC1": [
+        "2"
+      ],
+      "LCD1": [
+        "10"
+      ]
+    },
+    "/LCD_S6": {
+      "IC1": [
+        "22"
+      ],
+      "LCD1": [
+        "11"
+      ]
+    },
+    "/LCD_S7": {
+      "IC1": [
+        "21"
+      ],
+      "LCD1": [
+        "12"
+      ]
+    },
+    "/LED": {
+      "D1": [
+        "2"
+      ],
+      "IC1": [
+        "17"
+      ]
+    },
+    "/SW1": {
+      "IC1": [
+        "7"
+      ],
+      "R4": [
+        "2"
+      ],
+      "SW1": [
+        "2"
+      ]
+    },
+    "/SW2": {
+      "IC1": [
+        "11"
+      ],
+      "R3": [
+        "2"
+      ],
+      "SW2": [
+        "2"
+      ]
+    },
+    "GND": {
+      "BT1": [
+        "2"
+      ],
+      "C1": [
+        "2"
+      ],
+      "IC1": [
+        "19",
+        "8"
+      ],
+      "J1": [
+        "3"
+      ],
+      "J2": [
+        "1"
+      ],
+      "Q1": [
+        "1"
+      ],
+      "R5": [
+        "1"
+      ],
+      "SW1": [
+        "1"
+      ],
+      "SW2": [
+        "1"
+      ]
+    },
+    "Net-(BT1-+)": {
+      "BT1": [
+        "1"
+      ],
+      "Q1": [
+        "2"
+      ]
+    },
+    "Net-(D1-K)": {
+      "D1": [
+        "1"
+      ],
+      "R5": [
+        "2"
+      ]
+    },
+    "Net-(DS1-PWM{slash}_SDA)": {
+      "DS1": [
+        "2"
+      ],
+      "J3": [
+        "4"
+      ],
+      "R1": [
+        "2"
+      ]
+    },
+    "Net-(DS1-SCL{slash}_VZ)": {
+      "DS1": [
+        "1"
+      ],
+      "J3": [
+        "3"
+      ],
+      "R2": [
+        "2"
+      ]
+    },
+    "Net-(DS1-VDD)": {
+      "C2": [
+        "1"
+      ],
+      "DS1": [
+        "3"
+      ],
+      "J3": [
+        "2"
+      ],
+      "R1": [
+        "1"
+      ],
+      "R2": [
+        "1"
+      ]
+    },
+    "Net-(DS1-VSS)": {
+      "C2": [
+        "2"
+      ],
+      "DS1": [
+        "4"
+      ],
+      "J3": [
+        "1"
+      ]
+    },
+    "Net-(IC1-RC1)": {
+      "IC1": [
+        "12"
+      ],
+      "R6": [
+        "1"
+      ]
+    },
+    "Net-(J2-Pin_2)": {
+      "J2": [
+        "2"
+      ],
+      "R6": [
+        "2"
+      ]
+    },
+    "VDD": {
+      "C1": [
+        "1"
+      ],
+      "IC1": [
+        "20"
+      ],
+      "J1": [
+        "2"
+      ],
+      "Q1": [
+        "3"
+      ],
+      "R3": [
+        "1"
+      ],
+      "R4": [
+        "1"
+      ]
+    }
+  },
+  "components": {
+    "BT1": {
+      "pins": {
+        "1": {
+          "name": "+",
+          "net": "Net-(BT1-+)",
+          "type": "passive"
+        },
+        "2": {
+          "name": "-",
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "3V",
+      "description": "Multiple-cell battery"
+    },
+    "C1": {
+      "pins": {
+        "1": {
+          "net": "VDD",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C2": {
+      "pins": {
+        "1": {
+          "net": "Net-(DS1-VDD)",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(DS1-VSS)",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "D1": {
+      "pins": {
+        "1": {
+          "name": "K",
+          "net": "Net-(D1-K)",
+          "type": "passive"
+        },
+        "2": {
+          "name": "A",
+          "net": "/LED",
+          "type": "passive"
+        }
+      },
+      "value": "3V LED",
+      "description": "Light emitting diode"
+    },
+    "DS1": {
+      "pins": {
+        "1": {
+          "name": "SCL/_VZ",
+          "net": "Net-(DS1-SCL{slash}_VZ)",
+          "type": "passive"
+        },
+        "2": {
+          "name": "PWM/_SDA",
+          "net": "Net-(DS1-PWM{slash}_SDA)",
+          "type": "passive"
+        },
+        "3": {
+          "name": "VDD",
+          "net": "Net-(DS1-VDD)",
+          "type": "passive"
+        },
+        "4": {
+          "name": "VSS",
+          "net": "Net-(DS1-VSS)",
+          "type": "passive"
+        }
+      },
+      "value": "MLX90614ESF-BAA",
+      "description": "ADAFRUIT - 1747 - Melexis Contact-less Infrared Sensor - MLX90614 3V",
+      "mpn": "1747",
+      "manufacturer": "Adafruit"
+    },
+    "IC1": {
+      "pins": {
+        "1": {
+          "name": "VPP/~{MCLR}/RE3",
+          "net": "/ICSP_VPP",
+          "type": "passive"
+        },
+        "2": {
+          "name": "SEG0/RA0",
+          "net": "/LCD_S5",
+          "type": "passive"
+        },
+        "3": {
+          "name": "SEG1/RA1",
+          "net": "/LCD_S4",
+          "type": "passive"
+        },
+        "4": {
+          "name": "SEG2/RA2",
+          "net": "/LCD_S3",
+          "type": "passive"
+        },
+        "5": {
+          "name": "SEG3/RA3",
+          "net": "/LCD_S2",
+          "type": "passive"
+        },
+        "6": {
+          "name": "COM0/SEG4/RA4",
+          "net": "/LCD_C3",
+          "type": "passive"
+        },
+        "7": {
+          "name": "VBAT/RA5",
+          "net": "/SW1",
+          "type": "passive"
+        },
+        "8": {
+          "name": "VSS_1",
+          "net": "GND",
+          "type": "passive"
+        },
+        "9": {
+          "name": "SEG7/RA7",
+          "net": "/LCD_S1",
+          "type": "passive"
+        },
+        "10": {
+          "name": "SEG6/RA6",
+          "net": "/LCD_S0",
+          "type": "passive"
+        },
+        "11": {
+          "name": "RC0",
+          "net": "/SW2",
+          "type": "passive"
+        },
+        "12": {
+          "name": "RC1",
+          "net": "Net-(IC1-RC1)",
+          "type": "passive"
+        },
+        "13": {
+          "name": "COM2/SEG18/RC2",
+          "net": "/LCD_C2",
+          "type": "passive"
+        },
+        "14": {
+          "name": "SEG19/RC3",
+          "net": "/I2C_SCL",
+          "type": "passive"
+        },
+        "15": {
+          "name": "RC4/SEG20",
+          "net": "/I2C_SDA",
+          "type": "passive"
+        },
+        "16": {
+          "name": "VLCD3",
+          "net": "",
+          "type": "passive"
+        },
+        "17": {
+          "name": "RC6/VLCD2/COM5/SEG22",
+          "net": "/LED",
+          "type": "passive"
+        },
+        "18": {
+          "name": "RC7/VLCD1/COM4/SEG23",
+          "net": "",
+          "type": "passive"
+        },
+        "19": {
+          "name": "VSS_2",
+          "net": "GND",
+          "type": "passive"
+        },
+        "20": {
+          "name": "VDD",
+          "net": "VDD",
+          "type": "passive"
+        },
+        "21": {
+          "name": "RB0/SEG8",
+          "net": "/LCD_S7",
+          "type": "passive"
+        },
+        "22": {
+          "name": "RB1/SEG9",
+          "net": "/LCD_S6",
+          "type": "passive"
+        },
+        "23": {
+          "name": "RB2/CFLY1/COM7/SEG10",
+          "net": "",
+          "type": "passive"
+        },
+        "24": {
+          "name": "RB3/CFLY2/COM6/SEG11",
+          "net": "",
+          "type": "passive"
+        },
+        "25": {
+          "name": "RB4/COM0",
+          "net": "/LCD_C0",
+          "type": "passive"
+        },
+        "26": {
+          "name": "RB5/COM1/SEG13",
+          "net": "/LCD_C1",
+          "type": "passive"
+        },
+        "27": {
+          "name": "RB6/ICSPCLK/SEG14",
+          "net": "/ICSP_CLK",
+          "type": "passive"
+        },
+        "28": {
+          "name": "RB7/ICSPDAT/SEG15",
+          "net": "/ICSP_DAT",
+          "type": "passive"
+        }
+      },
+      "value": "PIC16LF19156-I_SP",
+      "description": "8-bit Microcontrollers - MCU 28KB Flash, 2KB RAM, 256KB EE, LCD, 12-bit ADC2, DAC, LP COMP, PWM, CCP, CWG, SMT, ZCD, PPS, RTCC, HLT, WWDT, PMD",
+      "mpn": "PIC16LF19156-I/SP",
+      "manufacturer": "Microchip"
+    },
+    "J1": {
+      "pins": {
+        "1": {
+          "name": "Pin_1",
+          "net": "/ICSP_VPP",
+          "type": "passive"
+        },
+        "2": {
+          "name": "Pin_2",
+          "net": "VDD",
+          "type": "passive"
+        },
+        "3": {
+          "name": "Pin_3",
+          "net": "GND",
+          "type": "passive"
+        },
+        "4": {
+          "name": "Pin_4",
+          "net": "/ICSP_DAT",
+          "type": "passive"
+        },
+        "5": {
+          "name": "Pin_5",
+          "net": "/ICSP_CLK",
+          "type": "passive"
+        },
+        "6": {
+          "name": "Pin_6",
+          "net": "",
+          "type": "passive"
+        }
+      },
+      "value": "ICSP Conn",
+      "description": "Generic connector, single row, 01x06, script generated (kicad-library-utils/schlib/autogen/connector/)"
+    },
+    "J2": {
+      "pins": {
+        "1": {
+          "name": "Pin_1",
+          "net": "GND",
+          "type": "passive"
+        },
+        "2": {
+          "name": "Pin_2",
+          "net": "Net-(J2-Pin_2)",
+          "type": "passive"
+        },
+        "3": {
+          "name": "Pin_3",
+          "net": "/I2C_SCL",
+          "type": "passive"
+        },
+        "4": {
+          "name": "Pin_4",
+          "net": "/I2C_SDA",
+          "type": "passive"
+        }
+      },
+      "value": "Sensor Conn",
+      "description": "Generic connector, single row, 01x04, script generated (kicad-library-utils/schlib/autogen/connector/)"
+    },
+    "J3": {
+      "pins": {
+        "1": {
+          "name": "Pin_1",
+          "net": "Net-(DS1-VSS)",
+          "type": "passive"
+        },
+        "2": {
+          "name": "Pin_2",
+          "net": "Net-(DS1-VDD)",
+          "type": "passive"
+        },
+        "3": {
+          "name": "Pin_3",
+          "net": "Net-(DS1-SCL{slash}_VZ)",
+          "type": "passive"
+        },
+        "4": {
+          "name": "Pin_4",
+          "net": "Net-(DS1-PWM{slash}_SDA)",
+          "type": "passive"
+        }
+      },
+      "value": "Sensor Conn",
+      "description": "Generic connector, single row, 01x04, script generated (kicad-library-utils/schlib/autogen/connector/)"
+    },
+    "LCD1": {
+      "pins": {
+        "1": {
+          "net": "/LCD_C0",
+          "type": "bidirectional"
+        },
+        "2": {
+          "net": "/LCD_C1",
+          "type": "bidirectional"
+        },
+        "3": {
+          "net": "/LCD_C2",
+          "type": "bidirectional"
+        },
+        "4": {
+          "net": "/LCD_C3",
+          "type": "bidirectional"
+        },
+        "5": {
+          "net": "/LCD_S0",
+          "type": "bidirectional"
+        },
+        "6": {
+          "net": "/LCD_S1",
+          "type": "bidirectional"
+        },
+        "7": {
+          "net": "/LCD_S2",
+          "type": "bidirectional"
+        },
+        "8": {
+          "net": "/LCD_S3",
+          "type": "bidirectional"
+        },
+        "9": {
+          "net": "/LCD_S4",
+          "type": "bidirectional"
+        },
+        "10": {
+          "net": "/LCD_S5",
+          "type": "bidirectional"
+        },
+        "11": {
+          "net": "/LCD_S6",
+          "type": "bidirectional"
+        },
+        "12": {
+          "net": "/LCD_S7",
+          "type": "bidirectional"
+        }
+      },
+      "value": "LCD-S401M16KR"
+    },
+    "Q1": {
+      "pins": {
+        "1": {
+          "name": "G",
+          "net": "GND",
+          "type": "input"
+        },
+        "2": {
+          "name": "D",
+          "net": "Net-(BT1-+)",
+          "type": "passive"
+        },
+        "3": {
+          "name": "S",
+          "net": "VDD",
+          "type": "passive"
+        }
+      },
+      "value": "SI2323",
+      "description": "P-MOSFET transistor, gate/drain/source"
+    },
+    "R1": {
+      "pins": {
+        "1": {
+          "net": "Net-(DS1-VDD)",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(DS1-PWM{slash}_SDA)",
+          "type": "passive"
+        }
+      },
+      "value": "4.7K",
+      "description": "Resistor"
+    },
+    "R2": {
+      "pins": {
+        "1": {
+          "net": "Net-(DS1-VDD)",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(DS1-SCL{slash}_VZ)",
+          "type": "passive"
+        }
+      },
+      "value": "4.7K",
+      "description": "Resistor"
+    },
+    "R3": {
+      "pins": {
+        "1": {
+          "net": "VDD",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/SW2",
+          "type": "passive"
+        }
+      },
+      "value": "10K",
+      "description": "Resistor"
+    },
+    "R4": {
+      "pins": {
+        "1": {
+          "net": "VDD",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/SW1",
+          "type": "passive"
+        }
+      },
+      "value": "10K",
+      "description": "Resistor"
+    },
+    "R5": {
+      "pins": {
+        "1": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(D1-K)",
+          "type": "passive"
+        }
+      },
+      "value": "220R",
+      "description": "Resistor"
+    },
+    "R6": {
+      "pins": {
+        "1": {
+          "net": "Net-(IC1-RC1)",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(J2-Pin_2)",
+          "type": "passive"
+        }
+      },
+      "value": "100R",
+      "description": "Resistor"
+    },
+    "SW1": {
+      "pins": {
+        "1": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/SW1",
+          "type": "passive"
+        }
+      },
+      "value": "Sample Button",
+      "description": "Push button switch, generic, two pins"
+    },
+    "SW2": {
+      "pins": {
+        "1": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/SW2",
+          "type": "passive"
+        }
+      },
+      "value": "Option Button",
+      "description": "Push button switch, generic, two pins"
+    }
+  }
+}

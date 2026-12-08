@@ -31,9 +31,15 @@ Every net is named the way KiCad's netlister names it, so a net is reported unde
 
 A pin alone on a no-connect flag, and a pin of electrical type `no_connect` alone on its net, is unconnected: its net is `NC` and it joins no net, so `run_erc` does not report it. KiCad's export names such a pin's one-pin net `unconnected-(...)` and marks the flagged pin's type `+no_connect` (`passive+no_connect`); a saved `.net` and the schematic reader read it the same way. A pin left open with no flag keeps its one-pin `unconnected-(...)` net, which `net.single_pin` reports, as KiCad's ERC does. A flag on a net of two or more pins changes nothing: the net keeps its pins and its name.
 
+## Pin alternates
+
+A library pin may define alternate functions, each with its own name and electrical type, and a placed symbol may choose one per pin. KiCad's export then reports the chosen alternate as the pin's name and type, while the pin's own net (`unconnected-(U2-pad_7-Pad1)`) is still named after the library pin's name. The reader does the same. Evidence: U2 of `wafer-space-cob-mezzanine` has 56 pins set to an alternate, and all 56 match the kicad-cli 10.0.8 export in name, type and net.
+
+Open: whether a chosen alternate's type also decides what the pin joins (a `no_connect` alternate, a hidden `power_in` alternate). The reader uses the library pin's type there. No fixture has such a pin, so this is unverified.
+
 ## Parity with kicad-cli
 
-`src/parsers/kicad/schematic/parity.test.ts` reads every KiCad design in `test/fixtures/kicad` with the reader alone and compares the result with KiCad's export, net by net and part by part. Twelve designs match exactly. One fixture ships without one of its sheets and is refused, naming the sheet. Where a fixture's saved export comes from an older KiCad whose netlister differs (yddraig-68k, saved by 10.0.0), `test/golden/kicad-cli/` holds the export of kicad-cli 10.0.5, which the reader follows. With KiCad installed, `KICAD_PARITY=live npm test` compares each design with a fresh export as well.
+`src/parsers/kicad/schematic/parity.test.ts` reads every KiCad design in `test/fixtures/kicad` with the reader alone and compares the result with KiCad's export, net by net and part by part. Fifteen designs match exactly. One fixture ships without one of its sheets and is refused, naming the sheet. Where a fixture's saved export comes from an older KiCad whose netlister differs (yddraig-68k, saved by 10.0.0), `test/golden/kicad-cli/` holds the export of kicad-cli 10.0.5, which the reader follows. With KiCad installed, `KICAD_PARITY=live npm test` compares each design with a fresh export as well.
 
 ## Provenance
 
