@@ -292,9 +292,9 @@ Look inside the binary database of an Allegro .brd, for data the other tools do 
 
 ### get_board_constraints
 
-Query the layout constraints stored in an Allegro .brd board (read directly, no Cadence install needed). Without a section name, returns an overview of all sections and object counts. With a section name, returns all constraint objects with their attributes, references, members and children. Common sections: PhysicalCSet, SpacingCSet, ElectricalCSet, NetClass, MatchGroup, DiffPair, Design, Region. A .brd also has Brd* sections decoded from its binary database (BrdPhysicalCSet, BrdNetClass, BrdNet, ...): these are the board's live rules, while the XML sections are embedded Constraint Manager snapshots whose 'source' says where they came from.
+Query the layout constraints stored in an Allegro .brd board (read directly, no Cadence install needed), or the specifications of an IPC-2581 .xml file. Without a section name, returns an overview of all sections and object counts. With a section name, returns all constraint objects with their attributes, references, members and children. Common sections: PhysicalCSet, SpacingCSet, ElectricalCSet, NetClass, MatchGroup, DiffPair, Design, Region. A .brd also has Brd* sections decoded from its binary database (BrdPhysicalCSet, BrdNetClass, BrdNet, ...): these are the board's live rules, while the XML sections are embedded Constraint Manager snapshots whose 'source' says where they came from. An IPC-2581 file has one section, Spec: each of its Spec entries (material, dielectric, conductor, impedance and other requirements) with the layers that use it; its overview's note says the format carries no design rule sets.
 
-- `--board` (required; string). Path to an Allegro .brd board (Allegro 17.2 to 25.1).
+- `--board` (required; string). Path to an Allegro .brd board (Allegro 17.2 to 25.1) or an IPC-2581 XML file.
 - `--section` (string). Section name to query (e.g., 'PhysicalCSet', 'SpacingCSet'). Omit for overview.
 
 ### get_board_stackup
