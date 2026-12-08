@@ -120,7 +120,10 @@ counterclockwise as seen from the top of the board, for both sides. A layer with
 `opposite` keeps its name.
 
 Where a pad sits on the board is computed from the placement and the footprint. The
-document does not repeat it.
+document does not repeat it. Where a file states each component's pads on the board and
+no footprint (Altium), instances equal to within the file's rounding share one footprint
+entry, so a component's placed pad lies within 14.4 nm of the file's coordinate; copper on
+a net keeps the file's coordinates exactly.
 
 ### footprints
 

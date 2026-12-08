@@ -8,7 +8,7 @@ import type { FileReader } from "../parsers/context.js";
 import { at, readBrdInfo } from "./allegro/brd.js";
 import { readBrdDocument, type BrdDocument } from "./allegro/document.js";
 import type { BrdRulesLeftOut } from "./allegro/rules.js";
-import { readPcbDocDocument, type PcbDocDocument } from "./altium/document.js";
+import { readPcbDocDocument, type PcbDocDocument, type PcbDocLeftOut } from "./altium/document.js";
 import { altiumVersion, openPcbDoc, type PcbDoc } from "./altium/pcbdoc.js";
 import { noteFailureCause } from "../telemetry/failure-cause.js";
 import { readIpc2581Document, type IpcLeftOut } from "./ipc2581/document.js";
@@ -80,11 +80,8 @@ export interface LoadedDocument {
   readonly origin: UniversalBoardOrigin;
   /** One sentence on the rules the file holds and the document does not, when there is something to say. */
   readonly rulesNote?: string;
-  /**
-   * Set when the reader fills only part of the document: layer contents are not read.
-   * Holds the file's own component count.
-   */
-  readonly partial?: { readonly componentCount: number };
+  /** One sentence on what the file holds that its reader does not state yet. */
+  readonly note?: string;
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -176,6 +173,28 @@ const documentOfBrd = (bytes: Uint8Array): LoadedDocument | string => {
   };
 };
 
+const PCBDOC_NOTE =
+  "Not read from this file yet: its texts, what is drawn on its internal plane layers, its mask and paste openings, its layer thicknesses and its design rules.";
+
+/** The note of an Altium board: what is not read yet, and what this board holds that the document cannot state. */
+export const pcbDocNote = (leftOut: PcbDocLeftOut): string => {
+  const parts = [
+    leftOut.otherRegions &&
+      plural(leftOut.otherRegions, "region of a kind", "regions of a kind") +
+        " this reader does not know",
+    leftOut.unknownPadShapes &&
+      plural(leftOut.unknownPadShapes, "pad figure of a shape", "pad figures of a shape") +
+        " this reader does not know",
+    leftOut.unnamedPins &&
+      plural(
+        leftOut.unnamedPins,
+        "pad on a net has no name and states no pin",
+        "pads on a net have no name and state no pin"
+      ),
+  ].filter(Boolean);
+  return parts.length ? `${PCBDOC_NOTE} Left out of this board: ${parts.join("; ")}.` : PCBDOC_NOTE;
+};
+
 const documentOfPcbDoc = (bytes: Uint8Array, filePath: string): LoadedDocument | string => {
   const name = path.basename(filePath);
   let doc: PcbDoc | string;
@@ -199,7 +218,7 @@ const documentOfPcbDoc = (bytes: Uint8Array, filePath: string): LoadedDocument |
   const formatVersion = altiumVersion(doc);
   return {
     board: read.board,
-    partial: { componentCount: read.componentCount },
+    note: pcbDocNote(read.leftOut),
     origin: {
       type: "vendor",
       source: {

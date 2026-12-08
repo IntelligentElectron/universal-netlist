@@ -29,7 +29,7 @@ Supported formats:
 
 ## Board Workflow
 
-Board tools take a board file in \`board\`, schematic tools a design in \`design\`. \`list_boards\` finds them; then \`get_board_overview\`, \`get_board_stackup\`, \`get_board_rules\`, \`query_board_*\`. Lengths are in micrometres. A .PcbDoc is passed by path; it answers the overview only.
+Board tools take a board file in \`board\`, schematic tools a design in \`design\`. \`list_boards\` finds them; then \`get_board_overview\`, \`get_board_stackup\`, \`get_board_rules\`, \`query_board_*\`. Lengths are in micrometres. A .PcbDoc is passed by path; no stackup or rules yet.
 
 ## Conventions
 

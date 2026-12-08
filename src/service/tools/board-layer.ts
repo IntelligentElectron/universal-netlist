@@ -5,7 +5,7 @@
 import { readOnce } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
-import { loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
+import { loadBoard } from "../../boards/load.js";
 import type { ServiceContext } from "../context.js";
 import { pageEntries } from "../pagination.js";
 import { validatePattern, type Detail } from "../../boards/detail.js";
@@ -113,8 +113,6 @@ export const queryLayer = async (
   context: ServiceContext
 ): Promise<LayerQueryResult | ErrorResult> => {
   const filePath = resolvePath(board, context.root);
-  const pending = pcbDocNotYetRead(filePath, "Layer contents");
-  if (pending) return pending;
   const v = validatePattern(pattern);
   if ("error" in v) return v;
   let box: number[] | undefined;

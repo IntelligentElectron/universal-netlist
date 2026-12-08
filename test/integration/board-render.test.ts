@@ -1,4 +1,7 @@
 /**
+ * Boards drawn from their Universal Board document, checked against the Gerber films the
+ * same designs ship with: Allegro boards first, Altium boards at the end of the file.
+ *
  * Allegro boards drawn from their Universal Board document, checked against the Gerber
  * films the same designs ship with.
  *
@@ -270,6 +273,144 @@ describe("Allegro boards drawn from the document match their Gerber films", () =
         if (process.env.RENDER_REPORT)
           console.log(`${c.name} | undrawn | ${[...undrawn].sort().join("; ")}`);
         expect([...undrawn].sort()).toEqual([...(c.undrawn ?? [])].sort());
+      },
+      180_000
+    );
+  }
+});
+
+/**
+ * Altium boards: the copper films of every fixture board that ships Gerbers, 58 films of
+ * eight boards. A film is named by its extension: `GTL` the top layer, `GBL` the bottom,
+ * `Gn` the n-th signal layer between them in stack order. No film has a pixel the document
+ * draws and the Gerber does not.
+ *
+ * The document states no texts for an Altium board yet, so a text on copper is a gap, with
+ * the count of pixels it accounts for. Inner-layer films are plotted with unconnected pads
+ * left out, a setting of the film; one pad the film keeps and this test leaves out is the
+ * other gap.
+ */
+type AltiumGap = "text on copper" | "pad the film keeps";
+
+interface AltiumCase {
+  name: string;
+  board: string;
+  gerbers: string;
+  films: number;
+  gaps?: Record<string, [AltiumGap, number]>;
+}
+
+const LIME_GAPS: AltiumCase["gaps"] = {
+  G4: ["pad the film keeps", 50],
+  G9: ["text on copper", 2795],
+};
+
+const ALTIUM_CASES: AltiumCase[] = [
+  {
+    name: "temperatureSensor",
+    board:
+      "cadence/LAUNCHXL-CC1310/hardware/devices/temperatureSensor/temperatureSensor/PCB/temperatureSensor.PcbDoc",
+    gerbers:
+      "cadence/LAUNCHXL-CC1310/hardware/devices/temperatureSensor/temperatureSensor/Project Outputs for temperatureSensor",
+    films: 2,
+    gaps: { GTL: ["text on copper", 7537], GBL: ["text on copper", 8430] },
+  },
+  {
+    name: "nRF52840 development board",
+    board:
+      "altium/nRF52840-Development-Kit/PCA10056-nRF52840 Development Board 3_0_3/Altium Designer files/400236.PcbDoc",
+    gerbers:
+      "altium/nRF52840-Development-Kit/PCA10056-nRF52840 Development Board 3_0_3/Production files/GERBER",
+    films: 4,
+  },
+  {
+    name: "nRF52840 NFC antenna",
+    board:
+      "altium/nRF52840-Development-Kit/PCA64110-NFC antenna flexprint 1_0_1/Altium Designer files/400148.PcbDoc",
+    gerbers:
+      "altium/nRF52840-Development-Kit/PCA64110-NFC antenna flexprint 1_0_1/Production files/GERBER",
+    films: 2,
+  },
+  {
+    name: "aberrant sound module",
+    board: "altium/aberrant-sound-module/PCB/main_board.PcbDoc",
+    gerbers:
+      "altium/aberrant-sound-module/Project Outputs for aberrant_sound_module/aberrant_sound_module 1.0.0",
+    films: 2,
+  },
+  ...[
+    ["plug/1v2", "LimeSDR_1v2", "LimeSDR_1v2"],
+    ["plug/1v4", "LimeSDR-USB_1v4", "LimeSDR-USB_1v4_LMS031pad"],
+    ["socket/1v2", "LimeSDR_1v2s", "LimeSDR_1v2s"],
+    ["socket/1v4", "LimeSDR-USB_1v4s", "LimeSDR-USB_1v4s_LMS031pad"],
+  ].map(([dir, board, outputs]) => ({
+    name: `LimeSDR-USB ${dir}`,
+    board: `altium/LimeSDR-USB/hardware/${dir}/PCB/${board}.PcbDoc`,
+    gerbers: `altium/LimeSDR-USB/hardware/${dir}/Project Outputs for ${outputs}/Gerber`,
+    films: 12,
+    gaps: LIME_GAPS,
+  })),
+];
+
+describe("Altium boards drawn from the document match their copper films", () => {
+  it("lists 58 films", () => {
+    expect(ALTIUM_CASES.reduce((n, c) => n + c.films, 0)).toBe(58);
+  });
+
+  for (const c of ALTIUM_CASES) {
+    const root = path.resolve(import.meta.dirname, "../fixtures");
+    const [boardPath, dir] = [path.join(root, c.board), path.join(root, c.gerbers)];
+    it.skipIf(!existsSync(boardPath) || !existsSync(dir))(
+      c.name,
+      async () => {
+        const loaded = await loadBoard(boardPath, nodeFileReader);
+        if (typeof loaded === "string") throw new Error(loaded);
+        const board = loaded.board;
+        const box = outlineBox(board);
+        const copper = board.layers.filter((l) => l.type === "copper");
+        const signal = copper.filter((l) => !l.plane);
+        const layerOf = (film: string): string | undefined =>
+          film === "GTL"
+            ? copper[0].name
+            : film === "GBL"
+              ? copper.at(-1)!.name
+              : signal[Number(/^G(\d+)$/.exec(film)?.[1])]?.name;
+
+        let films = 0;
+        for (const file of readdirSync(dir).sort()) {
+          const name = path.extname(file).slice(1).toUpperCase();
+          const layer = layerOf(name);
+          if (!layer) continue;
+          films++;
+          const gerber = new Raster(
+            box.minX - 1000,
+            box.minY - 1000,
+            box.maxX + 1000,
+            box.maxY + 1000,
+            PIXEL
+          );
+          const film = drawGerber(readFileSync(path.join(dir, file), "latin1"), gerber);
+          expect(film.unsupported, name).toEqual([]);
+          const document = gerber.like();
+          // the names a film lists for one copper layer: its tracks and pours, pads and vias
+          const lists = [`ETCH/${layer}`, `PIN/${layer}`, `VIA CLASS/${layer}`, layer];
+          drawFilm(board, lists, document, {
+            undefinedLineWidth: 0,
+            suppressUnconnectedPads: /^G\d+$/.test(name),
+          });
+          const difference = compare(document, gerber, REACH);
+          if (process.env.RENDER_REPORT)
+            console.log(`${c.name} | ${name} | ${difference.onlyFirst} | ${difference.onlySecond}`);
+          expect(difference.filled, name).toBeGreaterThan(0);
+          expect.soft(difference.onlyFirst, `${name}: drawn by the document only`).toBe(0);
+          const gap = c.gaps?.[name];
+          if (!gap) expect.soft(difference.onlySecond, `${name}: drawn by the Gerber only`).toBe(0);
+          else {
+            expect.soft(difference.onlySecond, `${name}: ${gap[0]}`).toBeGreaterThan(gap[1] * 0.98);
+            expect.soft(difference.onlySecond, `${name}: ${gap[0]}`).toBeLessThan(gap[1] * 1.02);
+          }
+        }
+        expect(films).toBe(c.films);
       },
       180_000
     );

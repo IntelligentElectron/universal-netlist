@@ -7,7 +7,7 @@ import { readOnce, type FileReader } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
 import { validatePattern, type Detail } from "../../boards/detail.js";
-import { loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
+import { loadBoard } from "../../boards/load.js";
 import { pathLength, ringArea } from "../../boards/measure.js";
 import { clean } from "../../boards/placement.js";
 import type { BoardNetCopper, UniversalBoard } from "../../boards/universal-board.js";
@@ -215,7 +215,5 @@ export const queryNet = async (
   if ("error" in validation) return validation;
   const { regex } = validation;
   const filePath = resolvePath(board, context.root);
-  const pending = pcbDocNotYetRead(filePath, "Nets and routing");
-  if (pending) return pending;
   return queryBrdNet(filePath, readOnce(context.parser.files), regex, pattern, detail, page);
 };

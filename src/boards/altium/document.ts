@@ -1,14 +1,47 @@
 /**
- * An Altium .PcbDoc as a Universal Board document. So far: the layers, the outline, the
- * placed components and the net names. Lengths are micrometres, exact to the file's units,
- * relative to the board origin. docs/altium-pcbdoc-format.md is the authority for every
- * key and offset read.
+ * An Altium .PcbDoc as a Universal Board document: the layers, the outline, the placed
+ * components with their footprints and padstacks, the nets with their pins, the copper and
+ * the drawings. Lengths are micrometres, exact to the file's units, relative to the board
+ * origin. docs/altium-pcbdoc-format.md is the authority for every key and offset read.
  */
 
-import { componentName, footprintName, OUTLINE_LAYER, uniqueName } from "../naming.js";
+import {
+  componentName,
+  footprintName,
+  keepoutLayerName,
+  mirroredPadstackName,
+  OUTLINE_LAYER,
+  uniqueName,
+  unnamedPadstackName,
+} from "../naming.js";
 import { clean } from "../placement.js";
 import type { OutlineContour } from "../types.js";
-import type { BoardLayer, BoardPoint, UniversalBoard } from "../universal-board.js";
+import type {
+  BoardDrawings,
+  BoardFootprint,
+  BoardLayer,
+  BoardNetCopper,
+  BoardPad,
+  BoardPadstack,
+  BoardPoint,
+  UniversalBoard,
+} from "../universal-board.js";
+import {
+  readArcs,
+  readFills,
+  readPads,
+  readRegions,
+  readTracks,
+  readVias,
+  type Arc,
+  type Fill,
+  type Head,
+  type Pad,
+  type PadFigure,
+  type Region,
+  type RegionVertex,
+  type Track,
+} from "./primitives.js";
 import {
   PRIMITIVE_STREAMS,
   readPrimitives,
@@ -82,6 +115,8 @@ export interface PcbDocLayers {
   readonly name: (layer: number) => string;
   /** The layers in use, stack first: number and display name. */
   readonly named: ReadonlyArray<readonly [number, string]>;
+  /** The mechanical layers the board pairs, each with its counterpart on the other side. */
+  readonly pairs: ReadonlyMap<number, number>;
 }
 
 /**
@@ -136,34 +171,55 @@ export const readLayers = (board: TextRecord): PcbDocLayers => {
     names.set(n, name);
     taken.add(name);
   }
+  // `MECHPAIRnL1` and `MECHPAIRnL2` name the two mechanical layers of a pair.
+  const pairs = new Map<number, number>();
+  for (let k = 0; board[`MECHPAIR${k}L1`] !== undefined; k++) {
+    const [one, two] = [
+      layerOfToken(board[`MECHPAIR${k}L1`]),
+      layerOfToken(board[`MECHPAIR${k}L2`]),
+    ];
+    if (one === undefined || two === undefined || one === two) continue;
+    pairs.set(one, two).set(two, one);
+  }
   return {
     stack,
+    pairs,
     name: (layer) => names.get(layer) ?? standardLayerName(layer) ?? `Layer ${layer}`,
     named: order.filter(enabled).map((n) => [n, names.get(n)!] as const),
   };
 };
 
-/** The layers of the document: the copper stack top to bottom, then the other layers in use. */
-const documentLayers = (layers: PcbDocLayers): BoardLayer[] => {
-  const type = (n: number): BoardLayer["type"] => {
-    if (n <= LAYER.bottom || isPlaneLayer(n)) return "copper";
-    if (n === LAYER.topOverlay || n === LAYER.bottomOverlay) return "silkscreen";
-    if (n === LAYER.topPaste || n === LAYER.bottomPaste) return "paste";
-    if (n === LAYER.topSolder || n === LAYER.bottomSolder) return "soldermask";
-    return "drawing";
-  };
-  // a mirrored footprint lands on the copper layer as far from the other side, and on the
-  // other side's overlay, paste and mask
-  const opposite = (n: number): number | undefined => {
-    const k = layers.stack.indexOf(n);
-    if (k >= 0) return layers.stack[layers.stack.length - 1 - k];
-    return n >= LAYER.topOverlay && n <= LAYER.bottomSolder ? ((n - 1) ^ 1) + 1 : undefined;
-  };
-  return layers.named.map(([n, name]) => {
-    const other = opposite(n);
+const layerType = (n: number): BoardLayer["type"] => {
+  if (n <= LAYER.bottom || isPlaneLayer(n)) return "copper";
+  if (n === LAYER.topOverlay || n === LAYER.bottomOverlay) return "silkscreen";
+  if (n === LAYER.topPaste || n === LAYER.bottomPaste) return "paste";
+  if (n === LAYER.topSolder || n === LAYER.bottomSolder) return "soldermask";
+  return "drawing";
+};
+
+/**
+ * The layer a mirrored footprint lands on: the copper layer as far from the other side,
+ * and the other side's overlay, paste and mask. Undefined for a layer with no counterpart.
+ */
+const oppositeLayer = (layers: PcbDocLayers, n: number): number | undefined => {
+  const k = layers.stack.indexOf(n);
+  if (k >= 0) return layers.stack[layers.stack.length - 1 - k];
+  if (n >= LAYER.topOverlay && n <= LAYER.bottomSolder) return ((n - 1) ^ 1) + 1;
+  return layers.pairs.get(n);
+};
+
+/**
+ * The layers of the document: the copper stack top to bottom, then the other layers in
+ * use, then the layers that are switched off and still hold something (`held`).
+ */
+const documentLayers = (layers: PcbDocLayers, held: ReadonlySet<number>): BoardLayer[] => {
+  const listed = new Set(layers.named.map(([n]) => n));
+  const extra = [...held].filter((n) => !listed.has(n)).sort((x, y) => x - y);
+  return [...layers.named.map(([n]) => n), ...extra].map((n) => {
+    const other = oppositeLayer(layers, n);
     return {
-      name,
-      type: type(n),
+      name: layers.name(n),
+      type: layerType(n),
       ...(isPlaneLayer(n) ? { plane: true as const } : {}),
       ...(other !== undefined && other !== n ? { opposite: layers.name(other) } : {}),
     };
@@ -257,11 +313,283 @@ const shownDesignators = (doc: PcbDoc): Map<number, string> | string => {
   return shown;
 };
 
+/** What the file holds that the document does not state yet, as counts. */
+export interface PcbDocLeftOut {
+  /** Figures on an internal plane layer. */
+  planeFigures: number;
+  /** Regions that cut a pour: the pours already have them as voids. */
+  cutouts: number;
+  /** Regions whose outline is fewer than three vertices: they enclose nothing. */
+  emptyRegions: number;
+  /** Regions of a kind other than a filled figure or a cutout. */
+  otherRegions: number;
+  /** Pad figures of a shape the reader does not know. */
+  unknownPadShapes: number;
+  /** Pads on a net that carry no pin name. */
+  unnamedPins: number;
+}
+
 export interface PcbDocDocument {
   readonly board: UniversalBoard;
-  /** The components the file holds. */
-  readonly componentCount: number;
+  readonly leftOut: PcbDocLeftOut;
 }
+
+/** Micrometres in one file unit, 1/10,000 mil. */
+const UNIT = 0.00254;
+const um = (units: number): number => clean(units * UNIT) || 0; // never -0
+
+/** A point in file units; one reached along an arc carries the centre and the direction. */
+type UnitPoint =
+  readonly [number, number] | readonly [number, number, number, number, "cw" | "ccw"];
+
+/** A figure in file units: a stroked path when it has a width, a filled area otherwise. */
+interface Shape {
+  readonly points: readonly UnitPoint[];
+  readonly width?: number;
+  readonly voids?: ReadonlyArray<readonly UnitPoint[]>;
+}
+
+/** Where file coordinates land: on the board, or in a footprint's own frame. */
+interface Frame {
+  readonly map: (x: number, y: number) => [number, number];
+  readonly mirrored: boolean;
+}
+
+const framed = (points: readonly UnitPoint[], frame: Frame): BoardPoint[] =>
+  points.map((p): BoardPoint => {
+    const [x, y] = frame.map(p[0], p[1]);
+    if (p.length === 2) return [x, y];
+    const [cx, cy] = frame.map(p[2], p[3]);
+    return [x, y, cx, cy, frame.mirrored === (p[4] === "cw") ? "ccw" : "cw"];
+  });
+
+/** Cosine and sine of an angle in degrees; a quarter turn is exact. */
+const turn = (degrees: number): readonly [number, number] => {
+  const quarter = degrees / 90;
+  if (Number.isInteger(quarter))
+    return (
+      [
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+        [0, -1],
+      ] as const
+    )[((quarter % 4) + 4) % 4];
+  const radians = (degrees * Math.PI) / 180;
+  return [Math.cos(radians), Math.sin(radians)];
+};
+
+const onCircle = (cx: number, cy: number, radius: number, degrees: number): [number, number] => {
+  const [cos, sin] = turn(degrees);
+  return [cx + radius * cos, cy + radius * sin];
+};
+
+const trackShape = (t: Track): Shape => ({
+  points: [
+    [t.x1, t.y1],
+    [t.x2, t.y2],
+  ],
+  width: Math.max(0, t.width),
+});
+
+/** An arc runs counterclockwise from its start angle to its end angle; equal angles are a circle. */
+const arcShape = (a: Arc): Shape => {
+  const start = onCircle(a.cx, a.cy, a.radius, a.start);
+  const width = Math.max(0, a.width);
+  if ((a.end - a.start) % 360 === 0)
+    return {
+      points: [
+        start,
+        [...onCircle(a.cx, a.cy, a.radius, a.start + 180), a.cx, a.cy, "ccw"],
+        [...start, a.cx, a.cy, "ccw"],
+      ],
+      width,
+    };
+  return {
+    points: [start, [...onCircle(a.cx, a.cy, a.radius, a.end), a.cx, a.cy, "ccw"]],
+    width,
+  };
+};
+
+/** A fill is a rectangle between two corners, turned about its centre. */
+const fillShape = (f: Fill): Shape => {
+  const [cx, cy] = [(f.x1 + f.x2) / 2, (f.y1 + f.y2) / 2];
+  const [cos, sin] = turn(f.rotation);
+  const corner = (x: number, y: number): UnitPoint => [
+    cx + (x - cx) * cos - (y - cy) * sin,
+    cy + (x - cx) * sin + (y - cy) * cos,
+  ];
+  return {
+    points: [corner(f.x1, f.y1), corner(f.x2, f.y1), corner(f.x2, f.y2), corner(f.x1, f.y2)],
+  };
+};
+
+const regionShape = (r: Region): Shape => {
+  const points: UnitPoint[] = [];
+  r.outline.forEach((v, k) => {
+    const previous = r.outline[(k + r.outline.length - 1) % r.outline.length];
+    points.push(arcTo(previous, v) ?? [v.x, v.y]);
+  });
+  // the first point is reached along the last vertex's arc: say so with a closing point
+  const closing = arcTo(r.outline.at(-1)!, r.outline[0]);
+  const first = points[0];
+  points[0] = [first[0], first[1]];
+  if (closing && r.outline.length > 1) points.push(closing);
+  return {
+    points,
+    ...(r.holes.length ? { voids: r.holes.filter((h) => h.length > 1) } : {}),
+  };
+};
+
+/**
+ * The point `to` as reached along the arc that starts at `from`, when `from` starts one.
+ * The two angles bound the arc counterclockwise, so it travels the way that starts at
+ * `from`. An arc whose ends are on neither vertex is the straight span between them.
+ */
+const arcTo = (from: RegionVertex, to: RegionVertex): UnitPoint | undefined => {
+  const arc = from.arc;
+  if (!arc) return undefined;
+  const off = (degrees: number, v: RegionVertex) => {
+    const [x, y] = onCircle(arc.cx, arc.cy, arc.radius, degrees);
+    return Math.hypot(x - v.x, y - v.y);
+  };
+  const ccw = off(arc.start, from) + off(arc.end, to);
+  const cw = off(arc.end, from) + off(arc.start, to);
+  if (!(Math.min(ccw, cw) <= Math.max(100, arc.radius * 0.004))) return undefined;
+  return [to.x, to.y, arc.cx, arc.cy, cw < ccw ? "cw" : "ccw"];
+};
+
+/** A pad's figure on one layer as the document states it; undefined for one with no size. */
+const padFigure = (
+  figure: PadFigure,
+  flip: "x" | "y" | undefined,
+  leftOut: PcbDocLeftOut
+): BoardPad | undefined => {
+  if (figure.width <= 0 || figure.height <= 0) return undefined;
+  const [width, height] = [um(figure.width), um(figure.height)];
+  // every figure is its own mirror image; only where it sits from the hole changes
+  const offsetX = um(flip === "x" ? -figure.offsetX : figure.offsetX);
+  const offsetY = um(flip === "y" ? -figure.offsetY : figure.offsetY);
+  const offset = { ...(offsetX ? { x: offsetX } : {}), ...(offsetY ? { y: offsetY } : {}) };
+  const rectangle = { shape: "rectangle" as const, width, height, ...offset };
+  switch (figure.shape) {
+    case 1:
+      return figure.width === figure.height
+        ? { shape: "circle", width, ...offset }
+        : { shape: "oval", width, height, ...offset };
+    case 2:
+      return rectangle;
+    case 9: {
+      const radius = um((Math.min(figure.width, figure.height) / 2) * (figure.cornerPercent / 100));
+      return radius > 0 ? { shape: "roundrect", width, height, radius, ...offset } : rectangle;
+    }
+    case 3: {
+      // an octagon: each corner cut back by a quarter of the shorter side
+      const [w, h] = [figure.width / 2, figure.height / 2];
+      const cut = Math.min(figure.width, figure.height) / 4;
+      const corners: Array<[number, number]> = [
+        [w - cut, h],
+        [-w + cut, h],
+        [-w, h - cut],
+        [-w, -h + cut],
+        [-w + cut, -h],
+        [w - cut, -h],
+        [w, -h + cut],
+        [w, h - cut],
+      ];
+      return { shape: "polygon", points: corners.map(([x, y]) => [um(x), um(y)]), ...offset };
+    }
+    default:
+      leftOut.unknownPadShapes++;
+      return undefined;
+  }
+};
+
+/** One pad or figure of a footprint: what it is, and its coordinates. */
+interface FootprintItem {
+  readonly kind: string;
+  readonly coordinates: number[];
+  /** A stroke's coordinates stated from its other end, where that is the same kind. */
+  readonly reversed?: number[];
+}
+
+const footprintItems = (body: BoardFootprint): FootprintItem[] => {
+  const items: FootprintItem[] = body.pads.map((pad) => ({
+    kind: JSON.stringify([pad.pin, pad.padstack, pad.rotation ?? 0]),
+    coordinates: [pad.x, pad.y],
+  }));
+  const numbers = (points: readonly BoardPoint[]) =>
+    points.flatMap((p) => (p.length === 2 ? [p[0], p[1]] : [p[0], p[1], p[2], p[3]]));
+  const turns = (points: readonly BoardPoint[]) => points.map((p) => (p.length === 2 ? "" : p[4]));
+  for (const [layer, figures] of Object.entries(body.drawings ?? {}))
+    for (const figure of figures) {
+      if ("text" in figure) continue;
+      if (!("width" in figure)) {
+        const rings = [figure.points, ...(figure.voids ?? [])];
+        items.push({
+          kind: JSON.stringify([layer, "area", rings.map(turns)]),
+          coordinates: rings.flatMap(numbers),
+        });
+        continue;
+      }
+      // A stroke is the same from either end, and a mirrored arc is stated from its other
+      // end: the stroke is taken from the end that gives the lesser list of arc turns.
+      const path = figure.points;
+      const back = path.map((_, k): BoardPoint => {
+        const [to, from] = [path[path.length - 1 - k], path[path.length - k]];
+        return from === undefined || from.length === 2
+          ? [to[0], to[1]]
+          : [to[0], to[1], from[2], from[3], from[4] === "cw" ? "ccw" : "cw"];
+      });
+      const [there, here] = [turns(path).join(), turns(back).join()];
+      const [first, second] = here < there ? [back, path] : [path, back];
+      items.push({
+        kind: JSON.stringify([layer, figure.width, turns(first)]),
+        coordinates: numbers(first),
+        ...(here === there ? { reversed: numbers(second) } : {}),
+      });
+    }
+  return items;
+};
+
+/**
+ * How far two instances of one footprint may lie apart along an axis, in file units, and
+ * still be one footprint. Altium stores a placed point and the component's own position
+ * each rounded to its grid, and the differences between instances fall away over the first
+ * four units and stay level from the fifth on (docs/altium-pcbdoc-format.md §12). A
+ * footprint turned off the quarter turns spreads that over both axes.
+ */
+const SAME_FOOTPRINT = 4;
+const sameWithin = (quarterTurns: boolean): number =>
+  (quarterTurns ? SAME_FOOTPRINT : SAME_FOOTPRINT * Math.SQRT2) * UNIT + 1e-5;
+
+const apart = (a: readonly number[], b: readonly number[]): number =>
+  a.reduce((most, value, k) => Math.max(most, Math.abs(value - b[k])), 0);
+
+/** Whether two footprints hold the same pads and figures at the same places, to within the rounding. */
+const sameFootprint = (
+  a: readonly FootprintItem[],
+  b: readonly FootprintItem[],
+  within: number
+): boolean => {
+  if (a.length !== b.length) return false;
+  const left = new Map<string, FootprintItem[]>();
+  for (const item of b) (left.get(item.kind) ?? left.set(item.kind, []).get(item.kind)!).push(item);
+  for (const item of a) {
+    const pool = left.get(item.kind);
+    if (!pool) return false;
+    const at = pool.findIndex(
+      (other) =>
+        apart(item.coordinates, other.coordinates) <= within ||
+        (other.reversed !== undefined && apart(item.coordinates, other.reversed) <= within)
+    );
+    if (at < 0) return false;
+    pool.splice(at, 1);
+  }
+  return true;
+};
+
+const turned = (degrees: number): number => clean(((degrees % 360) + 360) % 360);
 
 /** Read a .PcbDoc as a Universal Board document, or return an error message. */
 export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
@@ -273,8 +601,22 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
   if (typeof netRecords === "string") return netRecords;
   const componentRecords = records(doc, "Components6");
   if (typeof componentRecords === "string") return componentRecords;
+  const polygonRecords = records(doc, "Polygons6");
+  if (typeof polygonRecords === "string") return polygonRecords;
   const shown = shownDesignators(doc);
   if (typeof shown === "string") return shown;
+  const tracks = readTracks(doc);
+  if (typeof tracks === "string") return tracks;
+  const arcs = readArcs(doc);
+  if (typeof arcs === "string") return arcs;
+  const fills = readFills(doc);
+  if (typeof fills === "string") return fills;
+  const regions = readRegions(doc);
+  if (typeof regions === "string") return regions;
+  const pads = readPads(doc);
+  if (typeof pads === "string") return pads;
+  const vias = readVias(doc);
+  if (typeof vias === "string") return vias;
 
   // Positions are relative to the board origin, the frame Altium shows and its outputs use.
   const originX = milText(board.ORIGINX) || 0;
@@ -283,11 +625,18 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     clean(x - originX) || 0, // never -0
     clean(y - originY) || 0,
   ];
+  const units = (mils: string | undefined): number => Math.round(textNumber(mils) * 10000) || 0;
+  const [originXUnits, originYUnits] = [units(board.ORIGINX), units(board.ORIGINY)];
+  const onBoard: Frame = {
+    map: (x, y) => [um(x - originXUnits), um(y - originYUnits)],
+    mirrored: false,
+  };
 
   const layers = readLayers(board);
   if (!layers.stack.length) return "Board6 names no copper layer";
   const outline = readVertices(board, point);
   const [top, bottom] = [layers.stack[0], layers.stack.at(-1)!];
+  const isCopper = (n: number) => layers.stack.includes(n) && !isPlaneLayer(n);
   // A component's layer is a copper layer: its own, or the outer copper layer of the side
   // whose overlay, paste or mask it names. A layer with no side is the top: the file places
   // such a component unmirrored.
@@ -298,52 +647,339 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     return bottomSide.includes(n) ? bottom : top;
   };
 
-  const outlineLayer = uniqueName(OUTLINE_LAYER, new Set(layers.named.map(([, name]) => name)));
+  const leftOut: PcbDocLeftOut = {
+    planeFigures: 0,
+    cutouts: 0,
+    emptyRegions: 0,
+    otherRegions: 0,
+    unknownPadShapes: 0,
+    unnamedPins: 0,
+  };
+
+  // Layer names: every layer number's, the outline's, and a keepout layer's per copper layer.
+  const layerNames = new Set<string>();
+  for (let n = LAYER.top; n <= LAYER.multiLayer; n++) layerNames.add(layers.name(n));
+  const outlineLayer = uniqueName(OUTLINE_LAYER, layerNames);
+  layerNames.add(outlineLayer);
+  const held = new Set<number>();
+  const keepouts = new Map<number, string>();
+  const keepoutLayer = (n: number): string => {
+    let name = keepouts.get(n);
+    if (name === undefined) {
+      name = uniqueName(keepoutLayerName(layers.name(n)), layerNames);
+      layerNames.add(name);
+      keepouts.set(n, name);
+    }
+    return name;
+  };
+  /** The name of the layer a figure is stated on. */
+  const layerKey = (n: number, keepout: boolean, mirrored: boolean): string => {
+    const m = mirrored ? (oppositeLayer(layers, n) ?? n) : n;
+    if (keepout && isCopper(m)) {
+      // the layer a mirrored footprint would name exists with it
+      const other = oppositeLayer(layers, m);
+      if (other !== undefined) keepoutLayer(other);
+      return keepoutLayer(m);
+    }
+    held.add(m);
+    return layers.name(m);
+  };
+
+  // Components, each with the frame of its footprint.
+  interface Part {
+    readonly refdes: string;
+    readonly name: string;
+    readonly rotation: number;
+    readonly frame: Frame;
+    readonly pads: BoardFootprint["pads"];
+    readonly drawings: BoardDrawings;
+  }
   const components: UniversalBoard["components"] = {};
-  const footprints: NonNullable<UniversalBoard["footprints"]> = {};
   const taken = new Set<string>();
   let unnamed = 0;
   let unnamedFootprints = 0;
-  componentRecords.forEach((c, index) => {
+  const parts = componentRecords.map((c, index): Part => {
     // the designator shown on the board; where that text is empty, the schematic's
     const refdes = uniqueName(
       shown.get(index) || c.SOURCEDESIGNATOR || componentName(++unnamed),
       taken
     );
     taken.add(refdes);
-    const footprint = c.PATTERN || footprintName(++unnamedFootprints);
+    const layer = componentLayer(c.LAYER);
+    const mirrored = layers.stack.length > 1 && layer === bottom;
+    // Altium flips a footprint top to bottom onto the bottom side and then turns it; the
+    // document mirrors left to right, which is that flip turned half way round.
+    const stated = textNumber(c.ROTATION) || 0;
+    const rotation = mirrored ? turned(stated + 180) : stated;
     const [x, y] = point(milText(c.X), milText(c.Y));
-    components[refdes] = {
-      footprint,
-      layer: layers.name(componentLayer(c.LAYER)),
-      x,
-      y,
-      rotation: textNumber(c.ROTATION) || 0,
+    components[refdes] = { footprint: "", layer: layers.name(layer), x, y, rotation };
+    // the placement rule undone: turned back, then mirrored left to right on the bottom
+    const [cos, sin] = turn(-rotation);
+    const [atX, atY] = [units(c.X), units(c.Y)];
+    return {
+      refdes,
+      name: c.PATTERN || footprintName(++unnamedFootprints),
+      rotation,
+      frame: {
+        mirrored,
+        map: (px, py) => {
+          const [dx, dy] = [px - atX, py - atY];
+          const fx = dx * cos - dy * sin;
+          return [um(mirrored ? -fx : fx), um(dx * sin + dy * cos)];
+        },
+      },
+      pads: [],
+      drawings: {},
     };
-    footprints[footprint] = { pads: [] };
   });
 
+  const netName = (index: number | undefined): string | undefined =>
+    index === undefined ? undefined : netRecords[index]?.NAME || undefined;
+  const polygonNet = (index: number | undefined): string | undefined => {
+    const net = index === undefined ? undefined : polygonRecords[index]?.NET;
+    return net === undefined ? undefined : netName(Number(net));
+  };
+
+  const copper: NonNullable<UniversalBoard["copper"]> = {};
+  const copperOf = (net: string): BoardNetCopper => (copper[net] ??= {});
+  const drawings: BoardDrawings = {};
+  const drawn = (shape: Shape, frame: Frame): BoardDrawings[string][number] =>
+    shape.width !== undefined
+      ? { points: framed(shape.points, frame), width: um(shape.width) }
+      : {
+          points: framed(shape.points, frame),
+          ...(shape.voids ? { voids: shape.voids.map((v) => framed(v, frame)) } : {}),
+        };
+
+  /**
+   * State a figure. Copper on a net is the net's, whoever owns it; a component's other
+   * figures are its footprint's drawings; a figure that keeps copper out of a copper layer
+   * is drawn on that layer's keepout layer.
+   */
+  const state = (h: Head, shape: Shape): void => {
+    const owner = h.component === undefined ? undefined : parts[h.component];
+    const net = netName(h.net) ?? polygonNet(h.polygon);
+    for (const n of h.layer === LAYER.multiLayer ? layers.stack : [h.layer]) {
+      if (isPlaneLayer(n)) {
+        leftOut.planeFigures++;
+        continue;
+      }
+      if (!h.keepout && isCopper(n) && (!owner || net !== undefined)) {
+        const layer = layerKey(n, false, false);
+        const points = framed(shape.points, onBoard);
+        if (shape.width !== undefined)
+          (copperOf(net ?? "").tracks ??= []).push({ layer, width: um(shape.width), points });
+        else
+          (copperOf(net ?? "").pours ??= []).push({
+            layer,
+            points,
+            ...(shape.voids ? { voids: shape.voids.map((v) => framed(v, onBoard)) } : {}),
+          });
+        continue;
+      }
+      const frame = owner?.frame ?? onBoard;
+      const layer = layerKey(n, h.keepout, frame.mirrored);
+      ((owner?.drawings ?? drawings)[layer] ??= []).push(drawn(shape, frame));
+    }
+  };
+
+  for (const t of tracks) state(t, trackShape(t));
+  for (const a of arcs) state(a, arcShape(a));
+  for (const f of fills) state(f, fillShape(f));
+  const cutouts: Shape[] = [];
+  for (const r of regions) {
+    // an outline of fewer than three vertices encloses nothing; the files hold some of one
+    if (r.outline.length < 3) {
+      leftOut.emptyRegions++;
+      continue;
+    }
+    if (r.boardCutout) cutouts.push(regionShape(r));
+    else if (r.kind === 0) state(r, regionShape(r));
+    else if (r.kind === 1) leftOut.cutouts++;
+    else leftOut.otherRegions++;
+  }
+
+  // Padstacks, named in the order their pads are first met.
+  const padstacks: NonNullable<UniversalBoard["padstacks"]> = {};
+  const padstackNames = new Map<string, string>();
+  const padstackName = (stack: BoardPadstack): string => {
+    const key = JSON.stringify(stack);
+    let name = padstackNames.get(key);
+    if (name === undefined) {
+      name = unnamedPadstackName(padstackNames.size + 1);
+      padstackNames.set(key, name);
+      padstacks[name] = stack;
+    }
+    return name;
+  };
+  const hole = (pad: Pad, flip: "x" | "y" | undefined): Partial<BoardPadstack> => {
+    if (pad.hole <= 0) return {};
+    const plated = pad.plated ? {} : { plated: false as const };
+    if (pad.holeShape === 2 && pad.slotLength > pad.hole) {
+      const rotation = turned(flip ? -pad.slotRotation : pad.slotRotation);
+      return {
+        slot: {
+          width: um(pad.slotLength),
+          height: um(pad.hole),
+          ...(rotation ? { rotation } : {}),
+        },
+        ...plated,
+      };
+    }
+    return {
+      drill: um(pad.hole),
+      ...(pad.holeShape === 1 ? { square: true as const } : {}),
+      ...plated,
+    };
+  };
+  /**
+   * A pad's padstack. `flip` states one that is on the bottom as it looks mounted on the
+   * top: its layers are the opposite ones and its figures are mirrored, left to right
+   * (`x`) or top to bottom (`y`).
+   */
+  const padstackOf = (pad: Pad, flip?: "x" | "y"): BoardPadstack => {
+    const figures: BoardPadstack["pads"] = {};
+    for (const n of pad.layer === LAYER.multiLayer ? layers.stack : [pad.layer]) {
+      if (isPlaneLayer(n)) continue;
+      const figure = padFigure(pad.figure(n), flip, leftOut);
+      if (figure) figures[layerKey(n, false, flip !== undefined)] = figure;
+    }
+    return { ...hole(pad, flip), pads: figures };
+  };
+
+  const pins = new Map<string, Map<string, string[]>>();
+  for (const pad of pads) {
+    const owner = pad.component === undefined ? undefined : parts[pad.component];
+    const net = netName(pad.net);
+    if (owner) {
+      const [x, y] = owner.frame.map(pad.x, pad.y);
+      // On the bottom the file states a pad's turn for its figure flipped top to bottom,
+      // which is the document's left-to-right mirror turned half way round.
+      const rotation = turned(
+        owner.frame.mirrored ? owner.rotation - pad.rotation + 180 : pad.rotation - owner.rotation
+      );
+      owner.pads.push({
+        ...(pad.name ? { pin: pad.name } : {}),
+        x,
+        y,
+        ...(rotation ? { rotation } : {}),
+        padstack: padstackName(padstackOf(pad, owner.frame.mirrored ? "y" : undefined)),
+      });
+      if (net === undefined) continue;
+      if (!pad.name) leftOut.unnamedPins++;
+      else {
+        const members = pins.get(net) ?? pins.set(net, new Map()).get(net)!;
+        const list = members.get(owner.refdes) ?? members.set(owner.refdes, []).get(owner.refdes)!;
+        if (!list.includes(pad.name)) list.push(pad.name);
+      }
+      continue;
+    }
+    // A pad of no component is a padstack placed on its own. On the bottom it is the
+    // mirrored entry of the padstack it would be on the top.
+    const [x, y] = onBoard.map(pad.x, pad.y);
+    const rotation = turned(pad.rotation);
+    const onBottom = layers.stack.length > 1 && pad.layer === bottom;
+    let name = padstackName(padstackOf(pad, onBottom ? "x" : undefined));
+    if (onBottom) {
+      name = mirroredPadstackName(name);
+      padstacks[name] = padstackOf(pad);
+    }
+    (copperOf(net ?? "").vias ??= []).push({
+      x,
+      y,
+      ...(rotation ? { rotation } : {}),
+      padstack: name,
+    });
+  }
+
+  for (const via of vias) {
+    const [from, to] = [layers.stack.indexOf(via.from), layers.stack.indexOf(via.to)];
+    // a span that names a layer outside the stack runs through the whole board
+    const span =
+      from < 0 || to < 0
+        ? layers.stack
+        : layers.stack.slice(Math.min(from, to), Math.max(from, to) + 1);
+    const figures: BoardPadstack["pads"] = {};
+    for (const n of span) {
+      if (isPlaneLayer(n) || via.diameter(n) <= 0) continue;
+      figures[layerKey(n, false, false)] = { shape: "circle", width: um(via.diameter(n)) };
+    }
+    const [x, y] = onBoard.map(via.x, via.y);
+    (copperOf(netName(via.net) ?? "").vias ??= []).push({
+      x,
+      y,
+      padstack: padstackName({ ...(via.hole > 0 ? { drill: um(via.hole) } : {}), pads: figures }),
+    });
+  }
+
+  // Footprints, built from their instances: components whose pads and drawings are the
+  // same to within the grid's rounding share one entry; a component that differs gets its
+  // own, under the next free name. An unrotated component on the top states its footprint
+  // with no arithmetic, so those found the entries; the others follow in file order.
+  const footprints: NonNullable<UniversalBoard["footprints"]> = {};
+  const entries = new Map<
+    string,
+    Array<{ name: string; items: FootprintItem[]; quarterTurn: boolean }>
+  >();
+  const plain = (part: Part) => !part.frame.mirrored && part.rotation === 0;
+  for (const part of [...parts.filter(plain), ...parts.filter((part) => !plain(part))]) {
+    const body: BoardFootprint = {
+      pads: part.pads,
+      ...(Object.keys(part.drawings).length ? { drawings: part.drawings } : {}),
+    };
+    const items = footprintItems(body);
+    const known = entries.get(part.name) ?? entries.set(part.name, []).get(part.name)!;
+    const quarterTurn = part.rotation % 90 === 0;
+    let entry = known.find((one) =>
+      sameFootprint(items, one.items, sameWithin(quarterTurn && one.quarterTurn))
+    );
+    if (!entry) {
+      const name = uniqueName(part.name, new Set(Object.keys(footprints)));
+      entry = { name, items, quarterTurn };
+      known.push(entry);
+      footprints[entry.name] = body;
+    }
+    components[part.refdes].footprint = entry.name;
+  }
+
+  if (outline || cutouts.length) {
+    const voids = cutouts.map((c) => framed(c.points, onBoard));
+    const items = (drawings[outlineLayer] ??= []);
+    if (outline && outline.closed !== false)
+      items.unshift({ points: ring(outline), ...(voids.length ? { voids } : {}) });
+    else {
+      if (outline) items.unshift({ points: ring(outline), width: 0 });
+      for (const points of voids) items.push({ points });
+    }
+  }
+
+  const keepoutLayers = [...keepouts]
+    .sort(([x], [y]) => layers.stack.indexOf(x) - layers.stack.indexOf(y))
+    .map(([n, name]): BoardLayer => {
+      const other = oppositeLayer(layers, n);
+      const opposite = other === undefined || other === n ? undefined : keepouts.get(other);
+      return { name, type: "drawing", ...(opposite ? { opposite } : {}) };
+    });
+  const nets: UniversalBoard["nets"] = {};
+  for (const { NAME } of netRecords) {
+    if (!NAME) continue;
+    nets[NAME] = Object.fromEntries(pins.get(NAME) ?? []);
+  }
+
   return {
-    componentCount: componentRecords.length,
+    leftOut,
     board: {
       layers: [
-        ...documentLayers(layers),
-        ...(outline ? [{ name: outlineLayer, type: "outline" as const }] : []),
+        ...documentLayers(layers, held),
+        ...keepoutLayers,
+        ...(drawings[outlineLayer] ? [{ name: outlineLayer, type: "outline" as const }] : []),
       ],
-      nets: Object.fromEntries(netRecords.filter((n) => n.NAME).map((n) => [n.NAME, {}])),
+      nets,
       components,
       ...(componentRecords.length ? { footprints } : {}),
-      ...(outline
-        ? {
-            drawings: {
-              [outlineLayer]: [
-                outline.closed === false
-                  ? { points: ring(outline), width: 0 }
-                  : { points: ring(outline) },
-              ],
-            },
-          }
-        : {}),
+      ...(Object.keys(padstacks).length ? { padstacks } : {}),
+      ...(Object.keys(copper).length ? { copper } : {}),
+      ...(Object.keys(drawings).length ? { drawings } : {}),
     },
   };
 };

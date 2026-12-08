@@ -5,7 +5,7 @@
 import { readOnce } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
-import { loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
+import { loadBoard } from "../../boards/load.js";
 import type { ServiceContext } from "../context.js";
 import type { BoardFootprint, BoardPadstack } from "../../boards/universal-board.js";
 import { validatePattern, type Detail } from "../../boards/detail.js";
@@ -67,8 +67,6 @@ export const queryFootprint = async (
   context: ServiceContext
 ): Promise<FootprintQueryResult | ErrorResult> => {
   const filePath = resolvePath(board, context.root);
-  const pending = pcbDocNotYetRead(filePath, "Footprints and padstacks");
-  if (pending) return pending;
   const v = validatePattern(pattern);
   if ("error" in v) return v;
   const loaded = await loadBoard(filePath, readOnce(context.parser.files));

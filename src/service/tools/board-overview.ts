@@ -36,9 +36,6 @@ export interface BoardOverview {
   notes?: string[];
 }
 
-const PARTIAL_NOTE =
-  "Only the layer list, the outline and the component and net counts are read from this file; what the layers hold is not read yet.";
-
 const MAX_OUTLINE_ITEMS = 50;
 const MAX_OUTLINE_POINTS = 1000;
 
@@ -61,7 +58,7 @@ export const itemsByLayer = (board: UniversalBoard): Map<string, number> => {
   return counts;
 };
 
-const overviewOf = ({ board, origin, partial }: LoadedDocument): BoardOverview => {
+const overviewOf = ({ board, origin, note }: LoadedDocument): BoardOverview => {
   const items = itemsByLayer(board);
   const outlineLayers = board.layers.filter((l) => l.type === "outline").map((l) => l.name);
   const all = outlineLayers.flatMap((layer) =>
@@ -82,16 +79,13 @@ const overviewOf = ({ board, origin, partial }: LoadedDocument): BoardOverview =
     ...(box
       ? { size: { width: clean(box.maxX - box.minX), height: clean(box.maxY - box.minY), ...box } }
       : {}),
-    componentCount: partial?.componentCount ?? Object.keys(board.components).length,
+    componentCount: Object.keys(board.components).length,
     netCount: Object.keys(board.nets).length,
-    // a layer whose contents were not read states no count: a zero would say it is empty
-    layers: board.layers.map((layer) =>
-      partial ? layer : { ...layer, items: items.get(layer.name) ?? 0 }
-    ),
+    layers: board.layers.map((layer) => ({ ...layer, items: items.get(layer.name) ?? 0 })),
     outline,
     outlineCount: all.length,
     ...(outline.length < all.length ? { truncated: true as const } : {}),
-    ...(partial ? { notes: [PARTIAL_NOTE] } : {}),
+    ...(note ? { notes: [note] } : {}),
   };
 };
 

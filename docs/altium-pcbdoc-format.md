@@ -286,11 +286,15 @@ Every primitive's main block opens with the same 13 bytes.
 | Offset | Size | Field |
 | --- | --- | --- |
 | `+0x00` | u8 | Layer number |
-| `+0x01` | u16 | Flags. **Unknown.** The meaning of each bit. |
+| `+0x01` | u8 | Flags. Bit 2 (value 4) is clear on a locked primitive and set on every other. Bits 5 and 6 (32, 64) are set where a via or pad is tented on the top and on the bottom. **Unknown.** The other bits. |
+| `+0x02` | u8 | `2` on a keepout: a figure that keeps copper out and is no copper itself. `0` on every other record. |
 | `+0x03` | u16 | Net: an index into `Nets6`, `0xFFFF` for none. Every one of the 819,803 indexes is inside the stream. |
 | `+0x05` | u16 | Polygon: an index into `Polygons6`, `0xFFFF` for none. 53,706 records carry an index inside the stream; 329 tracks and 154 arcs carry one past its end. **Unknown.** What those name. |
 | `+0x07` | u16 | Component: an index into `Components6`, `0xFFFF` for a free primitive. Every one of the 972,832 indexes is inside the stream. |
 | `+0x09` | 4 bytes | `FF FF FF FF` on every record of every primitive stream (1,862,957 records) |
+
+- **Flags against the export.** The two fixture boards that hold Altium's ASCII export (§6) export 78,030 tracks, arcs, fills, vias and pads in the order of the binary streams. Bit 2 is clear exactly where the export states `LOCKED=TRUE` on all of them, and bits 5 and 6 are `TENTINGTOP` and `TENTINGBOTTOM` on the 3,647 vias and 32 pads that state them.
+- **The keepout byte** is `2` on 38,446 records (37,938 tracks, 184 arcs, 31 fills and 293 regions) and `0` on every other, the 78,030 exported ones included. 8 arcs and 38 regions on copper layers of five fixture boards carry it, and none of them is on those boards' copper films (§10).
 
 ## 6. Layers
 
@@ -317,6 +321,7 @@ A layer is a number from 1 to 82. The byte at `+0x00` of a primitive's common he
 The layer byte of every primitive record is a number from 1 to 74 (2,032,880 records over the 11 primitive storages).
 
 - **The display name** of a layer is its `LAYERnNAME`. Within a copper stack no two layers share a name on any board. On 35 boards two of the layers 1 to 74 share a name: a layer in the stack and one outside it, or two mechanical layers. Among the layers a board uses (its copper stack, layers 33 to 38, 55, 56, 73 and its enabled mechanical layers) 2 boards repeat a name, 3 names in all.
+- **`MECHPAIRkL1` and `MECHPAIRkL2`**, k from 0, are layer tokens that name the two mechanical layers of a pair: one for the top side and one for the bottom. 73 boards state pairs.
 - **`LAYERnMECHENABLED`** (`TRUE` or `FALSE`) says whether mechanical layer n (57 to 72) is in use. 614,419 primitives lie on an enabled mechanical layer and 750 on one that is switched off. Of the 12 groups of mechanical layers that share a name on one board, 9 have a single layer in use.
 
 ### The copper stack
@@ -395,11 +400,19 @@ One text record per placed component; a primitive names its component by the rec
 | `X`, `Y` | The component's position, as lengths in `mil`. On every record. |
 | `LAYER` | The layer token of the component's side (§6): `TOP` on 25,072 records, `BOTTOM` on 16,748, and `MID1`, `MID4`, `TOPOVERLAY`, `BOTTOMOVERLAY` or `DRILLGUIDE` on 23. |
 | `PATTERN` | The footprint's name. On every record. |
-| `ROTATION` | Degrees, written as ` 2.70000000000000E+0002`. On every record. **Unknown.** The sense of the angle on a bottom-side component. |
+| `ROTATION` | Degrees counterclockwise, written as ` 2.70000000000000E+0002`. On every record. A component on the bottom side is its footprint flipped top to bottom (y to -y) and then turned by this angle, both as seen from above the board (below). |
 | `SOURCEDESIGNATOR` | The designator of the schematic part. Absent on 1,227 records. The designator the board shows is the component's designator text (below). |
 
 - 22,862 of the `TOP` components have a pad on layer 1, 2,083 have pads on layer 74 only, and 2 have pads on layer 32 only. 16,093 of the `BOTTOM` components have a pad on layer 32, 643 have pads on layer 74 only, and 4 have pads on layer 3 only. All 9 components on `MID1` or `MID4` have their pads on layer 2 or 5.
 - The fixture board whose ASCII export is held beside it (§6) has 858 components and 627 nets in both files.
+
+### A component on the bottom side
+
+The primitives of a component are stored where they lie on the board, so a footprint is what is left when the component's placement is undone. Undone as "flipped top to bottom, then turned by `ROTATION`", a bottom-side component gives the footprint that the top-side components with the same `PATTERN` give.
+
+- 12,446 bottom-side components with two or more pads have a top-side component with the same `PATTERN` on their board. 12,113 of them give the footprint of one of those top-side components: the same pin at the same place within a micrometre, with the same turn and the same pad figures. That holds at every angle: 5,899 placed at 0 or 180 degrees, 5,972 at 90 or 270 and 242 at another angle.
+- Of the other 333, about 190 carry a pad with another figure or hole than the top-side components of the name have, about 150 have a pad placed a micrometre or more elsewhere, and one gives a top-side footprint turned half way round. A footprint name does not fix a footprint on the top side either (§12).
+- A pad on the bottom side is turned the same way: its figure flipped top to bottom, then turned by the pad's own angle (§12).
 
 ### The designator a component shows
 
@@ -426,30 +439,166 @@ A component's designator is the string of its designator text: the `Texts6` reco
 - The pick-and-place files Altium wrote for 4 of the 5 boards with a `DRILLGUIDE` component list it with the layer `DrillGuide`: Altium gives the component no side. It has no pads, so no copper and no net depends on its side.
 - The pick-and-place file of the fixture board leaves the `MID1` net tie out.
 
+## 10. Tracks, arcs and fills
+
+One block each, opening with the common header (§5).
+
+| Stream | Offset | Size | Field |
+| --- | --- | --- | --- |
+| `Tracks6` | `+0x0D`, `+0x11` | i32, i32 | One end, x and y |
+| | `+0x15`, `+0x19` | i32, i32 | The other end |
+| | `+0x1D` | i32 | Width |
+| `Arcs6` | `+0x0D`, `+0x11` | i32, i32 | Centre |
+| | `+0x15` | i32 | Radius |
+| | `+0x19`, `+0x21` | f64, f64 | Start and end angle. The arc runs counterclockwise from start to end. |
+| | `+0x29` | i32 | Width |
+| `Fills6` | `+0x0D`, `+0x11` | i32, i32 | One corner |
+| | `+0x15`, `+0x19` | i32, i32 | The opposite corner |
+| | `+0x1D` | f64 | Rotation |
+
+- **Against the export:** on the two exported fixture boards every one of these fields is the export's value: 63,524 tracks (`X1`, `Y1`, `X2`, `Y2`, `WIDTH`), 2,170 arcs (`LOCATION.X`, `LOCATION.Y`, `RADIUS`, `STARTANGLE`, `ENDANGLE`, `WIDTH`) and 6 fills (`X1`, `Y1`, `X2`, `Y2`, `ROTATION`), with each one's net and component index.
+- **A full circle** is an arc whose angles are 360 degrees apart: 20,112 of the 57,675 arcs.
+- **A fill** is the rectangle between its two corners. 1,581 of the 2,434 fills are rotated. **Unconfirmed:** the rectangle turns about its centre.
+- 401 tracks have a width of 0 or less.
+- **Against the films:** eight fixture boards ship Gerber files Altium plotted. Their 58 copper films (`GTL`, `GBL` and `G1` to `G10`) were drawn from the tracks, arcs, fills, regions, pads and vias read as this document states, and compared with the films on a grid of 25 micrometres. No film lacks anything the records state. What the films hold beyond them is text on copper (§2, `Texts6`) and one pad of 50 pixels on the `G4` film of four boards.
+- **A film `Gn`** is the n-th mid layer of the copper stack counted from the top (§6), whatever its layer number: on the LimeSDR-USB boards the stack runs through layers 1, 2, 3, 4, 5, 10, 11, 6, 7, 8, 9, 32, and `G5` is layer 10.
+
+## 11. Vias
+
+One block, opening with the common header. The layer byte is 74 on all 86,200 vias.
+
+| Offset | Size | Field |
+| --- | --- | --- |
+| `+0x0D`, `+0x11` | i32, i32 | Position |
+| `+0x15` | i32 | Pad diameter |
+| `+0x19` | i32 | Hole diameter |
+| `+0x1D`, `+0x1E` | u8, u8 | The first and last layer number of the span: 1 and 32 on 83,576 vias, another pair on 2,624 |
+| `+0x4A` | u8 | Diameter mode: `0` on 84,329 vias, `1` on 26, `2` on 1,845 |
+| `+0x4B` | 32 × i32 | A diameter for each of the layers 1 to 32 |
+| `+0xD1` | 32 × u8 | For each of the layers 1 to 32, `1` where the via has no pad on that layer |
+
+- The block is 203 to 609 bytes long; the fields from `+0x4A` are read where the block is long enough to hold them.
+- **Against the export:** position, diameter, hole and span are the export's `X`, `Y`, `DIAMETER`, `HOLESIZE`, `STARTLAYER` and `ENDLAYER` on all 4,209 exported vias. All of them run from top to bottom and have mode 0.
+- **Removed pads:** the export of one fixture board lists the layers a via has no pad on (`REMOVEDPADS`), and the bytes at `+0xD1` are that list on all 2,099 of its vias. The inner-layer films of the four LimeSDR-USB boards show a via's pad on exactly the other layers.
+- **Unconfirmed:** in mode 1 the top, mid and bottom diameters are the entries of layers 1, 2 and 32, and in mode 2 each layer has its own entry. With mode 0 all 32 entries equal the diameter at `+0x15` on 84,075 vias and differ from it on 254. No via in a mode other than 0 has a vendor output beside it.
+
+## 12. Pads
+
+Six blocks. Block 1 is the pad's name, a length byte and that many characters. Block 5 is the main block and opens with the common header. Block 6 is the extension block: empty on 135,064 pads and 596 bytes or longer on 28,901. Blocks 2 to 4 are 1, 5 and 1 bytes long on every pad. **Unknown.** What they carry.
+
+The main block:
+
+| Offset | Size | Field |
+| --- | --- | --- |
+| `+0x0D`, `+0x11` | i32, i32 | Position: the centre of the hole |
+| `+0x15`, `+0x19` | i32, i32 | Width and height on the top layer |
+| `+0x1D`, `+0x21` | i32, i32 | Width and height on the mid layers |
+| `+0x25`, `+0x29` | i32, i32 | Width and height on the bottom layer |
+| `+0x2D` | i32 | Hole diameter; 0 for a pad with no hole |
+| `+0x31`, `+0x32`, `+0x33` | u8 × 3 | Shape on the top, mid and bottom layers: `1` round (77,168 pads), `2` rectangle (86,700), `3` octagon (90). 7 pads mix two shapes. |
+| `+0x34` | f64 | Rotation |
+| `+0x3C` | u8 | Non-zero for a plated hole |
+| `+0x3E` | u8 | Figure mode: `0` one figure on every layer (163,797 pads), `1` a top, a mid and a bottom figure (160), `2` a figure for each layer (8) |
+| `+0x65`, `+0x66` | u8, u8 | How the paste and the solder mask opening is given: `1` by a rule, `2` by the pad's own value |
+
+The extension block:
+
+| Offset | Size | Field |
+| --- | --- | --- |
+| `+0x000`, `+0x074` | 29 × i32 each | Width and height on each of the layers 2 to 30 |
+| `+0x0E8` | 29 × u8 | Shape on each of the layers 2 to 30 |
+| `+0x106` | u8 | Hole shape: `0` round, `1` square, `2` slot |
+| `+0x107` | i32 | Slot length; the slot's width is the hole diameter |
+| `+0x10B` | f64 | Slot rotation |
+| `+0x113`, `+0x193` | 32 × i32 each | For each of the layers 1 to 32, how far the figure's centre lies from the hole, x and y |
+| `+0x214` | 32 × u8 | For each of the layers 1 to 32, `9` where the figure is a rounded rectangle |
+| `+0x234` | 32 × u8 | For each of the layers 1 to 32, the corner radius of a rounded rectangle, in percent of half its shorter side |
+
+- **Against the export:** on all 8,121 exported pads the name, position, hole, top size, rotation, plated flag, net and component are the export's `NAME`, `X`, `Y`, `HOLESIZE`, `XSIZE`, `YSIZE`, `ROTATION`, `PLATED`, `NET` and `COMPONENT`. The top shape is the export's on all of them: 3,533 round, 1,982 rectangles and 2,606 rounded rectangles, whose corner percent is `TOPLAYERCRPCT`. The hole shape is `HOLETYPE` (8,071 round, 24 square, 26 slots), slot length and rotation are `HOLEWIDTH` and `HOLEROTATION` on the 50 pads that are not round, and the two opening modes are `PASTEMASKEXPANSIONMODE` and `SOLDERMASKEXPANSIONMODE` (`Rule` and `Manual`).
+- **A rounded rectangle** has `1` in the main block's shape byte and `9` in the extension block: 26,733 pads.
+- **A pad on layer 74** has its figure on every copper layer; all 16,584 pads with a hole lie on it, and 190 pads without one. A pad on another layer has its figure on that layer alone.
+- **A pad on the bottom side** shows its figure flipped top to bottom and then turned by its rotation, as seen from above the board. The bottom films agree with pads drawn so, and a bottom-side component's pads then have the figures and turns of its top-side copies (§9).
+- **Slots:** 903 pads have a slot. Its rotation is 0 on 715, 90 on 164, 270 on 18 and 45 or 315 on 6. **Unconfirmed:** the rotation is counted in the pad's own frame, before the pad's rotation; the films compared hold copper alone, so no slot is on them.
+- 276 pads have a figure off its hole, by the same distance on every layer. 197 pads have a hole and a top size of zero. 185 pads have no name, 58 of them a component's pad on a net.
+- All 160 pads in figure mode 1 and all 8 in mode 2 are outside the exported boards. **Unconfirmed:** the reading of the mid and per-layer figures for them. **Unconfirmed:** how far an octagon's corners are cut; none is exported or on a film.
+- **Instances of one footprint differ by the grid's rounding.** Altium stores each placed point, and the component's own position, rounded to the 2.54 nm grid, so a point seen from its component is up to one unit off along each axis, and two components of one footprint differ by up to two. Compared exactly, the 4,660 footprint names of the 218 boards give 13,633 distinct footprints. For each one after the first of its name, the largest difference along an axis from the nearest earlier one, where both sit at quarter turns:
+
+  | Units apart | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Footprints | 3,619 | 1,946 | 307 | 66 | 23 | 31 | 14 | 23 | 24 | 141 | 24 | 51 |
+
+  The counts fall away over the first four units and are level from the fifth on, with 141 at ten units, a thousandth of a mil. 206 more lie between 12 and 400 units (a micrometre), 1,017 further apart, and 742 hold another set of pads or figures. Where a component is turned to another angle the same fall ends at 5 units, since a turn spreads the rounding over both axes: 265, 151, 55, 38, 22, then 1 to 4 for each further unit.
+- **One footprint** is therefore every instance of a name that agrees to within 4 units (10.16 nm) along each axis, or 4√2 units (14.37 nm) where one of the two is turned off the quarter turns. One rounding of a point and of its component's position accounts for 2 units. **Unconfirmed:** what accounts for the third and fourth; a second rounding of each, as when a placed component is moved by a distance off the grid, would. Compared so, the 4,660 names give 6,887 footprints: 3,786 names give one, 482 two, 305 three to five and 87 six or more.
+
+## 13. Regions
+
+A region is a filled outline with holes. Two storages hold the regions, `Regions6` and `ShapeBasedRegions6`, with the same number of records on every board. `ShapeBasedRegions6` states the arcs of an outline, and every one of its 107,918 records ends where the layout below ends.
+
+| Offset | Size | Field |
+| --- | --- | --- |
+| `+0x00` | 13 bytes | The common header (§5) |
+| `+0x0E` | u16 | The number of holes |
+| `+0x12` | u32 | The length of the properties text |
+| `+0x16` | text | Properties, as a text record (§4) |
+| then | u32 | The number of outline vertices, n |
+| then | (n + 1) × 37 bytes | The outline's vertices; the last repeats the first |
+| then, for each hole | u32, then that many pairs of f64 | The hole's points, x and y |
+
+An outline vertex:
+
+| Offset | Size | Field |
+| --- | --- | --- |
+| `+0x00` | u8 | Non-zero where an arc runs from this vertex to the next |
+| `+0x01`, `+0x05` | i32, i32 | The vertex |
+| `+0x09`, `+0x0D` | i32, i32 | The arc's centre |
+| `+0x11` | i32 | The arc's radius |
+| `+0x15`, `+0x1D` | f64, f64 | The arc's start and end angle |
+
+- **An arc's direction of travel** is the one that starts at its own vertex, as on the board shape (§7): counterclockwise where the point of the circle at the start angle lies on the vertex, clockwise where the point at the end angle does. 5 arcs fit neither way.
+- **An outline of one vertex:** 234 regions, in both storages, 3 of them of kind 1. A single point encloses nothing. No region has an outline of two vertices.
+- **`KIND`** is `0` on 85,297 regions, a filled figure; `1` on 22,569, a cutout of the pours around it; `2` on 52, all of one board. **Unknown.** What kind 2 is.
+- **`ISBOARDCUTOUT=TRUE`** marks a hole through the board: 195 regions, each also `KEEPOUT=TRUE` with a keepout byte (§5) of 0.
+- **`V7_LAYER`** is a layer token. 170 regions lack it, the 195 board cutouts state `MULTILAYER` on layer 56, and 77 regions state `CONNECT` on layer 1 or 32. On the other 107,476 it is the token of the layer byte's layer, with `KEEPOUT` for layer 56.
+- **A pour's regions** carry the index of their polygon and no net of their own: 26,621 regions. The net is the `NET` of the `Polygons6` record. 464 tracks carry a polygon index the same way: the lines of a hatched pour.
+
 ## Open questions
 
 - The framing and contents of the storages marked **Unknown.** in §2.
-- The flag bits of the common header, and the polygon indexes past the end of `Polygons6` (§5).
+- The other flag bits of the common header, and the polygon indexes past the end of `Polygons6` (§5).
 - What the GUID entries of `FileVersionInfo` mark (§3).
 - The code page of bytes above `0x7F`, and what the repeated `UNICODE` key carries (§4).
 - The layer numbers of the tokens marked † and the layers `MECHANICAL31` and `CONNECT` name (§6).
 - What Altium draws for a board shape arc whose ends do not lie on its vertices (§7).
-- The sense of a component's `ROTATION` on the bottom side, and the keys of `Components6` not listed (§9).
+- The keys of `Components6` not listed (§9).
 - What Altium shows as the designator of a component whose designator text is empty (§9).
+- The point a rotated fill turns about (§10).
+- A via's diameters in modes 1 and 2, and what the per-layer entries hold in mode 0 where they differ from the diameter (§11).
+- A pad's figures in modes 1 and 2, the cut of an octagon's corners, the frame of a slot's rotation, blocks 2 to 4, and what puts instances of one footprint three and four units apart (§12).
+- Region kind 2, and the 5 region arcs whose ends fit neither direction (§13).
 
 ## What the reader states
 
-`src/boards/altium/document.ts` writes a board as a Universal Board document (`docs/schemas/universal-board.md`). So far it states the layers, the outline, the placed components and the net names.
+`src/boards/altium/document.ts` writes a board as a Universal Board document (`docs/schemas/universal-board.md`). It states the layers, the outline, the components with their footprints and padstacks, the nets, the copper and the drawings. Texts, the figures on internal plane layers, mask and paste openings, layer thicknesses and design rules are not read yet.
 
 | In the document | From the file |
 | --- | --- |
-| Lengths | Micrometres, exact to the file's unit: a text record's `mil` value × 25.4, relative to the origin (§7). |
+| Lengths | Micrometres, exact to the file's unit: a count × 0.00254 or a text record's `mil` value × 25.4, relative to the origin (§7). |
 | `layers` | The copper stack top to bottom (§6), an internal plane with `plane`; then layers 33 to 38, 55, 56 and 73 and the enabled mechanical layers, in number order. Overlays are `silkscreen`, paste and solder layers `paste` and `soldermask`, every other one `drawing`. Layer 74 is every copper layer at once and is not listed. |
-| A layer's `opposite` | The copper layer as far from the other side of the stack; the other side's overlay, paste and solder layer. |
+| A layer's `opposite` | The copper layer as far from the other side of the stack; the other side's overlay, paste and solder layer; a mechanical layer's partner in its pair (§6). |
 | A repeated layer name | The later layer in the list gets ` (2)` after its name. |
-| The outline | The board shape (§7), on a layer named `outline`. |
+| The outline | The board shape (§7), on a layer named `outline`. A region marked as a board cutout (§13) is a void of it. |
 | A component's key | Its designator text; where that is empty, `SOURCEDESIGNATOR`; where both are missing, `component 1`, `component 2` in file order. A designator a board shows twice gets ` (2)` on the later component. |
 | A component's `layer` | A copper layer: the stack layer `LAYER` names; for an overlay, paste or solder token the outer copper layer of that side; for a token with no side (`DRILLGUIDE`) the top layer, since the file places such a component unmirrored. |
-| A component's `footprint` | `PATTERN`; where it is empty, `footprint 1`, `footprint 2` in file order. No pad is stated yet. |
+| A component's `rotation` | `ROTATION` on the top side. On the bottom side `ROTATION` plus half a turn: the document mirrors a bottom footprint left to right, which is the file's flip (§9) turned half way round. |
+| A component's `footprint` | `PATTERN`; where it is empty, `footprint 1`, `footprint 2` in file order. The footprint is the component's own primitives with its placement undone. Components whose footprints agree to within the grid's rounding (§12) share one entry, stated with the coordinates of an unrotated top-side component where there is one, else of the first in file order. A footprint that differs beyond that under the same name gets ` (2)`, ` (3)` after it. A component's placed pad therefore lies within 14.4 nm of the file's coordinate, because equal footprint instances share one entry; copper on a net keeps the file's coordinates exactly. |
+| A footprint's pads | The component's pads: `pin` the pad's name, `padstack` its padstack, and its rotation in the footprint's frame. A pad with no name states no pin. |
+| A padstack | A pad's figures by layer, its hole and whether the hole is plated. A slot is a hole with a width, a height and a rotation. Equal padstacks are one entry, named `padstack 1`, `padstack 2` in the order first met; the file names none. A figure on layer 74 is stated on every copper layer. |
+| `nets` | Every net of `Nets6` with the pins of the pads that carry its index. |
+| `copper` | Under a net: tracks and arcs as `tracks`, fills and regions as `pours`, vias as `vias`. Copper on no net is under the empty name. A pour's region takes its polygon's net (§13). A component's copper on a net is here, and its copper on no net is in the footprint's drawings. |
+| A via | Its position, its span as two layer names, and a padstack of its diameter on each layer of the span, with no figure on a layer its pad is removed from (§11). |
+| A pad of no component | A via with the pad's padstack and rotation. On the bottom side it names the padstack's mirrored entry, `<name> (mirrored)`. |
+| A keepout (§5) | A drawing on a layer named `<layer> keepout`, of type `drawing`, listed after the file's layers, with the other side's keepout layer as its `opposite`. |
+| `drawings` | Every other track, arc, fill and region of kind 0, on its layer: the board's own under `drawings`, a component's in its footprint. |
+| Left out | Figures on internal plane layers, regions of kind 1 and 2, regions whose outline is fewer than three vertices, and texts. A pour states its own voids, so a kind 1 region adds nothing to it. The board's note counts its regions of kind 2 and its pads on a net that have no name. |
 
 No file examined reaches the `component N` or `footprint N` name.

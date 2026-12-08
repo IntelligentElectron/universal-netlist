@@ -9,6 +9,9 @@ export const dielectricName = (n: number): string => `dielectric ${n}`;
 /** The layer of a board outline that the file keeps on no layer of its own. */
 export const OUTLINE_LAYER = "outline";
 
+/** The layer that holds what keeps copper out of a copper layer, where the file draws it on the copper layer itself. */
+export const keepoutLayerName = (layer: string): string => `${layer} keepout`;
+
 /** A padstack placed on the bottom with no footprint to mirror it: its layers and figures swapped. */
 export const mirroredPadstackName = (name: string): string => `${name} (mirrored)`;
 
