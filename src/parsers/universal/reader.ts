@@ -163,7 +163,7 @@ interface UniversalNetlistSchemaCodec {
 }
 
 /** Recursively order object keys for a reproducible JSON representation. */
-const canonicalize = (value: unknown): unknown => {
+export const canonicalize = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(canonicalize);
   if (!isObject(value)) return value;
 

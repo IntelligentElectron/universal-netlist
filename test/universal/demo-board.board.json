@@ -1,0 +1,426 @@
+{
+  "universalBoardSchemaVersion": 1,
+  "metadata": {
+    "generatedAt": "2026-12-07T12:00:00.000Z",
+    "boardHash": "sha256:4a4c990725750d172e5c0ad4678b4f184af815fb987e331aacb139b8b3f78eb4",
+    "origin": {
+      "type": "native"
+    }
+  },
+  "layers": [
+    {
+      "name": "F.Mask",
+      "type": "soldermask",
+      "thickness": 10,
+      "opposite": "B.Mask"
+    },
+    {
+      "name": "F.Cu",
+      "type": "copper",
+      "thickness": 35,
+      "opposite": "B.Cu"
+    },
+    {
+      "name": "core",
+      "type": "dielectric",
+      "thickness": 1510,
+      "material": "FR4",
+      "dielectricConstant": 4.5
+    },
+    {
+      "name": "B.Cu",
+      "type": "copper",
+      "thickness": 35,
+      "opposite": "F.Cu"
+    },
+    {
+      "name": "B.Mask",
+      "type": "soldermask",
+      "thickness": 10,
+      "opposite": "F.Mask"
+    },
+    {
+      "name": "F.Silkscreen",
+      "type": "silkscreen",
+      "opposite": "B.Silkscreen"
+    },
+    {
+      "name": "B.Silkscreen",
+      "type": "silkscreen",
+      "opposite": "F.Silkscreen"
+    },
+    {
+      "name": "Edge.Cuts",
+      "type": "outline"
+    }
+  ],
+  "nets": {
+    "GND": {
+      "C1": [
+        "2"
+      ],
+      "U1": [
+        "4"
+      ],
+      "J1": [
+        "1"
+      ]
+    },
+    "+3V3": {
+      "C1": [
+        "1"
+      ],
+      "U1": [
+        "8"
+      ]
+    }
+  },
+  "components": {
+    "C1": {
+      "footprint": "C_0402",
+      "layer": "F.Cu",
+      "x": 12000,
+      "y": 8000,
+      "rotation": 90,
+      "properties": {
+        "value": "100n"
+      }
+    },
+    "U1": {
+      "footprint": "SOIC-8",
+      "layer": "B.Cu",
+      "x": 20000,
+      "y": 8000,
+      "rotation": 0
+    }
+  },
+  "footprints": {
+    "C_0402": {
+      "pads": [
+        {
+          "pin": "1",
+          "x": -480,
+          "y": 0,
+          "padstack": "smd_0402"
+        },
+        {
+          "pin": "2",
+          "x": 480,
+          "y": 0,
+          "padstack": "smd_0402"
+        }
+      ],
+      "drawings": {
+        "F.Silkscreen": [
+          {
+            "points": [
+              [
+                -900,
+                -450
+              ],
+              [
+                900,
+                -450
+              ]
+            ],
+            "width": 120
+          }
+        ]
+      }
+    },
+    "SOIC-8": {
+      "pads": [
+        {
+          "pin": "1",
+          "x": -2700,
+          "y": 1905,
+          "padstack": "smd_soic"
+        },
+        {
+          "pin": "2",
+          "x": -2700,
+          "y": 635,
+          "padstack": "smd_soic"
+        },
+        {
+          "pin": "3",
+          "x": -2700,
+          "y": -635,
+          "padstack": "smd_soic"
+        },
+        {
+          "pin": "4",
+          "x": -2700,
+          "y": -1905,
+          "padstack": "smd_soic"
+        },
+        {
+          "pin": "5",
+          "x": 2700,
+          "y": -1905,
+          "padstack": "smd_soic"
+        },
+        {
+          "pin": "6",
+          "x": 2700,
+          "y": -635,
+          "padstack": "smd_soic"
+        },
+        {
+          "pin": "7",
+          "x": 2700,
+          "y": 635,
+          "padstack": "smd_soic"
+        },
+        {
+          "pin": "8",
+          "x": 2700,
+          "y": 1905,
+          "padstack": "smd_soic"
+        }
+      ]
+    }
+  },
+  "padstacks": {
+    "smd_0402": {
+      "pads": {
+        "F.Cu": {
+          "shape": "rectangle",
+          "width": 560,
+          "height": 620
+        },
+        "F.Mask": {
+          "shape": "rectangle",
+          "width": 660,
+          "height": 720
+        }
+      }
+    },
+    "smd_soic": {
+      "pads": {
+        "F.Cu": {
+          "shape": "roundrect",
+          "width": 1550,
+          "height": 600,
+          "radius": 150
+        }
+      }
+    },
+    "via_0.6": {
+      "drill": 300,
+      "pads": {
+        "F.Cu": {
+          "shape": "circle",
+          "width": 600
+        },
+        "B.Cu": {
+          "shape": "circle",
+          "width": 600
+        }
+      }
+    },
+    "hole_3200": {
+      "slot": {
+        "width": 3200,
+        "height": 1600.00254,
+        "rotation": 90
+      },
+      "plated": false,
+      "pads": {
+        "F.Mask": {
+          "shape": "polygon",
+          "points": [
+            [
+              -2000,
+              0
+            ],
+            [
+              2000,
+              0,
+              0,
+              0,
+              "ccw"
+            ],
+            [
+              -2000,
+              0,
+              0,
+              0,
+              "ccw"
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "copper": {
+    "GND": {
+      "tracks": [
+        {
+          "layer": "F.Cu",
+          "width": 250,
+          "points": [
+            [
+              12480,
+              8000
+            ],
+            [
+              15000,
+              8000
+            ]
+          ],
+          "cap": "square"
+        }
+      ],
+      "vias": [
+        {
+          "x": 15000,
+          "y": 8000,
+          "padstack": "via_0.6"
+        }
+      ],
+      "pours": [
+        {
+          "layer": "B.Cu",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              30000,
+              0
+            ],
+            [
+              30000,
+              20000
+            ],
+            [
+              0,
+              20000
+            ]
+          ],
+          "voids": [
+            [
+              [
+                14500,
+                7500.5
+              ],
+              [
+                15500,
+                7500.5
+              ],
+              [
+                15500,
+                8500
+              ],
+              [
+                14500,
+                8500
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    "": {
+      "vias": [
+        {
+          "x": 3000,
+          "y": 3000,
+          "rotation": 45,
+          "padstack": "hole_3200"
+        }
+      ]
+    }
+  },
+  "drawings": {
+    "Edge.Cuts": [
+      {
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            30000,
+            0
+          ],
+          [
+            30000,
+            20000
+          ],
+          [
+            0,
+            20000
+          ]
+        ]
+      }
+    ],
+    "F.Silkscreen": [
+      {
+        "text": "1",
+        "x": 12000,
+        "y": 9200,
+        "height": 800,
+        "rotation": 0,
+        "charWidth": 600,
+        "lineWidth": 120,
+        "spacing": 150,
+        "justify": "center",
+        "shapes": [
+          {
+            "points": [
+              [
+                12000,
+                9200
+              ],
+              [
+                12000,
+                10000
+              ],
+              [
+                11800,
+                9800
+              ]
+            ],
+            "width": 120
+          }
+        ]
+      }
+    ]
+  },
+  "rules": {
+    "defaults": {
+      "trackWidth": 200,
+      "clearance": 150,
+      "viaPadstacks": [
+        "via_0.6"
+      ]
+    },
+    "netClasses": {
+      "Power": {
+        "nets": [
+          "+3V3",
+          "GND"
+        ],
+        "trackWidth": {
+          "F.Cu": 400,
+          "B.Cu": 500
+        }
+      }
+    },
+    "nets": {
+      "GND": {
+        "properties": {
+          "Max Via Count": "4"
+        }
+      }
+    }
+  },
+  "netProperties": {
+    "+3V3": {
+      "VOLTAGE": "3.3"
+    }
+  }
+}

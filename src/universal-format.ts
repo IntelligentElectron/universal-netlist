@@ -15,3 +15,6 @@ export const universalNetlistName = (filePath: string): string => {
   const basename = path.basename(filePath);
   return basename.slice(0, -UNIVERSAL_NETLIST_SUFFIX.length);
 };
+
+/** Schema version written by new Universal Board exports. */
+export const UNIVERSAL_BOARD_SCHEMA_VERSION = 1 as const;

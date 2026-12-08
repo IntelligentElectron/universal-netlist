@@ -8,6 +8,8 @@ scope.
 The current version is **4**. Readers for every earlier version stay registered,
 so a file written by any released build remains loadable.
 
+The `*.board.json` schema has its own history, under [Universal Board](#universal-board).
+
 | Version | Date | Status |
 |---|---|---|
 | [4](#version-4) | 2026-11-21 | Current |
@@ -136,3 +138,22 @@ definition for the rules a new version has to follow. In short: add the codec,
 keep every older reader registered, advance
 `UNIVERSAL_NETLIST_SCHEMA_VERSION` only once the codec exists, keep a fixture
 for every supported version, and add an entry here.
+
+---
+
+## Universal Board
+
+Every change to the on-disk `*.board.json` schema, newest first. The current version is
+**1**.
+
+| Version | Date | Status |
+|---|---|---|
+| [1](#universal-board-version-1) | 2026-12-07 | Current |
+
+### Universal Board version 1
+
+**2026-12-07**
+
+The first version of the [Universal Board schema](universal-board.md): `metadata`,
+`layers`, `nets`, `components`, `footprints`, `padstacks`, `copper`, `drawings`, `rules`
+and `netProperties`, with lengths in micrometres and the board seen from the top.
