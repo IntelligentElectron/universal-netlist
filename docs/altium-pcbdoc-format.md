@@ -460,7 +460,7 @@ One block each, opening with the common header (§5).
 - **A full circle** is an arc whose angles are 360 degrees apart: 20,112 of the 57,675 arcs.
 - **A fill** is the rectangle between its two corners. 1,581 of the 2,434 fills are rotated. **Unconfirmed:** the rectangle turns about its centre.
 - 401 tracks have a width of 0 or less.
-- **Against the films:** eight fixture boards ship Gerber files Altium plotted. Their 58 copper films (`GTL`, `GBL` and `G1` to `G10`) were drawn from the tracks, arcs, fills, regions, pads and vias read as this document states, and compared with the films on a grid of 25 micrometres. No film lacks anything the records state. What the films hold beyond them is text on copper (§2, `Texts6`) and one pad of 50 pixels on the `G4` film of four boards.
+- **Against the films:** eight fixture boards ship Gerber files Altium plotted. Their 58 copper films (`GTL`, `GBL` and `G1` to `G10`) were drawn from the tracks, arcs, fills, regions, pads and vias read as this document states, and compared with the films on a grid of 25 micrometres. No film lacks anything the records state. What the films hold beyond them is one pad of 50 pixels on the `G4` film of four boards; the text on copper they held is stated now (§16).
 - **Two more fixture boards** ship films (§15). The Infinity ESC's `GTL` and `GBL` differ from the document by no pixel. On NFC-WISP `GTL` differs by none, `G1` holds 44 pixels of one pad the film draws and the document does not, and `GBL` differs by 53 pixels, the pad of §15.
 - **A film `Gn`** is the n-th mid layer of the copper stack counted from the top (§6), whatever its layer number: on the LimeSDR-USB boards the stack runs through layers 1, 2, 3, 4, 5, 10, 11, 6, 7, 8, 9, 32, and `G5` is layer 10.
 
@@ -630,6 +630,76 @@ An internal plane (layers 39 to 54, §6) is copper everywhere except where somet
 - **Unknown.** What a figure on layer 74 or a keepout does to a plane. No board has either on a plane.
 - **Unconfirmed:** the spokes turn with the pad. The document states the relief in the padstack, so a pad turned by other than a quarter turn has its spokes turned with it. Every relief on a film belongs to a hole turned by a multiple of 90 degrees, where both readings draw the same figure.
 
+## 16. Texts
+
+A `Texts6` record (§5) is two blocks: the main block and the string. Offsets are decimal, in the main block; lengths are in the file's unit.
+
+| Offset | Size | Field |
+| --- | --- | --- |
+| 0 | 13 | The common header (§5): layer, flags, net, polygon, component |
+| 13 | i32 × 2 | The text's point, x and y |
+| 21 | i32 | Height |
+| 25 | u16 | Stroke font: 1 Default, 2 Sans Serif, 3 Serif |
+| 27 | f64 | Rotation in degrees, counter-clockwise; 360 occurs and is 0 |
+| 35 | u8 | Mirrored |
+| 36 | i32 | Stroke width |
+| 40 | u8 | The text is its component's comment |
+| 41 | u8 | The text is its component's designator (§9) |
+| 43 | u8 | How the text is drawn: 0 with a stroke font, 1 with a TrueType font |
+| 44 | u8 | Bold |
+| 45 | u8 | Italic |
+| 46 | 64 | The TrueType font's name, UTF-16, zero-ended |
+| 110 | u8 | Inverted |
+| 111 | i32 | The border of an inverted text |
+| 115 | u32 | The text's index in `WideStrings6` |
+| 123 | u8 | The inverted text uses a frame |
+| 124 | i32 × 2 | The frame's width and height |
+| 132 | u8 | Justification in the frame, 1 to 9 |
+| 133 | i32 | Offset of the text from the frame |
+| 230 | u8 | The text is set in a frame, which places and wraps it |
+
+The string block is a length byte and that many bytes of one code page, so it holds 255 bytes at most. `WideStrings6` holds the whole string in UTF-16 under the index at `+115`.
+
+- **Export:** on the LimeSDR-USB 1v4s fixture the fields above equal the `X`, `Y`, `HEIGHT`, `FONT`, `ROTATION`, `MIRROR`, `WIDTH`, `COMMENT`, `DESIGNATOR`, `USETTFONTS`, `BOLD`, `ITALIC`, `FONTNAME`, `INVERTED`, `MULTILINE` and frame values of Altium's ASCII export on 2,925 of the 2,939 text records, paired by point, height and string, since the export lists texts in another order.
+- **How a text is drawn:** over the 124,510 texts of 218 boards the bytes at `+43` and `+160` hold the same value on every text (0 on 119,893, 1 on 4,617). The byte at `+45` differs from them on 4,418 texts, so it is the italic switch. Every text the films draw as strokes has 0 at `+43`. No text of a third kind (a barcode) occurs.
+- **Fonts:** 112,147 stroke texts use the Default font (207 boards), 7,746 Sans Serif (30 boards), none Serif. 4,617 texts on 98 boards are TrueType. A stroke text's name field still holds a font name, `Arial` on most; it says nothing about a stroke text.
+- **The string:** the Unicode string under the text's index equals the string block on 101,824 texts, is the same text with characters the code page lacks on 249, and is the whole of a string the block cuts at 255 bytes on 47. 22,350 texts have no Unicode string, on boards whose `WideStrings6` holds fewer strings than the board has texts. A text whose string block is empty is empty: on 40 such texts the index names a one-character string that is not the text's.
+- **Inverted:** 1,257 texts have the byte at `+110` set, 1,256 of them TrueType. **Unknown.** What Altium draws for them; the document states such a text as any other.
+- **Layers:** 53,609 texts are on the top overlay, 36,328 on the bottom overlay, 33,262 on mechanical layers, 272 on copper, 988 on layer 73.
+
+### A component's texts
+
+Each component has one designator text and one comment text (41,843 of each). `NAMEON` and `COMMENTON` of the component (§9) say whether each is drawn.
+
+- **Against the films:** on the overlay and copper films of the ten fixture boards with Gerber files, 3,323 of the 3,324 designator texts of a component with `NAMEON=TRUE` are drawn, stroke for stroke, and 0 of the 566 with `NAMEON=FALSE`. The one missing is R2 of NFC-WISP, the part whose pad the outputs hold in another state (§15): its film draws the designator 0.15 mm from where the board holds it.
+- 1 of 1 comment text with `COMMENTON=TRUE` is drawn and 0 of 4,004 with `COMMENTON=FALSE`.
+
+### Special strings
+
+A string that begins with a dot names a value Altium fills in when it draws the text. 19,783 texts are `.Designator` (in either case), 4 `.Comment`, 68 some other name.
+
+- **`.Designator`** texts are free texts that belong to a component, neither its designator text nor its comment text, on mechanical layers. The assembly films of five fixture boards (`GM7` and `GM8` of the nRF52840 development board, `GM14` and `GM15` of the four LimeSDR-USB boards) draw the component's designator, the string of its designator text, at the point of every single-line one, whether the component's `NAMEON` is `TRUE` or `FALSE`: on the nRF52840 board's `GM7` 159 with `TRUE` and 171 with `FALSE`, on LimeSDR-USB 1v4 `GM14` 450 and 122, on its `GM15` 269 and 4. Drawn from the document, those films lack no pixel of these texts. So `NAMEON` switches the designator text and no other.
+- The reader takes every string that begins with a dot and a letter as such a name. The 37 it states on 218 boards carry 22 names, each a special string or a parameter of the project (`.PCB_TITLE`, `.Print_Date`, `.VariantName`, `.legend`); no literal text begins that way.
+- **Unknown.** What Altium draws for any other name. The fixture boards hold `.PCBNumber`, `.PCBRevision` and `.ProductName`, each in a TrueType font, and no film settles their values.
+
+### The Default stroke font
+
+Altium plots a stroke text as line draws of a round aperture of the stroke width. With each draw brought into the text's frame (the point subtracted, the rotation undone, x negated for a mirrored text, divided by the height), every end of every stroke lies on a whole sixth of the height, x from 0 to 5/6 and y from -2/6 to 7/6. All strokes are straight. A single-line text starts at its point with its baseline through the point, and a capital is one height tall.
+
+- **The table:** 74 characters were measured, each as the strokes most of its occurrences share: the space and `# % ( ) + , - . / 0-9 : = > A-Z _ a-z` without `j` and `q`. `src/boards/altium/glyphs.ts` holds them.
+- **The advance** to the next character is one height, and 5/6 of it after `1 I i l t f ( ) . : >`. `%` occurs only at the end of a line, so its advance is unknown.
+- **Fit:** 4,083 single-line texts of the fixture films are drawn stroke for stroke by the table: 3,323 designators, 759 free texts and 1 comment.
+- **Occurrences** of each character in those texts: space 763, `#` 8, `%` 8, `(` 40, `)` 44, `+` 14, `,` 11, `-` 64, `.` 110, `/` 54, `0` 595, `1` 1,716, `2` 1,288, `3` 1,048, `4` 752, `5` 671, `6` 592, `7` 572, `8` 519, `9` 517, `:` 148, `=` 26, `>` 4, `A` 260, `B` 135, `C` 1,622, `D` 224, `E` 200, `F` 342, `G` 141, `H` 33, `I` 253, `J` 99, `K` 26, `L` 201, `M` 293, `N` 382, `O` 116, `P` 225, `Q` 17, `R` 1,378, `S` 230, `T` 318, `U` 80, `V` 70, `W` 56, `X` 80, `Y` 58, `Z` 1, `_` 76, `a` 186, `b` 48, `c` 139, `d` 69, `e` 237, `f` 32, `g` 58, `h` 79, `i` 266, `k` 56, `l` 155, `m` 208, `n` 220, `o` 278, `p` 118, `r` 179, `s` 173, `t` 242, `u` 54, `v` 3, `w` 14, `x` 2, `y` 45, `z` 23.
+- **Coverage:** of the stroke texts in the Default font outside a frame on 218 boards, 1,611 hold a character the table lacks. The most frequent are `±` 258, `µ` 242, `Ω` 234, `}` 213, `*` 183, `j` 172, `@` 117, `'` 99.
+- **Against the films, pixel by pixel:** the top and bottom overlay films of the ten boards were added to the comparison of §10, 20 films. A text the document states without lines is left out of both pictures with a box along its line. 9 films then differ by no pixel, one is empty, 9 differ only by what texts set in a frame draw outside that box (with the frames left out as well, by no pixel), and the bottom overlay of NFC-WISP differs by the designator of R2 alone. The copper films differ by no pixel where text on copper was their gap.
+
+### A text in a frame
+
+7,848 texts are set in a frame (`+230`): the frame's width and height at `+124`, one of nine justifications at `+132`. The string may hold line breaks, and the frame wraps a line longer than its width.
+
+- **Observed:** with justification 2 a line starts one stroke width from the frame's left edge; with 5 it is centred; the lines are centred vertically by their extent including descenders. That places 609 of the 764 lines of framed texts on the fixture films.
+- **Unknown.** The other justifications, the pitch between lines, and where a line wraps. Two long lines of one framed note on the `GM1` film of two LimeSDR-USB boards differ from the table by one stroke of a `.`.
+
 ## Open questions
 
 - The framing and contents of the storages marked **Unknown.** in §2.
@@ -646,10 +716,11 @@ An internal plane (layers 39 to 54, §6) is copper everywhere except where somet
 - Region kind 2, and the 5 region arcs whose ends fit neither direction (§13).
 - The rule that sizes an opening in `Rule` mode where the board's rules carry queries of their own, and whether a pad or a via with its own expansion is opened from the hole (§14).
 - A slot or a square hole through a plane, a hole on a plane's net that is not connected, a relief of other than four spokes, and the NFC-WISP pad its outputs draw larger (§15).
+- The strokes of the Sans Serif and Serif fonts and of the characters the Default table lacks, the advance of `%`, the placing of a text in a frame, the value of every special string but `.Designator`, and what an inverted text draws (§16).
 
 ## What the reader states
 
-`src/boards/altium/document.ts` writes a board as a Universal Board document (`docs/schemas/universal-board.md`). It states the layers, the outline, the components with their footprints and padstacks, the nets, the copper, the drawings, the mask and paste openings and the internal planes. Texts, layer thicknesses and design rules are not read yet.
+`src/boards/altium/document.ts` writes a board as a Universal Board document (`docs/schemas/universal-board.md`). It states the layers, the outline, the components with their footprints and padstacks, the nets, the copper, the drawings, the mask and paste openings, the internal planes and the texts. Layer thicknesses and design rules are not read yet.
 
 | In the document | From the file |
 | --- | --- |
@@ -674,6 +745,7 @@ An internal plane (layers 39 to 54, §6) is copper everywhere except where somet
 | A via's mask opening from the hole (§14) | A circle of the hole plus twice the expansion on the solder layer. |
 | A keepout (§5) | A drawing on a layer named `<layer> keepout`, of type `drawing`, listed after the file's layers, with the other side's keepout layer as its `opposite`. |
 | `drawings` | Every other track, arc, fill and region of kind 0, on its layer: the board's own under `drawings`, a component's in its footprint. |
-| Left out | Figures on layer 74 and keepouts on an internal plane layer, regions of kind 1 and 2 off the planes, regions whose outline is fewer than three vertices, and texts. A pour states its own voids, so a kind 1 region adds nothing to it. The board's note counts its regions of kind 2 and its pads on a net that have no name. |
+| A text (§16) | A text in the board's `drawings` on its layer, a component's too, at its real place: the string, the point, the height, the rotation, `mirrored`, the stroke width as `lineWidth` and the font's name (`Default`, `Sans Serif`, `Serif`, or the TrueType font). The string is the Unicode string where the file has one. A text in the Default font outside a frame whose every character is in the measured table states `shapes`, the lines that draw it. A `.Designator` text states its component's designator. A designator text of a component with `NAMEON=FALSE`, a comment text of one with `COMMENTON=FALSE`, and a text with no characters or no height are not stated. The board's note counts the texts without `shapes` and, apart from them, the special strings stated by name. |
+| Left out | Figures on layer 74 and keepouts on an internal plane layer, regions of kind 1 and 2 off the planes, regions whose outline is fewer than three vertices, and the texts a component switches off. A pour states its own voids, so a kind 1 region adds nothing to it. The board's note counts its regions of kind 2 and its pads on a net that have no name. |
 
 No file examined reaches the `component N` or `footprint N` name.

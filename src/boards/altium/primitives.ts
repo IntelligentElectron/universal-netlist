@@ -129,6 +129,29 @@ export interface Pad extends Head {
   readonly figure: (layer: number) => PadFigure;
 }
 
+/** A text. `kind`: 0 drawn with a stroke font, 1 with a TrueType font. */
+export interface Text extends Head {
+  readonly x: number;
+  readonly y: number;
+  readonly height: number;
+  /** The stroke font: 1 Default, 2 Sans Serif, 3 Serif. */
+  readonly strokeFont: number;
+  readonly rotation: number;
+  readonly mirrored: boolean;
+  /** The width of the strokes of a stroke font. */
+  readonly strokeWidth: number;
+  /** The component's comment text. */
+  readonly comment: boolean;
+  /** The component's designator text. */
+  readonly designator: boolean;
+  readonly kind: number;
+  /** The TrueType font's name. */
+  readonly fontName: string;
+  /** Set inside a frame, which places and wraps it. */
+  readonly framed: boolean;
+  readonly text: string;
+}
+
 export interface RegionVertex {
   readonly x: number;
   readonly y: number;
@@ -322,6 +345,52 @@ const VERTEX = 37;
  * the outline, a u32 count and one more vertex than it counts, and each hole, a u32
  * count and that many points as pairs of f64.
  */
+/** The Unicode strings of the texts, by the index a text carries: index u32, byte length u32, UTF-16. */
+const wideStrings = (doc: PcbDoc): Map<number, string> => {
+  const data = readStream(doc, "WideStrings6/Data");
+  const strings = new Map<number, string>();
+  for (let at = 0; data && at + 8 <= data.length;) {
+    const length = data.readUInt32LE(at + 4);
+    strings.set(
+      data.readUInt32LE(at),
+      data
+        .subarray(at + 8, at + 8 + length)
+        .toString("utf16le")
+        .replace(/\0+$/, "")
+    );
+    at += 8 + length;
+  }
+  return strings;
+};
+
+export const readTexts = (doc: PcbDoc): Text[] | string => {
+  const wide = wideStrings(doc);
+  return decode(doc, "Texts6", 0, 46, (b, blocks) => {
+    // The string block holds up to 255 bytes of one code page; the Unicode string is the
+    // whole text. A text whose string block is empty is empty, whatever its index names.
+    const stored = blocks[1].length
+      ? blocks[1].subarray(1, 1 + blocks[1][0]).toString("latin1")
+      : "";
+    const whole = b.length >= 119 ? wide.get(b.readUInt32LE(115)) : undefined;
+    return {
+      ...head(b),
+      x: b.readInt32LE(13),
+      y: b.readInt32LE(17),
+      height: b.readInt32LE(21),
+      strokeFont: b.readUInt16LE(25),
+      rotation: b.readDoubleLE(27),
+      mirrored: b[35] !== 0,
+      strokeWidth: b.readInt32LE(36),
+      comment: b[40] !== 0,
+      designator: b[41] !== 0,
+      kind: b[43],
+      fontName: b.length >= 110 ? b.subarray(46, 110).toString("utf16le").split("\0")[0] : "",
+      framed: b.length > 230 && b[230] !== 0,
+      text: stored ? (whole ?? stored) : "",
+    };
+  });
+};
+
 export const readRegions = (doc: PcbDoc): Region[] | string => {
   // every board examined holds both storages; one with Regions6 alone would lose its regions here
   if (!readStream(doc, "ShapeBasedRegions6/Data") && readStream(doc, "Regions6/Data")?.length)

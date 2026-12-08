@@ -31,6 +31,7 @@ import {
   readFills,
   readPads,
   readRegions,
+  readTexts,
   readTracks,
   readVias,
   type Arc,
@@ -41,16 +42,11 @@ import {
   type PadFigure,
   type Region,
   type RegionVertex,
+  type Text,
   type Track,
 } from "./primitives.js";
-import {
-  PRIMITIVE_STREAMS,
-  readPrimitives,
-  readStream,
-  readTextRecords,
-  type PcbDoc,
-  type TextRecord,
-} from "./pcbdoc.js";
+import { strokeText } from "./glyphs.js";
+import { readStream, readTextRecords, type PcbDoc, type TextRecord } from "./pcbdoc.js";
 
 /** A number as a text record writes it; the decimal separator can be a comma. */
 export const textNumber = (text: string | undefined): number =>
@@ -294,27 +290,6 @@ const ring = (contour: OutlineContour): BoardPoint[] => {
   return repeats && last.length === 2 && contour.closed !== false ? points.slice(0, -1) : points;
 };
 
-/**
- * The designator each component shows on the board: the string of its designator text,
- * by component index. Texts6 block 0 holds the component at +7 and the designator flag
- * at +41; block 1 is the string, a length byte and that many characters.
- */
-const shownDesignators = (doc: PcbDoc): Map<number, string> | string => {
-  const shown = new Map<number, string>();
-  const data = readStream(doc, "Texts6/Data");
-  if (!data) return shown;
-  const texts = readPrimitives(data, PRIMITIVE_STREAMS.Texts6);
-  if (typeof texts === "string") return `Texts6: ${texts}`;
-  for (const { blocks } of texts) {
-    const [head, string] = blocks;
-    if (head.length <= 41 || !head[41] || string.length < 1) continue;
-    const component = head.readUInt16LE(7);
-    if (!shown.has(component))
-      shown.set(component, string.subarray(1, 1 + string[0]).toString("latin1"));
-  }
-  return shown;
-};
-
 /** What the file holds that the document does not state yet, as counts. */
 export interface PcbDocLeftOut {
   /** Figures on every layer at once, and keepouts on a plane layer: what they do to a plane is not stated. */
@@ -338,6 +313,10 @@ export interface PcbDocLeftOut {
    * among several, smaller than the figure, or on a figure off the outer copper layers.
    */
   maskOpenings: number;
+  /** Texts stated without the lines that draw them: a font, a character or a setting this reader has no strokes for. Special strings are counted apart. */
+  textsWithoutShapes: number;
+  /** Texts whose string names a value the board fills in, stated as stored. */
+  specialStrings: number;
 }
 
 export interface PcbDocDocument {
@@ -691,6 +670,31 @@ export const holeOnPlane = (
   return onNet && plane.style !== 2 ? { ...antipad, leftOut: "planeConnections" } : antipad;
 };
 
+/** The names of the stroke fonts, by their number in a text record. */
+const STROKE_FONTS = ["Default", "Sans Serif", "Serif"];
+
+/**
+ * What a text states: nothing, or its string and whether the reader has strokes for the way
+ * it is set. `shown` is the component's switch for a designator or a comment text;
+ * `designator` is the designator of the text's component. The rules, in order, are those of
+ * `docs/decision-tables/altium-texts`.
+ */
+export const textStated = (
+  t: Pick<Text, "text" | "height" | "designator" | "comment" | "kind" | "strokeFont" | "framed">,
+  shown: boolean,
+  designator: string | undefined
+): { text: string; strokes: boolean; leftOut?: "specialStrings" } | undefined => {
+  if (t.height <= 0 || !t.text.trim()) return undefined;
+  // a designator or a comment its component switches off is on no film
+  if ((t.designator || t.comment) && !shown) return undefined;
+  const strokes = t.kind === 0 && t.strokeFont === 1 && !t.framed;
+  if (/^\.designator\s*$/i.test(t.text) && designator) return { text: designator, strokes };
+  // any other name after a dot is a value the board fills in, and no film shows which
+  if (/^\.[A-Za-z_]/.test(t.text))
+    return { text: t.text, strokes: false, leftOut: "specialStrings" };
+  return { text: t.text, strokes };
+};
+
 /** Read a .PcbDoc as a Universal Board document, or return an error message. */
 export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
   const boards = records(doc, "Board6");
@@ -703,8 +707,13 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
   if (typeof componentRecords === "string") return componentRecords;
   const polygonRecords = records(doc, "Polygons6");
   if (typeof polygonRecords === "string") return polygonRecords;
-  const shown = shownDesignators(doc);
-  if (typeof shown === "string") return shown;
+  // The designator each component shows on the board: the string of its designator text.
+  const texts = readTexts(doc);
+  if (typeof texts === "string") return texts;
+  const shown = new Map<number, string>();
+  for (const t of texts)
+    if (t.designator && t.component !== undefined && !shown.has(t.component))
+      shown.set(t.component, t.text);
   const tracks = readTracks(doc);
   if (typeof tracks === "string") return tracks;
   const arcs = readArcs(doc);
@@ -757,6 +766,8 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     unknownPadShapes: 0,
     unnamedPins: 0,
     maskOpenings: 0,
+    textsWithoutShapes: 0,
+    specialStrings: 0,
   };
 
   // Layer names: every layer number's, the outline's, and a keepout layer's per copper layer.
@@ -1003,6 +1014,40 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     else if (r.kind === 1 && isPlaneLayer(r.layer)) state(r, regionShape(r));
     else if (r.kind === 1) leftOut.cutouts++;
     else leftOut.otherRegions++;
+  }
+
+  // Texts, each at its real place on the board, a component's too.
+  for (const t of texts) {
+    const c = t.component === undefined ? undefined : componentRecords[t.component];
+    const shownOn = t.designator ? c?.NAMEON !== "FALSE" : c?.COMMENTON !== "FALSE";
+    const stated = textStated(
+      t,
+      shownOn,
+      t.component === undefined ? undefined : shown.get(t.component)
+    );
+    if (!stated) continue;
+    if (stated.leftOut) leftOut[stated.leftOut]++;
+    const [x, y] = onBoard.map(t.x, t.y);
+    const set = {
+      text: stated.text,
+      x,
+      y,
+      height: um(t.height),
+      ...(turned(t.rotation) ? { rotation: turned(t.rotation) } : {}),
+      ...(t.kind === 0 && t.strokeWidth >= 0 ? { lineWidth: um(t.strokeWidth) } : {}),
+      ...(t.mirrored ? { mirrored: true as const } : {}),
+    };
+    const font = t.kind === 0 ? STROKE_FONTS[t.strokeFont - 1] : t.fontName;
+    const shapes =
+      stated.strokes && set.lineWidth !== undefined
+        ? strokeText({ ...set, lineWidth: set.lineWidth })
+        : undefined;
+    if (!shapes && !stated.leftOut) leftOut.textsWithoutShapes++;
+    (drawings[layerKey(t.layer, t.keepout, false)] ??= []).push({
+      ...set,
+      ...(font ? { font } : {}),
+      ...(shapes ? { shapes } : {}),
+    });
   }
 
   // A plane: each area of one net is a polygon of its own, bounded by the lines that split

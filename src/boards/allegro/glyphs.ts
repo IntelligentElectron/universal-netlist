@@ -101,7 +101,7 @@ const STROKES: Record<string, string> = {
 type Path = Array<[number, number]>;
 
 /** A character's strokes joined end to end into the fewest paths. */
-const paths = (strokes: string): Path[] => {
+export const paths = (strokes: string): Path[] => {
   const left = strokes
     ? strokes.split(" ").map((s) => s.split(">").map((p) => p.split(",").map(Number)) as Path)
     : [];
