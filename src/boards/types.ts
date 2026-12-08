@@ -315,6 +315,7 @@ export interface ConstraintObject {
   attributes: Record<string, { value: string; generic?: string }>;
   references: Array<{ kind: string; name: string }>;
   members: Array<{ kind: string; name: string }>;
+  /** The stackup of a Design object, as parsed. get_board_constraints leaves it out; get_board_stackup reports it. */
   crossSection?: CrossSection;
   /** Object kind of a nested child (Constraint Manager XML `<c K>` containers) */
   kind?: string;
