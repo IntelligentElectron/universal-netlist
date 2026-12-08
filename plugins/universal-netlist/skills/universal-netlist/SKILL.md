@@ -57,7 +57,7 @@ Parsing a large design takes a second or two; a query on a parsed design takes m
 3. `query_component` and `query_xnet_by_*` give detail and connectivity.
 4. `run_erc` runs the electrical rule checks.
 5. `list_pages` and `get_page` read a Cadence `.DSN` page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).
-6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, then `query_board_component` and `query_board_net`; an Allegro `.brd` also answers `get_board_layer`, `query_board_footprint`, `get_board_drc` and `get_board_object`, and `get_board_constraints` reads its design rules.
+6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, then `query_board_component` and `query_board_net`; an Allegro `.brd` also answers `get_board_layer`, `query_board_footprint` and `get_board_drc`, and `get_board_constraints` reads its design rules.
 
 Answer questions about a design with these query tools. `export_design` writes a whole design as a `.netlist.json` file, and is only for a program that post-processes the netlist in that format; see [Command-line-only tools](#command-line-only-tools).
 
@@ -81,7 +81,7 @@ universal-netlist query_xnet_by_net_name hardware/board.DSN --net_name SPI_CLK -
 
 Each description is the MCP tool's own.
 
-Every tool but `list_designs`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `get_board_layer`, `query_board_footprint`, `get_board_drc`, `get_board_object`, `get_board_constraints` and `get_board_stackup` also takes `--design`, and every tool but `list_designs`, `list_pages`, `get_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `get_board_layer`, `query_board_footprint`, `get_board_drc`, `get_board_object`, `get_board_constraints` and `get_board_stackup` also takes `--design_variant`; neither is repeated below, and `--design` may be the first argument instead:
+Every tool but `list_designs`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `get_board_layer`, `query_board_footprint`, `get_board_drc`, `get_board_constraints` and `get_board_stackup` also takes `--design`, and every tool but `list_designs`, `list_pages`, `get_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `get_board_layer`, `query_board_footprint`, `get_board_drc`, `get_board_constraints` and `get_board_stackup` also takes `--design_variant`; neither is repeated below, and `--design` may be the first argument instead:
 
 - `--design` (required; string). Path to design file, as returned by list_designs.
 - `--design_variant` (string). Design variant name from list_designs' design_variants. Required when the design records named variants, which are its only builds. <Default> (alias: default) is the one build of a design that records none.
@@ -280,15 +280,6 @@ Report the DRC markers an Allegro .brd holds from its last DRC run, counted by c
 - `--board` (required; string). Path to an Allegro .brd file (Allegro 17.2 to 25.1).
 - `--check` (string). Only checks whose name matches this case-insensitive regex (e.g. 'SPACING', 'PACKAGE').
 - `--detail` (string; default "summary"). 'summary' (default) gives counts. 'full' adds each marker (sampled across checks) and the checks that are on.
-
-### get_board_object
-
-Look inside the raw records of an Allegro .brd or an Altium .PcbDoc, for data the other tools do not cover. Allegro .brd: without arguments, every block type with Allegro's name and count, and the attachments (embedded files such as the last-save record, Constraint Manager archives, 3D models, DBDoctor logs); with 'type', the keys of the blocks of that type; with 'key', that block's words, each word that names another block or a string resolved, and the blocks whose words hold this key. Altium .PcbDoc: without arguments, every stream with its size and record count, and the attachments (embedded 3D models and fonts); with 'type', a stream's record count and, for a text stream, each record's NAME; with 'key', one record, as its properties for a text record, or as its layer number, net, component and the hex of each block for a binary record. With 'attachment': that attachment's text, decompressed when zlib. Use the named tools first; this is the backstop.
-
-- `--board` (required; string). Path to an Allegro .brd file (Allegro 16.0 to 25.1) or an Altium .PcbDoc file.
-- `--key` (string). Allegro: a block key, decimal or hex (e.g. '81234' or '0x13d52'). Altium: a stream and a record index counted from 0 (e.g. 'Pads6#167').
-- `--type` (string). Allegro: a block type number, e.g. '0x1B' (nets) or '0x21'. Altium: a stream name, e.g. 'Rules6'.
-- `--attachment` (string). An attachment name, e.g. 'ALLEGRO_DESIGN_WAS_LAST_SAVED' (Allegro) or 'Models/3' (Altium).
 
 ### get_board_constraints
 

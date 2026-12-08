@@ -244,3 +244,18 @@ Hex dump of a specific OLE stream with ASCII sidebar and string extraction. Defa
 node --import tsx scripts/dsn-inspect.ts <dsn-file> stream "Views/BeagleBoneBlack/Hierarchy/Hierarchy"
 node --import tsx scripts/dsn-inspect.ts <dsn-file> stream Cache 1000 256
 ```
+
+## board-inspect.ts
+
+The raw records of a board file, for work on a board reader: the block types, block words and attachments of an Allegro `.brd`, and the streams, records and embedded files of an Altium `.PcbDoc`. It is a developer script only. No MCP tool and no CLI command returns raw format records (see the root `AGENTS.md`).
+
+```bash
+node --import tsx scripts/board-inspect.ts <board>                      # block types or streams, and embedded files
+node --import tsx scripts/board-inspect.ts <board> --type 0x1B          # .brd: the keys of one block type
+node --import tsx scripts/board-inspect.ts <board> --key 0x13d52        # .brd: one block's words, and what points at it
+node --import tsx scripts/board-inspect.ts <board> --type Rules6        # .PcbDoc: one stream's records
+node --import tsx scripts/board-inspect.ts <board> --key Pads6#167      # .PcbDoc: one record
+node --import tsx scripts/board-inspect.ts <board> --attachment Models/3
+```
+
+The logic is in `scripts/lib/board-inspect.ts` (Allegro) and `scripts/lib/pcbdoc-inspect.ts` (Altium).

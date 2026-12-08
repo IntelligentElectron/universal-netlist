@@ -11,6 +11,10 @@ Board readers live in `src/boards/`: `model.ts` is the board model every reader 
 board tools are `src/service/tools/board-*.ts`. IPC-2581 files keep their own code path:
 the tools read the XML directly and build no board model.
 
+No tool returns raw format records. Universal Netlist decodes vendor formats, and a client
+never sees a block key, a type number, a stream name, a hex word or an undecoded field. Raw
+inspection is a developer script, `scripts/board-inspect.ts`, kept out of the tool registry.
+
 The Cadence `.dat` netlist reader is not offered over MCP or the CLI: a `.DSN` is read
 natively. Keep the reader and its regression tests. Developer
 scripts (`scripts/dsn-vs-dat-coverage.ts`, `scripts/dsn-coverage-report.ts`, golden

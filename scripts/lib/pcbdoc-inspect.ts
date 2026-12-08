@@ -1,5 +1,5 @@
 /**
- * get_board_object for an Altium .PcbDoc: its streams, the records of one
+ * The raw records of an Altium .PcbDoc, for developers: its streams, the records of one
  * stream, one record, or one embedded file.
  */
 
@@ -13,7 +13,7 @@ import {
   readTextRecords,
   type PcbDoc,
   type TextRecord,
-} from "./pcbdoc.js";
+} from "../../src/boards/altium/pcbdoc.js";
 
 const MAX_LIST = 300;
 const MAX_BLOCK_BYTES = 512;
@@ -157,7 +157,7 @@ export const queryPcbDocObject = (
     const meta = attachments(doc).find((a) => a.name === opts.attachment);
     if (!meta)
       return {
-        error: `No attachment named '${opts.attachment}'; get_board_object without arguments lists them`,
+        error: `No attachment named '${opts.attachment}'; run without arguments to list them`,
       };
     let data = readStream(doc, meta.name) ?? Buffer.alloc(0);
     let encoding: "text" | "zlib" | "binary" = "binary";
@@ -190,7 +190,7 @@ export const queryPcbDocObject = (
     const data = readStream(doc, `${storage}/Data`);
     if (!data)
       return {
-        error: `No stream named '${storage}'; get_board_object without arguments lists them`,
+        error: `No stream named '${storage}'; run without arguments to list them`,
       };
     const none = (count: number) => ({
       error: `${storage} holds ${count} record${count === 1 ? "" : "s"}, numbered from 0; there is no record ${index}`,
@@ -245,7 +245,7 @@ export const queryPcbDocObject = (
   if (opts.type !== undefined) {
     if (!doc.streams.has(`${opts.type}/Data`))
       return {
-        error: `No stream named '${opts.type}'; get_board_object without arguments lists them`,
+        error: `No stream named '${opts.type}'; run without arguments to list them`,
       };
     const count = recordCount(doc, opts.type);
     if (count === undefined) return { error: `${opts.type} does not read as records` };

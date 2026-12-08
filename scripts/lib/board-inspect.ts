@@ -1,25 +1,25 @@
 /**
- * get_board_object: the raw records of a board file, for data the other board
- * tools leave out.
+ * The raw records of a board file, for developers working on a board reader.
+ * No tool offers these: see scripts/board-inspect.ts.
  */
 
 import path from "node:path";
 import { inflateSync } from "node:zlib";
-import type { FileReader } from "../../parsers/context.js";
-import { resolvePath } from "../../paths.js";
-import type { ErrorResult } from "../../types.js";
+import type { FileReader } from "../../src/parsers/context.js";
+import { resolvePath } from "../../src/paths.js";
+import type { ErrorResult } from "../../src/types.js";
 import {
   readAttachments,
   readBrdInfo,
   type BrdAttachment,
   type BrdInfo,
-} from "../../boards/allegro/brd.js";
-import { walkBrdBlocks, type BrdBlocks } from "../../boards/allegro/blocks.js";
-import { TYPE_NAMES } from "../../boards/allegro/names.js";
-import { alignedBuffer, isBoardFile, readBoardBytes, sameBytes } from "../../boards/load.js";
-import { queryPcbDocObject, type PcbDocObjectResult } from "../../boards/altium/object.js";
-import { openPcbDoc, type PcbDoc } from "../../boards/altium/pcbdoc.js";
-import type { ServiceContext } from "../context.js";
+} from "../../src/boards/allegro/brd.js";
+import { walkBrdBlocks, type BrdBlocks } from "../../src/boards/allegro/blocks.js";
+import { TYPE_NAMES } from "../../src/boards/allegro/names.js";
+import { alignedBuffer, isBoardFile, readBoardBytes, sameBytes } from "../../src/boards/load.js";
+import { queryPcbDocObject, type PcbDocObjectResult } from "./pcbdoc-inspect.js";
+import { openPcbDoc, type PcbDoc } from "../../src/boards/altium/pcbdoc.js";
+import type { ServiceContext } from "../../src/service/context.js";
 
 const MAX_WORDS = 128;
 const MAX_REFS = 50;
@@ -100,7 +100,7 @@ export const queryObject = async (
   if (path.extname(filePath).toLowerCase() === ".pcbdoc")
     return queryPcbDoc(filePath, opts, context.parser.files);
   if (!isBoardFile(filePath))
-    return { error: "get_board_object reads Allegro .brd and Altium .PcbDoc files" };
+    return { error: "The inspector reads Allegro .brd and Altium .PcbDoc files" };
   const loaded = await load(filePath, context.parser.files);
   if (typeof loaded === "string") return { error: loaded };
   const { buf, info, blocks } = loaded;
@@ -120,7 +120,7 @@ export const queryObject = async (
     const a = attachments().find((x) => x.name === opts.attachment);
     if (!a)
       return {
-        error: `No attachment named '${opts.attachment}'; get_board_object without arguments lists them`,
+        error: `No attachment named '${opts.attachment}'; run without arguments to list them`,
       };
     const { payload, ...meta } = a;
     let data = buf.subarray(payload, payload + a.bytes);
