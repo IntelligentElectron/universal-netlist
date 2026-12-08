@@ -627,14 +627,14 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
     if (t === undefined) return item;
     const style = w[t + 5];
     item.rotation = (w[t + (v16 ? 9 : v174 ? 14 : 13)] | 0) / 1000;
-    // a text block row: the character height, width and spacing in words 2 to 4 and, from
-    // g14.04, the photoplot stroke width in word 7 (8 in the 17-word rows)
+    // a text block row: the character height, width and spacing in words 2 to 4 and the
+    // photoplot stroke width in word 7 (8 in the 17-word rows)
     const row = textBlockRow(style & 0xff);
     if (row !== undefined) {
       item.height = um(i32(row + 2));
       item.charWidth = um(i32(row + 3));
       item.spacing = um(i32(row + 4));
-      if (!v16) item.lineWidth = um(i32(row + (rowWords === 17 ? 8 : 7)));
+      item.lineWidth = um(i32(row + (rowWords === 17 ? 8 : 7)));
     }
     const mirror = style >>> 24;
     item.mirrored = f >= at("g14.14") ? Boolean(mirror & 2) : mirror === 1;

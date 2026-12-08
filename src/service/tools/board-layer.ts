@@ -67,13 +67,20 @@ interface Entry {
 /** Everything on the board's layers: copper with its net, board drawings, and each component's footprint drawings where it puts them. */
 const entries = (board: UniversalBoard, refdes: string | undefined): Entry[] => {
   const out: Entry[] = [];
-  const figure = (layer: string, drawn: Figure, by?: string) =>
+  const figure = (layer: string, whole: Figure, by?: string) => {
+    // a text is stated by its string and setting; its strokes are for a renderer
+    let drawn = whole;
+    if ("text" in whole) {
+      const { shapes: _strokes, ...stated } = whole;
+      drawn = stated;
+    }
     out.push({
       item: { ...drawn, layer, kind: kindOf(drawn), ...(by ? { refdes: by } : {}) },
       count: `${kindOf(drawn)}s`,
       bounds: figureBounds(drawn),
       points: pointCount(drawn),
     });
+  };
   if (!refdes) {
     for (const [net, copper] of Object.entries(board.copper ?? {})) {
       for (const track of copper.tracks ?? [])

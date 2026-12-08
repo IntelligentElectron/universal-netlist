@@ -106,6 +106,14 @@ describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => 
     expect(plane).not.toHaveProperty("voids");
   });
 
+  it("states a text by its string and setting, without its strokes", async () => {
+    const r = (await queryLayer(BBB, "PIN_NUMBER", { detail: "full" })) as LayerQueryResult;
+    const texts = r.items!.filter((i) => i.kind === "text");
+    expect(texts).toHaveLength(50);
+    expect(texts[0]).toMatchObject({ text: expect.any(String), height: expect.any(Number) });
+    expect(texts.some((t) => "shapes" in t)).toBe(false);
+  });
+
   it("reaches every item once through the pages", async () => {
     const seen: unknown[] = [];
     for (let offset: number | undefined = 0; offset !== undefined;) {
