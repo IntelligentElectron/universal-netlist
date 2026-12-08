@@ -18,7 +18,8 @@
     {
       "when": {
         "extension": [
-          "xml"
+          "xml",
+          "XML"
         ],
         "content": [
           "ipc2581_root"
@@ -26,7 +27,7 @@
       },
       "outcome": "IPC-2581",
       "next": "",
-      "cells": 1
+      "cells": 2
     }
   ],
   "default": {

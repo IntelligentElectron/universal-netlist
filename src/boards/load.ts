@@ -22,11 +22,8 @@ const READERS: Readonly<Record<string, BoardFormat>> = {
   ".xml": "ipc2581",
 };
 
-const formatOf = (filePath: string): BoardFormat | undefined => {
-  const ext = path.extname(filePath);
-  // `.xml` is read in lowercase only, as board discovery lists it
-  return ext === ".xml" || ext.toLowerCase() !== ".xml" ? READERS[ext.toLowerCase()] : undefined;
-};
+const formatOf = (filePath: string): BoardFormat | undefined =>
+  READERS[path.extname(filePath).toLowerCase()];
 
 /** Whether the loader reads this file, by its extension. */
 export const isBoardFile = (filePath: string): boolean => formatOf(filePath) !== undefined;

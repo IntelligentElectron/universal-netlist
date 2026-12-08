@@ -11,7 +11,7 @@ A file is recognised by its content as well as its extension, because `.brd` is 
 | Extension | Content | Listed as |
 |-----------|---------|-----------|
 | `.brd` (any case) | An Allegro magic word: a 32-bit little-endian word whose top byte is 0 and whose generation byte is `0x01` to `0x16` | `Cadence Allegro` |
-| `.xml` (lower case, as the board tools read it) | An `<IPC-2581` root element in the first 4096 bytes | `IPC-2581` |
+| `.xml` (any case) | An `<IPC-2581` root element in the first 4096 bytes | `IPC-2581` |
 | anything else | | not listed |
 
 The rule is the golden table [`board-recognition`](../decision-tables/board-recognition/recognition.rules.md). Directories named `node_modules` or starting with `.` are not searched.

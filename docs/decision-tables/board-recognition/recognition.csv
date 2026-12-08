@@ -17,12 +17,12 @@ xml,eagle_xml,not listed,,draft,an .xml without <IPC-2581 in its first 4096 byte
 xml,eagle_binary,not listed,,draft,an .xml without <IPC-2581 in its first 4096 bytes is not a board file the tools read
 xml,kicad_legacy_text,not listed,,draft,an .xml without <IPC-2581 in its first 4096 bytes is not a board file the tools read
 xml,empty,not listed,,draft,an empty file has no magic and no root element
-XML,allegro_magic,not listed,,draft,"the board tools read .xml in lower case only (src/boards/ipc2581/shared.ts validateFile), so listing it would name a file they refuse"
-XML,ipc2581_root,not listed,,draft,"the board tools read .xml in lower case only (src/boards/ipc2581/shared.ts validateFile), so listing it would name a file they refuse"
-XML,eagle_xml,not listed,,draft,"the board tools read .xml in lower case only (src/boards/ipc2581/shared.ts validateFile), so listing it would name a file they refuse"
-XML,eagle_binary,not listed,,draft,"the board tools read .xml in lower case only (src/boards/ipc2581/shared.ts validateFile), so listing it would name a file they refuse"
-XML,kicad_legacy_text,not listed,,draft,"the board tools read .xml in lower case only (src/boards/ipc2581/shared.ts validateFile), so listing it would name a file they refuse"
-XML,empty,not listed,,draft,"the board tools read .xml in lower case only (src/boards/ipc2581/shared.ts validateFile), so listing it would name a file they refuse"
+XML,allegro_magic,not listed,,draft,"src/boards/discovery.ts candidate(): .xml is matched in any case, as .brd is and as the board loader matches it; no real upper-case file seen"
+XML,ipc2581_root,IPC-2581,,draft,"src/boards/discovery.ts candidate(): .xml is matched in any case, as .brd is and as the board loader matches it; no real upper-case file seen"
+XML,eagle_xml,not listed,,draft,"src/boards/discovery.ts candidate(): .xml is matched in any case, as .brd is and as the board loader matches it; no real upper-case file seen"
+XML,eagle_binary,not listed,,draft,"src/boards/discovery.ts candidate(): .xml is matched in any case, as .brd is and as the board loader matches it; no real upper-case file seen"
+XML,kicad_legacy_text,not listed,,draft,"src/boards/discovery.ts candidate(): .xml is matched in any case, as .brd is and as the board loader matches it; no real upper-case file seen"
+XML,empty,not listed,,draft,"src/boards/discovery.ts candidate(): .xml is matched in any case, as .brd is and as the board loader matches it; no real upper-case file seen"
 other,allegro_magic,not listed,,draft,only .brd and .xml are candidates (src/boards/discovery.ts candidate())
 other,ipc2581_root,not listed,,draft,only .brd and .xml are candidates (src/boards/discovery.ts candidate())
 other,eagle_xml,not listed,,draft,only .brd and .xml are candidates (src/boards/discovery.ts candidate())

@@ -9,7 +9,7 @@
  */
 
 import type { NetConnections } from "../../types.js";
-import { mirroredPadstackName, OUTLINE_LAYER, unnamedPadstackName } from "../naming.js";
+import { mirroredPadstackName, OUTLINE_LAYER, uniqueName, unnamedPadstackName } from "../naming.js";
 import { boundsOf } from "../measure.js";
 import { clean, placePoints } from "../placement.js";
 import { ipc2581Stackup } from "../stackup.js";
@@ -938,8 +938,7 @@ export const readIpc2581Document = (text: string): IpcDocument | string => {
   for (const l of declared) push(l.name);
   if (outline) {
     // the name is the profile's own layer: a layer the file declares under it keeps its drawings
-    let name = OUTLINE_LAYER;
-    for (let n = 2; taken.has(name); n++) name = `${OUTLINE_LAYER} ${n}`;
+    const name = uniqueName(OUTLINE_LAYER, taken);
     layers.push({ name, type: "outline" });
     drawings[name] = [outline];
   }
