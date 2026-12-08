@@ -456,17 +456,23 @@ describe.skipIf(!existsSync(FULL_CONTAINER_BRD))("a group whose member container
     const w = new Uint32Array(buf.buffer, buf.byteOffset, buf.length >>> 2);
     const blocks = walkBrdBlocks(w, info) as Exclude<ReturnType<typeof walkBrdBlocks>, string>;
     const type = (i: number) => w[i] & 0xff;
-    const full = blocks.starts.find(
-      (i) => type(i) === 0x37 && w[i + 4] === 100 && w[i + 5] === 100
+    const bus = blocks.starts.find(
+      (i) =>
+        type(i) === 0x2c && w[i] >>> 16 === 0x104 && info.strings.get(w[i + 6]) === "FMC[0..110]"
     )!;
-    const lastMember = w[full + 8 + 99];
-    const link = blocks.starts.find((i) => type(i) === 0x26 && w[i + 3] === lastMember)!;
+    let full = blocks.byKey.get(w[bus + 7])!;
+    while (w[full + 5] !== w[full + 4]) full = blocks.byKey.get(w[full + 3])!;
+    const lastMember = w[full + 8 + w[full + 4] - 1];
+    const links = blocks.starts.filter(
+      (i) => type(i) === 0x26 && w[i + 3] === lastMember && w[i + 4] === w[bus + 1]
+    );
+    expect(links).toHaveLength(1);
     const members = () =>
       (readBrdConstraints(buf, info) as Record<string, ConstraintObject[]>).BrdBus.find(
         (o) => o.name === "FMC[0..110]"
       )!.members;
     expect(members()).toHaveLength(111);
-    w[link + 4] = 0;
+    w[links[0] + 4] = 0;
     expect(members()).toHaveLength(111);
   });
 });
