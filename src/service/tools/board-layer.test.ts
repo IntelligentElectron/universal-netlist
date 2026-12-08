@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { withoutPoints } from "../../boards/view.js";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
+import { ipc2581Sample } from "../../../test/helpers/ipc2581-sample.js";
 import { queryLayer as queryLayerIn, type LayerQueryResult } from "./board-layer.js";
 import { getDesignOverview as getDesignOverviewIn, type BoardOverview } from "./board-overview.js";
 import { queryNet as queryNetIn, type BoardNetsResult } from "./board-net.js";
@@ -167,9 +169,41 @@ describe.skipIf(!existsSync(BBB))("copper with more points than an answer holds"
 });
 
 describe("query_board_layer errors", () => {
-  it("reads .brd files only and names a layer pattern with no items", async () => {
-    expect(await queryLayer("board.xml", "TOP")).toHaveProperty("error");
+  it("names a missing file and a layer pattern with no items", async () => {
+    expect(await queryLayer("/no/such/board.xml", "TOP")).toEqual({
+      error: "File not found: '/no/such/board.xml'",
+    });
     if (existsSync(BBB)) expect(await queryLayer(BBB, "NO_SUCH_LAYER")).toHaveProperty("error");
+  });
+});
+
+describe("query_board_layer on an IPC-2581 file", () => {
+  it("lists what a layer holds, each item with its net", async () => {
+    const sample = path.join(mkdtempSync(path.join(tmpdir(), "layer-")), "sample.xml");
+    writeFileSync(sample, ipc2581Sample());
+    expect(await queryLayer(sample, "^TOP$", { detail: "full" })).toEqual({
+      layers: [
+        {
+          name: "TOP",
+          type: "copper",
+          counts: { tracks: 1, pours: 0, lines: 0, areas: 0, texts: 0 },
+          bounds: { minX: 5000, minY: 4200, maxX: 8000, maxY: 4200 },
+        },
+      ],
+      itemCount: 1,
+      items: [
+        {
+          layer: "TOP",
+          points: [
+            [5000, 4200],
+            [8000, 4200],
+          ],
+          width: 200,
+          net: "A",
+          kind: "track",
+        },
+      ],
+    });
   });
 });
 

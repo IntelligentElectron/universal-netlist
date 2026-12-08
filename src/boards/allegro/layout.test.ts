@@ -15,7 +15,6 @@ import {
   type BoardComponentResult,
 } from "../../service/tools/board-component.js";
 import { queryNet as queryNetIn, type BoardNetsResult } from "../../service/tools/board-net.js";
-import type { DesignOverview } from "../types.js";
 import { serviceContextFromEnvironment } from "../../service/context.js";
 import type { Detail } from "../detail.js";
 
@@ -194,7 +193,7 @@ const BBB_XML = path.resolve(
 describe.skipIf(!existsSync(BBB) || !existsSync(BBB_XML))("board outline from a .brd", () => {
   it("equals the outline in the board's IPC-2581 export", async () => {
     const brd = (await getDesignOverview(BBB)) as BoardOverview;
-    const xml = (await getDesignOverview(BBB_XML)) as DesignOverview;
+    const xml = (await getDesignOverview(BBB_XML)) as BoardOverview;
     expect(brd.size).toEqual({
       width: 86360,
       height: 54610,
@@ -203,19 +202,19 @@ describe.skipIf(!existsSync(BBB) || !existsSync(BBB_XML))("board outline from a 
       maxX: 86360,
       maxY: 54610,
     });
-    const { contours, ...box } = xml.outline!;
-    expect(brd.size).toEqual(box);
-    // the board draws its edge on two outline layers, each the export's one contour
+    expect(xml.size).toEqual(brd.size);
+    // the board draws its edge on two outline layers, each the export's one outline
     expect(brd.outline.map((f) => f.layer)).toEqual([
       "BOARD_GEOMETRY/DESIGN_OUTLINE",
       "BOARD_GEOMETRY/OUTLINE",
     ]);
+    expect(xml.outline).toHaveLength(1);
+    const [exported] = xml.outline;
+    if ("text" in exported) throw new Error("text on an outline layer");
+    // point for point and arc for arc
     for (const figure of brd.outline) {
       if ("text" in figure) throw new Error("text on an outline layer");
-      expect(figure.points.map(([x, y]) => [x, y])).toEqual(contours[0].points);
-      expect(figure.points.filter((p) => p.length === 5).map((p) => [p[2], p[3], p[4]])).toEqual(
-        contours[0].arcs!.map((a) => [a.centerX, a.centerY, a.clockwise ? "cw" : "ccw"])
-      );
+      expect(figure.points).toEqual(exported.points);
     }
   });
 });

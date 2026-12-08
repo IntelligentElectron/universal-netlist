@@ -36,3 +36,6 @@ export const byPolarity = (a: string, b: string): [string, string] | undefined =
   if (withN(y, x)) return [a, b];
   return undefined;
 };
+
+/** The n-th padstack a file describes without naming it, in the order its pads are first met. */
+export const unnamedPadstackName = (n: number): string => `padstack ${n}`;

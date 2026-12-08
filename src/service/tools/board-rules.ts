@@ -1,16 +1,14 @@
 /**
  * get_board_rules: a board's design rules (defaults, net classes, per-net rules,
  * differential pairs, match groups) and its net properties, from the board's
- * Universal Board document; or the <Spec> entries of an IPC-2581 file.
+ * Universal Board document.
  */
 
 import path from "node:path";
 import { readOnce, type FileReader } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
-import { loadBoard, pcbDocNotYetRead, readBoardBytes } from "../../boards/load.js";
-import { readIpcSpecs } from "../../boards/ipc2581/specs.js";
-import type { ConstraintsOverviewResult, ConstraintsSectionResult } from "../../boards/types.js";
+import { isBoardFile, loadBoard, pcbDocNotYetRead, readBoardBytes } from "../../boards/load.js";
 import type { ServiceContext } from "../context.js";
 import { pageEntries } from "../pagination.js";
 
@@ -30,7 +28,7 @@ const validateBoard = async (files: FileReader, filePath: string): Promise<Error
   }
   const bytes = await readBoardBytes(files, filePath);
   if (typeof bytes === "string") return { error: bytes };
-  if (ext !== ".brd" && !filePath.endsWith(".xml")) {
+  if (!isBoardFile(filePath)) {
     return {
       error: `'${path.basename(filePath)}' is not a board file this tool reads`,
     };
@@ -119,40 +117,6 @@ const queryDocument = async (
 };
 
 // =============================================================================
-// IPC-2581: the file's <Spec> entries
-// =============================================================================
-
-/** The overview's note on an IPC-2581 file. */
-export const IPC2581_NOTE =
-  "IPC-2581 describes the board as manufactured and carries no design rule sets; read the native board file for spacing, width and net class rules.";
-
-const queryIpc2581 = async (
-  files: FileReader,
-  filePath: string,
-  section?: string
-): Promise<ConstraintsOverviewResult | ConstraintsSectionResult | ErrorResult> => {
-  const bytes = await files.readFile(filePath);
-  const text = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("utf-8");
-  if (!text.includes("<IPC-2581")) {
-    return { error: `'${path.basename(filePath)}' is not an IPC-2581 file` };
-  }
-  const specs = readIpcSpecs(text);
-  const fileName = path.basename(filePath);
-  if (section) {
-    if (section !== "Spec" || !specs.length) {
-      return { error: `Section '${section}' not found in file` };
-    }
-    return { fileName, section, objects: specs };
-  }
-  return {
-    fileName,
-    fileSizeBytes: bytes.byteLength,
-    note: IPC2581_NOTE,
-    sections: specs.length ? [{ name: "Spec", objectCount: specs.length }] : [],
-  };
-};
-
-// =============================================================================
 // Main entry point
 // =============================================================================
 
@@ -161,19 +125,12 @@ export const queryRules = async (
   section: string | undefined,
   page: PageOptions,
   context: ServiceContext
-): Promise<
-  | BoardRulesOverview
-  | BoardRulesSection
-  | ConstraintsOverviewResult
-  | ConstraintsSectionResult
-  | ErrorResult
-> => {
+): Promise<BoardRulesOverview | BoardRulesSection | ErrorResult> => {
   const filePath = resolvePath(board, context.root);
   const pending = pcbDocNotYetRead(filePath, "Design rules");
   if (pending) return pending;
   const files = readOnce(context.parser.files);
   const refused = await validateBoard(files, filePath);
   if (refused) return refused;
-  if (filePath.endsWith(".xml")) return queryIpc2581(files, filePath, section);
   return queryDocument(files, filePath, section, page);
 };

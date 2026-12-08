@@ -9,7 +9,8 @@ Boards: Cadence Allegro (.brd) and IPC-2581 (.xml).
 Board readers live in `src/boards/`. `universal-board.ts` is the Universal Board, the one
 board document every board file is read into (`docs/schemas/universal-board.md`), and
 `load.ts` picks the reader by file type and returns that document. `allegro/document.ts`
-states an Allegro board as one; `altium/board.ts` is a small adapter that states what the
+states an Allegro board as one, `ipc2581/document.ts` an IPC-2581 file
+(`docs/ipc2581-format.md`); `altium/board.ts` is a small adapter that states what the
 Altium reader fills so far, and goes when that reader writes the document itself.
 `placement.ts` is the schema's placement rule, `naming.ts` the names a reader gives where a
 file gives none, `measure.ts` and `view.ts` the lengths, areas and placed pads the tools
@@ -20,8 +21,7 @@ The board tools are `src/service/tools/board-*.ts`. They answer from the Univers
 document alone: a key that is in the document keeps the document's name and shape, and what
 a tool adds is counts and sums. A list a tool cuts comes with its true count.
 `board-results.test.ts` runs every tool on every fixture board and fails on a field named
-after a vendor or a file format. IPC-2581 files keep their own code path until they are read
-into the document: the tools read the XML directly.
+after a vendor or a file format.
 
 `test/integration/board-render.test.ts` draws each film of the fixture boards that ship
 Gerbers from the document and compares it, pixel by pixel, with the Gerber file

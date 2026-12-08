@@ -1,7 +1,6 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type { BoardStackupResult, DesignOverview } from "../../boards/types.js";
 import { serviceContextFromEnvironment } from "../context.js";
 import { getDesignOverview, type BoardOverview } from "./board-overview.js";
 import { queryStackup, type BoardStackup } from "./board-stackup.js";
@@ -23,9 +22,7 @@ const CC13 = path.join(
   "LAUNCHXL-CC1310/doc/hardware/cc1310/cc1310emk/swrc315_design_files/Cadence/CC13xxEM_5XD_7793_4L.brd"
 );
 const DUNE = path.join(CADENCE, "dune-gps-interface-board/gps_interface_boardv49dc_downrev.brd");
-const stackup = async (file: string) => (await queryStackup(file, context)) as BoardStackupResult;
 const boardStackup = async (file: string) => (await queryStackup(file, context)) as BoardStackup;
-const isCopper = (type: string) => type === "conductor" || type === "plane";
 
 /** Every board file under a directory, for the tools-agree check. */
 const boardsUnder = (dir: string, ext: string): string[] =>
@@ -143,41 +140,37 @@ describe("get_board_stackup on IPC-2581 files", () => {
   const Zuken = path.join(IPC, "testcase4-RevA-Zuken.xml");
 
   it.skipIf(!existsSync(RevC))("reads RevC layers through their Spec", async () => {
-    const result = await stackup(RevC);
-    expect(result).toMatchObject({ ipc2581Revision: "C", units: "MICRON", totalThickness: 1193.8 });
+    const result = await boardStackup(RevC);
+    // the sum of the sheets; the file states 1193.8 for the whole stack beside them
+    expect(result.totalThickness).toBe(1168.4);
     expect(result.layers).toHaveLength(11);
-    expect(result.layers[0]).toEqual({
-      name: "TOP",
-      type: "conductor",
-      thickness: 25.4,
-      material: "COPPER",
-      dielectricConstant: 1,
-      lossTangent: 0,
-      attributes: { CONDUCTIVITY: "595900.000 MHO/CM", LAYER_EMBEDDED_STATUS: "NOT_EMBEDDED" },
-    });
-    expect(result.layers[1]).toMatchObject({
-      name: "DIELECTRIC_INDEX_2",
-      type: "dielectric",
-      thickness: 203.2,
-      material: "FR-4",
-      dielectricConstant: 4.5,
-      lossTangent: 0.035,
-    });
-    expect(result.layers[2]).toMatchObject({ name: "GND", type: "plane" });
+    expect(result.layers.slice(0, 3)).toEqual([
+      { name: "TOP", type: "copper", thickness: 25.4, material: "COPPER", opposite: "BOTTOM" },
+      {
+        name: "DIELECTRIC_INDEX_2",
+        type: "dielectric",
+        thickness: 203.2,
+        material: "FR-4",
+        dielectricConstant: 4.5,
+        lossTangent: 0.035,
+      },
+      {
+        name: "GND",
+        type: "copper",
+        thickness: 25.4,
+        material: "COPPER",
+        plane: true,
+        opposite: "VCC",
+      },
+    ]);
   });
 
   it.skipIf(!existsSync(RevA))("reads RevA layers through their own attributes", async () => {
-    const result = await stackup(RevA);
-    expect(result).toMatchObject({ ipc2581Revision: "A", totalThickness: 1168.4 });
-    expect(result.layers).toHaveLength(13);
-    expect(result.layers[0]).toMatchObject({
-      name: "SURFACE1",
-      type: "surface",
-      thickness: 0,
-      material: "AIR",
-      dielectricConstant: 1,
-    });
-    expect(result.layers[2]).toMatchObject({
+    const result = await boardStackup(RevA);
+    expect(result.totalThickness).toBe(1168.4);
+    // the two rows of air the file puts around the stack are no layers of the board
+    expect(result.layers).toHaveLength(11);
+    expect(result.layers[1]).toEqual({
       name: "DIELECTRIC1",
       type: "dielectric",
       thickness: 203.2,
@@ -188,42 +181,19 @@ describe("get_board_stackup on IPC-2581 files", () => {
   });
 
   it.skipIf(!existsSync(Zuken))(
-    "gives a row to each conductor group a Zuken file writes",
+    "states the copper of a file that gives its dielectrics no thickness, and no total",
     async () => {
-      const result = await stackup(Zuken);
-      expect(result.totalThickness).toBe(1620);
-      expect(
-        result.layers.filter((l) => isCopper(l.type)).map((l) => [l.name, l.thickness])
-      ).toEqual(Array.from({ length: 8 }, (_, i) => [`Conductive${i + 1}`, 18]));
+      const result = await boardStackup(Zuken);
+      expect(result.layers.map((l) => [l.name, l.type, l.thickness])).toEqual(
+        Array.from({ length: 8 }, (_, i) => [`Conductive${i + 1}`, "copper", 18])
+      );
+      expect(result.totalThickness).toBeUndefined();
     }
   );
 
-  it("agrees with get_board_overview's layers on every fixture file", async () => {
-    // The overview lists layers in the file's own order, without their function, so each
-    // stackup conductor must appear there, in the same order.
-    for (const file of boardsUnder(IPC, ".xml")) {
-      const overview = (await getDesignOverview(file, context)) as DesignOverview;
-      const names = overview.layers.map((l) => l.name);
-      const copper = (await stackup(file)).layers
-        .filter((l) => isCopper(l.type))
-        .map((l) => l.name);
-      const positions = copper.map((name) => names.indexOf(name));
-      // testcase6 lists BOTTOM first; the Zuken file is one line, of which the overview reads one layer
-      if (/testcase6|Zuken/.test(file)) continue;
-      expect(
-        positions.every((p) => p >= 0),
-        file
-      ).toBe(true);
-      expect(
-        [...positions].sort((a, b) => a - b),
-        file
-      ).toEqual(positions);
-    }
-  }, 120_000); // reads every fixture board through two tools
-
-  it("refuses a file that is neither a board nor IPC-2581", async () => {
+  it("refuses a file that is no board", async () => {
     expect(await queryStackup(path.join(FIXTURES, "README.md"), context)).toEqual({
-      error: `'${path.join(FIXTURES, "README.md")}' is not an XML file`,
+      error: `'${path.join(FIXTURES, "README.md")}' is not a board file this loader reads`,
     });
   });
 });

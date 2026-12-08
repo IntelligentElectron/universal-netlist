@@ -35,8 +35,8 @@ const PINS = {
 } as const;
 
 const typesFor = (row: Record<string, string>): (PinType | undefined)[] =>
-  (Object.keys(PINS) as (keyof typeof PINS)[]).flatMap((dim) =>
-    (PINS[dim] as Record<string, readonly (PinType | undefined)[]>)[row[dim]]
+  (Object.keys(PINS) as (keyof typeof PINS)[]).flatMap(
+    (dim) => (PINS[dim] as Record<string, readonly (PinType | undefined)[]>)[row[dim]]
   );
 
 describe("golden table: pin-erc net", () => {

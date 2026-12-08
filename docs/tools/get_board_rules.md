@@ -94,17 +94,5 @@ interface BoardRulesSection {
 ## Notes
 
 - The rules of a Cadence Allegro board are read from boards saved by release 17.2 or later. An older board answers with every count at zero and a sentence in `notes` that says its rules are not read. A board of a later release whose rules cannot be read says so in its own sentence.
+- An IPC-2581 `.xml` file describes a board as it is made and holds no design rule sets: every count is zero, and the sentence in `notes` says so and counts what the board's document leaves out of the file ([how an IPC-2581 file is read](../ipc2581-format.md)).
 - Which net of a differential pair is positive comes from the two net names where they say so (`_P`/`_N`, `+`/`-`); otherwise the file's order is kept.
-
-## IPC-2581 files
-
-An IPC-2581 `.xml` file is answered from its XML, in the shape below. `max_results` and `offset` do not apply to it.
-
-IPC-2581 describes a board as manufactured, so it carries no design rule sets. The overview says so in its `note`, and lists one section, `Spec`, when the file has `<Spec>` entries (an empty `sections` list otherwise). Each object of `Spec` is one `<Spec>` entry:
-
-- `attributes`: one per specification element of the entry (General, Dielectric, Conductor, Impedance, Technology, Tool, Temperature, Backdrill, Compliance, V_Cut, Thieving, EdgeChamfer, as the IPC-2581 schema lists them), named `<Element>.<type>`, or `<Element>.<comment>` for type `OTHER` (`General.MATERIAL`, `General.LAYER_TYPE`, `Dielectric.DIELECTRIC_CONSTANT`). The value is each `<Property>`'s `text`, or its `value` and `unit`, with a tolerance as `(+plus/-minus)` when the file states one; several properties are joined with `; `.
-- `members`: the layers, stackups and stackup layers that reference the entry with `<SpecRef>`, as `{ kind: "Layer", name }`. An entry no element references (a panel or fabrication note) has none.
-
-On the IPC-2581 fixtures, 6 of 11 files carry `<Spec>` entries, 105 in all; every `<SpecRef>` sits in a stackup layer, and each of those entries describes one layer's material and electrical properties.
-
-The overview of an IPC-2581 file is `{ fileName, fileSizeBytes, note, sections: [{ name: "Spec", objectCount }] }`, and its `Spec` section is `{ fileName, section, objects }`, each object with `name`, `attributes` and `members`.
