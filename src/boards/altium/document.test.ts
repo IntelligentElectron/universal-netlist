@@ -331,9 +331,161 @@ describe.skipIf(!existsSync(LIME) || !existsSync(NRF) || !existsSync(ABERRANT))(
   }
 );
 
+const ESC = fixture("odbpp/altium-infinity-esc/ESC.PcbDoc");
+const WISP = fixture("odbpp/altium-nfc-wisp/nfc-epd.PcbDoc");
+
+describe.skipIf(!existsSync(ESC) || !existsSync(WISP))("internal planes", () => {
+  /** Whether a point is inside a ring of straight edges. */
+  const within = (
+    x: number,
+    y: number,
+    ring: ReadonlyArray<readonly [number, number, ...unknown[]]>
+  ) => {
+    let inside = false;
+    for (let k = 0, j = ring.length - 1; k < ring.length; j = k++) {
+      const [[ax, ay], [bx, by]] = [ring[k], ring[j]];
+      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+    }
+    return inside;
+  };
+  /** Every hole that states something for the plane: its net and where it is. */
+  const holesOn = (board: UniversalBoard, plane: string) => {
+    // a bottom-mounted part's padstack names each layer by its opposite
+    const names = [plane, board.layers.find((l) => l.name === plane)?.opposite ?? plane];
+    const through = (padstack: string) =>
+      names.some((name) => name in (board.padstacks![padstack].antipads ?? {}));
+    const nets = netsByPin(board);
+    return [
+      ...Object.entries(board.copper!).flatMap(([net, c]) =>
+        (c.vias ?? []).filter((v) => through(v.padstack)).map((v) => ({ net, x: v.x, y: v.y }))
+      ),
+      ...Object.keys(board.components).flatMap((refdes) =>
+        placedPads(board, refdes, nets)
+          .filter((pad) => through(pad.padstack))
+          .map((pad) => ({ net: pad.net ?? "", x: pad.x, y: pad.y }))
+      ),
+    ];
+  };
+  const poursOn = (board: UniversalBoard, plane: string) =>
+    Object.entries(board.copper!).flatMap(([net, c]) =>
+      (c.pours ?? []).filter((p) => p.layer === plane).map((pour) => ({ net, pour }))
+    );
+
+  it("states a plane as a negative layer, each net's area as a pour, and what is drawn on it as copper removed", () => {
+    const { board, leftOut } = read(ESC);
+    const planes = board.layers.filter((l) => l.plane);
+    expect(planes.map((l) => [l.name, l.type, l.negative])).toEqual([
+      ["Ground Plane", "copper", true],
+      ["Power Plane", "copper", true],
+    ]);
+    expect(poursOn(board, "Ground Plane").map((p) => p.net)).toEqual(["GND"]);
+    expect(
+      poursOn(board, "Power Plane")
+        .map((p) => p.net)
+        .sort()
+    ).toEqual(["12V", "5V", "NetC43_2", "VCC", "VDD"]);
+    // the lines that pull the plane back from the board edge, and the 58 that split it
+    expect(board.drawings!["Ground Plane"]).toHaveLength(14);
+    expect(board.drawings!["Power Plane"]).toHaveLength(68);
+    expect([leftOut.planeFigures, leftOut.planeHoles, leftOut.planeConnections]).toEqual([0, 0, 0]);
+  });
+
+  it("has every hole of a split net inside its own net's area, and no other hole of a net there", () => {
+    const { board } = read(ESC);
+    const pours = poursOn(board, "Power Plane");
+    const split = new Set(pours.map((p) => p.net));
+    const areaOf = (x: number, y: number) =>
+      pours.filter(({ pour }) => within(x, y, pour.points)).map((p) => p.net);
+    const holes = holesOn(board, "Power Plane");
+    const own = holes.filter((h) => split.has(h.net));
+    expect(own).toHaveLength(283);
+    for (const hole of own) expect(areaOf(hole.x, hole.y)).toEqual([hole.net]);
+    // every other hole is in another net's area or in none: its antipad is the one drawn
+    const others = holes.filter((h) => !split.has(h.net));
+    expect(others).toHaveLength(366);
+    expect(others.filter((h) => areaOf(h.x, h.y).length === 0)).toHaveLength(21);
+  });
+
+  it("states the antipad by the plane clearance, and no thermal for a hole that connects directly", () => {
+    const { board } = read(ESC);
+    const stacks = Object.values(board.padstacks!);
+    // the rule keeps 8 mil: a 10 mil via hole clears 26 mil, a 31.5 mil pad hole 47.5 mil
+    const cleared = (drill: number) => [
+      ...new Set(
+        stacks
+          .filter((s) => s.drill !== undefined && Math.abs(s.drill - drill) < 0.01)
+          .map((s) => JSON.stringify(s.antipads))
+      ),
+    ];
+    expect(cleared(254)).toEqual([
+      JSON.stringify({
+        "Ground Plane": { shape: "circle", width: 660.4 },
+        "Power Plane": { shape: "circle", width: 660.4 },
+      }),
+    ]);
+    expect(cleared(800.00094)).toEqual([
+      JSON.stringify({
+        "Ground Plane": { shape: "circle", width: 1206.40094 },
+        "Power Plane": { shape: "circle", width: 1206.40094 },
+      }),
+    ]);
+    expect(stacks.some((s) => s.thermals)).toBe(false);
+    // a pad with no hole is on no plane
+    expect(stacks.filter((s) => s.drill === undefined && s.antipads)).toEqual([]);
+  });
+
+  it("states a thermal relief as the ring the plane removes, with the spokes it leaves", () => {
+    const { board } = read(WISP);
+    const plane = board.layers.find((l) => l.plane)!.name;
+    // a 16 mil via hole: 12 mil of clearance; a ring from 10 mil out, 10 mil wide, 8 mil spokes
+    const via = Object.values(board.padstacks!).find(
+      (s) => s.drill !== undefined && Math.abs(s.drill - 406.4) < 0.01 && s.thermals
+    )!;
+    expect(via.antipads![plane]).toEqual({ shape: "circle", width: 1016 });
+    const relief = via.thermals![plane];
+    if (relief.shape !== "polygon") throw new Error("the thermal is a polygon");
+    const radius = (p: readonly unknown[]) => Math.hypot(p[0] as number, p[1] as number);
+    // the outline is on the outer circle, 28 mil from the centre; the void reaches in to 18 mil
+    for (const p of relief.points) expect(radius(p)).toBeCloseTo(711.2, 1);
+    expect(relief.voids).toHaveLength(1);
+    const reach = relief.voids![0].map(radius);
+    expect(Math.min(...reach)).toBeCloseTo(457.2, 1);
+    expect(Math.max(...reach)).toBeCloseTo(711.2, 1);
+    // each spoke end is 8 mil wide, and both rings pass its two corners
+    const [a, b] = relief.points;
+    expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeCloseTo(203.2, 1);
+    expect(relief.voids![0].filter((p) => radius(p) > 711)).toHaveLength(8);
+    // the 30 holes of the plane's net sit in its pour and show the thermal; 123 show the antipad
+    const [{ net, pour }] = poursOn(board, plane);
+    const holes = holesOn(board, plane);
+    expect(holes).toHaveLength(153);
+    expect(holes.filter((h) => h.net === net && within(h.x, h.y, pour.points))).toHaveLength(30);
+  });
+
+  it("opens the mask over a via from its hole where the rule over vias says so", () => {
+    // the rule gives vias 1 mil from the hole edge: a 10 mil hole in a 20 mil pad opens 12 mil
+    const { board } = read(ESC);
+    const vias = new Set(
+      Object.values(board.copper!)
+        .flatMap((c) => c.vias ?? [])
+        .map((v) => board.padstacks![v.padstack])
+        .filter((s) => s.drill === 254)
+        .map((s) => JSON.stringify([s.pads["Component Side"], s.pads["Top Solder"]]))
+    );
+    expect([...vias]).toEqual([
+      JSON.stringify([
+        { shape: "circle", width: 508 },
+        { shape: "circle", width: 304.8 },
+      ]),
+    ]);
+  });
+});
+
 describe("the note of an Altium board", () => {
   const none = {
     planeFigures: 0,
+    planeHoles: 0,
+    planeConnections: 0,
     cutouts: 0,
     emptyRegions: 0,
     otherRegions: 0,
@@ -342,7 +494,12 @@ describe("the note of an Altium board", () => {
     maskOpenings: 0,
   };
   it("says what is not read yet, and adds what this board holds that cannot be stated", () => {
-    expect(pcbDocNote({ ...none, planeFigures: 9, cutouts: 4 })).toMatch(/design rules\.$/);
+    expect(pcbDocNote({ ...none, cutouts: 4 })).toBe(
+      "Not read from this file yet: its texts, its layer thicknesses and its design rules."
+    );
+    expect(pcbDocNote({ ...none, planeHoles: 16, planeConnections: 1 })).toMatch(
+      /: 16 holes through a plane state no antipad: a slot or a square hole; 1 hole on a net whose way of meeting its plane this reader cannot state\.$/
+    );
     expect(pcbDocNote({ ...none, otherRegions: 52, unnamedPins: 1 })).toMatch(
       /rules\. Left out of this board: 52 regions of a kind this reader does not know; 1 pad on a net has no name and states no pin\.$/
     );

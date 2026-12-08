@@ -1,0 +1,18 @@
+{
+  "name": "plane-holes",
+  "assumes": [
+    "a pad or a via of an Altium .PcbDoc whose span passes an internal plane layer of the board's stack; one that passes none states nothing for planes",
+    "the record caches the plane values the board's rules give the hole: connect style, conductor width, entries, air gap, expansion and clearance, each measured from the edge of the hole",
+    "the antipad is a circle of the hole plus twice the clearance; the thermal is the ring from the expansion outward, one air gap wide, crossed by four spokes of the conductor width at 45 degrees",
+    "'four-spokes' is a relief of four entries whose spokes leave a ring; 'other' is any other count of entries, or spokes as wide as the ring's inside",
+    "which of the two figures a plane shows is chosen by whoever reads the document: the thermal where a pour of the hole's net holds the hole, the antipad anywhere else",
+    "'counted' means the board's note says the document could not state the hole"
+  ],
+  "dimensions": {
+    "hole": ["round", "slot-or-square", "none"],
+    "record": ["holds-plane-values", "too-short"],
+    "style": ["not-connected", "relief", "direct"],
+    "relief": ["four-spokes", "other"],
+    "net": ["on-a-net", "no-net"]
+  }
+}

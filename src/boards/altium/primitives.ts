@@ -49,6 +49,38 @@ export interface Fill extends Head {
   readonly rotation: number;
 }
 
+/**
+ * How a pad or via meets an internal plane, as the record caches it from the board's rules.
+ * Lengths are measured from the edge of the hole.
+ */
+export interface PlaneConnection {
+  /** 0 not connected, 1 through a thermal relief, 2 directly. */
+  readonly style: number;
+  /** The width of each spoke of the relief. */
+  readonly conductorWidth: number;
+  /** How many spokes the relief has. */
+  readonly entries: number;
+  /** The width of the ring the relief removes. */
+  readonly airGap: number;
+  /** How far the hole's own copper reaches before the relief's ring begins. */
+  readonly expansion: number;
+  /** The copper a plane of another net keeps away from the hole. */
+  readonly clearance: number;
+}
+
+/** The 19 bytes of plane values: style u8, conductor width i32, entries u16, air gap, expansion and clearance i32. */
+const planeConnection = (b: Buffer, at: number): PlaneConnection | undefined =>
+  b.length < at + 19
+    ? undefined
+    : {
+        style: b[at],
+        conductorWidth: b.readInt32LE(at + 1),
+        entries: b.readUInt16LE(at + 5),
+        airGap: b.readInt32LE(at + 7),
+        expansion: b.readInt32LE(at + 11),
+        clearance: b.readInt32LE(at + 15),
+      };
+
 export interface Via extends Head {
   readonly x: number;
   readonly y: number;
@@ -58,6 +90,8 @@ export interface Via extends Head {
   /** The first and last layer number of its span. */
   readonly from: number;
   readonly to: number;
+  /** Absent in a record too short to hold it. */
+  readonly plane?: PlaneConnection;
   /** The pad diameter on a layer number; 0 on a layer the via's pad is removed from. */
   readonly diameter: (layer: number) => number;
 }
@@ -89,6 +123,8 @@ export interface Pad extends Head {
   /** How far the paste and the solder mask opening reach beyond the pad; negative for a smaller one. */
   readonly pasteExpansion: number;
   readonly solderExpansion: number;
+  /** Absent in a record too short to hold it. */
+  readonly plane?: PlaneConnection;
   /** The pad's figure on a layer number. */
   readonly figure: (layer: number) => PadFigure;
 }
@@ -203,6 +239,7 @@ export const readVias = (doc: PcbDoc): Via[] | string =>
       solderExpansion: b.length >= 58 ? b.readInt32LE(54) : 0,
       from: b[29],
       to: b[30],
+      plane: planeConnection(b, 31),
       diameter: (layer) => {
         if (layer < TOP || layer > BOTTOM) return simple;
         if (removed(layer)) return 0;
@@ -272,6 +309,7 @@ export const readPads = (doc: PcbDoc): Pad[] | string =>
       plated: b[60] !== 0,
       pasteExpansion: b.length >= 94 ? b.readInt32LE(86) : 0,
       solderExpansion: b.length >= 94 ? b.readInt32LE(90) : 0,
+      plane: planeConnection(b, 67),
       figure,
     };
   });
