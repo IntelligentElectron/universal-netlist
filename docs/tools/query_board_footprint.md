@@ -8,7 +8,7 @@ A **footprint** is the pattern a component is placed with: it gives its pad coun
 
 A **padstack** is the definition of a pad or a via through the layers: its drill or slot, whether the hole is plated, and its pad on each layer. It lists the footprints that use it and how many vias use it.
 
-The board's document states the footprints and padstacks the board uses. Lengths are in micrometres. At most 25 footprints and 25 padstacks are returned, and over all the footprints of one answer 500 components, 300 pads and 1,000 drawing points; `footprintCount`, `padstackCount`, `componentCount`, `padCount` and `drawingCount` are the true numbers, and `truncated` marks a cut answer.
+The board's document states the footprints and padstacks the board uses. Lengths are in micrometres. The definitions are paged, footprints first and then padstacks: `max_results` of them from `offset`. `footprintCount` and `padstackCount` are the true numbers, a note in `notes` says which definitions the page shows, and `next_offset` is the `offset` of the next page. Over all the footprints of one answer at most 500 components, 300 pads and 1,000 drawing points are listed; `componentCount`, `padCount` and `drawingCount` are the true numbers, a page ends before a footprint that does not fit, so it can hold fewer definitions than `max_results`, and `next_offset` starts at that footprint. A footprint too large for any page comes first on its page, cut, and `truncated` marks that answer. A drawing with more points than one answer holds comes without its `points`, with `pointCount`, `bounds`, `areaMm2` when it is an area, and `truncated: true`; its full geometry is in the board's `*.board.json` export.
 
 ## Input Parameters
 
@@ -17,6 +17,8 @@ The board's document states the footprints and padstacks the board uses. Lengths
 | `board` | string | Yes | - | Path to the board file |
 | `pattern` | string | Yes | - | Case-insensitive regular expression on footprint and padstack names |
 | `detail` | `"summary"` \| `"full"` | No | `"summary"` | `"full"` adds each footprint's pads and drawings, capped |
+| `max_results` | number | No | 50 | How many definitions one page holds |
+| `offset` | number | No | 0 | Index of the first of them, from `next_offset` |
 
 ## Response Schema
 
@@ -26,8 +28,8 @@ interface FootprintQueryResult {
   footprints: Array<{
     name: string;
     padCount: number;
-    padstacks: string[];
-    components: string[];
+    padstackNames: string[];
+    componentRefdes: string[];
     componentCount: number;
     pads?: Array<{ pin?: string; x: number; y: number; rotation?: number; padstack: string }>; // detail "full"
     drawings?: Record<string, Figure[]>;   // detail "full": layer name to lines, areas and texts
@@ -39,11 +41,13 @@ interface FootprintQueryResult {
     slot?: { width: number; height: number; rotation?: number };
     plated?: false;                         // an unplated hole
     pads: Record<string, Pad>;              // layer name to the pad on it
-    footprints: string[];
+    footprintNames: string[];
     viaCount: number;
   }>;
   padstackCount: number;
-  truncated?: true;
+  truncated?: true;      // a footprint's components, pads or drawings were cut
+  notes?: string[];      // which definitions the page shows
+  next_offset?: number;  // the offset of the next page, when there is one
 }
 
 type Pad =
@@ -64,8 +68,8 @@ type Pad =
     {
       "name": "R0402",
       "padCount": 2,
-      "padstacks": ["0_5X0_5MM_REC"],
-      "components": ["R285", "R284", "R283", "R282", "R233", "R281"],
+      "padstackNames": ["0_5X0_5MM_REC"],
+      "componentRefdes": ["R285", "R284", "R283", "R282", "R233", "R281"],
       "componentCount": 276
     }
   ],
@@ -82,12 +86,11 @@ type Pad =
         "PWR05": { "shape": "circle", "width": 406.4 },
         "BOTTOM": { "shape": "circle", "width": 406.4 }
       },
-      "footprints": [],
+      "footprintNames": [],
       "viaCount": 1924
     }
   ],
-  "padstackCount": 1,
-  "truncated": true
+  "padstackCount": 1
 }
 ```
 

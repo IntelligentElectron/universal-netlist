@@ -33,7 +33,7 @@ const getDesignOverview = (file: string) => getDesignOverviewIn(file, context);
 const queryComponent = (file: string, refdes: string, detail: Detail = "summary") =>
   queryComponentIn(file, refdes, detail, context);
 const queryNet = (file: string, pattern: string, detail: Detail = "summary") =>
-  queryNetIn(file, pattern, detail, context);
+  queryNetIn(file, pattern, detail, { maxResults: 50, offset: 0 }, context);
 
 const CADENCE = path.resolve(import.meta.dirname, "../../../test/fixtures/cadence");
 const JETSON = path.join(CADENCE, "OSHW-Jetson-Series");
@@ -146,8 +146,12 @@ describe.skipIf(!existsSync(BBB))("geometry tools on an Allegro .brd", () => {
     expect(net.pins).toEqual({ R4: ["2"], U11: ["51"], U2: ["27"], U5: ["C17"], U7: ["3"] });
     // TOP and BOTTOM equal the IPC-2581 export, which leaves the inner layers out: width
     // 121, 9151 and 7128 long, its teardrop contours 0.2386 and 0.0538 mm2
-    const layer = (name: string) => net.layers.find((l) => l.layer === name)!;
-    expect(layer("TOP")).toMatchObject({ trackWidths: [120.65], pourCount: 4, pourAreaMm2: 0.2386 });
+    const layer = (name: string) => net.copperByLayer.find((l) => l.layer === name)!;
+    expect(layer("TOP")).toMatchObject({
+      trackWidths: [120.65],
+      pourCount: 4,
+      pourAreaMm2: 0.2386,
+    });
     expect(Math.round(layer("TOP").trackLength)).toBe(9151);
     expect(layer("BOTTOM")).toMatchObject({
       trackWidths: [120.65],
@@ -156,8 +160,8 @@ describe.skipIf(!existsSync(BBB))("geometry tools on an Allegro .brd", () => {
     });
     expect(Math.round(layer("BOTTOM").trackLength)).toBe(7128);
     // layers in the board's order
-    expect(net.layers.map((l) => l.layer)).toEqual(["TOP", "LYR3", "LYR4", "BOTTOM"]);
-    expect(net.vias).toEqual([{ padstack: "18RD8-1", count: 4 }]);
+    expect(net.copperByLayer.map((l) => l.layer)).toEqual(["TOP", "LYR3", "LYR4", "BOTTOM"]);
+    expect(net.viasByPadstack).toEqual([{ padstack: "18RD8-1", count: 4 }]);
     expect(net.viaCount).toBe(4);
     expect(net.copper!.vias!.map((v) => [Math.round(v.x), Math.round(v.y)])).toContainEqual([
       66167, 45212,
@@ -173,7 +177,9 @@ const J201 = BOARDS[1][0];
 describe.skipIf(!existsSync(J201))("arcs", () => {
   it("returns an arc's centre and direction", async () => {
     const r = (await queryNet(J201, "^RF_S1$", "full")) as BoardNetsResult;
-    const arc = r.matches[0].copper!.tracks!.flatMap((t) => t.points).find((p) => p.length === 5)!;
+    const arc = r.matches[0]
+      .copper!.tracks!.flatMap((t) => ("points" in t ? t.points : []))
+      .find((p) => p.length === 5)!;
     expect(arc.slice(0, 4).map((v) => Math.round(v as number))).toEqual([
       -329225, 244004, -327692, 244004,
     ]);
@@ -329,7 +335,9 @@ describe.skipIf(!existsSync(BBB))("layers, graphics, text and copper shapes of a
   it("measures copper area per layer as the IPC-2581 export's contours", async () => {
     // the export's GND_EARTH pours cover 319.68 mm2 on TOP and 320.75 on BOTTOM
     const r = (await queryNet(BBB, "^GND_EARTH$")) as BoardNetsResult;
-    const area = Object.fromEntries(r.matches[0].layers.map((l) => [l.layer, l.pourAreaMm2]));
+    const area = Object.fromEntries(
+      r.matches[0].copperByLayer.map((l) => [l.layer, l.pourAreaMm2])
+    );
     expect(area.TOP).toBeCloseTo(319.68, 2);
     expect(area.BOTTOM).toBeCloseTo(320.75, 2);
   });

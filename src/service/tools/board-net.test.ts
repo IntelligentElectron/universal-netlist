@@ -10,8 +10,12 @@ import { serviceContextFromEnvironment } from "../context.js";
 import type { Detail } from "../../boards/detail.js";
 
 const context = serviceContextFromEnvironment();
-const queryNet = (file: string, pattern: string, detail: Detail = "summary") =>
-  queryNetIn(file, pattern, detail, context);
+const queryNet = (
+  file: string,
+  pattern: string,
+  detail: Detail = "summary",
+  page = { maxResults: 50, offset: 0 }
+) => queryNetIn(file, pattern, detail, page, context);
 
 const FIXTURE_DIR = path.resolve(import.meta.dirname, "../../../test/fixtures/ipc2581");
 const BEAGLEBONE = path.join(FIXTURE_DIR, "BeagleBone_Black_RevB6.xml");

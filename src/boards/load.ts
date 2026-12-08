@@ -7,8 +7,8 @@
 
 import path from "node:path";
 import type { FileReader } from "../parsers/context.js";
-import { readBrdInfo } from "./allegro/brd.js";
-import { readBrdDocument } from "./allegro/document.js";
+import { at, readBrdInfo } from "./allegro/brd.js";
+import { readBrdDocument, type BrdDocument } from "./allegro/document.js";
 import type { BrdRulesLeftOut } from "./allegro/rules.js";
 import { pcbDocBoard } from "./altium/board.js";
 import { readPcbDocLayout } from "./altium/layout.js";
@@ -135,15 +135,29 @@ export const loadBoard = async (
   return result;
 };
 
+/**
+ * One sentence on a board's rules: what its constraint database holds that `rules` cannot
+ * state, or why the rules are not read. `olderRelease`: the file is of a release whose
+ * rules this reader does not read.
+ */
+export const brdRulesNote = (
+  read: Pick<BrdDocument, "rulesLeftOut" | "rulesNotRead">,
+  olderRelease: boolean
+): string | undefined => {
+  if (read.rulesNotRead === undefined)
+    return read.rulesLeftOut ? rulesLeftOutNote(read.rulesLeftOut) : undefined;
+  return olderRelease
+    ? "The design rules of this board are not read: it was saved by a release of its design tool whose rules this reader does not read."
+    : "The design rules of this board could not be read from the file.";
+};
+
 const documentOfBrd = (bytes: Uint8Array): LoadedDocument | string => {
   const buf = alignedBuffer(bytes);
   const info = readBrdInfo(buf);
   if (typeof info === "string") return info;
   const read = readBrdDocument(buf, info);
   if (typeof read === "string") return read;
-  const rulesNote = read.rulesLeftOut
-    ? rulesLeftOutNote(read.rulesLeftOut)
-    : "The design rules of this board are not read: it was saved by a release of its design tool whose rules this reader does not read.";
+  const rulesNote = brdRulesNote(read, at(info.layout) < at("g14.04"));
   return {
     board: read.board,
     origin: {

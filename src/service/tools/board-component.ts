@@ -41,7 +41,7 @@ export interface BoardComponentResult extends BoardComponent {
   nets: Record<string, string[]>;
   padCount: number;
   /** The names of the padstacks its pads use. */
-  padstacks: string[];
+  padstackNames: string[];
   /** `detail: "full"`: each pad where the component puts it on the board. */
   pads?: PlacedPad[];
   truncated?: true;
@@ -70,7 +70,7 @@ const queryBrdComponent = async (
     ...board.components[refdes],
     nets,
     padCount: pads.length,
-    padstacks: [...new Set(pads.map((p) => p.padstack))].sort(),
+    padstackNames: [...new Set(pads.map((p) => p.padstack))].sort(),
     ...(detail === "full" ? { pads: capped.rows } : {}),
     ...(detail === "full" && capped.truncated ? { truncated: true as const } : {}),
   };

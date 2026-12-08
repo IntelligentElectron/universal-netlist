@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { nodeFileReader } from "../parsers/context.js";
-import { loadBoard } from "./load.js";
+import { brdRulesNote, loadBoard } from "./load.js";
 
 const FIXTURES = path.resolve(import.meta.dirname, "../../test/fixtures/cadence");
 const SMALL = path.join(
@@ -36,5 +36,28 @@ describe("loadBoard", () => {
     const dir = path.join(mkdtempSync(path.join(tmpdir(), "board-")), "dir.brd");
     mkdirSync(dir);
     expect(await loadBoard(dir, nodeFileReader)).toMatch(/is not a file/);
+  });
+});
+
+describe("the note on an Allegro board's rules", () => {
+  it("says nothing when the rules are read and nothing is left out", () => {
+    expect(brdRulesNote({ rulesLeftOut: {} as never }, false)).toBeUndefined();
+    expect(brdRulesNote({}, false)).toBeUndefined();
+  });
+
+  it("names what the constraint database holds that the rules cannot state", () => {
+    expect(brdRulesNote({ rulesLeftOut: { areaRules: 2 } as never }, false)).toContain(
+      "2 area rules"
+    );
+  });
+
+  it("gives a board of an older release the sentence about its release", () => {
+    expect(brdRulesNote({ rulesNotRead: "not decoded" }, true)).toMatch(/saved by a release/);
+  });
+
+  it("gives a failed read on a board of a read release its own sentence", () => {
+    const note = brdRulesNote({ rulesNotRead: "block walk failed" }, false);
+    expect(note).toBe("The design rules of this board could not be read from the file.");
+    expect(note).not.toMatch(/release/);
   });
 });

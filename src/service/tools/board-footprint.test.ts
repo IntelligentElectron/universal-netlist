@@ -14,12 +14,16 @@ import { serviceContextFromEnvironment } from "../context.js";
 import type { Detail } from "../../boards/detail.js";
 
 const context = serviceContextFromEnvironment();
-const queryFootprint = (file: string, pattern: string, detail: Detail = "summary") =>
-  queryFootprintIn(file, pattern, detail, context);
+const queryFootprint = (
+  file: string,
+  pattern: string,
+  detail: Detail = "summary",
+  page = { maxResults: 50, offset: 0 }
+) => queryFootprintIn(file, pattern, detail, page, context);
 const queryComponent = (file: string, refdes: string, detail: Detail = "summary") =>
   queryComponentIn(file, refdes, detail, context);
 const queryNet = (file: string, pattern: string, detail: Detail = "summary") =>
-  queryNetIn(file, pattern, detail, context);
+  queryNetIn(file, pattern, detail, { maxResults: 50, offset: 0 }, context);
 
 const BBB = path.resolve(
   import.meta.dirname,
@@ -51,7 +55,7 @@ describe.skipIf(!existsSync(BBB))("query_board_footprint on an Allegro .brd", ()
             "PIN/SOLDERMASK_TOP": mask,
             "PIN/SOLDERMASK_BOTTOM": mask,
           },
-          footprints: ["HEADER23X2"],
+          footprintNames: ["HEADER23X2"],
           viaCount: 0,
         },
       ],
@@ -68,7 +72,7 @@ describe.skipIf(!existsSync(BBB))("query_board_footprint on an Allegro .brd", ()
     expect(byName["65X100OB_26X60SLOT"].slot).toEqual({ width: 381, height: 1270 });
     expect(byName["65X100OB_26X60SLOT"]).not.toHaveProperty("drill");
     expect(byName["RD128-160"]).toMatchObject({ drill: 3251.2, plated: false });
-    expect(byName["18RD8-1"]).toMatchObject({ drill: 203.2, footprints: [] });
+    expect(byName["18RD8-1"]).toMatchObject({ drill: 203.2, footprintNames: [] });
     expect(byName["18RD8-1"].viaCount).toBe(543);
   });
 
@@ -78,7 +82,7 @@ describe.skipIf(!existsSync(BBB))("query_board_footprint on an Allegro .brd", ()
     expect(fp).toMatchObject({
       name: "MICRO_SD_15X14_3X1_8MM",
       padCount: 14,
-      components: ["P10"],
+      componentRefdes: ["P10"],
       componentCount: 1,
     });
     // in the footprint's own frame
@@ -92,16 +96,32 @@ describe.skipIf(!existsSync(BBB))("query_board_footprint on an Allegro .brd", ()
     expect(fp.drawingCount).toBe(Object.values(fp.drawings!).reduce((n, f) => n + f.length, 0));
   });
 
-  it("cuts a long answer and states the true counts", async () => {
+  it("pages the definitions, footprints first, and states the true counts", async () => {
     const r = (await queryFootprint(BBB, ".")) as FootprintQueryResult;
-    expect(r).toMatchObject({ footprintCount: 41, padstackCount: 63, truncated: true });
-    expect([r.footprints.length, r.padstacks.length]).toEqual([25, 25]);
+    expect(r).toMatchObject({ footprintCount: 41, padstackCount: 63, next_offset: 50 });
+    expect([r.footprints.length, r.padstacks.length]).toEqual([41, 9]);
+    expect(r.notes).toEqual([
+      "definitions shows entries 1-50 of 104. Pass offset=50 for the next page.",
+    ]);
+    const rest = (await queryFootprint(BBB, ".", "summary", {
+      maxResults: 100,
+      offset: 50,
+    })) as FootprintQueryResult;
+    expect([rest.footprints.length, rest.padstacks.length]).toEqual([0, 54]);
+    expect(rest.next_offset).toBeUndefined();
+    const all = (await queryFootprint(BBB, ".", "summary", {
+      maxResults: 500,
+      offset: 0,
+    })) as FootprintQueryResult;
+    expect([...r.padstacks, ...rest.padstacks].map((p) => p.name)).toEqual(
+      all.padstacks.map((p) => p.name)
+    );
   });
 
   it("gives a component's properties and padstacks", async () => {
     const c = (await queryComponent(BBB, "P10")) as BoardComponentResult;
     expect(c.properties!.DEVICE_CLASS).toBe("MicroSD Card_10+4P");
-    expect(c.padstacks).toContain("1_88X0_6MM_REC");
+    expect(c.padstackNames).toContain("1_88X0_6MM_REC");
   });
 
   it("gives net properties", async () => {
@@ -115,5 +135,24 @@ describe("query_board_footprint errors", () => {
     expect(await queryFootprint("board.xml", "X")).toHaveProperty("error");
     if (existsSync(BBB))
       expect(await queryFootprint(BBB, "NO_SUCH_FOOTPRINT")).toHaveProperty("error");
+  });
+});
+
+describe("a page of footprints in full detail", () => {
+  it("ends before a footprint the answer cannot hold, and the next page starts there", async () => {
+    const seen: string[] = [];
+    for (let offset: number | undefined = 0, pages = 0; offset !== undefined; pages++) {
+      if (pages > 60) throw new Error("the pages do not end");
+      const r = (await queryFootprint(BBB, ".", "full", {
+        maxResults: 50,
+        offset,
+      })) as FootprintQueryResult;
+      // only a page's first footprint may be cut
+      if (r.truncated) expect(r.footprints.length).toBe(1);
+      seen.push(...r.footprints.map((f) => f.name), ...r.padstacks.map((p) => p.name));
+      offset = r.next_offset;
+    }
+    expect(seen.length).toBe(104);
+    expect(new Set(seen).size).toBe(104);
   });
 });

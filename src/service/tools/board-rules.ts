@@ -12,6 +12,7 @@ import { loadBoard, pcbDocNotYetRead, readBoardBytes } from "../../boards/load.j
 import { readIpcSpecs } from "../../boards/ipc2581/specs.js";
 import type { ConstraintsOverviewResult, ConstraintsSectionResult } from "../../boards/types.js";
 import type { ServiceContext } from "../context.js";
+import { pageEntries } from "../pagination.js";
 
 // =============================================================================
 // File validation
@@ -57,28 +58,34 @@ export interface BoardRulesOverview {
   /** Each section with its number of entries; `defaults` counts its rule values. */
   sections: Array<{ name: RuleSection; count: number }>;
   /** What the file holds that the sections do not state, or why it states no rules. */
-  note?: string;
+  notes?: string[];
 }
 
 /** What get_board_rules returns for one section: that part of the document, as it is. */
 export interface BoardRulesSection {
   section: RuleSection;
-  /** How many entries the section holds; `entries` lists the first of them when cut. */
+  /** How many entries the section holds; `entries` is one page of them. */
   count: number;
   entries: Record<string, unknown>;
-  truncated?: true;
-  /** Why the section is empty, when the file's rules are not read. */
-  note?: string;
+  /** Which entries the page shows, and why the section is empty when the file's rules are not read. */
+  notes?: string[];
+  /** The `offset` of the next page, when there is one. */
+  next_offset?: number;
 }
 
-const MAX_ENTRIES = 50;
+/** One page of a list: how many entries, and from which one. */
+export interface PageOptions {
+  maxResults: number;
+  offset: number;
+}
 
 const NO_RULES_NOTE = "The file holds no design rules.";
 
 const queryDocument = async (
   files: FileReader,
   filePath: string,
-  section?: string
+  section: string | undefined,
+  { maxResults, offset }: PageOptions
 ): Promise<BoardRulesOverview | BoardRulesSection | ErrorResult> => {
   const loaded = await loadBoard(filePath, files);
   if (typeof loaded === "string") return { error: loaded };
@@ -89,20 +96,25 @@ const queryDocument = async (
     const note = rulesNote ?? (board.rules ? undefined : NO_RULES_NOTE);
     return {
       sections: RULE_SECTIONS.map((name) => ({ name, count: Object.keys(slice(name)).length })),
-      ...(note ? { note } : {}),
+      ...(note ? { notes: [note] } : {}),
     };
   }
   if (!(RULE_SECTIONS as readonly string[]).includes(section))
     return { error: `No section '${section}'. The sections are ${RULE_SECTIONS.join(", ")}.` };
   const all = Object.entries(slice(section as RuleSection));
+  // pages are in document order
+  const page = pageEntries(all, section, maxResults, offset);
+  const notes = [
+    // an unread board's empty section is not a statement that the board has no rules
+    ...(!board.rules && section !== "netProperties" ? [rulesNote ?? NO_RULES_NOTE] : []),
+    ...(page.note ? [page.note] : []),
+  ];
   return {
     section: section as RuleSection,
     count: all.length,
-    // the cut is in document order
-    entries: Object.fromEntries(all.slice(0, MAX_ENTRIES)),
-    ...(all.length > MAX_ENTRIES ? { truncated: true as const } : {}),
-    // an unread board's empty section is not a statement that the board has no rules
-    ...(!board.rules && section !== "netProperties" ? { note: rulesNote ?? NO_RULES_NOTE } : {}),
+    entries: Object.fromEntries(page.items),
+    ...(notes.length ? { notes } : {}),
+    ...(page.next_offset !== undefined ? { next_offset: page.next_offset } : {}),
   };
 };
 
@@ -147,6 +159,7 @@ const queryIpc2581 = async (
 export const queryRules = async (
   board: string,
   section: string | undefined,
+  page: PageOptions,
   context: ServiceContext
 ): Promise<
   | BoardRulesOverview
@@ -162,5 +175,5 @@ export const queryRules = async (
   const refused = await validateBoard(files, filePath);
   if (refused) return refused;
   if (filePath.endsWith(".xml")) return queryIpc2581(files, filePath, section);
-  return queryDocument(files, filePath, section);
+  return queryDocument(files, filePath, section, page);
 };
