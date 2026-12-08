@@ -11,6 +11,7 @@ import { validateUniversalBoard, toUniversalBoardDocument } from "../universal-b
 import type { BoardOverview } from "../../service/tools/board-overview.js";
 import { layerOfToken, readLayers, readPcbDocDocument, readVertices } from "./document.js";
 import { openPcbDoc, type PcbDoc } from "./pcbdoc.js";
+import { readPads, readVias, type Pad, type Via } from "./primitives.js";
 
 const FIXTURES = path.resolve(import.meta.dirname, "../../../test/fixtures");
 const fixture = (relative: string) => path.join(FIXTURES, relative);
@@ -270,6 +271,66 @@ describe.skipIf(!existsSync(ABERRANT_OLDER))("a region of one vertex", () => {
   });
 });
 
+describe.skipIf(!existsSync(LIME) || !existsSync(NRF) || !existsSync(ABERRANT))(
+  "mask and paste openings",
+  () => {
+    const strokes = (figures: readonly object[] = []) =>
+      figures.flatMap((f) => ("width" in f ? [f.width as number] : []));
+
+    it("opens the mask over a pad by its expansion, and leaves a tented via covered", () => {
+      const lime = read(LIME).board;
+      const stacks = Object.values(lime.padstacks!);
+      // a 0.25 mm pad with the rule's 0.05 mm on every side
+      expect(
+        stacks.some((s) => {
+          const [top, mask] = [s.pads.Top, s.pads.TopSolder];
+          return (
+            top?.shape === "circle" &&
+            mask?.shape === "circle" &&
+            Math.abs(mask.width - top.width - 100) < 0.001
+          );
+        })
+      ).toBe(true);
+      // the board's vias are tented on both sides but for a few: most via padstacks state copper alone
+      const vias = new Set(
+        Object.values(lime.copper!)
+          .flatMap((c) => c.vias ?? [])
+          .map((v) => v.padstack)
+      );
+      const covered = [...vias].filter((name) => !("TopSolder" in lime.padstacks![name].pads));
+      expect(covered.length).toBeGreaterThan(0);
+      expect(covered.length).toBeLessThan(vias.size);
+    });
+
+    it("states a figure's own opening as the figure and a line of twice the expansion along its edge", () => {
+      // 39 regions of the board ask for an opening, by their own value or by the rule; 7 are keepouts
+      const lime = read(LIME);
+      const [top, bottom] = [lime.board.drawings!.TopSolder, lime.board.drawings!.BottomSolder];
+      expect([top.length, strokes(top).length]).toEqual([20, 10]);
+      expect([bottom.length, strokes(bottom).length]).toEqual([28, 14]);
+      // 3.937 mil and 1.9685 mil on each side
+      expect([...new Set(strokes(bottom))].sort()).toEqual([199.9996, 99.9998]);
+      expect(lime.leftOut.maskOpenings).toBe(0);
+    });
+
+    it("takes an opening by rule from the rule over every object, past one for vias alone", () => {
+      // the board's rules: 4 mil for vias first, then 3 mil for everything; the paste rule is 0
+      const footprint = read(NRF).board.footprints!["SOT89-150P409X160-3N"];
+      expect(strokes(footprint.drawings!["Top Solder"])).toEqual([152.4]);
+      expect(footprint.drawings!["Top Paste"].filter((f) => !("width" in f))).toHaveLength(1);
+      expect(strokes(footprint.drawings!["Top Paste"])).toEqual([]);
+    });
+
+    it("opens the mask over a pad of no size by its expansion alone", () => {
+      const stacks = Object.values(read(ABERRANT).board.padstacks!);
+      const holes = stacks.filter((s) => Object.keys(s.pads).join() === "Top Solder,Bottom Solder");
+      expect(holes.length).toBeGreaterThan(0);
+      for (const hole of holes)
+        expect(hole.pads["Top Solder"]).toEqual({ shape: "circle", width: 99.9998 });
+    });
+  }
+);
+
 describe("the note of an Altium board", () => {
   const none = {
     planeFigures: 0,
@@ -278,11 +339,15 @@ describe("the note of an Altium board", () => {
     otherRegions: 0,
     unknownPadShapes: 0,
     unnamedPins: 0,
+    maskOpenings: 0,
   };
   it("says what is not read yet, and adds what this board holds that cannot be stated", () => {
     expect(pcbDocNote({ ...none, planeFigures: 9, cutouts: 4 })).toMatch(/design rules\.$/);
     expect(pcbDocNote({ ...none, otherRegions: 52, unnamedPins: 1 })).toMatch(
       /rules\. Left out of this board: 52 regions of a kind this reader does not know; 1 pad on a net has no name and states no pin\.$/
+    );
+    expect(pcbDocNote({ ...none, maskOpenings: 2 })).toMatch(
+      /: 2 mask or paste openings of figures whose size this reader cannot state\.$/
     );
   });
 });
@@ -373,6 +438,22 @@ describe.skipIf(!existsSync(LIME) || !existsSync(LIME_ASCII))(
       }
       expect(free).toBe(18);
       expect([...seen.values()].reduce((n, k) => n + k, 0)).toBe(4045);
+    });
+
+    it("reads each pad's and via's mask and paste expansion as the export states it", () => {
+      const doc = openPcbDoc(readFileSync(LIME), path.basename(LIME)) as PcbDoc;
+      const units = (mils: string) => Math.round(Number.parseFloat(mils) * 10000);
+      const [pads, vias] = [readPads(doc) as Pad[], readVias(doc) as Via[]];
+      const [padsOut, viasOut] = [exported("Pad"), exported("Via")];
+      expect([pads.length, vias.length]).toEqual([padsOut.length, viasOut.length]);
+      // CSE and CPE: the solder mask and the paste expansion in force, by rule or by the pad's own value
+      for (const [k, pad] of padsOut.entries()) {
+        expect(pads[k].solderExpansion, `pad ${k}`).toBe(units(pad.CSE));
+        expect(pads[k].pasteExpansion, `pad ${k}`).toBe(units(pad.CPE));
+      }
+      for (const [k, via] of viasOut.entries())
+        expect(vias[k].solderExpansion, `via ${k}`).toBe(units(via.CSE));
+      expect(new Set(pads.map((p) => p.solderExpansion)).size).toBeGreaterThan(1);
     });
 
     it("states every via of the export, and each free pad as one more", () => {

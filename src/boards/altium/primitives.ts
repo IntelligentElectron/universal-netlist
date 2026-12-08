@@ -17,6 +17,9 @@ export interface Head {
   readonly component?: number;
   /** The figure keeps copper out; it is no copper itself. */
   readonly keepout: boolean;
+  /** A pad or via whose top or bottom side the solder mask covers. */
+  readonly tentedTop: boolean;
+  readonly tentedBottom: boolean;
 }
 
 export interface Track extends Head {
@@ -50,6 +53,8 @@ export interface Via extends Head {
   readonly x: number;
   readonly y: number;
   readonly hole: number;
+  /** How far the solder mask opening reaches beyond the pad, by rule or by the via's own value. */
+  readonly solderExpansion: number;
   /** The first and last layer number of its span. */
   readonly from: number;
   readonly to: number;
@@ -81,6 +86,9 @@ export interface Pad extends Head {
   readonly slotRotation: number;
   readonly rotation: number;
   readonly plated: boolean;
+  /** How far the paste and the solder mask opening reach beyond the pad; negative for a smaller one. */
+  readonly pasteExpansion: number;
+  readonly solderExpansion: number;
   /** The pad's figure on a layer number. */
   readonly figure: (layer: number) => PadFigure;
 }
@@ -116,6 +124,8 @@ const head = (b: Buffer): Head => ({
   polygon: index(b.readUInt16LE(5)),
   component: index(b.readUInt16LE(7)),
   keepout: b[2] === 2,
+  tentedTop: (b[1] & 0x20) !== 0,
+  tentedBottom: (b[1] & 0x40) !== 0,
 });
 
 /** The records of one primitive stream, each decoded; an error message for a record cut short. */
@@ -190,6 +200,7 @@ export const readVias = (doc: PcbDoc): Via[] | string =>
       x: b.readInt32LE(13),
       y: b.readInt32LE(17),
       hole: b.readInt32LE(25),
+      solderExpansion: b.length >= 58 ? b.readInt32LE(54) : 0,
       from: b[29],
       to: b[30],
       diameter: (layer) => {
@@ -259,6 +270,8 @@ export const readPads = (doc: PcbDoc): Pad[] | string =>
       slotRotation: ext ? ext.readDoubleLE(EXT.slotRotation) : 0,
       rotation: b.readDoubleLE(52),
       plated: b[60] !== 0,
+      pasteExpansion: b.length >= 94 ? b.readInt32LE(86) : 0,
+      solderExpansion: b.length >= 94 ? b.readInt32LE(90) : 0,
       figure,
     };
   });

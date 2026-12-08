@@ -72,7 +72,7 @@ Every storage name seen at the top level of the 218 boards. "Boards" is how many
 | `EmbeddedBoards6` | 218 | 11 | text | Embedded board arrays |
 | `EmbeddedFonts6` | 218 | 190 | **Unknown.** | Embedded TrueType fonts |
 | `Embeddeds6` | 218 | 0 | | Empty on every board |
-| `ExtendedPrimitiveInformation` | 209 | 42 | text | Per-primitive extra settings |
+| `ExtendedPrimitiveInformation` | 209 | 42 | text | The mask and paste openings of tracks, arcs, fills and regions (§14) |
 | `FileVersionInfo` | 218 | 218 | text, one record | Release names (§3) |
 | `Fills6` | 218 | 103 | primitive, type 6, 1 block | Fills |
 | `FromTos6` | 218 | 4 | text | From-tos |
@@ -473,6 +473,7 @@ One block, opening with the common header. The layer byte is 74 on all 86,200 vi
 | `+0x15` | i32 | Pad diameter |
 | `+0x19` | i32 | Hole diameter |
 | `+0x1D`, `+0x1E` | u8, u8 | The first and last layer number of the span: 1 and 32 on 83,576 vias, another pair on 2,624 |
+| `+0x36` | i32 | Solder mask expansion: how far the mask opening reaches beyond the pad (§14) |
 | `+0x4A` | u8 | Diameter mode: `0` on 84,329 vias, `1` on 26, `2` on 1,845 |
 | `+0x4B` | 32 × i32 | A diameter for each of the layers 1 to 32 |
 | `+0xD1` | 32 × u8 | For each of the layers 1 to 32, `1` where the via has no pad on that layer |
@@ -499,6 +500,8 @@ The main block:
 | `+0x34` | f64 | Rotation |
 | `+0x3C` | u8 | Non-zero for a plated hole |
 | `+0x3E` | u8 | Figure mode: `0` one figure on every layer (163,797 pads), `1` a top, a mid and a bottom figure (160), `2` a figure for each layer (8) |
+| `+0x56` | i32 | Paste expansion: how far the paste reaches beyond the pad; negative for a smaller one (§14) |
+| `+0x5A` | i32 | Solder mask expansion: how far the mask opening reaches beyond the pad (§14) |
 | `+0x65`, `+0x66` | u8, u8 | How the paste and the solder mask opening is given: `1` by a rule, `2` by the pad's own value |
 
 The extension block:
@@ -561,6 +564,29 @@ An outline vertex:
 - **`V7_LAYER`** is a layer token. 170 regions lack it, the 195 board cutouts state `MULTILAYER` on layer 56, and 77 regions state `CONNECT` on layer 1 or 32. On the other 107,476 it is the token of the layer byte's layer, with `KEEPOUT` for layer 56.
 - **A pour's regions** carry the index of their polygon and no net of their own: 26,621 regions. The net is the `NET` of the `Polygons6` record. 464 tracks carry a polygon index the same way: the lines of a hatched pour.
 
+## 14. Mask and paste openings
+
+A pad and a via carry the expansion in force for them, whether a rule or their own value set it (§11, §12). A track, arc, fill or region asks for an opening through a record of `ExtendedPrimitiveInformation`, a stream of text records (§4):
+
+| Key | Value |
+| --- | --- |
+| `PRIMITIVEOBJECTID` | `Region`, `Track`, `Arc` or `Fill`: the stream the figure is in |
+| `PRIMITIVEINDEX` | The figure's index in that stream, counted from 0 |
+| `TYPE` | `Mask` on every record |
+| `SOLDERMASKEXPANSIONMODE`, `PASTEMASKEXPANSIONMODE` | `None`, `Rule` or `Manual` |
+| `SOLDERMASKEXPANSION_MANUAL`, `PASTEMASKEXPANSION_MANUAL` | The expansion of a `Manual` opening |
+
+- **The records:** 588 on 42 boards: 520 regions, 36 fills, 29 tracks and 3 arcs. Every index is inside its stream and no figure has two records. The solder mode is `Manual` on 335, `Rule` on 252 and `None` on 1; the paste mode is `None` on 483, `Rule` on 102 and `Manual` on 3.
+- **Against the export:** on the two exported fixture boards the value at a pad's `+0x5A` is the export's `CSE` and the one at `+0x56` its `CPE` on all 8,121 pads, and the value at a via's `+0x36` is `CSE` on all 4,209 vias. The export lists no region.
+- **A pad's mask opening** is its figure with the solder expansion added on every side, on each side of the board the pad has copper on and is not tented on (§5). A rounded rectangle keeps the centres of its corners, so their radius grows by the expansion. **Unconfirmed:** the opening over an octagon; none is on a mask film.
+- **A pad's paste** is its figure with the paste expansion added, for a pad on the top or the bottom layer. A pad on layer 74 has none.
+- **A via's mask opening** is a circle of its diameter plus twice the expansion, on each outer layer its span reaches and it is not tented on.
+- **A round pad of no size** opens the mask by a circle of twice its expansion: 5 mounting holes of one fixture board, each a 0.1 mm flash on both mask films.
+- **A figure's opening** is the figure grown by the expansion: a line is that much wider on each side, and an area reaches that far beyond its edge, with round corners. It is on the mask or the paste of the figure's side.
+- **A keepout's opening is not plotted.** Two fixture boards hold keepout regions with a record, each beside a copper region of nearly the same outline; the mask films open the copper region's outline and not the keepout's.
+- **`Rule`** takes the expansion of the board's `SolderMaskExpansion` or `PasteMaskExpansion` rule (`Rules6`: `RULEKIND`, `ENABLED`, `PRIORITY`, `SCOPE1EXPRESSION`, `EXPANSION`). 34 of the 42 boards have one enabled solder rule, over every object (`All`). One fixture board has two, `isVia` at 4 mil with priority 1 and `All` at 3 mil with priority 2, and its mask film opens a region in `Rule` mode by 3 mil. **Unconfirmed:** which rule decides where one has another query; 24 openings of two boards depend on it or sit off the outer copper layers.
+- **Against the films:** the eight fixture boards that ship Gerber files (§10) ship 16 solder mask films (`GTS`, `GBS`) and 14 paste films (`GTP`, `GBP`). Drawn from the pads, vias and figures read as this section states and compared on a grid of 25 micrometres, none of the 30 films differs from the document by a pixel. Three of them are empty, as the document's layer is.
+
 ## Open questions
 
 - The framing and contents of the storages marked **Unknown.** in §2.
@@ -575,10 +601,11 @@ An outline vertex:
 - A via's diameters in modes 1 and 2, and what the per-layer entries hold in mode 0 where they differ from the diameter (§11).
 - A pad's figures in modes 1 and 2, the cut of an octagon's corners, the frame of a slot's rotation, blocks 2 to 4, and what puts instances of one footprint three and four units apart (§12).
 - Region kind 2, and the 5 region arcs whose ends fit neither direction (§13).
+- The rule that sizes an opening in `Rule` mode where the board's rules carry queries of their own (§14).
 
 ## What the reader states
 
-`src/boards/altium/document.ts` writes a board as a Universal Board document (`docs/schemas/universal-board.md`). It states the layers, the outline, the components with their footprints and padstacks, the nets, the copper and the drawings. Texts, the figures on internal plane layers, mask and paste openings, layer thicknesses and design rules are not read yet.
+`src/boards/altium/document.ts` writes a board as a Universal Board document (`docs/schemas/universal-board.md`). It states the layers, the outline, the components with their footprints and padstacks, the nets, the copper, the drawings and the mask and paste openings. Texts, the figures on internal plane layers, layer thicknesses and design rules are not read yet.
 
 | In the document | From the file |
 | --- | --- |
@@ -593,6 +620,7 @@ An outline vertex:
 | A component's `footprint` | `PATTERN`; where it is empty, `footprint 1`, `footprint 2` in file order. The footprint is the component's own primitives with its placement undone. Components whose footprints agree to within the grid's rounding (§12) share one entry, stated with the coordinates of an unrotated top-side component where there is one, else of the first in file order. A footprint that differs beyond that under the same name gets ` (2)`, ` (3)` after it. A component's placed pad therefore lies within 14.4 nm of the file's coordinate, because equal footprint instances share one entry; copper on a net keeps the file's coordinates exactly. |
 | A footprint's pads | The component's pads: `pin` the pad's name, `padstack` its padstack, and its rotation in the footprint's frame. A pad with no name states no pin. |
 | A padstack | A pad's figures by layer, its hole and whether the hole is plated. A slot is a hole with a width, a height and a rotation. Equal padstacks are one entry, named `padstack 1`, `padstack 2` in the order first met; the file names none. A figure on layer 74 is stated on every copper layer. |
+| A mask or paste opening | A pad's and a via's are figures of its padstack on the solder and paste layers (§14). A track's, arc's, fill's or region's is a drawing on that layer: a line of the grown width, or the area and a line of twice the expansion along its edges and its holes' edges. An opening smaller than its area, one sized by a rule with a query of its own, and one of a figure off the outer copper layers are left out and counted in the board's note. |
 | `nets` | Every net of `Nets6` with the pins of the pads that carry its index. |
 | `copper` | Under a net: tracks and arcs as `tracks`, fills and regions as `pours`, vias as `vias`. Copper on no net is under the empty name. A pour's region takes its polygon's net (§13). A component's copper on a net is here, and its copper on no net is in the footprint's drawings. |
 | A via | Its position, its span as two layer names, and a padstack of its diameter on each layer of the span, with no figure on a layer its pad is removed from (§11). |
