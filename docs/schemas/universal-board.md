@@ -207,7 +207,7 @@ The design rules, in five maps, each optional.
 | `defaults` | The rule values that apply where nothing more specific does. |
 | `netClasses` | Class name to its `nets` and the rule values of the class. A net may be in several classes. |
 | `nets` | Net name to the rule values set on that one net. |
-| `diffPairs` | Pair name to `positive`, `negative` and its rule values. Each side is a net name, or a list of net names when the side runs through a series part and so spans several nets. |
+| `diffPairs` | Pair name to `positive`, `negative` and its rule values. Each side is a net name, or a list of net names when the side runs through a series part and so spans several nets. Which side is positive comes from the file where the file states it, and from the net names otherwise (`P`/`N`, `+`/`-`, `P`/`M` in the one character where they differ), else the file's order. |
 | `matchGroups` | Group name to its `nets` and its rule values. |
 
 Rule values:

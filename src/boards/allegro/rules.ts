@@ -6,6 +6,7 @@
  * values override it. The set's name is not kept.
  */
 
+import { byPolarity } from "../naming.js";
 import { clean } from "../placement.js";
 import type { ConstraintObject } from "../types.js";
 import type { BoardRules, BoardRuleValues } from "../universal-board.js";
@@ -30,17 +31,6 @@ const LENGTH_RULES: Record<string, "minTrackWidth" | "maxTrackWidth" | "diffPair
   MIN_LINE_WIDTH: "minTrackWidth",
   MAX_LINE_WIDTH: "maxTrackWidth",
   DIFFP_PRIMARY_GAP: "diffPairGap",
-};
-
-/** The net names a `P`/`N` style marker tells apart, positive first; undefined when the names do not say. */
-export const byPolarity = (a: string, b: string): [string, string] | undefined => {
-  if (a.length !== b.length) return undefined;
-  const differ = [...a].flatMap((ch, k) => (ch === b[k] ? [] : [k]));
-  if (differ.length !== 1) return undefined;
-  const pair = (a[differ[0]] + b[differ[0]]).toUpperCase();
-  if (pair === "PN" || pair === "+-" || pair === "PM") return [a, b];
-  if (pair === "NP" || pair === "-+" || pair === "MP") return [b, a];
-  return undefined;
 };
 
 export const brdRules = (

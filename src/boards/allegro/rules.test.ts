@@ -5,7 +5,8 @@ import { alignedBuffer } from "../load.js";
 import type { UniversalBoard } from "../universal-board.js";
 import { readBrdInfo, type BrdInfo } from "./brd.js";
 import { readBrdBoard } from "./document.js";
-import { brdRules, byPolarity } from "./rules.js";
+import { byPolarity } from "../naming.js";
+import { brdRules } from "./rules.js";
 
 const CADENCE = path.resolve(import.meta.dirname, "../../../test/fixtures/cadence");
 const read = (file: string): UniversalBoard => {
