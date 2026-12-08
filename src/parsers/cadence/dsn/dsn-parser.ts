@@ -5,6 +5,7 @@
  * and Hierarchy streams, then assembles a ParsedNetlist.
  */
 
+import { readFileSync } from "node:fs";
 import { DsnReader, isEncryptedStream, ROOT_LIBRARY } from "./dsn-reader.js";
 import type { OleReader } from "../../ole-reader/ole-reader.js";
 import type { DsnPasswords } from "../../context.js";
@@ -31,6 +32,7 @@ import {
   parseLibraryStream,
   readLibraryFonts,
   readLibraryVersion,
+  type LibraryVersion,
 } from "./library-parser.js";
 import { buildDeviceIndexMap, isMultiSection, packShortGroups } from "./pin-resolver.js";
 import { buildNetConnectivity } from "./net-builder.js";
@@ -61,6 +63,33 @@ export function assertListableDsn(ole: OleReader, entries: OleDirectoryPath[]): 
 }
 
 /**
+ * Open a design and read it. A failure is reported as describeParseFailure states it,
+ * whether the container, the Library or a page is where the bytes stop making sense.
+ */
+function readDsn<T>(
+  source: Uint8Array | string,
+  passwords: DsnPasswords | undefined,
+  read: (ole: DsnReader, entries: OleDirectoryPath[], library: Buffer | undefined) => T
+): T {
+  // A path is read here, so a file that is not there is reported as the disk reports it.
+  const bytes = typeof source === "string" ? readFileSync(source) : source;
+  let version: LibraryVersion | undefined;
+  try {
+    const ole = new DsnReader(bytes, passwords);
+    const entries = ole.listAllEntries();
+    const libEntry = findRootLibrary(entries);
+    // The Library version says which page encoding the design was written in,
+    // so an older design is refused before its pages are misread.
+    const library = libEntry ? ole.readStreamByPath(libEntry.path) : undefined;
+    version = library ? readLibraryVersion(library) : undefined;
+    assertReadableLibraryVersion(version);
+    return read(ole, entries, library);
+  } catch (error) {
+    throw describeParseFailure(version, error);
+  }
+}
+
+/**
  * Parse a .DSN into a ParsedNetlist, from its bytes or, for scripts and tests,
  * its path on disk.
  */
@@ -69,20 +98,11 @@ export function parseDsnFile(
   options?: ParseDesignOptions,
   passwords?: DsnPasswords
 ): ParsedNetlist {
-  const ole = new DsnReader(source, passwords);
-  const entries = ole.listAllEntries();
-  const libEntry = findRootLibrary(entries);
-
-  // The Library version says which page encoding the design was written in,
-  // so an older design is refused before its pages are misread.
-  const library = libEntry ? ole.readStreamByPath(libEntry.path) : undefined;
-  const version = library ? readLibraryVersion(library) : undefined;
-  assertReadableLibraryVersion(version);
-  try {
-    return parseDsnStreams(ole, entries, library, options).netlist;
-  } catch (error) {
-    throw describeParseFailure(version, error);
-  }
+  return readDsn(
+    source,
+    passwords,
+    (ole, entries, library) => parseDsnStreams(ole, entries, library, options).netlist
+  );
 }
 
 /**
@@ -94,13 +114,7 @@ export function parseDsnPages(
   passwords?: DsnPasswords,
   draw = false
 ): DesignPages {
-  const ole = new DsnReader(source, passwords);
-  const entries = ole.listAllEntries();
-  const libEntry = findRootLibrary(entries);
-  const library = libEntry ? ole.readStreamByPath(libEntry.path) : undefined;
-  const version = library ? readLibraryVersion(library) : undefined;
-  assertReadableLibraryVersion(version);
-  try {
+  return readDsn(source, passwords, (ole, entries, library) => {
     const { netlist, pages, coordMaps, pins, strLst, refdesRenames } = parseDsnStreams(
       ole,
       entries,
@@ -126,9 +140,7 @@ export function parseDsnPages(
     };
     const svgs = pages.map((page, i) => attempt(() => renderPageSvg(page, views[i], context), ""));
     return { pages: views, svgs };
-  } catch (error) {
-    throw describeParseFailure(version, error);
-  }
+  });
 }
 
 /**

@@ -9,7 +9,22 @@
       },
       "outcome": "refused naming the version and asking to re-save",
       "next": "",
-      "cells": 2
+      "cells": 3
+    },
+    {
+      "when": {
+        "version": [
+          "unknown",
+          "tested",
+          "untested"
+        ],
+        "rest_of_parse": [
+          "refuses"
+        ]
+      },
+      "outcome": "the refusal as written",
+      "next": "",
+      "cells": 3
     },
     {
       "when": {
@@ -21,7 +36,7 @@
           "throws"
         ]
       },
-      "outcome": "the parse error unchanged",
+      "outcome": "a plain statement that the design could not be read",
       "next": "",
       "cells": 2
     },
@@ -34,7 +49,7 @@
           "throws"
         ]
       },
-      "outcome": "the parse error naming the untested version",
+      "outcome": "that statement naming the untested version",
       "next": "",
       "cells": 1
     }

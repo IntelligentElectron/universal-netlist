@@ -6,7 +6,7 @@
  * design's root schematic.
  */
 
-import { UnsupportedDesignError } from "../../errors.js";
+import { StatedError, UnsupportedDesignError } from "../../errors.js";
 import { BinaryReader } from "./binary-reader.js";
 
 const PAGE_SETTINGS_SIZE = 156;
@@ -60,17 +60,26 @@ export function assertReadableLibraryVersion(version: LibraryVersion | undefined
   );
 }
 
+/** What a reader of the result is told when a design's bytes cannot be followed. */
+export const UNREADABLE_DESIGN =
+  "The file could not be read as an OrCAD Capture design: it is incomplete or damaged, or " +
+  "written in a way this reader does not know. Open it in OrCAD Capture and save it again, " +
+  "or get a fresh copy of the file.";
+
 /**
- * The error to report for a parse that threw: unchanged, or, at a version no design
- * has been read whole at, the same error with that version named in its message, so
- * the report says where to look and a caller can still tell the error by its class.
+ * The error to report for a read that threw. An error already written for the person who
+ * asked is reported as it is. Any other says in plain words that the design could not be
+ * read, and at a version no design has been read whole at it names that version, which is
+ * where to look. What was thrown, with the offset and record it names, is the `cause`.
  */
 export function describeParseFailure(version: LibraryVersion | undefined, error: unknown): unknown {
-  if (libraryVersionSupport(version) !== "untested" || !(error instanceof Error)) return error;
-  error.message +=
-    ` (Library stream version ${formatVersion(version!)}; designs read ` +
-    `whole so far are at ${TESTED_VERSIONS.join(" and ")})`;
-  return error;
+  if (error instanceof StatedError) return error;
+  const untested =
+    libraryVersionSupport(version) === "untested"
+      ? ` (Library stream version ${formatVersion(version!)}; designs read ` +
+        `whole so far are at ${TESTED_VERSIONS.join(" and ")})`
+      : "";
+  return new Error(UNREADABLE_DESIGN + untested, { cause: error });
 }
 
 /**

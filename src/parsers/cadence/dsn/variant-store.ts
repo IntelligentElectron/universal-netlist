@@ -30,6 +30,7 @@
 
 import type { OleDirectoryPath } from "../../ole-reader/types.js";
 import { OleReader } from "../../ole-reader/ole-reader.js";
+import { StatedError } from "../../errors.js";
 import { DsnReader } from "./dsn-reader.js";
 import { parsePage } from "./page-parser.js";
 import {
@@ -233,12 +234,12 @@ export function readVariantStuffing(
   let selectedGroups: Set<string> | undefined;
   if (selectedVariant && isDefaultVariantLiteral(selectedVariant)) {
     const variants = listCadenceVariants(entries);
-    if (variants.length > 0) throw new Error(describeDefaultVariantRefusal(variants));
+    if (variants.length > 0) throw new StatedError(describeDefaultVariantRefusal(variants));
   } else if (selectedVariant) {
     const variants = listCadenceVariants(entries);
     const canonical = findVariant(variants, selectedVariant);
     if (!canonical) {
-      throw new Error(
+      throw new StatedError(
         `Variant '${selectedVariant}' not found. Available variants: ${quoteVariantNames(variants)}`
       );
     }

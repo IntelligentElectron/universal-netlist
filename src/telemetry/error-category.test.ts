@@ -34,6 +34,10 @@ describe("classifyToolError", () => {
     ],
     ["Protected OrCAD design has no encrypted Library stream", "invalid_argument"],
     [
+      "The file could not be read as an OrCAD Capture design: it is incomplete or damaged, or written in a way this reader does not know. Open it in OrCAD Capture and save it again, or get a fresh copy of the file.",
+      "invalid_argument",
+    ],
+    [
       "Design 'A.DSN' defines design variants ['Standard']. Pass design_variant as one of those names; they are the only builds it records. list_designs() reports them under design_variants.",
       "invalid_argument",
     ],

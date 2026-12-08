@@ -15,6 +15,7 @@ import {
   CADENCE_EXTENSIONS,
 } from "./discovery.js";
 import { assertListableDsn, parseDsnFile } from "./dsn/dsn-parser.js";
+import { describeParseFailure } from "./dsn/library-parser.js";
 import { isValidRefdes, stripDnsMarkers } from "../../circuit-traversal.js";
 import { readDatVariantDns } from "./variant-dns.js";
 import {
@@ -239,10 +240,15 @@ export const cadenceHandler: EDAProjectFormatHandler = {
   // design saved in an older Capture format is refused here, so list_designs marks it
   // unsupported before a query does.
   listVariants: async (designPath, context) => {
-    const ole = new OleReader(await contextOrDefault(context).files.readFile(designPath));
-    const entries = ole.listAllEntries();
-    assertListableDsn(ole, entries);
-    return listCadenceVariants(entries).map((variant) => ({ ...variant, fabrication: true }));
+    const bytes = await contextOrDefault(context).files.readFile(designPath);
+    try {
+      const ole = new OleReader(bytes);
+      const entries = ole.listAllEntries();
+      assertListableDsn(ole, entries);
+      return listCadenceVariants(entries).map((variant) => ({ ...variant, fabrication: true }));
+    } catch (error) {
+      throw describeParseFailure(undefined, error);
+    }
   },
 
   parse: parseCadenceDesign,
