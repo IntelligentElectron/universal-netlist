@@ -81,6 +81,11 @@ describe("get_board_stackup on Allegro boards", () => {
       ["LYR5_PWR", true, 30.48],
       ["BOTTOM", false, 60.96],
     ]);
+    // the two plane layers are drawn without their unconnected pads
+    expect(result.layers.filter((l) => l.unconnectedPads === false).map((l) => l.name)).toEqual([
+      "LYR2_GND",
+      "LYR5_PWR",
+    ]);
   });
 
   it("lists only the copper layers of a board whose cross-section is not decoded", async () => {

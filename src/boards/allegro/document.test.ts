@@ -57,6 +57,14 @@ describe("an Allegro board as a Universal Board", () => {
         (c.pours ?? []).flatMap((pour) => [pour.points, ...(pour.voids ?? [])])
       );
       expect(rings.filter((ring) => ring.length < 3)).toEqual([]);
+      // the copper layers whose film leaves the unconnected pads out: six, on two boards
+      expect(board.layers.filter((l) => l.unconnectedPads === false).map((l) => l.name)).toEqual(
+        file === XM
+          ? ["LYR2-GND", "LYR3-SIG", "LYR4-SIG", "LYR5-PWR"]
+          : file === BBB
+            ? ["LYR2_GND", "LYR5_PWR"]
+            : []
+      );
     },
     180_000
   );

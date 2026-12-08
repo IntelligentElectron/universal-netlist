@@ -6,7 +6,7 @@ Get a board's physical layers from top to bottom.
 
 Returns the layers of the board's stack in order, top to bottom, as the board's [Universal Board](../schemas/universal-board.md) document states them: each layer's name and type, and, where the file states them, its thickness, material, dielectric constant and loss tangent. `totalThickness` is the sum of the layers' thicknesses, given when every layer states one and the stack holds its dielectrics: copper layers listed alone do not add up to a board. Lengths are in micrometres.
 
-A copper layer names the layer `opposite` it in the stack, and is marked `plane: true` when it is a plane. A dielectric the file leaves unnamed is named by its position, `dielectric 1`. A board whose file states no thicknesses lists its copper layers alone.
+A copper layer names the layer `opposite` it in the stack, and is marked `plane: true` when it is a plane. A copper layer marked `unconnectedPads: false` is drawn without the pads nothing of their net touches ([the test](../schemas/universal-board.md#layers)); it still lists every pad, and the mark tells a renderer which are not drawn. A dielectric the file leaves unnamed is named by its position, `dielectric 1`. A board whose file states no thicknesses lists its copper layers alone.
 
 ## Input Parameters
 
@@ -22,6 +22,7 @@ interface BoardStackup {
     name: string;
     type: string;               // "copper", "dielectric", "soldermask", "paste", "silkscreen", ...
     plane?: true;               // copper: a plane layer
+    unconnectedPads?: false;    // copper: drawn without its unconnected pads
     opposite?: string;          // the layer a mirrored footprint lands on
     thickness?: number;         // micrometres
     material?: string;

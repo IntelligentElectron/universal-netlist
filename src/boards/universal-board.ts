@@ -84,6 +84,8 @@ const layer = z.strictObject({
   plane: z.literal(true).optional(),
   // The figures on a negative layer are copper removed.
   negative: z.literal(true).optional(),
+  // On a copper layer: a pad of a pin or via that nothing of its net touches is not drawn.
+  unconnectedPads: z.literal(false).optional(),
   opposite: name.optional(),
 });
 
@@ -274,6 +276,9 @@ const checkReferences = (board: UniversalBoard, fail: Fail): void => {
 
   for (const entry of board.layers) {
     if (entry.opposite !== undefined) layerOf(entry.opposite, `layer '${entry.name}'`);
+    if (entry.unconnectedPads !== undefined && entry.type !== "copper") {
+      fail(`layer '${entry.name}' states \`unconnectedPads\` and is not a copper layer`);
+    }
   }
   for (const [padstackName, stack] of Object.entries(padstacks)) {
     for (const byLayer of [stack.pads, stack.antipads ?? {}, stack.thermals ?? {}]) {

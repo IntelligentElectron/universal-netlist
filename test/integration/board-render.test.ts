@@ -16,6 +16,9 @@
  * below with the count of pixels it accounts for. Two pictures that agree do so to within
  * 25 to 50 µm.
  *
+ * A copper layer the document states `unconnectedPads: false` for is drawn without the pads
+ * nothing of their net touches: six films of two boards, which agree with no differing pixel.
+ *
  * A text is drawn from the strokes the document states for it (`shapes`) and compared like
  * any line. A text with no strokes, one holding a character the reader has no strokes for, is
  * the one thing left out: a box around it is ignored in both pictures. `texts` is how many
@@ -52,12 +55,6 @@ interface BoardCase {
   /** The drill files, and how many round holes they and the document state. */
   drills: string[];
   holes: { drillFiles: number; document: number };
-  /**
-   * Films plotted with unconnected pads left out: a setting of the film, which the document
-   * does not carry. The film leaves out a pad on an inner layer of its padstack when no
-   * track of its net ends on it and no pour of its net touches it.
-   */
-  suppressed?: string[];
   /** Films with a gap: how many pixels the Gerber alone fills. */
   gaps?: Record<string, [Gap, number]>;
   /** Layers the films list that the document has no layer for. */
@@ -76,7 +73,6 @@ const CASES: BoardCase[] = [
     texts: 4548,
     drills: ["BeagleBone-Black/MFG/BeagleBone Black_PCB_RevC_no_logo_210401-1-6.drl"],
     holes: { drillFiles: 991, document: 991 },
-    suppressed: ["lyr2.art", "lyr5.art"],
     gaps: { "fab.art": ["drill drawing", 231299] },
     undrawn: ["BOARD GEOMETRY/PLATING_BAR"],
     films: 13,
@@ -148,7 +144,6 @@ const CASES: BoardCase[] = [
       (span) => `BeagleBoard-xM/PCB/GERBER/DRILL/BeagleBoard_xM_RevC1_NCDRILL_${span}.tap`
     ),
     holes: { drillFiles: 1646, document: 1646 },
-    suppressed: ["lyr2", "lyr3", "lyr4", "lyr5"].map((l) => `xM_RevC1_${l}.art`),
     gaps: {
       "xM_RevC1_fab1.art": ["drill drawing", 414701],
     },
@@ -252,7 +247,6 @@ describe("Allegro boards drawn from the document match their Gerber films", () =
           const [document, texts] = [gerber.like(), gerber.like()];
           const drawn = drawFilm(board, film.layers, document, {
             undefinedLineWidth: film.undefinedLineWidth,
-            suppressUnconnectedPads: c.suppressed?.includes(name),
             texts,
           });
           for (const layer of drawn.undrawn) undrawn.add(layer);
@@ -405,6 +399,7 @@ describe("Altium boards drawn from the document match their copper, mask and pas
           const lists = [`ETCH/${layer}`, `PIN/${layer}`, `VIA CLASS/${layer}`, layer];
           drawFilm(board, lists, document, {
             undefinedLineWidth: 0,
+            // an Altium board file does not hold this plot setting, so no layer states it
             suppressUnconnectedPads: /^G\d+$/.test(name),
           });
           const difference = compare(document, gerber, REACH);

@@ -124,6 +124,10 @@
             "type": "boolean",
             "const": true
           },
+          "unconnectedPads": {
+            "type": "boolean",
+            "const": false
+          },
           "opposite": {
             "type": "string",
             "minLength": 1

@@ -166,7 +166,7 @@ export interface BoardLayout {
   /** DRC markers left in the board by Allegro's last DRC run, and each check's on/off state */
   drc: { markers: BoardDrcMarker[]; checks: Record<string, "on" | "off" | "batch"> };
   /** Artwork films and the CLASS/SUBCLASS layers each plots */
-  films: Array<{ name: string; layers: string[] }>;
+  films: Array<{ name: string; layers: string[]; keepsUnconnectedPads: boolean }>;
   /** Design-level properties */
   properties?: Record<string, string>;
   outline?: BoardOutline;

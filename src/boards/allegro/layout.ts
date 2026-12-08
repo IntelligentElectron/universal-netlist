@@ -959,7 +959,12 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
       f < at("g13.15")
         ? buf.toString("latin1", (i + 4) * 4, (i + 9) * 4).replace(/\0.*$/s, "")
         : str(w[i + 4]);
-    return { name: name ?? "", layers: entries.flatMap((e) => layerOf(e) ?? []) };
+    return {
+      name: name ?? "",
+      layers: entries.flatMap((e) => layerOf(e) ?? []),
+      // byte +0x2E of the 0x39: 0 leaves the unconnected pads of inner layers off the film
+      keepsUnconnectedPads: block === undefined || ((w[block + 11] >>> 16) & 0xff) !== 0,
+    };
   });
 
   return {

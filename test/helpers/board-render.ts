@@ -175,8 +175,8 @@ export interface FilmOptions {
   /** The width a line of width 0 is plotted with, in micrometres: the film's own setting. */
   undefinedLineWidth: number;
   /**
-   * The film leaves out a pad that nothing on its layer connects to: no track of the pad's
-   * net ends on it and no pour of its net covers it. A film setting, not in the document.
+   * The film leaves out the unconnected pads of its copper layers, as a layer with
+   * `unconnectedPads: false` does: for a board whose file does not hold the setting.
    */
   suppressUnconnectedPads?: boolean;
   /** Receives a box around each text the film holds: text strokes are not drawn. */
@@ -352,6 +352,9 @@ export const drawFilm = (
   };
   const reachOf = (shape: BoardPad) =>
     "width" in shape ? Math.max(shape.width, "height" in shape ? shape.height : 0) / 2 : 0;
+  const leavesOut = new Set(
+    board.layers.filter((l) => l.unconnectedPads === false).map((l) => l.name)
+  );
   const kept = (
     padstack: string,
     shape: BoardPad,
@@ -362,7 +365,7 @@ export const drawFilm = (
     /** The layer as the padstack names it: the opposite one for a bottom mount. */
     key = layer
   ) =>
-    !options.suppressUnconnectedPads ||
+    !(options.suppressUnconnectedPads || leavesOut.has(layer)) ||
     !copper.has(layer) ||
     ends(padstack).includes(key) ||
     connected(net, layer, x, y, reachOf(shape));
