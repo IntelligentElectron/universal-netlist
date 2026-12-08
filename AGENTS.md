@@ -23,6 +23,12 @@ a tool adds is counts and sums. A list a tool cuts comes with its true count.
 after a vendor or a file format. IPC-2581 files keep their own code path until they are read
 into the document: the tools read the XML directly.
 
+`test/integration/board-render.test.ts` draws each film of the fixture boards that ship
+Gerbers from the document and compares it, pixel by pixel, with the Gerber file
+(`test/helpers/board-render.ts`). It is the instrument for any change to what the Allegro
+reader states about copper, pads and drawings; `docs/cadence-brd-format.md` §24.8 has the
+results and the gaps.
+
 No tool returns raw format records. Universal Netlist decodes vendor formats, and a client
 never sees a block key, a type number, a stream name, a hex word or an undecoded field. Raw
 inspection is a developer script, `scripts/board-inspect.ts`, kept out of the tool registry.
