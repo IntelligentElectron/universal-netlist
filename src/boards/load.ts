@@ -8,9 +8,9 @@ import type { FileReader } from "../parsers/context.js";
 import { at, readBrdInfo } from "./allegro/brd.js";
 import { readBrdDocument, type BrdDocument } from "./allegro/document.js";
 import type { BrdRulesLeftOut } from "./allegro/rules.js";
-import { pcbDocBoard } from "./altium/board.js";
-import { readPcbDocLayout } from "./altium/layout.js";
-import { altiumVersion, openPcbDoc } from "./altium/pcbdoc.js";
+import { readPcbDocDocument, type PcbDocDocument } from "./altium/document.js";
+import { altiumVersion, openPcbDoc, type PcbDoc } from "./altium/pcbdoc.js";
+import { noteFailureCause } from "../telemetry/failure-cause.js";
 import { readIpc2581Document, type IpcLeftOut } from "./ipc2581/document.js";
 import type { UniversalBoard, UniversalBoardOrigin } from "./universal-board.js";
 
@@ -81,8 +81,8 @@ export interface LoadedDocument {
   /** One sentence on the rules the file holds and the document does not, when there is something to say. */
   readonly rulesNote?: string;
   /**
-   * Set when the reader fills only part of the document: layer contents are not read, and
-   * the document leaves out a component it cannot name. Holds the file's own component count.
+   * Set when the reader fills only part of the document: layer contents are not read.
+   * Holds the file's own component count.
    */
   readonly partial?: { readonly componentCount: number };
 }
@@ -177,14 +177,29 @@ const documentOfBrd = (bytes: Uint8Array): LoadedDocument | string => {
 };
 
 const documentOfPcbDoc = (bytes: Uint8Array, filePath: string): LoadedDocument | string => {
-  const doc = openPcbDoc(bytes, path.basename(filePath));
-  if (typeof doc === "string") return doc;
-  const layout = readPcbDocLayout(doc);
-  if (typeof layout === "string") return layout;
+  const name = path.basename(filePath);
+  let doc: PcbDoc | string;
+  let read: PcbDocDocument | string;
+  try {
+    doc = openPcbDoc(bytes, name);
+    if (typeof doc === "string") return doc;
+    read = readPcbDocDocument(doc);
+    if (typeof read === "string") throw new Error(read);
+  } catch (cause) {
+    // the stream, record and offset the reader names are for telemetry, not for the result
+    const error = new Error(
+      `'${name}' could not be read as an Altium PCB document: it is incomplete or damaged, or ` +
+        "written in a way this reader does not know. Open it in Altium Designer and save it " +
+        "again, or get a fresh copy of the file.",
+      { cause }
+    );
+    noteFailureCause(error);
+    return error.message;
+  }
   const formatVersion = altiumVersion(doc);
   return {
-    board: pcbDocBoard(layout),
-    partial: { componentCount: layout.components.length },
+    board: read.board,
+    partial: { componentCount: read.componentCount },
     origin: {
       type: "vendor",
       source: {

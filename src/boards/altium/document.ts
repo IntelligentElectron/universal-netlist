@@ -1,13 +1,22 @@
 /**
- * The board model of an Altium .PcbDoc: copper layers, outline, components and
- * nets. Lengths are returned in microns, rounded, relative to the board origin.
- * docs/altium-pcbdoc-format.md is the authority for every key and offset read.
+ * An Altium .PcbDoc as a Universal Board document. So far: the layers, the outline, the
+ * placed components and the net names. Lengths are micrometres, exact to the file's units,
+ * relative to the board origin. docs/altium-pcbdoc-format.md is the authority for every
+ * key and offset read.
  */
 
-import { boardOutline } from "../geometry.js";
-import type { BoardComponent, BoardLayout, BoardNet } from "../model.js";
+import { componentName, footprintName, OUTLINE_LAYER, uniqueName } from "../naming.js";
+import { clean } from "../placement.js";
 import type { OutlineContour } from "../types.js";
-import { readStream, readTextRecords, type PcbDoc, type TextRecord } from "./pcbdoc.js";
+import type { BoardLayer, BoardPoint, UniversalBoard } from "../universal-board.js";
+import {
+  PRIMITIVE_STREAMS,
+  readPrimitives,
+  readStream,
+  readTextRecords,
+  type PcbDoc,
+  type TextRecord,
+} from "./pcbdoc.js";
 
 /** A number as a text record writes it; the decimal separator can be a comma. */
 export const textNumber = (text: string | undefined): number =>
@@ -39,7 +48,7 @@ export const isPlaneLayer = (n: number): boolean => n >= LAYER.firstPlane && n <
 const isMechanical = (n: number): boolean =>
   n >= LAYER.firstMechanical && n <= LAYER.lastMechanical;
 
-/** Altium's own English name of a layer number, used when a board names two layers alike. */
+/** Altium's own English name of a layer number, for a layer the board record does not name. */
 const standardLayerName = (n: number): string | undefined => {
   if (n === LAYER.top) return "Top Layer";
   if (n === LAYER.bottom) return "Bottom Layer";
@@ -64,8 +73,8 @@ const standardLayerName = (n: number): string | undefined => {
 
 /**
  * The board's layers: the copper stack from top to bottom, and the display name
- * of every layer number. A board that gives two layers one name gets Altium's
- * standard name appended to the later one, so each name is one layer.
+ * of every layer number. A board that gives two layers one name gets `(2)` after the
+ * later one, so each name is one layer.
  */
 export interface PcbDocLayers {
   /** Layer numbers of the copper stack, top to bottom. */
@@ -114,17 +123,16 @@ export const readLayers = (board: TextRecord): PcbDocLayers => {
   )
     stack.push(n);
 
+  // Multi-Layer is every copper layer at once and is no layer of its own.
   const others: number[] = [];
-  for (let n = LAYER.bottom + 1; n <= LAYER.multiLayer; n++) if (!isPlaneLayer(n)) others.push(n);
+  for (let n = LAYER.bottom + 1; n < LAYER.multiLayer; n++) if (!isPlaneLayer(n)) others.push(n);
   const enabled = (n: number) => !isMechanical(n) || board[`LAYER${n}MECHENABLED`] === "TRUE";
   // A mechanical layer that is switched off is named last, so a name it shares stays with the layer in use.
   const order = [...stack, ...others.filter(enabled), ...others.filter((n) => !enabled(n))];
   const names = new Map<number, string>();
   const taken = new Set<string>();
   for (const n of order) {
-    const standard = standardLayerName(n) ?? `Layer ${n}`;
-    const own = board[`LAYER${n}NAME`] ?? standard;
-    const name = taken.has(own) ? `${own} (${standard})` : own;
+    const name = uniqueName(board[`LAYER${n}NAME`] || standardLayerName(n) || `Layer ${n}`, taken);
     names.set(n, name);
     taken.add(name);
   }
@@ -135,23 +143,31 @@ export const readLayers = (board: TextRecord): PcbDocLayers => {
   };
 };
 
-/** The layer groups of the model: one per family of layers. */
-const layerGroups = (layers: PcbDocLayers): BoardLayout["layers"] => {
-  const family = (n: number): string => {
-    if (isPlaneLayer(n)) return "PLANE";
-    if (n <= LAYER.bottom) return "COPPER";
-    if (n === LAYER.topOverlay || n === LAYER.bottomOverlay) return "OVERLAY";
-    if (n === LAYER.topPaste || n === LAYER.bottomPaste) return "PASTE";
-    if (n === LAYER.topSolder || n === LAYER.bottomSolder) return "SOLDER MASK";
-    if (isMechanical(n)) return "MECHANICAL";
-    return "OTHER";
+/** The layers of the document: the copper stack top to bottom, then the other layers in use. */
+const documentLayers = (layers: PcbDocLayers): BoardLayer[] => {
+  const type = (n: number): BoardLayer["type"] => {
+    if (n <= LAYER.bottom || isPlaneLayer(n)) return "copper";
+    if (n === LAYER.topOverlay || n === LAYER.bottomOverlay) return "silkscreen";
+    if (n === LAYER.topPaste || n === LAYER.bottomPaste) return "paste";
+    if (n === LAYER.topSolder || n === LAYER.bottomSolder) return "soldermask";
+    return "drawing";
   };
-  const groups = new Map<string, string[]>();
-  for (const [n, name] of layers.named) {
-    const f = family(n);
-    groups.set(f, [...(groups.get(f) ?? []), name]);
-  }
-  return [...groups].map(([cls, subclasses]) => ({ class: cls, subclasses }));
+  // a mirrored footprint lands on the copper layer as far from the other side, and on the
+  // other side's overlay, paste and mask
+  const opposite = (n: number): number | undefined => {
+    const k = layers.stack.indexOf(n);
+    if (k >= 0) return layers.stack[layers.stack.length - 1 - k];
+    return n >= LAYER.topOverlay && n <= LAYER.bottomSolder ? ((n - 1) ^ 1) + 1 : undefined;
+  };
+  return layers.named.map(([n, name]) => {
+    const other = opposite(n);
+    return {
+      name,
+      type: type(n),
+      ...(isPlaneLayer(n) ? { plane: true as const } : {}),
+      ...(other !== undefined && other !== n ? { opposite: layers.name(other) } : {}),
+    };
+  });
 };
 
 /**
@@ -206,8 +222,49 @@ const records = (doc: PcbDoc, storage: string): TextRecord[] | string => {
   return typeof read === "string" ? `${storage}: ${read}` : read.map((r) => r.fields);
 };
 
-/** Read a .PcbDoc into the board model, or return an error message. */
-export const readPcbDocLayout = (doc: PcbDoc): BoardLayout | string => {
+/** A vertex list as the points of the document. */
+const ring = (contour: OutlineContour): BoardPoint[] => {
+  const arcs = new Map((contour.arcs ?? []).map((arc) => [arc.index, arc]));
+  const points = contour.points.map(([x, y], k): BoardPoint => {
+    const arc = arcs.get(k);
+    return arc ? [x, y, arc.centerX, arc.centerY, arc.clockwise ? "cw" : "ccw"] : [x, y];
+  });
+  // an area's last point joins its first without repeating it; an open line that ends
+  // where it starts keeps its last point: that segment is drawn
+  const [first, last] = [points[0], points.at(-1)!];
+  const repeats = points.length > 2 && first[0] === last[0] && first[1] === last[1];
+  return repeats && last.length === 2 && contour.closed !== false ? points.slice(0, -1) : points;
+};
+
+/**
+ * The designator each component shows on the board: the string of its designator text,
+ * by component index. Texts6 block 0 holds the component at +7 and the designator flag
+ * at +41; block 1 is the string, a length byte and that many characters.
+ */
+const shownDesignators = (doc: PcbDoc): Map<number, string> | string => {
+  const shown = new Map<number, string>();
+  const data = readStream(doc, "Texts6/Data");
+  if (!data) return shown;
+  const texts = readPrimitives(data, PRIMITIVE_STREAMS.Texts6);
+  if (typeof texts === "string") return `Texts6: ${texts}`;
+  for (const { blocks } of texts) {
+    const [head, string] = blocks;
+    if (head.length <= 41 || !head[41] || string.length < 1) continue;
+    const component = head.readUInt16LE(7);
+    if (!shown.has(component))
+      shown.set(component, string.subarray(1, 1 + string[0]).toString("latin1"));
+  }
+  return shown;
+};
+
+export interface PcbDocDocument {
+  readonly board: UniversalBoard;
+  /** The components the file holds. */
+  readonly componentCount: number;
+}
+
+/** Read a .PcbDoc as a Universal Board document, or return an error message. */
+export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
   const boards = records(doc, "Board6");
   if (typeof boards === "string") return boards;
   const board = boards[0];
@@ -216,50 +273,77 @@ export const readPcbDocLayout = (doc: PcbDoc): BoardLayout | string => {
   if (typeof netRecords === "string") return netRecords;
   const componentRecords = records(doc, "Components6");
   if (typeof componentRecords === "string") return componentRecords;
+  const shown = shownDesignators(doc);
+  if (typeof shown === "string") return shown;
 
   // Positions are relative to the board origin, the frame Altium shows and its outputs use.
   const originX = milText(board.ORIGINX) || 0;
   const originY = milText(board.ORIGINY) || 0;
   const point = (x: number, y: number): [number, number] => [
-    Math.round(x - originX) || 0, // never -0
-    Math.round(y - originY) || 0,
+    clean(x - originX) || 0, // never -0
+    clean(y - originY) || 0,
   ];
 
   const layers = readLayers(board);
-  const copperLayers = layers.stack.map((n) => ({ name: layers.name(n), plane: isPlaneLayer(n) }));
+  if (!layers.stack.length) return "Board6 names no copper layer";
   const outline = readVertices(board, point);
+  const [top, bottom] = [layers.stack[0], layers.stack.at(-1)!];
+  // A component's layer is a copper layer: its own, or the outer copper layer of the side
+  // whose overlay, paste or mask it names. A layer with no side is the top: the file places
+  // such a component unmirrored.
+  const componentLayer = (token: string | undefined): number => {
+    const n = layerOfToken(token) ?? top;
+    if (layers.stack.includes(n)) return n;
+    const bottomSide = [LAYER.bottomOverlay, LAYER.bottomPaste, LAYER.bottomSolder] as number[];
+    return bottomSide.includes(n) ? bottom : top;
+  };
 
-  const components: BoardComponent[] = componentRecords.map((c) => {
+  const outlineLayer = uniqueName(OUTLINE_LAYER, new Set(layers.named.map(([, name]) => name)));
+  const components: UniversalBoard["components"] = {};
+  const footprints: NonNullable<UniversalBoard["footprints"]> = {};
+  const taken = new Set<string>();
+  let unnamed = 0;
+  let unnamedFootprints = 0;
+  componentRecords.forEach((c, index) => {
+    // the designator shown on the board; where that text is empty, the schematic's
+    const refdes = uniqueName(
+      shown.get(index) || c.SOURCEDESIGNATOR || componentName(++unnamed),
+      taken
+    );
+    taken.add(refdes);
+    const footprint = c.PATTERN || footprintName(++unnamedFootprints);
     const [x, y] = point(milText(c.X), milText(c.Y));
-    return {
-      refdes: c.SOURCEDESIGNATOR ?? "",
-      packageRef: c.PATTERN ?? "",
+    components[refdes] = {
+      footprint,
+      layer: layers.name(componentLayer(c.LAYER)),
       x,
       y,
       rotation: textNumber(c.ROTATION) || 0,
-      layer: layers.name(layerOfToken(c.LAYER) ?? LAYER.top),
-      pads: [],
     };
+    footprints[footprint] = { pads: [] };
   });
 
-  const nets: BoardNet[] = netRecords.map((n) => ({
-    name: n.NAME ?? "",
-    pins: [],
-    tracks: [],
-    vias: [],
-    shapes: [],
-  }));
-
   return {
-    copperLayers,
-    layers: layerGroups(layers),
-    components,
-    nets,
-    items: [],
-    footprints: [],
-    padstacks: [],
-    drc: { markers: [], checks: {} },
-    films: [],
-    ...(outline ? { outline: boardOutline([outline]) } : {}),
+    componentCount: componentRecords.length,
+    board: {
+      layers: [
+        ...documentLayers(layers),
+        ...(outline ? [{ name: outlineLayer, type: "outline" as const }] : []),
+      ],
+      nets: Object.fromEntries(netRecords.filter((n) => n.NAME).map((n) => [n.NAME, {}])),
+      components,
+      ...(componentRecords.length ? { footprints } : {}),
+      ...(outline
+        ? {
+            drawings: {
+              [outlineLayer]: [
+                outline.closed === false
+                  ? { points: ring(outline), width: 0 }
+                  : { points: ring(outline) },
+              ],
+            },
+          }
+        : {}),
+    },
   };
 };

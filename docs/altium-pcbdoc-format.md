@@ -316,7 +316,7 @@ A layer is a number from 1 to 82. The byte at `+0x00` of a primitive's common he
 
 The layer byte of every primitive record is a number from 1 to 74 (2,032,880 records over the 11 primitive storages).
 
-- **The display name** of a layer is its `LAYERnNAME`. Within a copper stack no two layers share a name on any board. On 35 boards two of the layers 1 to 74 share a name: a layer in the stack and one outside it, or two mechanical layers.
+- **The display name** of a layer is its `LAYERnNAME`. Within a copper stack no two layers share a name on any board. On 35 boards two of the layers 1 to 74 share a name: a layer in the stack and one outside it, or two mechanical layers. Among the layers a board uses (its copper stack, layers 33 to 38, 55, 56, 73 and its enabled mechanical layers) 2 boards repeat a name, 3 names in all.
 - **`LAYERnMECHENABLED`** (`TRUE` or `FALSE`) says whether mechanical layer n (57 to 72) is in use. 614,419 primitives lie on an enabled mechanical layer and 750 on one that is switched off. Of the 12 groups of mechanical layers that share a name on one board, 9 have a single layer in use.
 
 ### The copper stack
@@ -396,10 +396,35 @@ One text record per placed component; a primitive names its component by the rec
 | `LAYER` | The layer token of the component's side (§6): `TOP` on 25,072 records, `BOTTOM` on 16,748, and `MID1`, `MID4`, `TOPOVERLAY`, `BOTTOMOVERLAY` or `DRILLGUIDE` on 23. |
 | `PATTERN` | The footprint's name. On every record. |
 | `ROTATION` | Degrees, written as ` 2.70000000000000E+0002`. On every record. **Unknown.** The sense of the angle on a bottom-side component. |
-| `SOURCEDESIGNATOR` | The designator of the schematic part. Absent on 1,227 records. |
+| `SOURCEDESIGNATOR` | The designator of the schematic part. Absent on 1,227 records. The designator the board shows is the component's designator text (below). |
 
 - 22,862 of the `TOP` components have a pad on layer 1, 2,083 have pads on layer 74 only, and 2 have pads on layer 32 only. 16,093 of the `BOTTOM` components have a pad on layer 32, 643 have pads on layer 74 only, and 4 have pads on layer 3 only. All 9 components on `MID1` or `MID4` have their pads on layer 2 or 5.
 - The fixture board whose ASCII export is held beside it (§6) has 858 components and 627 nets in both files.
+
+### The designator a component shows
+
+A component's designator is the string of its designator text: the `Texts6` record whose component index (§5) is the component and whose byte at `+0x29` of block 0 is non-zero. Block 1 holds the string, a length byte and that many characters.
+
+- Every one of the 41,843 components has exactly one such text.
+- On the fixture board with an ASCII export, the 858 strings are the 858 `TEXT` values of the export's text records marked `DESIGNATOR=True`.
+- The string differs from `SOURCEDESIGNATOR` on 8,817 components of 62 boards (designs whose sheets are repeated, where the schematic part is `R1` and the board shows `R1A`).
+- The string is empty on 47 components, all on one board; each of the 47 has a `SOURCEDESIGNATOR`. No component lacks both. **Unknown.** What Altium shows for those 47; no output of Altium accompanies that board.
+- 2 boards show one designator on two components (2 designators, 4 components, logo footprints).
+- `PATTERN` is never empty.
+
+### Components off the top and bottom layers
+
+23 components name a layer other than `TOP` and `BOTTOM`.
+
+| `LAYER` | Components | Boards | Pads |
+| --- | --- | --- | --- |
+| `MID1`, `MID4` | 9 | 9 | Every pad on that same layer. 4 are the net tie of the four revisions of one fixture board, whose ASCII export states `LAYER=MID1` for it. |
+| `TOPOVERLAY` | 4 | 2 | None: logos. |
+| `BOTTOMOVERLAY` | 5 | 2 | None: logos. |
+| `DRILLGUIDE` | 5 | 5 | None: a shield can, one on each of 5 revisions of one board. |
+
+- The pick-and-place files Altium wrote for 4 of the 5 boards with a `DRILLGUIDE` component list it with the layer `DrillGuide`: Altium gives the component no side. It has no pads, so no copper and no net depends on its side.
+- The pick-and-place file of the fixture board leaves the `MID1` net tie out.
 
 ## Open questions
 
@@ -410,3 +435,21 @@ One text record per placed component; a primitive names its component by the rec
 - The layer numbers of the tokens marked † and the layers `MECHANICAL31` and `CONNECT` name (§6).
 - What Altium draws for a board shape arc whose ends do not lie on its vertices (§7).
 - The sense of a component's `ROTATION` on the bottom side, and the keys of `Components6` not listed (§9).
+- What Altium shows as the designator of a component whose designator text is empty (§9).
+
+## What the reader states
+
+`src/boards/altium/document.ts` writes a board as a Universal Board document (`docs/schemas/universal-board.md`). So far it states the layers, the outline, the placed components and the net names.
+
+| In the document | From the file |
+| --- | --- |
+| Lengths | Micrometres, exact to the file's unit: a text record's `mil` value × 25.4, relative to the origin (§7). |
+| `layers` | The copper stack top to bottom (§6), an internal plane with `plane`; then layers 33 to 38, 55, 56 and 73 and the enabled mechanical layers, in number order. Overlays are `silkscreen`, paste and solder layers `paste` and `soldermask`, every other one `drawing`. Layer 74 is every copper layer at once and is not listed. |
+| A layer's `opposite` | The copper layer as far from the other side of the stack; the other side's overlay, paste and solder layer. |
+| A repeated layer name | The later layer in the list gets ` (2)` after its name. |
+| The outline | The board shape (§7), on a layer named `outline`. |
+| A component's key | Its designator text; where that is empty, `SOURCEDESIGNATOR`; where both are missing, `component 1`, `component 2` in file order. A designator a board shows twice gets ` (2)` on the later component. |
+| A component's `layer` | A copper layer: the stack layer `LAYER` names; for an overlay, paste or solder token the outer copper layer of that side; for a token with no side (`DRILLGUIDE`) the top layer, since the file places such a component unmirrored. |
+| A component's `footprint` | `PATTERN`; where it is empty, `footprint 1`, `footprint 2` in file order. No pad is stated yet. |
+
+No file examined reaches the `component N` or `footprint N` name.

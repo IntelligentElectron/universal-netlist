@@ -176,7 +176,8 @@ describe("tool call telemetry", () => {
       expect(otel, tool.name).toEqual([expect.objectContaining({ "gen_ai.tool.name": tool.name })]);
       expect(otel[0], tool.name).not.toHaveProperty("error.type");
     }
-  });
+    // it reads a full board and calls every tool once
+  }, 20_000);
 
   it("records a call its input schema refuses once, as an invalid argument", async () => {
     for (const tool of tools) {

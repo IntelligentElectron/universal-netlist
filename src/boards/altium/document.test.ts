@@ -4,10 +4,12 @@ import { describe, expect, it } from "vitest";
 import { serviceContextFromEnvironment } from "../../service/context.js";
 import { callTool } from "../../tools/index.js";
 import { loadBoard } from "../load.js";
-import type { BoardLayout } from "../model.js";
+import { withFailureCause } from "../../telemetry/failure-cause.js";
+import type { UniversalBoard } from "../universal-board.js";
+import { validateUniversalBoard, toUniversalBoardDocument } from "../universal-board.js";
 import type { BoardOverview } from "../../service/tools/board-overview.js";
-import { layerOfToken, readLayers, readPcbDocLayout, readVertices } from "./layout.js";
-import { openPcbDoc } from "./pcbdoc.js";
+import { layerOfToken, readLayers, readPcbDocDocument, readVertices } from "./document.js";
+import { openPcbDoc, type PcbDoc } from "./pcbdoc.js";
 
 const FIXTURES = path.resolve(import.meta.dirname, "../../../test/fixtures");
 const fixture = (relative: string) => path.join(FIXTURES, relative);
@@ -31,18 +33,26 @@ const TEMPERATURE = fixture(
 );
 const ABERRANT = fixture("altium/aberrant-sound-module/PCB/main_board.PcbDoc");
 
-const layout = (file: string): BoardLayout => {
+const read = (file: string) => {
   const doc = openPcbDoc(readFileSync(file), path.basename(file));
   if (typeof doc === "string") throw new Error(doc);
-  const read = readPcbDocLayout(doc);
-  if (typeof read === "string") throw new Error(read);
-  return read;
+  const document = readPcbDocDocument(doc);
+  if (typeof document === "string") throw new Error(document);
+  return document;
 };
+const board = (file: string): UniversalBoard => read(file).board;
 const copper = (file: string) =>
-  layout(file).copperLayers.map((l) => (l.plane ? `${l.name} [plane]` : l.name));
+  board(file)
+    .layers.filter((l) => l.type === "copper")
+    .map((l) => (l.plane ? `${l.name} [plane]` : l.name));
+const outline = (file: string) => board(file).drawings!.outline;
 const extent = (file: string) => {
-  const o = layout(file).outline!;
-  return [o.minX, o.minY, o.maxX, o.maxY];
+  const points = outline(file).flatMap((item) => ("points" in item ? item.points : []));
+  const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
+  // whole micrometres: a Gerber file states the same edge at its own resolution
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(
+    (v) => Math.round(v) || 0
+  );
 };
 
 describe.skipIf(!existsSync(STM32))("the copper stack of an Altium board", () => {
@@ -68,25 +78,34 @@ describe.skipIf(!existsSync(STM32))("the copper stack of an Altium board", () =>
     expect(copper(FMC)).toEqual(["Top Layer", "G [plane]", "SUP [plane]", "Bottom Layer"]);
   });
 
-  it("groups the layers in use by family", () => {
-    const groups = new Map(layout(MISKO).layers.map((g) => [g.class, g.subclasses]));
-    expect([...groups.keys()]).toEqual([
-      "COPPER",
-      "OVERLAY",
-      "PASTE",
-      "SOLDER MASK",
-      "OTHER",
-      "MECHANICAL",
+  it("lists the other layers in use after the stack, each with its type and its counterpart", () => {
+    const layers = board(MISKO).layers;
+    expect(layers.slice(6, 12)).toEqual([
+      { name: "Top Overlay", type: "silkscreen", opposite: "Bottom Overlay" },
+      { name: "Bottom Overlay", type: "silkscreen", opposite: "Top Overlay" },
+      { name: "Top Paste", type: "paste", opposite: "Bottom Paste" },
+      { name: "Bottom Paste", type: "paste", opposite: "Top Paste" },
+      { name: "Top Mask", type: "soldermask", opposite: "Bottom Mask" },
+      { name: "Bottom Mask", type: "soldermask", opposite: "Top Mask" },
     ]);
-    expect(groups.get("OVERLAY")).toEqual(["Top Overlay", "Bottom Overlay"]);
+    expect(layers[0]).toEqual({ name: "Top (LS)", type: "copper", opposite: "Bottom (HS)" });
+    expect(layers[1]).toEqual({ name: "Mid 1 (LS)", type: "copper", opposite: "Mid 4 (GND)" });
     // Mechanical 5 is in use and Mechanical 8 is switched off; both are named "Bottom Assembly"
-    expect(groups.get("MECHANICAL")).toContain("Bottom Assembly");
-    expect(groups.get("MECHANICAL")).not.toContain("Bottom Assembly (Mechanical 8)");
+    const names = layers.map((l) => l.name);
+    expect(names.filter((n) => n.startsWith("Bottom Assembly"))).toEqual(["Bottom Assembly"]);
+    expect(names).not.toContain("Multi-Layer");
+    expect(layers.at(-1)).toEqual({ name: "outline", type: "outline" });
+  });
+
+  it.each([STM32, LIME, FMC, MISKO, BMS])("writes a valid document for %s", (file) => {
+    const origin = { type: "vendor", source: { vendor: "altium", fileType: ".pcbdoc" } } as const;
+    const document = JSON.parse(JSON.stringify(toUniversalBoardDocument(board(file), { origin })));
+    expect(() => validateUniversalBoard(document)).not.toThrow();
   });
 });
 
 describe("layer names and tokens", () => {
-  const board = {
+  const record = {
     LAYER1NAME: "Top",
     LAYER1NEXT: "3",
     LAYER2NAME: "Unused",
@@ -104,15 +123,15 @@ describe("layer names and tokens", () => {
   };
 
   it("follows the chain of next layers and leaves out a layer outside it", () => {
-    expect(readLayers(board).stack).toEqual([1, 3, 39, 32]);
+    expect(readLayers(record).stack).toEqual([1, 3, 39, 32]);
   });
 
-  it("gives the later of two layers with one name Altium's standard name too", () => {
-    const layers = readLayers(board);
-    expect(layers.stack.map(layers.name)).toEqual(["Top", "Top (Mid-Layer 2)", "GND", "Bottom"]);
+  it("gives the later of two layers with one name a number after it", () => {
+    const layers = readLayers(record);
+    expect(layers.stack.map(layers.name)).toEqual(["Top", "Top (2)", "GND", "Bottom"]);
     // the mechanical layer in use keeps the name; the one switched off is told apart
     expect(layers.name(60)).toBe("Outline");
-    expect(layers.name(57)).toBe("Outline (Mechanical 1)");
+    expect(layers.name(57)).toBe("Outline (2)");
     expect(layers.name(33)).toBe("Top Overlay");
   });
 
@@ -140,19 +159,26 @@ describe("layer names and tokens", () => {
 
 describe("the board outline", () => {
   it.skipIf(!existsSync(STM32))("reads a rounded rectangle with its four corner arcs", () => {
-    const outline = layout(STM32).outline!;
-    expect(outline).toMatchObject({ width: 31000, height: 33000, minX: 77000, minY: 60000 });
-    expect(outline.contours).toHaveLength(1);
-    const [edge] = outline.contours;
-    expect(edge.points).toHaveLength(9);
-    expect(edge.points[0]).toEqual(edge.points[8]);
-    // four 50 mil corners, travelled clockwise
-    expect(edge.arcs).toEqual([
-      { index: 2, centerX: 78270, centerY: 91730, clockwise: true },
-      { index: 4, centerX: 106730, centerY: 91730, clockwise: true },
-      { index: 6, centerX: 106730, centerY: 61270, clockwise: true },
-      { index: 8, centerX: 78270, centerY: 61270, clockwise: true },
+    expect(extent(STM32)).toEqual([77000, 60000, 108000, 93000]);
+    const [edge] = outline(STM32);
+    // a closed area whose last corner arc ends on its first point; four 50 mil corners, clockwise
+    expect(Object.keys(edge)).toEqual(["points"]);
+    const whole = (edge as { points: Array<Array<number | string>> }).points.map((p) =>
+      p.map((v) => (typeof v === "number" ? Math.round(v) : v))
+    );
+    expect(whole).toEqual([
+      [77000, 61270],
+      [77000, 91730],
+      [78270, 93000, 78270, 91730, "cw"],
+      [106730, 93000],
+      [108000, 91730, 106730, 91730, "cw"],
+      [108000, 61270],
+      [106730, 60000, 106730, 61270, "cw"],
+      [78270, 60000],
+      [77000, 61270, 78270, 61270, "cw"],
     ]);
+    // lengths are exact to the file's unit: 3031.4961 mil is 77000.00094 micrometres
+    expect((edge as { points: number[][] }).points[0]).toEqual([77000.00094, 61269.99938]);
   });
 
   // Each board's outline against the extent of a Gerber file Altium plotted for it, in the
@@ -232,14 +258,86 @@ describe.skipIf(!existsSync(LIME) || !existsSync(LIME_ASCII))(
     it("reads as many components and nets as the export lists", () => {
       const ascii = readFileSync(LIME_ASCII, "latin1");
       const count = (record: string) => ascii.split(`|RECORD=${record}|`).length - 1;
-      const board = layout(LIME);
+      const { board: lime, componentCount } = read(LIME);
       expect(count("Component")).toBe(858);
-      expect(board.components).toHaveLength(858);
+      expect(componentCount).toBe(858);
+      expect(Object.keys(lime.components)).toHaveLength(858);
       expect(count("Net")).toBe(627);
-      expect(board.nets).toHaveLength(627);
+      expect(Object.keys(lime.nets)).toHaveLength(627);
+    });
+
+    it("keys each component by the designator the export states for it", () => {
+      const ascii = readFileSync(LIME_ASCII, "latin1");
+      const exported = new Set(
+        ascii
+          .split(/\r?\n/)
+          .filter((l) => l.startsWith("|RECORD=Text|") && /\|DESIGNATOR=True(\||$)/.test(l))
+          .map((l) => /\|TEXT=([^|]*)/.exec(l)![1])
+      );
+      expect(exported.size).toBe(858);
+      expect(new Set(Object.keys(read(LIME).board.components))).toEqual(exported);
+    });
+
+    it("states the layer and the place the export states for a component", () => {
+      // |RECORD=Component|...|LAYER=MID1|...|PATTERN=NetTie_Wide2: a net tie on an inner layer
+      expect(read(LIME).board.components.NT1).toMatchObject({
+        footprint: "NetTie_Wide2",
+        layer: "L2",
+      });
     });
   }
 );
+
+// No real board reaches the two names given where a file states none (0 of 41,843 components
+// measured), so these cases are made up; the layer cases follow 14 real components.
+describe("component names and layers a file leaves open", () => {
+  const stream = (records: Array<Record<string, string>>) =>
+    Buffer.concat(
+      records.map((fields) => {
+        const text = Buffer.from(
+          Object.entries(fields)
+            .map(([k, v]) => `|${k}=${v}`)
+            .join("") + "\0",
+          "latin1"
+        );
+        const length = Buffer.alloc(4);
+        length.writeUInt32LE(text.length);
+        return Buffer.concat([length, text]);
+      })
+    );
+  const place = (fields: Record<string, string>) => ({
+    ...{ X: "0mil", Y: "0mil", ROTATION: "0", PATTERN: "R0402", LAYER: "TOP" },
+    ...fields,
+  });
+  const streams: Record<string, Buffer> = {
+    "Board6/Data": stream([
+      { LAYER1NAME: "Top", LAYER1NEXT: "32", LAYER32NAME: "Bottom", LAYER32NEXT: "0" },
+    ]),
+    "Components6/Data": stream([
+      place({ SOURCEDESIGNATOR: "R1" }),
+      place({ SOURCEDESIGNATOR: "R1", LAYER: "BOTTOMOVERLAY" }),
+      place({ LAYER: "DRILLGUIDE", PATTERN: "" }),
+      place({ LAYER: "TOPPASTE" }),
+    ]),
+  };
+  const doc = {
+    ole: { readStreamByPath: (p: string) => streams[p] },
+    streams: new Map(Object.keys(streams).map((p) => [p, { size: streams[p].length }])),
+  } as unknown as PcbDoc;
+
+  it("names them through the shared helpers and puts each on a copper layer", () => {
+    const made = readPcbDocDocument(doc);
+    if (typeof made === "string") throw new Error(made);
+    expect(made.componentCount).toBe(4);
+    expect(made.board.components).toEqual({
+      R1: { footprint: "R0402", layer: "Top", x: 0, y: 0, rotation: 0 },
+      "R1 (2)": { footprint: "R0402", layer: "Bottom", x: 0, y: 0, rotation: 0 },
+      "component 1": { footprint: "footprint 1", layer: "Top", x: 0, y: 0, rotation: 0 },
+      "component 2": { footprint: "R0402", layer: "Top", x: 0, y: 0, rotation: 0 },
+    });
+    expect(made.board.drawings).toBeUndefined();
+  });
+});
 
 describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
   const context = serviceContextFromEnvironment();
@@ -251,7 +349,6 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
         type: "vendor",
         source: { vendor: "altium", fileType: ".pcbdoc", formatVersion: "Release 23.6" },
       },
-      size: { width: 31000, height: 33000 },
       componentCount: 35,
       netCount: 27,
     });
@@ -261,6 +358,7 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
       { name: "L3 (GND)", opposite: "L2 (GND)" },
       { name: "Bottom Layer", opposite: "Top Layer" },
     ]);
+    expect([Math.round(r.size!.width), Math.round(r.size!.height)]).toEqual([31000, 33000]);
     expect(r.outlineCount).toBeGreaterThan(0);
     // layer contents are not read, so no layer states a count that would read as empty
     expect(r.layers.every((l) => !("items" in l))).toBe(true);
@@ -268,9 +366,9 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
   });
 
   it("get_board_overview counts every component of the file", async () => {
-    // the file holds 558 components; the document names 124 of them by reference designator
     const r = (await callTool("get_board_overview", { board: FMC }, context)) as BoardOverview;
     expect(r).toMatchObject({ componentCount: 558, netCount: 348 });
+    expect(Object.keys(board(FMC).components)).toHaveLength(558);
   });
 
   it.skipIf(!existsSync(LIME_ASCII))("reports a file that is not a binary PcbDoc", async () => {
@@ -307,5 +405,16 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
     expect(await callTool(tool, { board: STM32, ...args }, context)).toEqual({
       error: `${part} are not yet read for Altium PcbDoc`,
     });
+  });
+});
+
+describe("a board file the reader cannot follow", () => {
+  it.skipIf(!existsSync(STM32))("answers in plain words and keeps what was thrown", async () => {
+    const whole = readFileSync(STM32);
+    const files = { readFile: async () => whole.subarray(0, whole.length / 2) };
+    const { result, cause } = await withFailureCause(() => loadBoard("cut.PcbDoc", files as never));
+    expect(result).toMatch(/^'cut.PcbDoc' could not be read as an Altium PCB document: /);
+    expect(result).not.toMatch(/buffer|stream|record|byte|Board6/i);
+    expect(cause).toBeInstanceOf(Error);
   });
 });

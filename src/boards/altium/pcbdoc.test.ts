@@ -100,7 +100,7 @@ describe("PcbDoc file-kind checks", () => {
   it.skipIf(!existsSync(SCHDOC))("rejects a compound file with no Board6 stream", () => {
     // an Altium schematic document is a compound file too
     expect(openPcbDoc(readFileSync(SCHDOC), "sheet.PcbDoc")).toBe(
-      "'sheet.PcbDoc' holds no Board6 stream, so it is not a PCB document"
+      "'sheet.PcbDoc' holds no board, so it is not an Altium PCB document"
     );
   });
 });
