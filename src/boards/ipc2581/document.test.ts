@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ipc2581Sample } from "../../../test/helpers/ipc2581-sample.js";
 import { nodeFileReader } from "../../parsers/context.js";
 import { loadBoard } from "../load.js";
-import { boundsOf, pathLength } from "../measure.js";
+import { boundsOf, pathLength, ringArea } from "../measure.js";
 import { placePoints } from "../placement.js";
 import {
   toUniversalBoardDocument,
@@ -454,6 +454,30 @@ describe.skipIf(!existsSync(BBB_BRD) || !existsSync(BBB_XML))(
       for (const layer of ["TOP", "BOTTOM"])
         expect(lengthOn(ipc, layer)).toBe(lengthOn(brd, layer));
       expect(copperCount(ipc, "vias")).toBe(860);
+
+      // the same poured copper, voids taken out. The export also states three fiducial dots
+      // as filled areas on nets of their own, which the board has as pads.
+      const pours = (board: UniversalBoard, layer: string, known: (net: string) => boolean) =>
+        Object.entries(board.copper ?? {})
+          .filter(([net]) => known(net))
+          .flatMap(([, copper]) => copper.pours ?? [])
+          .filter((pour) => pour.layer === layer);
+      const areaOf = (list: ReturnType<typeof pours>) =>
+        list.reduce(
+          (sum, pour) =>
+            sum +
+            Math.abs(ringArea(pour.points)) -
+            (pour.voids ?? []).reduce((holes, hole) => holes + Math.abs(ringArea(hole)), 0),
+          0
+        ) / 1e6;
+      let dots = 0;
+      for (const layer of ["TOP", "BOTTOM"]) {
+        const [a, b] = [pours(brd, layer, () => true), pours(ipc, layer, (net) => net in brd.nets)];
+        expect(b).toHaveLength(a.length);
+        expect(areaOf(b)).toBeCloseTo(areaOf(a), 3);
+        dots += pours(ipc, layer, (net) => !(net in brd.nets)).length;
+      }
+      expect(dots).toBe(3);
     }, 60_000);
   }
 );

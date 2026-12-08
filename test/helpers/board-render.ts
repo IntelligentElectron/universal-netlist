@@ -385,7 +385,7 @@ export const drawFilm = (
           pad(shape, via.x, via.y, via.rotation ?? 0, false);
       }
     } else if (cls === "VIA CLASS") {
-      const layer = padLayer(subclass, "VIA_CLASS");
+      const layer = padLayer(subclass, "VIA CLASS");
       for (const [net, conductors] of Object.entries(board.copper ?? {}))
         for (const via of conductors.vias ?? []) {
           const shape = board.padstacks?.[via.padstack]?.pads[layer];
@@ -393,7 +393,7 @@ export const drawFilm = (
             pad(shape, via.x, via.y, via.rotation ?? 0, false);
         }
     } else {
-      const layer = `${cls.replace(/ /g, "_")}/${subclass}`;
+      const layer = name;
       const type = board.layers.find((l) => l.name === layer)?.type;
       if (!type) {
         undrawn.push(name);

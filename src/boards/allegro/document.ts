@@ -580,7 +580,7 @@ export const brdToUniversalBoard = (
     for (const [layer, figure] of Object.entries(stack.pads)) {
       const masked = layer.startsWith("PIN/");
       if (!masked || onPins.has(name)) pads[layer] = figure;
-      if (masked) pads[`VIA_CLASS/${layer.slice(4)}`] = figure;
+      if (masked) pads[`VIA CLASS/${layer.slice(4)}`] = figure;
     }
     padstacks[name] = { ...stack, pads };
   }
@@ -670,7 +670,7 @@ export const brdToUniversalBoard = (
           ? "paste"
           : /SILKSCREEN|AUTOSILK/.test(sub)
             ? "silkscreen"
-            : cls === "BOARD_GEOMETRY" && OUTLINES.has(sub)
+            : cls === "BOARD GEOMETRY" && OUTLINES.has(sub)
               ? "outline"
               : "drawing",
       ...(other ? { opposite: other } : {}),

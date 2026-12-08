@@ -55,13 +55,13 @@ A track or pour under the net name `""` is copper on no net.
 
 ## Example
 
-`PACKAGE_KEEPOUT/TOP` on the public board `BeagleBone Black_PCB_RevC_No Logo_210401.brd`:
+`PACKAGE KEEPOUT/TOP` on the public board `BeagleBone Black_PCB_RevC_No Logo_210401.brd`:
 
 ```json
 {
   "layers": [
     {
-      "name": "PACKAGE_KEEPOUT/TOP",
+      "name": "PACKAGE KEEPOUT/TOP",
       "type": "drawing",
       "counts": { "tracks": 0, "pours": 0, "lines": 0, "areas": 4, "texts": 0 },
       "bounds": { "minX": 10795, "minY": -634.972027, "maxX": 84455.000001, "maxY": 55245 }

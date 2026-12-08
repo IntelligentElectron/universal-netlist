@@ -136,7 +136,7 @@ Each section repeats the points that touch it, with more detail.
 | Classes 5, 6, 12, 15, 18 and 19–24 share the ETCH list. | 2, 9 |
 | Byte 2 is the class and byte 3 the subclass only on layered record types (§9.1). Elsewhere these bytes hold other things: the property code on `0x03`, side and layer on `0x2D`, symbol kind on `0x2B`, subtype on `0x21`, discriminator on `0x36`, and 0 plus flags on `0x01`/`0x15`–`0x17`. | 5a, 5b, 9 |
 | User subclasses index the list from 0. Fixed subclasses are the top *n* codes ending at `0xFD`, where *n* is the class's built-in count, and that count depends on the writing release. | 9 |
-| Class 10 is PACKAGE KEEPIN and 14 ROUTE KEEPIN. 0 is unused, 8 is ANALYSIS, 20 ANTI_ETCH, 21 BOUNDARY and 22 CONSTRAINT_REGION. The names of 23, 24, 25 and 27 are **Unknown.** | 9 |
+| Class 10 is PACKAGE KEEPIN and 14 ROUTE KEEPIN. 0 is unused, 8 is ANALYSIS, 20 ANTI ETCH, 21 BOUNDARY and 22 CONSTRAINT REGION. The names of 23, 24, 25 and 27 are **Unknown.** | 9 |
 | From g14.04, `0x03` is `[0x03 \| code<<16][key][previous][owner]`, then the subtype byte at `+0x10`, a flag byte at `+0x11`, the u16 length at `+0x12` and word 5, then the value. Word 2 is the previous property, and the chain ends on the owner. Word 5 is the auxiliary word (§4.10), usually 0. There are 18 value forms: `0x68` is inline text, and `0x6A` is a string id. | 13 |
 | Films are `0x38` → `0x39` → chains of `0x3A`, on header list 14. The last `0x3A` points back to its `0x39`. | 15 |
 
@@ -3440,7 +3440,7 @@ Testing only `& 2` misses every mirrored text in g14.04 and g14.09. Testing only
 | Owner (`+0x0C`) | Reached from | Frame | Notes |
 | --- | --- | --- | --- |
 | `0x2D` placement | the placement's text chain (§11) | board-absolute | refdes, value and other part labels |
-| `0x32` placed pad | the pad's pin-number text field (§11) | board-absolute | `PACKAGE_GEOMETRY/PIN_NUMBER`; on no header list |
+| `0x32` placed pad | the pad's pin-number text field (§11) | board-absolute | `PACKAGE GEOMETRY/PIN_NUMBER`; on no header list |
 | `0x2B` symbol definition | the definition's text chain (§11) | package-local | template text; not drawn on the board |
 | `0x28` shape | the shape's attribute chain `+0x30` (§8.2) | board | a shape label (rare) |
 | a header-list sentinel | header list `FIELDS_AND_TEXT` (§2) | board | free board text |
@@ -3564,7 +3564,7 @@ Drill-legend figures with code 0 draw one character (`+0x18`), centred, height =
 
 ## Points that are easy to misread
 
-1. Classes 5, 6, 12, 15, 18 and 19–24 share the ETCH layer list, but sharing the list does not make a shape copper. Only class 6 (ETCH) and class 20 (ANTI_ETCH) shapes are copper. Class 21 (BOUNDARY) shapes are the user-drawn outlines of dynamic shapes: every dynamic-shape descriptor names a class-21 shape, and its copper is a separate set of class-6 fills. Class 22 (CONSTRAINT_REGION) shapes are unfilled region outlines (flags always 0). Their subclass indexes the copper list, but they hold no copper.
+1. Classes 5, 6, 12, 15, 18 and 19–24 share the ETCH layer list, but sharing the list does not make a shape copper. Only class 6 (ETCH) and class 20 (ANTI ETCH) shapes are copper. Class 21 (BOUNDARY) shapes are the user-drawn outlines of dynamic shapes: every dynamic-shape descriptor names a class-21 shape, and its copper is a separate set of class-6 fills. Class 22 (CONSTRAINT REGION) shapes are unfilled region outlines (flags always 0). Their subclass indexes the copper list, but they hold no copper.
 2. Class 10 is PACKAGE KEEPIN and class 14 ROUTE KEEPIN (§9). A board has at most one class-14 shape (the route keep-in) and at most one class-10 shape (the package keep-in).
 3. Byte 2 is the class and byte 3 the subclass for `0x28`, `0x34` and `0x20`. A void and a patch set carry the same class and subclass as their shape.
 
@@ -3782,19 +3782,19 @@ Classes that carry `0x28` shapes. Names are from §9.
 
 | Class | Name | Treatment |
 | --- | --- | --- |
-| 9 | PACKAGE_GEOMETRY | component areas: masks, bounds, bodies; `PLACE_BOUND`/`DFA_BOUND` shapes |
+| 9 | PACKAGE GEOMETRY | component areas: masks, bounds, bodies; `PLACE_BOUND`/`DFA_BOUND` shapes |
 | 6 | ETCH | copper; subclass indexes the copper list |
 | 8 | ANALYSIS | analysis areas (§9.5) |
-| 1 | BOARD_GEOMETRY | board outline, cutouts, soldermask and other board areas |
-| 15 | ROUTE_KEEPOUT | keep-out area |
+| 1 | BOARD GEOMETRY | board outline, cutouts, soldermask and other board areas |
+| 15 | ROUTE KEEPOUT | keep-out area |
 | 21 | BOUNDARY | dynamic-shape boundaries; not copper |
-| 4 | DRAWING_FORMAT | drawing areas |
+| 4 | DRAWING FORMAT | drawing areas |
 | 7 | MANUFACTURING | |
 | 26 | RIGID_FLEX (§9) | rigid-flex zone outlines; a `0x2C` kind `0x29` groups them (§5b.15) |
-| 11 | PACKAGE_KEEPOUT | keep-out area |
-| 22 | CONSTRAINT_REGION | unfilled region outlines; not copper |
-| 19 | VIA_KEEPOUT | keep-out area |
-| 27, 25, 14, 24, 23, 10, 2, 20, 17, 13 | §9 | rare. 14 and 10: at most one route keep-in and one package keep-in per board; 20 (ANTI_ETCH): copper list |
+| 11 | PACKAGE KEEPOUT | keep-out area |
+| 22 | CONSTRAINT REGION | unfilled region outlines; not copper |
+| 19 | VIA KEEPOUT | keep-out area |
+| 27, 25, 14, 24, 23, 10, 2, 20, 17, 13 | §9 | rare. 14 and 10: at most one route keep-in and one package keep-in per board; 20 (ANTI ETCH): copper list |
 
 Subclasses named `*SOLDERMASK*`, `*SELECTIVE_PLATING*` or `*SURFACE_FINISHES*` hold coverage areas.
 
@@ -3851,7 +3851,7 @@ The layer is always the shape's own class and subclass.
 - Classes 5, 6, 12, 15, 18 and 19–24 share the ETCH list.
 - Class is in byte 2 and subclass in byte 3 on the layered record types listed in 9.1. On `0x32`, `0x33`, `0x2E`, `0x2D` and some others those bytes mean something else.
 - User subclasses index the list from 0. Fixed subclasses are only the top *n* codes ending at `0xFD`, where *n* is the class's built-in count (9.4).
-- Class 10 is PACKAGE KEEPIN and 14 ROUTE KEEPIN. 0 is unused, 8 is ANALYSIS, 20 ANTI_ETCH, 21 BOUNDARY, 22 CONSTRAINT_REGION. The names of 23, 24, 25 and 27 are **Unknown**: two candidate name sets exist and neither is confirmed (9.3).
+- Class 10 is PACKAGE KEEPIN and 14 ROUTE KEEPIN. 0 is unused, 8 is ANALYSIS, 20 ANTI ETCH, 21 BOUNDARY, 22 CONSTRAINT REGION. The names of 23, 24, 25 and 27 are **Unknown**: two candidate name sets exist and neither is confirmed (9.3).
 
 † Not verified against real files.
 
@@ -3873,7 +3873,7 @@ They are **not** class and subclass on:
 | Type | Byte `+0x02` | Byte `+0x03` |
 | --- | --- | --- |
 | `0x32` pin | always 12 (PIN) | flags: 0x00 or 0x80 (§12) |
-| `0x33` via | always 18 (VIA_CLASS) | flags: bits 0x01, 0x10, 0x20, 0x40, 0x80 (§12) |
+| `0x33` via | always 18 (VIA CLASS) | flags: bits 0x01, 0x10, 0x20, 0x40, 0x80 (§12) |
 | `0x2E` T-junction | 6 (ETCH) with byte 3 = conductor index, or 0 with byte 3 = 0 or 3 | |
 | `0x2B`, `0x2C`, `0x2D`, `0x11`, `0x23` | a kind or flag byte (§5a, §5b) | |
 
@@ -3931,39 +3931,41 @@ Read the counts from the file. Never hard-code them.
 | Code | Name | Built-ins | Fixed codes | ETCH list | Records |
 | --- | --- | --- | --- | --- | --- |
 | 0 | (none) | 0 | – | no | none |
-| 1 | BOARD_GEOMETRY | 21 | `0xE9`–`0xFD` | no | `0x0C 0x0E 0x14 0x20 0x24 0x28 0x30 0x31 0x34 0x3A` |
-| 2 | COMPONENT_VALUE | 8 | `0xF6`–`0xFD` | no | `0x14 0x20 0x28 0x30 0x31` |
-| 3 | DEVICE_TYPE | 8 | `0xF6`–`0xFD` | no | `0x30 0x31 0x3A` |
-| 4 | DRAWING_FORMAT | 6 | `0xF8`–`0xFD` | no | `0x0C 0x0E 0x14 0x20 0x24 0x28 0x30 0x31 0x34 0x3A` |
-| 5 | DRC_ERROR | 9 | `0xF5`–`0xFD` | yes | `0x0A` (§15.3), `0x14`, `0x3A` |
+| 1 | BOARD GEOMETRY | 21 | `0xE9`–`0xFD` | no | `0x0C 0x0E 0x14 0x20 0x24 0x28 0x30 0x31 0x34 0x3A` |
+| 2 | COMPONENT VALUE | 8 | `0xF6`–`0xFD` | no | `0x14 0x20 0x28 0x30 0x31` |
+| 3 | DEVICE TYPE | 8 | `0xF6`–`0xFD` | no | `0x30 0x31 0x3A` |
+| 4 | DRAWING FORMAT | 6 | `0xF8`–`0xFD` | no | `0x0C 0x0E 0x14 0x20 0x24 0x28 0x30 0x31 0x34 0x3A` |
+| 5 | DRC ERROR CLASS | 9 | `0xF5`–`0xFD` | yes | `0x0A` (§15.3), `0x14`, `0x3A` |
 | 6 | ETCH | 3 | `0xFB`–`0xFD` | yes (the list) | `0x05 0x09 0x0E 0x14 0x20 0x28 0x30 0x31 0x34 0x3A` |
 | 7 | MANUFACTURING | 14 | `0xF0`–`0xFD` | no | `0x0C 0x0E 0x14 0x20 0x24 0x28 0x30 0x31 0x34 0x3A` |
 | 8 | ANALYSIS | 6 | `0xF8`–`0xFD` | no | `0x0E 0x14 0x24 0x28 0x30 0x31 0x34 0x3A` |
-| 9 | PACKAGE_GEOMETRY | 19 | `0xEB`–`0xFD` | no | `0x0E 0x14 0x20 0x24 0x28 0x30 0x31 0x34 0x3A` |
+| 9 | PACKAGE GEOMETRY | 19 | `0xEB`–`0xFD` | no | `0x0E 0x14 0x20 0x24 0x28 0x30 0x31 0x34 0x3A` |
 | 10 | PACKAGE_KEEPIN | 1 | `0xFD` | no | `0x24 0x28 0x3A` |
-| 11 | PACKAGE_KEEPOUT | 3 | `0xFB`–`0xFD` | no | `0x0E 0x28 0x30 0x31 0x34 0x3A` |
+| 11 | PACKAGE KEEPOUT | 3 | `0xFB`–`0xFD` | no | `0x0E 0x28 0x30 0x31 0x34 0x3A` |
 | 12 | PIN | 6 | `0xF8`–`0xFD` | yes | `0x32` (byte 3 not a subclass), `0x3A` |
-| 13 | REF_DES | 8 | `0xF6`–`0xFD` | no | `0x14 0x28 0x30 0x31 0x3A` |
+| 13 | REF DES | 8 | `0xF6`–`0xFD` | no | `0x14 0x28 0x30 0x31 0x3A` |
 | 14 | ROUTE_KEEPIN | 1 | `0xFD` | no | `0x24 0x28 0x3A` |
-| 15 | ROUTE_KEEPOUT | 4 | `0xFA`–`0xFD` | yes | `0x0E 0x28 0x34 0x3A` |
+| 15 | ROUTE KEEPOUT | 4 | `0xFA`–`0xFD` | yes | `0x0E 0x28 0x34 0x3A` |
 | 16 | TOLERANCE | 8 | `0xF6`–`0xFD` | no | `0x30 0x31` |
-| 17 | USER_PART_NUMBER | 8 | `0xF6`–`0xFD` | no | `0x28 0x30 0x31` |
-| 18 | VIA_CLASS | 6 | `0xF8`–`0xFD` | yes | `0x33` (byte 3 not a subclass), `0x3A` |
-| 19 | VIA_KEEPOUT | 4 | `0xFA`–`0xFD` | yes | `0x0E 0x28 0x34 0x3A` |
-| 20 | ANTI_ETCH | 1 | `0xFD` | yes | `0x0E 0x14 0x28` |
+| 17 | USER PART NUMBER | 8 | `0xF6`–`0xFD` | no | `0x28 0x30 0x31` |
+| 18 | VIA CLASS | 6 | `0xF8`–`0xFD` | yes | `0x33` (byte 3 not a subclass), `0x3A` |
+| 19 | VIA KEEPOUT | 4 | `0xFA`–`0xFD` | yes | `0x0E 0x28 0x34 0x3A` |
+| 20 | ANTI ETCH | 1 | `0xFD` | yes | `0x0E 0x14 0x28` |
 | 21 | BOUNDARY | 2 | `0xFC`–`0xFD` | yes | `0x20 0x28 0x34 0x3A` |
-| 22 | CONSTRAINT_REGION | 4 | `0xFA`–`0xFD` | yes | `0x28 0x3A` |
+| 22 | CONSTRAINT REGION | 4 | `0xFA`–`0xFD` | yes | `0x28 0x3A` |
 | 23 | **Unknown** (set A: PLAN) | 6 | `0xF8`–`0xFD` | yes | `0x14 0x28 0x3A` |
 | 24 | **Unknown** (set A: CAVITY) | 0 | – | yes | `0x28 0x34` |
 | 25 | **Unknown** (set A: EMBEDDED_GEOMETRY) | 6 | `0xF8`–`0xFD` | no | `0x0E 0x14 0x24 0x28 0x30 0x31 0x3A` |
 | 26 | RIGID_FLEX | 12 | `0xF2`–`0xFD` | no | `0x0E 0x14 0x20 0x28 0x30 0x31 0x34 0x3A` |
 | 27 | **Unknown** (set A: SURFACE_FINISHES) | 20 | `0xEA`–`0xFD` | no | `0x0E 0x14 0x28 0x30 0x31 0x34 0x3A` |
 
+**How a class name is spelled.** The file stores a class as its code; the name is Allegro's. Allegro writes a class of several words with spaces. Two kinds of file state the spelling: the header of each Gerber film Allegro plots (`G04 Layer: BOARD GEOMETRY/OUTLINE*`), and the extract file shipped with `BeagleBoard-xM` (`BeagleBoard_xM_RevC1_CCAM.CAD`), which names the class of every record. Over the fixture boards the films spell BOARD GEOMETRY (114 film layers), PIN (54), DRAWING FORMAT (45), VIA CLASS (39), ETCH (32), PACKAGE GEOMETRY (28), MANUFACTURING (20), REF DES (16), USER PART NUMBER (6), DRC ERROR CLASS (3) and DEVICE TYPE (1); the extract spells, beside those, COMPONENT VALUE, TOLERANCE, ROUTE KEEPOUT, PACKAGE KEEPOUT, VIA KEEPOUT, ANTI ETCH, BOUNDARY and CONSTRAINT REGION. Class 5 is DRC ERROR CLASS in the films. **Unconfirmed:** no film and no extract on hand spells class 8 (ANALYSIS), 10 (PACKAGE_KEEPIN), 14 (ROUTE_KEEPIN) or 26 (RIGID_FLEX); they keep these names until a file states them.
+
 **Names of classes 23, 24, 25 and 27: Unknown.** Two name sets exist for them, and neither is confirmed. Other sections refer to these classes by number only.
 
 | Class | Name set A (used above) | Name set B | Content |
 | --- | --- | --- | --- |
-| 22 | CONSTRAINT_REGION | CONSTRAINTS_REGION | Same meaning. Only shapes, on ETCH layers or fixed `0xFB`/`0xFD`. |
+| 22 | CONSTRAINT REGION | CONSTRAINTS_REGION | Same meaning. Only shapes, on ETCH layers or fixed `0xFB`/`0xFD`. |
 | 23 | PLAN | CLASS_17 | Lines and shapes, almost all on fixed `0xFD`. |
 | 24 | CAVITY | BOUNDARY | Shapes with voids on ETCH layers, no built-ins. Class 21 already carries the dynamic-shape boundary pattern (shapes with voids and `0x20` records on ETCH layers, beside the fills on class 6), so BOUNDARY for 24 is unlikely. |
 | 25 | EMBEDDED_GEOMETRY | SURFACE_FINISHES | Package-style drawings on user subclasses only. Every user subclass of class 25 is a copy of a built-in code for one inner conductor layer (9.4), which fits embedded components. |
@@ -4002,7 +4004,7 @@ The subclass name of such an entry usually contains the name of ETCH entry `k`. 
 
 Built-in subclass names are not stored in the file. These are Allegro's names.
 
-### BOARD_GEOMETRY (class 1)
+### BOARD GEOMETRY (class 1)
 
 | Code | Name | Code | Name | Code | Name |
 | --- | --- | --- | --- | --- | --- |
@@ -4014,7 +4016,7 @@ Built-in subclass names are not stored in the file. These are Allegro's names.
 | `0xEE` | SOLDERMASK_TOP | `0xF5` | BOTTOM_ROOM | `0xFC` | PLATING_BAR |
 | `0xEF` | ASSEMBLY_DETAIL | `0xF6` | TOP_ROOM | `0xFD` | OUTLINE |
 
-### COMPONENT_VALUE, DEVICE_TYPE, REF_DES, TOLERANCE, USER_PART_NUMBER (classes 2, 3, 13, 16, 17)
+### COMPONENT VALUE, DEVICE TYPE, REF DES, TOLERANCE, USER PART NUMBER (classes 2, 3, 13, 16, 17)
 
 | Code | Name |
 | --- | --- |
@@ -4026,7 +4028,7 @@ Built-in subclass names are not stored in the file. These are Allegro's names.
 | `0xFC` | ASSEMBLY_BOTTOM |
 | `0xFD` | ASSEMBLY_TOP |
 
-### DRAWING_FORMAT (class 4)
+### DRAWING FORMAT (class 4)
 
 | Code | Name |
 | --- | --- |
@@ -4037,7 +4039,7 @@ Built-in subclass names are not stored in the file. These are Allegro's names.
 | `0xFC` | TITLE_BLOCK |
 | `0xFD` | OUTLINE |
 
-### DRC_ERROR, PACKAGE_KEEPIN, ROUTE_KEEPIN, ROUTE_KEEPOUT, VIA_KEEPOUT, ANTI_ETCH (classes 5, 10, 14, 15, 19, 20)
+### DRC ERROR CLASS, PACKAGE_KEEPIN, ROUTE_KEEPIN, ROUTE KEEPOUT, VIA KEEPOUT, ANTI ETCH (classes 5, 10, 14, 15, 19, 20)
 
 | Code | Name |
 |---|---|
@@ -4072,7 +4074,7 @@ Built-ins in use: class 6 `0xFB`, `0xFC`, `0xFD`; class 21 `0xFD`. Names: **Unkn
 | `0xFC` | MEDIUM1_ISOCONTOUR |
 | `0xFD` | LOW_ISOCONTOUR |
 
-### PACKAGE_GEOMETRY (class 9)
+### PACKAGE GEOMETRY (class 9)
 
 | Code | Name | Code | Name |
 | --- | --- | --- | --- |
@@ -4087,7 +4089,7 @@ Built-ins in use: class 6 `0xFB`, `0xFC`, `0xFD`; class 21 `0xFD`. Names: **Unkn
 | `0xF3` | SOLDERMASK_BOTTOM | `0xFD` | ASSEMBLY_TOP |
 | `0xF4` | SOLDERMASK_TOP | | |
 
-### PACKAGE_KEEPOUT (class 11)
+### PACKAGE KEEPOUT (class 11)
 
 | Code | Name |
 | --- | --- |
@@ -4095,7 +4097,7 @@ Built-ins in use: class 6 `0xFB`, `0xFC`, `0xFD`; class 21 `0xFD`. Names: **Unkn
 | `0xFC` | TOP |
 | `0xFD` | ALL |
 
-### PIN, VIA_CLASS (classes 12, 18)
+### PIN, VIA CLASS (classes 12, 18)
 
 | Code | Name |
 | --- | --- |
@@ -4108,7 +4110,7 @@ Built-ins in use: class 6 `0xFB`, `0xFC`, `0xFD`; class 21 `0xFD`. Names: **Unkn
 
 g16.01 files with 8 built-ins in these classes add `0xF6` and `0xF7`. Names: **Unknown.**
 
-### CONSTRAINT_REGION (class 22)
+### CONSTRAINT REGION (class 22)
 
 | Code | Name |
 | --- | --- |
@@ -5184,7 +5186,7 @@ The extra word that some files carry in many record types at once (`0x06 +0x24`,
 
 **Points that are easy to misread**
 
-- Byte 2 of word 0 is the class and byte 3 the subclass on `0x05` and `0x09`, and on the `0x2E` T when it has a layer. On `0x33` byte 2 is always 18 (VIA_CLASS) and byte 3 holds flags (§9.1). On the `0x23` ratsnest byte `+0x03` is a connected flag, and `0x04`, `0x1B` carry no class at all.
+- Byte 2 of word 0 is the class and byte 3 the subclass on `0x05` and `0x09`, and on the `0x2E` T when it has a layer. On `0x33` byte 2 is always 18 (VIA CLASS) and byte 3 holds flags (§9.1). On the `0x23` ratsnest byte `+0x03` is a connected flag, and `0x04`, `0x1B` carry no class at all.
 - Connectivity uses three list shapes: circular member lists that close on their branch, connection lists that end in **0**, and chains that end on their owner. One record can be on several lists through different words.
 
 Connectivity in the file is by reference: which pads, vias, shapes and clines are joined is stated by `0x04` branches, `0x05` clines and `0x09` connections, not by geometry. Offsets are bytes from the start of the record; the type byte is `+0x00`. Coordinates are in design units (§2.8).
@@ -6936,7 +6938,7 @@ Every figure is on exactly one of two header lists (§2.3); both chains end on t
 
 | List | Figures |
 | --- | --- |
-| 2 | free-standing figures: one DRAWING_FORMAT/DRAWING_ORIGIN marker per design (class 4, subclass `0xF8`), and other markers on BOARD_GEOMETRY, DRAWING_FORMAT and MANUFACTURING layers |
+| 2 | free-standing figures: one DRAWING FORMAT/DRAWING_ORIGIN marker per design (class 4, subclass `0xF8`), and other markers on BOARD GEOMETRY, DRAWING FORMAT and MANUFACTURING layers |
 | 16 | drill-legend figures |
 
 ### Record
@@ -7022,7 +7024,7 @@ The padstack drill symbol (§10.3) uses the same codes.
 
 | g14.09–g16.01 | g14.04 | Type | Field | Units |
 | --- | --- | --- | --- | --- |
-| `+0x02` | `+0x02` | u8 | class 5 (DRC_ERROR) | |
+| `+0x02` | `+0x02` | u8 | class 5 (DRC ERROR CLASS) | |
 | `+0x03` | `+0x03` | u8 | subclass: a conductor index, or fixed `0xF5`, `0xF9`–`0xFD` (§9.5) | |
 | `+0x04` (w1) | `+0x04` | u32 | key | |
 | `+0x08` (w2) | `+0x08` | u32 | next marker, or the list sentinel | |
@@ -7120,8 +7122,8 @@ Messages tied to the file format:
 | Drill symbols of padstacks | `0x1C` (§10.3) |
 | NC drill parameters (format, units, zero suppression, offsets) | **Unknown** |
 | Artwork (photoplot) control parameters beyond the per-film fields | **Unknown** |
-| NC route path | user subclass on BOARD_GEOMETRY (named `NCROUTE_PATH` in Allegro's templates); ordinary geometry |
-| Dimensions | no dimension object is known; dimension drawings are ordinary geometry on BOARD_GEOMETRY/DIMENSION (`0xF9`). Their structure: **Unknown** |
+| NC route path | user subclass on BOARD GEOMETRY (named `NCROUTE_PATH` in Allegro's templates); ordinary geometry |
+| Dimensions | no dimension object is known; dimension drawings are ordinary geometry on BOARD GEOMETRY/DIMENSION (`0xF9`). Their structure: **Unknown** |
 | Cross-section chart | ordinary geometry on MANUFACTURING/XSECTION_CHART (`0xF0`) and a `0x2C` table group named `XSECTION_TABLE`; content beyond that **Unknown**. The stackup itself: §9.8 |
 | Photoplot outline | geometry on MANUFACTURING/PHOTOPLOT_OUTLINE (`0xFD`) |
 | Dynamic-shape thermal and fill parameters | `0x21` subtype `0x17` (§8.8) |
@@ -7401,7 +7403,7 @@ Header layout and encodings: §19.2. Sections that can occur (names built from m
 ## 16.8 History, undo and the key allocator
 
 - No record type stores free slots: `0x18` MEMORY HOLE and `0x19` MEMORY SHORT HOLE never occur. Allegro compacts the database on save.
-- No journal, undo stream or revision history is known in the file. DRAWING_FORMAT subclasses `REVISION_DATA` and `REVISION_BLOCK` (§9) are drawing layers, not history.
+- No journal, undo stream or revision history is known in the file. DRAWING FORMAT subclasses `REVISION_DATA` and `REVISION_BLOCK` (§9) are drawing layers, not history.
 - The section timestamps (§19.2) and `ALLEGRO_DESIGN_WAS_LAST_SAVED` are the only dates.
 - **Unknown.** Where Allegro keeps its key allocator. The header key count is not the largest key (§2.5, §18 item 14).
 
@@ -10064,7 +10066,7 @@ This section holds the verification evidence behind the sections above, with 16.
 
 **Placement (§11.5).** A bottom-side part's rotation as IPC-2581 reports it is 360 minus the stored rotation.
 
-**Board outline (§8.10, §2.5).** The outline is drawn on BOARD_GEOMETRY (class 1) by 0x14 lines, 0x28 shapes and 0x24 rectangles: DESIGN_OUTLINE (0xEA) when present, else OUTLINE (0xFD). BOARD_GEOMETRY 0xEF holds regions that split the board, not its edge. Board-level pieces are owned by the header-list sentinel (list 4 for lines, list 7 for shapes and rectangles). A board without board-level pieces draws its outline through a mechanical symbol: a placed footprint without a refdes. Footprints with a refdes (connectors) also draw outline pieces; those are not the board edge. Pieces join end to end into contours, reversing a piece and its arc's direction where needed. The largest is the edge, even when open, since some boards leave a gap where a connector draws a notch; other closed contours are cutouts, mounting holes and panel rails. Verified: BeagleBone Black RevC matches its IPC-2581 Profile point for point with arc centres and directions; CC13xxEM matches KiCad's Edge.Cuts; on 63 of 68 boards with parts an outline is found and holds every part but the odd overhanging connector, and the other five draw none.
+**Board outline (§8.10, §2.5).** The outline is drawn on BOARD GEOMETRY (class 1) by 0x14 lines, 0x28 shapes and 0x24 rectangles: DESIGN_OUTLINE (0xEA) when present, else OUTLINE (0xFD). BOARD GEOMETRY 0xEF holds regions that split the board, not its edge. Board-level pieces are owned by the header-list sentinel (list 4 for lines, list 7 for shapes and rectangles). A board without board-level pieces draws its outline through a mechanical symbol: a placed footprint without a refdes. Footprints with a refdes (connectors) also draw outline pieces; those are not the board edge. Pieces join end to end into contours, reversing a piece and its arc's direction where needed. The largest is the edge, even when open, since some boards leave a gap where a connector draws a notch; other closed contours are cutouts, mounting holes and panel rails. Verified: BeagleBone Black RevC matches its IPC-2581 Profile point for point with arc centres and directions; CC13xxEM matches KiCad's Edge.Cuts; on 63 of 68 boards with parts an outline is found and holds every part but the odd overhanging connector, and the other five draw none.
 
 **0x1E (§14).** On the boards read, every 0x1E named an electrical constraint set and carried its delay and diff-pair rules.
 
@@ -10156,7 +10158,7 @@ How the reader states an Allegro board in the terms of the [Universal Board sche
 - **Copper** layers are the entries of the ETCH list with a conductor or plane flag (§9.6), named as the list names them. `plane` follows the plane flag.
 - **The stackup** comes from the cross-section (§14), when the board has one whose conductor and plane rows are as many as the copper layers. Its `SURFACE` rows (air) are left out. Every other row that is not copper is a `dielectric` with the thickness, material, dielectric constant and loss tangent the row states. A cross-section row has no name. A row between two copper layers takes the name the ETCH list gives a non-copper entry at that place, where the board lists its dielectrics there (`dune-gps-interface-board`: 15 named dielectrics). Any other row is named `dielectric 1`, `dielectric 2`, … from the top. A board with no usable cross-section (every 16.x board) lists the ETCH list's entries alone, with no thickness.
 - The two cross-section rows of `dune-gps-interface-board` with material `SOLDERMASK`, outside the outer copper layers, have a row type this reader does not name. They are `dielectric` layers with that material. **Unknown:** the type code of a soldermask row.
-- **Every other layer** is named `CLASS/SUBCLASS`, as Allegro shows it. Only the layers something is drawn on are listed, and the counterpart of each, in the order of the class and subclass lists (§9). Type: a subclass with `SOLDERMASK` in its name is `soldermask`, `PASTEMASK` is `paste`, `SILKSCREEN` or `AUTOSILK` is `silkscreen`; `BOARD_GEOMETRY/OUTLINE`, `DESIGN_OUTLINE` and `CUTOUT` are `outline`; any other is `drawing`.
+- **Every other layer** is named `CLASS/SUBCLASS`, as Allegro shows it. Only the layers something is drawn on are listed, and the counterpart of each, in the order of the class and subclass lists (§9). Type: a subclass with `SOLDERMASK` in its name is `soldermask`, `PASTEMASK` is `paste`, `SILKSCREEN` or `AUTOSILK` is `silkscreen`; `BOARD GEOMETRY/OUTLINE`, `DESIGN_OUTLINE` and `CUTOUT` are `outline`; any other is `drawing`.
 - **`opposite`.** Copper layer k of n is the opposite of layer n + 1 − k. A subclass named after a copper layer has the same counterpart within its class. A subclass whose name ends in `TOP` or `BOTTOM` has the subclass with the other ending, when the class has it.
 
 ## 24.3 Components, footprints and the placement rule
@@ -10174,7 +10176,7 @@ How the reader states an Allegro board in the terms of the [Universal Board sche
 
 - A pad figure (§10.6) is stated as: circle → `circle`; square and rectangle → `rectangle`; oblong → `oval`; rounded rectangle with all four corners rounded → `roundrect`; a rounded rectangle with some corners, a chamfered rectangle, a custom shape and a flash → `polygon`; a donut → a round `polygon` with a round void.
 - **Unconfirmed:** an octagon is drawn as a regular octagon in its box. No fixture board has an octagon or a donut figure.
-- The soldermask and pastemask figures (fixed slots 14 to 17; §10.4 before g14.04) are pads on `PIN/SOLDERMASK_TOP`, `PIN/SOLDERMASK_BOTTOM`, `PIN/PASTEMASK_TOP` and `PIN/PASTEMASK_BOTTOM` for a padstack a pin uses, and on the same subclasses of `VIA_CLASS` for a padstack a via uses. A padstack both use has the figure on both. Allegro keeps the two apart: the soldermask films of `BeagleBone-Black` and the top soldermask film of the CC13xx evaluation module list `PIN/SOLDERMASK_TOP` and no `VIA CLASS/SOLDERMASK_TOP`, and leave the vias covered (831 and 21 vias whose padstack has a soldermask figure) while opening the pins; the evaluation module's bottom film lists both and opens both. Padstacks keyed on `VIA_CLASS` on the fixture boards with films: 3 on `BeagleBone-Black`, 4 on `BeagleBoard-xM`, 1 on `LAUNCHXL-CC1310`, 2 on the evaluation module, none on `CutiePi`; no padstack of those boards has a mask figure and is used by both a pin and a via.
+- The soldermask and pastemask figures (fixed slots 14 to 17; §10.4 before g14.04) are pads on `PIN/SOLDERMASK_TOP`, `PIN/SOLDERMASK_BOTTOM`, `PIN/PASTEMASK_TOP` and `PIN/PASTEMASK_BOTTOM` for a padstack a pin uses, and on the same subclasses of `VIA CLASS` for a padstack a via uses. A padstack both use has the figure on both. Allegro keeps the two apart: the soldermask films of `BeagleBone-Black` and the top soldermask film of the CC13xx evaluation module list `PIN/SOLDERMASK_TOP` and no `VIA CLASS/SOLDERMASK_TOP`, and leave the vias covered (831 and 21 vias whose padstack has a soldermask figure) while opening the pins; the evaluation module's bottom film lists both and opens both. Padstacks keyed on `VIA CLASS` on the fixture boards with films: 3 on `BeagleBone-Black`, 4 on `BeagleBoard-xM`, 1 on `LAUNCHXL-CC1310`, 2 on the evaluation module, none on `CutiePi`; no padstack of those boards has a mask figure and is used by both a pin and a via.
 - From g13.10 to g13.15 the figure of fixed slot 8 is a pad on `PIN/FILMMASKTOP` (§10.4), a layer of type `drawing`. From g14.04 the film-mask slots are not read (§10.6).
 - `antipads` and `thermals` are not written, and no layer is stated as `negative`. Whether a board plots a plane in the negative is not read, and no fixture board decides it: all 68 Gerber films the five boards with Gerbers ship state `Mode: Positive`, the films of their plane layers included. **Unverified:** how a negative plane is stored.
 - A slotted hole is a `slot` with no `drill`. `plated: false` follows the plating flag (§10.3).
