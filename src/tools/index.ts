@@ -563,7 +563,13 @@ export const getBoardOverviewTool = defineTool({
   title: "Board overview",
   description: GET_BOARD_OVERVIEW_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({ board: ANY_BOARD }),
+  inputSchema: z.strictObject({
+    board: z
+      .string()
+      .describe(
+        "Path to an IPC-2581 XML file, an Allegro .brd file (Allegro 16.0 to 25.1) or an Altium .PcbDoc file"
+      ),
+  }),
   run: ({ board }, context) => getDesignOverview(board, context),
 });
 

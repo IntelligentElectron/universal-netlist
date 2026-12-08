@@ -20,7 +20,7 @@ import {
   transformPin,
 } from "../../boards/ipc2581/geometry.js";
 import { parsePackageRef } from "../../boards/ipc2581/package-parser.js";
-import { isBoardFile, loadBoardLayout } from "../../boards/load.js";
+import { isBoardFile, loadBoardLayout, pcbDocNotYetRead } from "../../boards/load.js";
 import { attr, numAttr, loadAllLines, streamAllLines } from "../../boards/ipc2581/xml-utils.js";
 import {
   extractMicronFactor,
@@ -123,6 +123,8 @@ export const queryComponent = async (
     return { error: "refdes must be 1-200 characters" };
   }
   const filePath = resolvePath(board, context.root);
+  const pending = pcbDocNotYetRead(filePath, "Components and pads");
+  if (pending) return pending;
   const files = readOnce(context.parser.files);
   if (isBoardFile(filePath)) return queryBrdComponent(filePath, files, refdes, detail);
 

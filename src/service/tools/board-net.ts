@@ -34,7 +34,7 @@ import {
   validatePattern,
   type Detail,
 } from "../../boards/detail.js";
-import { isBoardFile, loadBoardLayout } from "../../boards/load.js";
+import { isBoardFile, loadBoardLayout, pcbDocNotYetRead } from "../../boards/load.js";
 import type { ServiceContext } from "../context.js";
 
 const queryBrdNet = async (
@@ -165,6 +165,8 @@ export const queryNet = async (
   if ("error" in validation) return validation;
   const { regex } = validation;
   const filePath = resolvePath(board, context.root);
+  const pending = pcbDocNotYetRead(filePath, "Nets and routing");
+  if (pending) return pending;
   const files = readOnce(context.parser.files);
   if (isBoardFile(filePath)) return queryBrdNet(filePath, files, regex, pattern, detail);
 

@@ -9,7 +9,12 @@ import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
 import { readBrdConstraints, readBrdInfo } from "../../boards/allegro/brd.js";
 import { extractMicronFactor, validateFile } from "../../boards/ipc2581/shared.js";
-import { alignedBuffer, isBoardFile, loadBoardLayout } from "../../boards/load.js";
+import {
+  alignedBuffer,
+  isBoardFile,
+  loadBoardLayout,
+  pcbDocNotYetRead,
+} from "../../boards/load.js";
 import { allegroStackup, ipc2581Stackup } from "../../boards/stackup.js";
 import type { BoardStackupResult } from "../../boards/types.js";
 import type { ServiceContext } from "../context.js";
@@ -19,6 +24,8 @@ export const queryStackup = async (
   context: ServiceContext
 ): Promise<BoardStackupResult | ErrorResult> => {
   const filePath = resolvePath(board, context.root);
+  const pending = pcbDocNotYetRead(filePath, "Layer stack properties");
+  if (pending) return pending;
   const files = readOnce(context.parser.files);
   const fileName = path.basename(filePath);
 

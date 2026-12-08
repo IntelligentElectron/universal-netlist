@@ -85,7 +85,11 @@ const getBrdOverview = async (
     fileName: path.basename(filePath),
     fileSizeBytes: brd.size,
     units: "MICRON",
-    allegroVersion: brd.version,
+    ...(brd.format === "allegro"
+      ? { allegroVersion: brd.version }
+      : brd.version
+        ? { altiumVersion: brd.version }
+        : {}),
     layers: copperLayers.map((l, i) => ({
       name: l.name,
       side: i === 0 ? "TOP" : i === last ? "BOTTOM" : "INTERNAL",
@@ -95,9 +99,14 @@ const getBrdOverview = async (
     netCount: nets.filter((n) => n.name).length,
     ...(brd.layout.properties ? { properties: brd.layout.properties } : {}),
     ...(brd.layout.films.length ? { films: brd.layout.films } : {}),
-    drawingLayers: [...counts]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([name, itemCount]) => ({ name, itemCount })),
+    // an Altium board's drawn items are not read yet, so it lists no drawing layers
+    ...(counts.size || brd.format === "allegro"
+      ? {
+          drawingLayers: [...counts]
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([name, itemCount]) => ({ name, itemCount })),
+        }
+      : {}),
     ...(outline ? { outline } : {}),
   };
 };

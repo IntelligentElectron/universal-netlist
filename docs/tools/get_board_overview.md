@@ -1,6 +1,6 @@
 # get_board_overview
 
-Get an overview of a PCB design file (IPC-2581 XML or Allegro `.brd`): metadata, layer stackup, component/net counts, and section sizes.
+Get an overview of a PCB design file (IPC-2581 XML, Allegro `.brd` or Altium `.PcbDoc`): metadata, layer stackup, outline, component/net counts, and section sizes.
 
 ## Description
 
@@ -10,7 +10,7 @@ Performs a single streaming pass over the IPC-2581 XML file to extract high-leve
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `board` | string | Yes | - | Path to an IPC-2581 XML file or an Allegro `.brd` file (Allegro 16.0 to 25.1) |
+| `board` | string | Yes | - | Path to an IPC-2581 XML file, an Allegro `.brd` file (Allegro 16.0 to 25.1) or an Altium `.PcbDoc` file |
 
 ## Response Schema
 
@@ -22,6 +22,7 @@ interface DesignOverview {
   units: string;              // Always "MICRON"
   ipc2581Revision?: string;   // e.g. "B", "C"
   allegroVersion?: string;    // .brd only, e.g. "17.2"
+  altiumVersion?: string;     // .PcbDoc only, e.g. "Release 23.6"
   stepName?: string;          // e.g. "board"
   layers: LayerInfo[];
   componentCount: number;
@@ -120,3 +121,4 @@ interface SectionInfo {
 - `ipc2581Revision` and `stepName` may be absent if the file omits them
 - For an Allegro `.brd`, `layers` lists the copper layers top to bottom (`layerFunction` is `PLANE` for a non-routable layer, else `CONDUCTOR`), `componentCount` counts components with a refdes, and `netCount` counts named nets; `totalLines`, `sections` and `ipc2581Revision` are absent. `allegroVersion` is the release that last saved the board. `drawingLayers` lists every layer that holds drawn items (silkscreen, assembly, place bounds, keepouts, copper shapes, notes) with their count, named `CLASS/SUBCLASS` as Allegro names them; [`get_board_layer`](get_board_layer.md) reads them
 - `outline` comes from the IPC-2581 `<Profile>` (its `<Polygon>` and `<Cutout>`s), or for an Allegro `.brd` from the board geometry outline. An arc's point at `index` is reached along the arc from the point before it, as in `query_board_net` traces. The board edge can be open (`closed: false`) where a footprint draws part of it, such as an edge connector's notch; `width` and `height` still measure the drawn edge
+- For an Altium `.PcbDoc`, `layers` lists the copper layers top to bottom under the names the board gives them (`layerFunction` is `PLANE` for an internal plane, else `CONDUCTOR`), `componentCount` counts the placed components and `netCount` the nets. `altiumVersion` is the release that last saved the board. `outline` is the board shape, relative to the board origin, the frame Altium's own outputs use; an arc of the shape whose ends do not lie on its two vertices is given as the straight span between them. `totalLines`, `sections` and `ipc2581Revision` are absent. The file must be a binary PcbDoc: an ASCII one is refused with a message that says so ([format specification](../altium-pcbdoc-format.md))

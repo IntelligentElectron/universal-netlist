@@ -6,7 +6,7 @@ import path from "node:path";
 import { readOnce } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
-import { isBoardFile, loadBoardLayout } from "../../boards/load.js";
+import { isBoardFile, loadBoardLayout, pcbDocNotYetRead } from "../../boards/load.js";
 import type { ServiceContext } from "../context.js";
 import type { BoardItem, BoardLayout } from "../../boards/model.js";
 import {
@@ -71,6 +71,8 @@ export const queryLayer = async (
   context: ServiceContext
 ): Promise<LayerQueryResult | ErrorResult> => {
   const filePath = resolvePath(board, context.root);
+  const pending = pcbDocNotYetRead(filePath, "Layer contents");
+  if (pending) return pending;
   if (!isBoardFile(filePath))
     return {
       error: "get_board_layer reads Allegro .brd files; for IPC-2581 use get_board_overview",
