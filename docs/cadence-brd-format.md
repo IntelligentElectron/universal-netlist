@@ -10235,7 +10235,7 @@ How the reader states an Allegro board in the terms of the [Universal Board sche
 
 - A line is a stroked path with the width of its first segment. A solid shape or filled rectangle is an area with its voids. A shape or rectangle that is not solid is a stroked path along its outline.
 - On an `outline` layer every closed figure is an area: a board edge drawn as separate lines is joined end to end first. Pieces that do not close stay lines.
-- A text states its block's character height, width and spacing and its photoplot width as `lineWidth` (§7.7). `shapes` is the lines that draw it, from the stroke font of §7.8, each `lineWidth` wide. A text holding a character the table lacks has no `shapes`, never a part of them.
+- A text states its block's character height, width and spacing and its photoplot width as `lineWidth` (§7.7). `shapes` is the lines that draw it, from the stroke font of §7.8, each `lineWidth` wide. A text holding a character the table lacks has no `shapes`, never a part of them. A text of a block whose photoplot width is 0 states `lineWidth` 0 and strokes of width 0, as the file does: the width such a text is plotted with is a setting of each film, not of the board, and only the film comparison of §24.8 takes it, from the film's header (8,908 of the 205,366 strokes compared there).
 
 ## 24.7 Rules
 

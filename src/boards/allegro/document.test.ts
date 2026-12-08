@@ -249,6 +249,12 @@ describe("an Allegro board as a Universal Board", () => {
     expect(note.lineWidth).toBe(150.0124);
     expect(note.shapes!.every((s) => "width" in s && s.width === 150.0124)).toBe(true);
     expect(notes.filter((t) => !t.shapes).map((t) => t.text)).toEqual(["[XX]"]);
+    // a block of width 0 is stated as the file has it: no film's line width is put in its place
+    const unset = Object.values(cutiepi.drawings!)
+      .flat()
+      .flatMap((f) => ("text" in f && f.lineWidth === 0 ? [f] : []));
+    expect(unset).toHaveLength(1365);
+    expect(unset.every((t) => t.shapes!.every((s) => "width" in s && s.width === 0))).toBe(true);
     // every text of this 17.2 board is drawn
     const texts = Object.values(read(BBB).drawings!)
       .flat()
