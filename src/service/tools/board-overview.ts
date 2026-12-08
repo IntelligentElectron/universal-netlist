@@ -87,13 +87,18 @@ export interface BoardOverview {
   componentCount: number;
   netCount: number;
   /** The document's layer list, each with the number of figures on it: tracks, pours and drawings. */
-  layers: Array<BoardLayer & { items: number }>;
+  layers: Array<BoardLayer & { items?: number }>;
   /** The lines and areas on the layers of type `outline`, each with its layer. */
   outline: Array<Figure & { layer: string }>;
   /** How many figures the outline layers hold; `outline` lists the first of them when cut. */
   outlineCount: number;
   truncated?: true;
+  /** What the answer leaves out, when the file is read in part. */
+  note?: string;
 }
+
+const PARTIAL_NOTE =
+  "Only the layer list, the outline and the component and net counts are read from this file; what the layers hold is not read yet.";
 
 const MAX_OUTLINE_ITEMS = 50;
 const MAX_OUTLINE_POINTS = 1000;
@@ -117,7 +122,7 @@ export const itemsByLayer = (board: UniversalBoard): Map<string, number> => {
   return counts;
 };
 
-const overviewOf = ({ board, origin }: LoadedDocument): BoardOverview => {
+const overviewOf = ({ board, origin, partial }: LoadedDocument): BoardOverview => {
   const items = itemsByLayer(board);
   const outlineLayers = board.layers.filter((l) => l.type === "outline").map((l) => l.name);
   const all = outlineLayers.flatMap((layer) =>
@@ -138,12 +143,16 @@ const overviewOf = ({ board, origin }: LoadedDocument): BoardOverview => {
     ...(box
       ? { size: { width: clean(box.maxX - box.minX), height: clean(box.maxY - box.minY), ...box } }
       : {}),
-    componentCount: Object.keys(board.components).length,
+    componentCount: partial?.componentCount ?? Object.keys(board.components).length,
     netCount: Object.keys(board.nets).length,
-    layers: board.layers.map((layer) => ({ ...layer, items: items.get(layer.name) ?? 0 })),
+    // a layer whose contents were not read states no count: a zero would say it is empty
+    layers: board.layers.map((layer) =>
+      partial ? layer : { ...layer, items: items.get(layer.name) ?? 0 }
+    ),
     outline,
     outlineCount: all.length,
     ...(outline.length < all.length ? { truncated: true as const } : {}),
+    ...(partial ? { note: PARTIAL_NOTE } : {}),
   };
 };
 

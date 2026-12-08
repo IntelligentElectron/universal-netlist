@@ -262,6 +262,15 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
       { name: "Bottom Layer", opposite: "Top Layer" },
     ]);
     expect(r.outlineCount).toBeGreaterThan(0);
+    // layer contents are not read, so no layer states a count that would read as empty
+    expect(r.layers.every((l) => !("items" in l))).toBe(true);
+    expect(r.note).toContain("what the layers hold is not read yet");
+  });
+
+  it("get_board_overview counts every component of the file", async () => {
+    // the file holds 558 components; the document names 124 of them by reference designator
+    const r = (await callTool("get_board_overview", { board: FMC }, context)) as BoardOverview;
+    expect(r).toMatchObject({ componentCount: 558, netCount: 348 });
   });
 
   it.skipIf(!existsSync(LIME_ASCII))("reports a file that is not a binary PcbDoc", async () => {

@@ -77,6 +77,11 @@ export interface LoadedDocument {
   readonly origin: UniversalBoardOrigin;
   /** One sentence on the rules the file holds and the document does not, when there is something to say. */
   readonly rulesNote?: string;
+  /**
+   * Set when the reader fills only part of the document: layer contents are not read, and
+   * the document leaves out a component it cannot name. Holds the file's own component count.
+   */
+  readonly partial?: { readonly componentCount: number };
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -157,6 +162,7 @@ const documentOfPcbDoc = (bytes: Uint8Array, filePath: string): LoadedDocument |
   const formatVersion = altiumVersion(doc);
   return {
     board: pcbDocBoard(layout),
+    partial: { componentCount: layout.components.length },
     origin: {
       type: "vendor",
       source: {

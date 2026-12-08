@@ -61,6 +61,12 @@ describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => 
     });
   });
 
+  it("refuses a box with a missing number", async () => {
+    expect(await queryLayer(BBB, ".", { within: "36000,34000,37000," })).toMatchObject({
+      error: expect.stringContaining("'within' must be minX,minY,maxX,maxY"),
+    });
+  });
+
   it("caps full detail, says so and keeps the true count", async () => {
     const r = (await queryLayer(BBB, "PACKAGE_GEOMETRY", { detail: "full" })) as LayerQueryResult;
     expect(r.itemCount).toBe(7416);
@@ -86,7 +92,7 @@ describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => 
       items: 4,
     });
     const all = (await queryLayer(BBB, ".")) as LayerQueryResult;
-    expect(all.itemCount).toBe(overview.layers.reduce((n, l) => n + l.items, 0));
+    expect(all.itemCount).toBe(overview.layers.reduce((n, l) => n + l.items!, 0));
   });
 });
 

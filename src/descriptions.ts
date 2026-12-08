@@ -254,7 +254,7 @@ export const QUERY_BOARD_COMPONENT_DESCRIPTION =
   "Look up one component by its exact reference designator: its footprint, position, rotation, layer and properties, the nets on its pins, its pad count and the padstacks its pads use. detail='full' adds every pad where the component puts it, with its pin, padstack and net. Positions are in micrometres, rotation in degrees counterclockwise seen from the top.";
 
 export const QUERY_BOARD_NET_DESCRIPTION =
-  "Look up nets by a regular expression on their names. Each matching net gives its pins by component, its properties, and its copper per layer: the track count, track length and track widths, the pour count and pour area in mm², then its vias by padstack and its total track length. Lengths are in micrometres. A pattern that matches every net is refused. detail='full' adds the net's copper itself: tracks, vias and pours with their points, capped and marked truncated when cut.";
+  "Look up nets by a regular expression on their names. Each matching net gives its pins by component, its properties, and its copper per layer: the track count, track length and track widths, the pour count and pour area, then its vias by padstack and its total track length. Lengths are in micrometres. A pattern that matches every net is refused. detail='full' adds the net's copper itself: tracks, vias and pours with their points, capped and marked truncated when cut.";
 
 export const QUERY_BOARD_LAYER_DESCRIPTION =
   "List what is on the layers whose name matches a regular expression: copper tracks and pours with their net, and drawn lines, areas and texts, a component's own drawings included. Each layer gives its type, a count of each kind and the bounds of what was counted; refdes and within narrow the query. detail='full' adds the items with their points, capped and marked truncated when cut, with itemCount giving the true total. Lengths are in micrometres.";
@@ -280,4 +280,4 @@ Each board gives its \`name\`, \`path\` and \`format\` (\`Cadence Allegro\` or \
 Schematic designs are found by list_designs.`;
 
 export const GET_BOARD_STACKUP_DESCRIPTION =
-  "Get a board's physical layers from top to bottom: each layer's name and type (copper, dielectric, mask, paste, silkscreen...), and, where the file states them, its thickness in micrometres, material, dielectric constant and loss tangent, plus the total thickness when every layer states one.";
+  "Get a board's physical layers from top to bottom: each layer's name and type (copper, dielectric, soldermask, paste, silkscreen...), and, where the file states them, its thickness in micrometres, material, dielectric constant and loss tangent, plus the total thickness when every layer states one.";

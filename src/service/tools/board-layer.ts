@@ -108,8 +108,9 @@ export const queryLayer = async (
   if ("error" in v) return v;
   let box: number[] | undefined;
   if (opts.within) {
-    box = opts.within.split(",").map(Number);
-    if (box.length !== 4 || box.some((n) => !Number.isFinite(n)))
+    const parts = opts.within.split(",");
+    box = parts.map(Number);
+    if (box.length !== 4 || parts.some((part, k) => !part.trim() || !Number.isFinite(box![k])))
       return {
         error: `'within' must be minX,minY,maxX,maxY in micrometres, not '${opts.within}'`,
       };

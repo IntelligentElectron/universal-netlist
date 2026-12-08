@@ -4,7 +4,7 @@ Look up the nets of a board by a regular expression on their names.
 
 ## Description
 
-Each matching net gives its pins by component, its properties, and its copper on each layer it uses, in the board's layer order: the number of tracks, their length and widths, and the number of pours and their area. Then its vias by padstack, and the length of all its tracks. The numbers are computed from the board's [Universal Board](../schemas/universal-board.md) document. Lengths are in micrometres and include arcs; `pourArea` is in mm² with voids taken out.
+Each matching net gives its pins by component, its properties, and its copper on each layer it uses, in the board's layer order: the number of tracks, their length and widths, and the number of pours and their area. Then its vias by padstack, and the length of all its tracks. The numbers are computed from the board's [Universal Board](../schemas/universal-board.md) document. Lengths are in micrometres and include arcs; `pourAreaMm2` is in mm² with voids taken out.
 
 `detail: "full"` adds `copper`, the net's entry in the document: its tracks, vias and pours with their points. `matches` lists at most 50 nets, in the document's order; `matchCount` is the true number, and a top-level `truncated` marks a cut list. One answer holds at most 1,000 copper points and 200 vias over all its nets; `truncated` on a net marks copper that was cut, and the counts beside it stay the true ones.
 
@@ -36,7 +36,7 @@ interface BoardNetsResult {
       trackLength: number;                // micrometres
       trackWidths: number[];
       pourCount: number;
-      pourArea: number;                   // mm²
+      pourAreaMm2: number;
     }>;
     viaCount: number;
     vias: Array<{ padstack: string; count: number }>;
@@ -67,7 +67,7 @@ A `Point` is `[x, y]`, or `[x, y, cx, cy, "cw" | "ccw"]` for the end of an arc a
       "pins": { "J8": ["1"], "J6": ["11"] },
       "pinCount": 2,
       "layers": [
-        { "layer": "LAY3", "trackCount": 1, "trackLength": 11730.887805, "trackWidths": [304.8], "pourCount": 0, "pourArea": 0 }
+        { "layer": "LAY3", "trackCount": 1, "trackLength": 11730.887805, "trackWidths": [304.8], "pourCount": 0, "pourAreaMm2": 0 }
       ],
       "viaCount": 0,
       "vias": [],

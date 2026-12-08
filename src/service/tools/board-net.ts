@@ -58,7 +58,7 @@ export interface BoardNetMatch {
     trackWidths: number[];
     pourCount: number;
     /** Square millimetres, voids taken out. */
-    pourArea: number;
+    pourAreaMm2: number;
   }>;
   viaCount: number;
   vias: Array<{ padstack: string; count: number }>;
@@ -102,7 +102,7 @@ const netMatch = (board: UniversalBoard, net: string, budget?: Budget): BoardNet
         trackLength: 0,
         trackWidths: [],
         pourCount: 0,
-        pourArea: 0,
+        pourAreaMm2: 0,
         widths: new Set(),
       })
       .get(layer)!;
@@ -116,7 +116,7 @@ const netMatch = (board: UniversalBoard, net: string, budget?: Budget): BoardNet
     const row = on(pour.layer);
     row.pourCount++;
     const holes = (pour.voids ?? []).reduce((sum, hole) => sum + ringArea(hole), 0);
-    row.pourArea += (ringArea(pour.points) - holes) / 1e6;
+    row.pourAreaMm2 += (ringArea(pour.points) - holes) / 1e6;
   }
   const order = new Map(board.layers.map((l, k) => [l.name, k]));
   const layers = [...byLayer.values()]
@@ -125,7 +125,7 @@ const netMatch = (board: UniversalBoard, net: string, budget?: Budget): BoardNet
       ...row,
       trackLength: clean(row.trackLength),
       trackWidths: [...widths].sort((a, b) => a - b),
-      pourArea: Math.round(row.pourArea * 1e4) / 1e4,
+      pourAreaMm2: Math.round(row.pourAreaMm2 * 1e4) / 1e4,
     }));
   const viaCounts = new Map<string, number>();
   for (const via of vias) viaCounts.set(via.padstack, (viaCounts.get(via.padstack) ?? 0) + 1);

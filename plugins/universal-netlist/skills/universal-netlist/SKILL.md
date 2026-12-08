@@ -249,7 +249,7 @@ Look up one component by its exact reference designator: its footprint, position
 
 ### query_board_net
 
-Look up nets by a regular expression on their names. Each matching net gives its pins by component, its properties, and its copper per layer: the track count, track length and track widths, the pour count and pour area in mm², then its vias by padstack and its total track length. Lengths are in micrometres. A pattern that matches every net is refused. detail='full' adds the net's copper itself: tracks, vias and pours with their points, capped and marked truncated when cut.
+Look up nets by a regular expression on their names. Each matching net gives its pins by component, its properties, and its copper per layer: the track count, track length and track widths, the pour count and pour area, then its vias by padstack and its total track length. Lengths are in micrometres. A pattern that matches every net is refused. detail='full' adds the net's copper itself: tracks, vias and pours with their points, capped and marked truncated when cut.
 
 - `--board` (required; string). Path to the board file.
 - `--pattern` (required; string). Regex pattern for net name (e.g., '^DDR_D0$', 'CLK', '^VCC_3V3$').
@@ -282,7 +282,7 @@ Read a board's design rules. Without a section, returns the sections with the nu
 
 ### get_board_stackup
 
-Get a board's physical layers from top to bottom: each layer's name and type (copper, dielectric, mask, paste, silkscreen...), and, where the file states them, its thickness in micrometres, material, dielectric constant and loss tangent, plus the total thickness when every layer states one.
+Get a board's physical layers from top to bottom: each layer's name and type (copper, dielectric, soldermask, paste, silkscreen...), and, where the file states them, its thickness in micrometres, material, dielectric constant and loss tangent, plus the total thickness when every layer states one.
 
 - `--board` (required; string). Path to the board file.
 

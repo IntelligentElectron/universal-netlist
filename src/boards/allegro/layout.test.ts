@@ -147,12 +147,12 @@ describe.skipIf(!existsSync(BBB))("geometry tools on an Allegro .brd", () => {
     // TOP and BOTTOM equal the IPC-2581 export, which leaves the inner layers out: width
     // 121, 9151 and 7128 long, its teardrop contours 0.2386 and 0.0538 mm2
     const layer = (name: string) => net.layers.find((l) => l.layer === name)!;
-    expect(layer("TOP")).toMatchObject({ trackWidths: [120.65], pourCount: 4, pourArea: 0.2386 });
+    expect(layer("TOP")).toMatchObject({ trackWidths: [120.65], pourCount: 4, pourAreaMm2: 0.2386 });
     expect(Math.round(layer("TOP").trackLength)).toBe(9151);
     expect(layer("BOTTOM")).toMatchObject({
       trackWidths: [120.65],
       pourCount: 1,
-      pourArea: 0.0538,
+      pourAreaMm2: 0.0538,
     });
     expect(Math.round(layer("BOTTOM").trackLength)).toBe(7128);
     // layers in the board's order
@@ -329,7 +329,7 @@ describe.skipIf(!existsSync(BBB))("layers, graphics, text and copper shapes of a
   it("measures copper area per layer as the IPC-2581 export's contours", async () => {
     // the export's GND_EARTH pours cover 319.68 mm2 on TOP and 320.75 on BOTTOM
     const r = (await queryNet(BBB, "^GND_EARTH$")) as BoardNetsResult;
-    const area = Object.fromEntries(r.matches[0].layers.map((l) => [l.layer, l.pourArea]));
+    const area = Object.fromEntries(r.matches[0].layers.map((l) => [l.layer, l.pourAreaMm2]));
     expect(area.TOP).toBeCloseTo(319.68, 2);
     expect(area.BOTTOM).toBeCloseTo(320.75, 2);
   });
