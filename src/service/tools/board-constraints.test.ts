@@ -484,6 +484,34 @@ describe("queryConstraints on IPC-2581 files", () => {
     }
   );
 
+  it("reads the Spec entries and the note of a small IPC-2581 document", async () => {
+    // Runs where the downloaded fixtures are absent.
+    const file = path.join(tmpDir, "small.xml");
+    const doc =
+      '<IPC-2581 revision="C"><Spec name="Z50"><Impedance type="IMPEDANCE">' +
+      '<Property value="50" unit="OHM"/></Impedance></Spec>' +
+      '<Layer name="TOP" layerFunction="CONDUCTOR"><SpecRef id="Z50"/></Layer></IPC-2581>';
+    await writeFile(file, doc, "utf-8");
+    expect(await queryConstraints(file)).toEqual({
+      fileName: "small.xml",
+      fileSizeBytes: doc.length,
+      note: IPC2581_NOTE,
+      sections: [{ name: "Spec", objectCount: 1 }],
+    });
+    expect(await queryConstraints(file, "Spec")).toEqual({
+      fileName: "small.xml",
+      section: "Spec",
+      objects: [
+        {
+          name: "Z50",
+          attributes: { "Impedance.IMPEDANCE": { value: "50 OHM" } },
+          references: [],
+          members: [{ kind: "Layer", name: "TOP" }],
+        },
+      ],
+    });
+  });
+
   it("refuses an .xml that is not IPC-2581", async () => {
     const file = path.join(tmpDir, "other.xml");
     await writeFile(file, "<root/>", "utf-8");
