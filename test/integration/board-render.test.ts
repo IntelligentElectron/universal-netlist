@@ -274,18 +274,25 @@ describe("Allegro boards drawn from the document match their Gerber films", () =
 });
 
 /**
- * Altium boards: the copper, solder mask and paste films of every fixture board that ships
- * Gerbers, 88 films of eight boards. A film is named by its extension: `GTL` the top layer,
- * `GBL` the bottom, `Gn` the n-th signal layer between them in stack order, `GTS` and `GBS`
- * the solder masks, `GTP` and `GBP` the pastes. No film has a pixel the document draws and
- * the Gerber does not, and the 30 mask and paste films have no differing pixel at all.
+ * Altium boards: the copper, plane, solder mask and paste films of every fixture board that
+ * ships Gerbers, 104 films of ten boards. A film is named by its extension: `GTL` the top
+ * layer, `GBL` the bottom, `Gn` the n-th signal layer between them in stack order, `GPn` the
+ * n-th plane in stack order, `GTS` and `GBS` the solder masks, `GTP` and `GBP` the pastes.
+ * The three plane films and 36 of the 38 mask and paste films have no differing pixel at all.
+ *
+ * A plane film draws the copper removed from its plane: what is drawn on the layer, and at
+ * each hole the thermal where a pour of the hole's net holds it, the antipad anywhere else.
  *
  * The document states no texts for an Altium board yet, so a text on copper is a gap, with
  * the count of pixels it accounts for. Inner-layer films are plotted with unconnected pads
- * left out, a setting of the film; one pad the film keeps and this test leaves out is the
- * other gap.
+ * left out, a setting of the film; a pad the film keeps and this test leaves out is the
+ * second gap. The third is one pad of the NFC-WISP board, a square turned 45 degrees on the
+ * bottom: the board holds it 0.43 mm wide with a mask opening, and the Gerber films and the
+ * ODB++ job beside them draw it 0.52 mm wide with no opening in mask or paste, so those
+ * outputs are of another state of that pad. It is the only place a film lacks pixels the
+ * document draws (`extra`).
  */
-type AltiumGap = "text on copper" | "pad the film keeps";
+type AltiumGap = "text on copper" | "pad the film keeps" | "a pad the outputs hold differently";
 
 interface AltiumCase {
   name: string;
@@ -293,8 +300,15 @@ interface AltiumCase {
   gerbers: string;
   films: number;
   gaps?: Record<string, [AltiumGap, number]>;
+  /** Pixels the document draws and a film does not, by film. */
+  extra?: Record<string, [AltiumGap, number]>;
   /** Films that draw nothing: the board has nothing on that layer either. */
   empty?: string[];
+  /**
+   * Where the board's origin is on the films, in micrometres, for films plotted from the
+   * absolute origin: a setting of the plot, which the board file does not hold.
+   */
+  origin?: [number, number];
 }
 
 const LIME_GAPS: AltiumCase["gaps"] = {
@@ -336,6 +350,28 @@ const ALTIUM_CASES: AltiumCase[] = [
       "altium/aberrant-sound-module/Project Outputs for aberrant_sound_module/aberrant_sound_module 1.0.0",
     films: 4,
   },
+  {
+    name: "Infinity ESC",
+    board: "odbpp/altium-infinity-esc/ESC.PcbDoc",
+    gerbers: "odbpp/altium-infinity-esc/Gerber",
+    films: 8,
+    origin: [5271.9912 * 25.4, 2100 * 25.4],
+  },
+  {
+    name: "NFC-WISP",
+    board: "odbpp/altium-nfc-wisp/nfc-epd.PcbDoc",
+    gerbers: "odbpp/altium-nfc-wisp/Gerber Files",
+    films: 8,
+    gaps: {
+      G1: ["pad the film keeps", 44],
+      GBL: ["a pad the outputs hold differently", 8],
+    },
+    extra: {
+      GBL: ["a pad the outputs hold differently", 45],
+      GBP: ["a pad the outputs hold differently", 312],
+      GBS: ["a pad the outputs hold differently", 544],
+    },
+  },
   ...[
     ["plug/1v2", "LimeSDR_1v2", "LimeSDR_1v2"],
     ["plug/1v4", "LimeSDR-USB_1v4", "LimeSDR-USB_1v4_LMS031pad"],
@@ -350,9 +386,9 @@ const ALTIUM_CASES: AltiumCase[] = [
   })),
 ];
 
-describe("Altium boards drawn from the document match their copper, mask and paste films", () => {
-  it("lists 88 films", () => {
-    expect(ALTIUM_CASES.reduce((n, c) => n + c.films, 0)).toBe(88);
+describe("Altium boards drawn from the document match their copper, plane, mask and paste films", () => {
+  it("lists 104 films", () => {
+    expect(ALTIUM_CASES.reduce((n, c) => n + c.films, 0)).toBe(104);
   });
 
   for (const c of ALTIUM_CASES) {
@@ -367,6 +403,7 @@ describe("Altium boards drawn from the document match their copper, mask and pas
         const box = outlineBox(board);
         const copper = board.layers.filter((l) => l.type === "copper");
         const signal = copper.filter((l) => !l.plane);
+        const planes = copper.filter((l) => l.plane);
         // the mask and the paste of the top come first among the layers of their type
         const sided = (type: string, side: number): string | undefined =>
           board.layers.filter((l) => l.type === type)[side]?.name;
@@ -379,24 +416,36 @@ describe("Altium boards drawn from the document match their copper, mask and pas
                 ? sided(film[2] === "S" ? "soldermask" : "paste", film[1] === "T" ? 0 : 1)
                 : signal[Number(/^G(\d+)$/.exec(film)?.[1])]?.name;
 
+        const [originX, originY] = c.origin ?? [0, 0];
         let films = 0;
         for (const file of readdirSync(dir).sort()) {
           const name = path.extname(file).slice(1).toUpperCase();
-          const layer = layerOf(name);
+          const plane = planes[Number(/^GP(\d+)$/.exec(name)?.[1]) - 1]?.name;
+          const layer = plane ?? layerOf(name);
           if (!layer) continue;
           films++;
-          const gerber = new Raster(
+          const document = new Raster(
             box.minX - 1000,
             box.minY - 1000,
             box.maxX + 1000,
             box.maxY + 1000,
             PIXEL
           );
+          // the same sheet, where the film has it
+          const gerber = new Raster(
+            document.minX + originX,
+            document.minY + originY,
+            document.minX + originX + document.width * PIXEL,
+            document.minY + originY + document.height * PIXEL,
+            PIXEL
+          );
           const film = drawGerber(readFileSync(path.join(dir, file), "latin1"), gerber);
           expect(film.unsupported, name).toEqual([]);
-          const document = gerber.like();
-          // the names a film lists for one layer: its tracks and pours, pads and vias, drawings
-          const lists = [`ETCH/${layer}`, `PIN/${layer}`, `VIA CLASS/${layer}`, layer];
+          // the names a film lists for one layer: its tracks and pours, pads and vias, drawings;
+          // a plane film is the copper removed from its layer
+          const lists = plane
+            ? [`PLANE/${plane}`]
+            : [`ETCH/${layer}`, `PIN/${layer}`, `VIA CLASS/${layer}`, layer];
           drawFilm(board, lists, document, {
             undefinedLineWidth: 0,
             // an Altium board file does not hold this plot setting, so no layer states it
@@ -407,7 +456,15 @@ describe("Altium boards drawn from the document match their copper, mask and pas
             console.log(`${c.name} | ${name} | ${difference.onlyFirst} | ${difference.onlySecond}`);
           if (c.empty?.includes(name)) expect(difference.filled, name).toBe(0);
           else expect(difference.filled, name).toBeGreaterThan(0);
-          expect.soft(difference.onlyFirst, `${name}: drawn by the document only`).toBe(0);
+          const extra = c.extra?.[name];
+          if (!extra)
+            expect.soft(difference.onlyFirst, `${name}: drawn by the document only`).toBe(0);
+          else {
+            expect
+              .soft(difference.onlyFirst, `${name}: ${extra[0]}`)
+              .toBeGreaterThan(extra[1] * 0.98);
+            expect.soft(difference.onlyFirst, `${name}: ${extra[0]}`).toBeLessThan(extra[1] * 1.02);
+          }
           const gap = c.gaps?.[name];
           if (!gap) expect.soft(difference.onlySecond, `${name}: drawn by the Gerber only`).toBe(0);
           else {

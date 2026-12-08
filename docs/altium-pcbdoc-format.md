@@ -461,6 +461,7 @@ One block each, opening with the common header (§5).
 - **A fill** is the rectangle between its two corners. 1,581 of the 2,434 fills are rotated. **Unconfirmed:** the rectangle turns about its centre.
 - 401 tracks have a width of 0 or less.
 - **Against the films:** eight fixture boards ship Gerber files Altium plotted. Their 58 copper films (`GTL`, `GBL` and `G1` to `G10`) were drawn from the tracks, arcs, fills, regions, pads and vias read as this document states, and compared with the films on a grid of 25 micrometres. No film lacks anything the records state. What the films hold beyond them is text on copper (§2, `Texts6`) and one pad of 50 pixels on the `G4` film of four boards.
+- **Two more fixture boards** ship films (§15). The Infinity ESC's `GTL` and `GBL` differ from the document by no pixel. On NFC-WISP `GTL` differs by none, `G1` holds 44 pixels of one pad the film draws and the document does not, and `GBL` differs by 53 pixels, the pad of §15.
 - **A film `Gn`** is the n-th mid layer of the copper stack counted from the top (§6), whatever its layer number: on the LimeSDR-USB boards the stack runs through layers 1, 2, 3, 4, 5, 10, 11, 6, 7, 8, 9, 32, and `G5` is layer 10.
 
 ## 11. Vias
@@ -473,6 +474,7 @@ One block, opening with the common header. The layer byte is 74 on all 86,200 vi
 | `+0x15` | i32 | Pad diameter |
 | `+0x19` | i32 | Hole diameter |
 | `+0x1D`, `+0x1E` | u8, u8 | The first and last layer number of the span: 1 and 32 on 83,576 vias, another pair on 2,624 |
+| `+0x1F` | 19 bytes | The plane values in force for the via (§15) |
 | `+0x36` | i32 | Solder mask expansion: how far the mask opening reaches beyond the pad (§14) |
 | `+0x4A` | u8 | Diameter mode: `0` on 84,329 vias, `1` on 26, `2` on 1,845 |
 | `+0x4B` | 32 × i32 | A diameter for each of the layers 1 to 32 |
@@ -498,6 +500,7 @@ The main block:
 | `+0x2D` | i32 | Hole diameter; 0 for a pad with no hole |
 | `+0x31`, `+0x32`, `+0x33` | u8 × 3 | Shape on the top, mid and bottom layers: `1` round (77,168 pads), `2` rectangle (86,700), `3` octagon (90). 7 pads mix two shapes. |
 | `+0x34` | f64 | Rotation |
+| `+0x43` | 19 bytes | The plane values in force for the pad (§15) |
 | `+0x3C` | u8 | Non-zero for a plated hole |
 | `+0x3E` | u8 | Figure mode: `0` one figure on every layer (163,797 pads), `1` a top, a mid and a bottom figure (160), `2` a figure for each layer (8) |
 | `+0x56` | i32 | Paste expansion: how far the paste reaches beyond the pad; negative for a smaller one (§14) |
@@ -581,11 +584,51 @@ A pad and a via carry the expansion in force for them, whether a rule or their o
 - **A pad's mask opening** is its figure with the solder expansion added on every side, on each side of the board the pad has copper on and is not tented on (§5). A rounded rectangle keeps the centres of its corners, so their radius grows by the expansion. **Unconfirmed:** the opening over an octagon; none is on a mask film.
 - **A pad's paste** is its figure with the paste expansion added, for a pad on the top or the bottom layer. A pad on layer 74 has none.
 - **A via's mask opening** is a circle of its diameter plus twice the expansion, on each outer layer its span reaches and it is not tented on.
+- **From the hole:** a `SolderMaskExpansion` rule with `SOLDERMASKFROMHOLE=TRUE` measures the expansion from the edge of the hole, and the opening is a circle of the hole plus twice the expansion. No byte of the via record states it; the rule does. 4 boards hold such a rule, 3 with the scope `IsVia` and 1 with `All`. On the Infinity ESC board the rule is `IsVia` at 4 mil: its 626 vias have a hole of 8 mil and a pad of 20 mil, and both mask films flash each one as a circle of 12 mil. The reader takes a via's opening from the hole where the first enabled rule by priority whose scope is other than `IsPad` has the scope `IsVia` or `All`, says `TRUE`, and states the expansion the via carries. **Unconfirmed:** whether a pad takes the setting from an `All` rule, and whether a via whose expansion is its own value (`Manual`) takes it. No board with a mask film shows either; the reader opens both from the copper.
 - **A round pad of no size** opens the mask by a circle of twice its expansion: 5 mounting holes of one fixture board, each a 0.1 mm flash on both mask films.
 - **A figure's opening** is the figure grown by the expansion: a line is that much wider on each side, and an area reaches that far beyond its edge, with round corners. It is on the mask or the paste of the figure's side.
 - **A keepout's opening is not plotted.** Two fixture boards hold keepout regions with a record, each beside a copper region of nearly the same outline; the mask films open the copper region's outline and not the keepout's.
 - **`Rule`** takes the expansion of the board's `SolderMaskExpansion` or `PasteMaskExpansion` rule (`Rules6`: `RULEKIND`, `ENABLED`, `PRIORITY`, `SCOPE1EXPRESSION`, `EXPANSION`). 34 of the 42 boards have one enabled solder rule, over every object (`All`). One fixture board has two, `isVia` at 4 mil with priority 1 and `All` at 3 mil with priority 2, and its mask film opens a region in `Rule` mode by 3 mil. **Unconfirmed:** which rule decides where one has another query; 24 openings of two boards depend on it or sit off the outer copper layers.
-- **Against the films:** the eight fixture boards that ship Gerber files (§10) ship 16 solder mask films (`GTS`, `GBS`) and 14 paste films (`GTP`, `GBP`). Drawn from the pads, vias and figures read as this section states and compared on a grid of 25 micrometres, none of the 30 films differs from the document by a pixel. Three of them are empty, as the document's layer is.
+- **Against the films:** the eight fixture boards that ship Gerber files (§10) ship 16 solder mask films (`GTS`, `GBS`) and 14 paste films (`GTP`, `GBP`). Drawn from the pads, vias and figures read as this section states and compared on a grid of 25 micrometres, none of the 30 films differs from the document by a pixel. Three of them are empty, as the document's layer is. The two boards of §15 add 4 mask and 4 paste films: six agree to the pixel, and the bottom mask and paste films of NFC-WISP differ by the one pad §15 describes.
+
+## 15. Internal planes
+
+An internal plane (layers 39 to 54, §6) is copper everywhere except where something removes it. 17 boards have planes in their copper stack, 29 planes in all.
+
+**The areas.** Each plane has one `Polygons6` record or more with `POLYGONTYPE=Split Plane`, `LAYER=PLANEn`, a `NET` index and the vertices `VXn`, `VYn`. An area's outline runs along the edge of the board pullback and of the lines that split the plane. No area of the 29 planes has an arc vertex. An area that lies inside another is cut out of it. 3 planes have an area on no net.
+
+**What is drawn on the layer.** A track, arc, fill or region on a plane layer removes copper: the split lines, the pullback along the board edge, and drawn cutouts. All 1,207 primitives on layers 39 to 54 are of this kind. A region marked as a board cutout (§13) removes copper from every plane.
+
+**The plane values of a hole.** A via (`+0x1F`) and a pad (main block, `+0x43`) carry 19 bytes:
+
+| Offset | Size | Field |
+| --- | --- | --- |
+| `+0` | u8 | Connect style: `0` not connected, `1` thermal relief, `2` direct |
+| `+1` | i32 | Relief conductor width: the width of a spoke |
+| `+5` | u16 | Relief entries: the number of spokes; 4 on every hole of the 17 boards |
+| `+7` | i32 | Relief air gap: the width of the ring the relief removes |
+| `+11` | i32 | Relief expansion: how far copper reaches from the hole's edge before the ring |
+| `+15` | i32 | Plane clearance: how far the copper of another net keeps from the hole's edge |
+
+- **Against the rules:** on three boards examined the values equal the board's `PlaneClearance` and `PlaneConnect` rules for every hole, as the mask and paste expansions do (§14).
+- **A hole off the plane's net** has an antipad: a circle of the hole plus twice the clearance, removed from the plane.
+- **A hole on the net of the area around it** with style 2 has nothing: the copper reaches the hole. With style 1 it has a thermal relief: a ring from the hole plus twice the expansion to the hole plus twice the expansion and the air gap, crossed by four spokes of the conductor width at 45, 135, 225 and 315 degrees.
+- **A hole whose centre lies on a drawn figure of the plane** (a split line) is held by no area and has the antipad.
+- **A via whose span ends before the plane** has nothing on it.
+- **Holes through a plane, by case**, on the 17 boards (and on the two with plane films), where "on a net" says the hole carries a net, the plane's or another: round, direct, on a net 11,371 (648); round, relief, on a net 1,143 (153); round, not connected, on no net 286 (1); round, direct, on no net 14 (0); round, relief, on no net 7 (0); a slot or a square hole, direct 8 (0), relief 8 (0). `docs/decision-tables/altium-plane-holes/` has every case.
+
+**Against the films.** A plane film (`GPn`, the n-th plane of the stack from the top) draws the removed copper. Two fixture boards ship them:
+
+- **Infinity ESC**, two planes, one whole on one net and one split among five nets by five areas: `GP1` and `GP2` drawn from the document as this section states differ from the films by no pixel on a grid of 25 micrometres. Its antipads are flashes of the hole plus twice the clearance, and every hole on a net is connected directly. Tested by geometry, each of the 283 holes on the five nets of the split plane lies inside an area of its own net and inside no other; of the 366 other holes 21 lie in no area.
+- **NFC-WISP**, one plane and one mid layer: `GP1` differs by no pixel. all 153 holes through the plane have style 1. The 30 on the plane's net are flashed as Gerber's thermal primitive with the diameters, gap and rotation above, 120 on other nets as antipads, and 3 lie in no area.
+- **LimeSDR-XTRX rev5**, checked on a local copy and not a fixture: its blind and buried vias leave nothing on a plane their span does not reach, and 47 vias of the surrounding net whose centres sit on a split line are flashed as antipads. `GP1` and `GP3` differ by no pixel; `GP2` differs by 166 pixels, one via at the very edge of a split line.
+
+**One pad of NFC-WISP the outputs hold differently.** A square pad turned 45 degrees on the bottom side is 0.43 mm in the board with a mask expansion of 3 mil. The Gerber bottom copper film and the ODB++ job beside it both draw it 0.52 mm, and the bottom mask and paste films leave it out. The outputs were made from another state of that pad. The render test pins the pixels it accounts for.
+
+- **Unknown.** The antipad and relief of a slot or a square hole through a plane: 16 holes on 4 boards, none on a board with a plane film. The reader states none and counts them.
+- **Unknown.** What a plane does at a hole on its net with style 0, and a relief of other than four spokes. No board has either.
+- **Unknown.** What a figure on layer 74 or a keepout does to a plane. No board has either on a plane.
+- **Unconfirmed:** the spokes turn with the pad. The document states the relief in the padstack, so a pad turned by other than a quarter turn has its spokes turned with it. Every relief on a film belongs to a hole turned by a multiple of 90 degrees, where both readings draw the same figure.
 
 ## Open questions
 
@@ -601,16 +644,17 @@ A pad and a via carry the expansion in force for them, whether a rule or their o
 - A via's diameters in modes 1 and 2, and what the per-layer entries hold in mode 0 where they differ from the diameter (§11).
 - A pad's figures in modes 1 and 2, the cut of an octagon's corners, the frame of a slot's rotation, blocks 2 to 4, and what puts instances of one footprint three and four units apart (§12).
 - Region kind 2, and the 5 region arcs whose ends fit neither direction (§13).
-- The rule that sizes an opening in `Rule` mode where the board's rules carry queries of their own (§14).
+- The rule that sizes an opening in `Rule` mode where the board's rules carry queries of their own, and whether a pad or a via with its own expansion is opened from the hole (§14).
+- A slot or a square hole through a plane, a hole on a plane's net that is not connected, a relief of other than four spokes, and the NFC-WISP pad its outputs draw larger (§15).
 
 ## What the reader states
 
-`src/boards/altium/document.ts` writes a board as a Universal Board document (`docs/schemas/universal-board.md`). It states the layers, the outline, the components with their footprints and padstacks, the nets, the copper, the drawings and the mask and paste openings. Texts, the figures on internal plane layers, layer thicknesses and design rules are not read yet.
+`src/boards/altium/document.ts` writes a board as a Universal Board document (`docs/schemas/universal-board.md`). It states the layers, the outline, the components with their footprints and padstacks, the nets, the copper, the drawings, the mask and paste openings and the internal planes. Texts, layer thicknesses and design rules are not read yet.
 
 | In the document | From the file |
 | --- | --- |
 | Lengths | Micrometres, exact to the file's unit: a count × 0.00254 or a text record's `mil` value × 25.4, relative to the origin (§7). |
-| `layers` | The copper stack top to bottom (§6), an internal plane with `plane`; then layers 33 to 38, 55, 56 and 73 and the enabled mechanical layers, in number order. Overlays are `silkscreen`, paste and solder layers `paste` and `soldermask`, every other one `drawing`. Layer 74 is every copper layer at once and is not listed. |
+| `layers` | The copper stack top to bottom (§6), an internal plane with `plane` and `negative`; then layers 33 to 38, 55, 56 and 73 and the enabled mechanical layers, in number order. Overlays are `silkscreen`, paste and solder layers `paste` and `soldermask`, every other one `drawing`. Layer 74 is every copper layer at once and is not listed. |
 | A layer's `opposite` | The copper layer as far from the other side of the stack; the other side's overlay, paste and solder layer; a mechanical layer's partner in its pair (§6). |
 | A repeated layer name | The later layer in the list gets ` (2)` after its name. |
 | The outline | The board shape (§7), on a layer named `outline`. A region marked as a board cutout (§13) is a void of it. |
@@ -625,8 +669,11 @@ A pad and a via carry the expansion in force for them, whether a rule or their o
 | `copper` | Under a net: tracks and arcs as `tracks`, fills and regions as `pours`, vias as `vias`. Copper on no net is under the empty name. A pour's region takes its polygon's net (§13). A component's copper on a net is here, and its copper on no net is in the footprint's drawings. |
 | A via | Its position, its span as two layer names, and a padstack of its diameter on each layer of the span, with no figure on a layer its pad is removed from (§11). |
 | A pad of no component | A via with the pad's padstack and rotation. On the bottom side it names the padstack's mirrored entry, `<name> (mirrored)`. |
+| An internal plane (§15) | Each area is a pour on the plane's layer under its net, an area inside it a void of the pour. What is drawn on the layer, and every board cutout, is a drawing on the layer: removed copper. |
+| A hole through a plane | The padstack's `antipads` state a circle of the hole plus twice the clearance under the plane's name. Its `thermals` state the relief of a hole with style 1 as a polygon: the outline is the outer circle of the ring, and its one void is the copper that stays, the disc inside the ring and the four spokes. A via states neither for a plane outside its span. A slot, a square hole, a hole on a net with style 0 and a relief of other than four spokes state none and are counted in the board's note. |
+| A via's mask opening from the hole (§14) | A circle of the hole plus twice the expansion on the solder layer. |
 | A keepout (§5) | A drawing on a layer named `<layer> keepout`, of type `drawing`, listed after the file's layers, with the other side's keepout layer as its `opposite`. |
 | `drawings` | Every other track, arc, fill and region of kind 0, on its layer: the board's own under `drawings`, a component's in its footprint. |
-| Left out | Figures on internal plane layers, regions of kind 1 and 2, regions whose outline is fewer than three vertices, and texts. A pour states its own voids, so a kind 1 region adds nothing to it. The board's note counts its regions of kind 2 and its pads on a net that have no name. |
+| Left out | Figures on layer 74 and keepouts on an internal plane layer, regions of kind 1 and 2 off the planes, regions whose outline is fewer than three vertices, and texts. A pour states its own voids, so a kind 1 region adds nothing to it. The board's note counts its regions of kind 2 and its pads on a net that have no name. |
 
 No file examined reaches the `component N` or `footprint N` name.

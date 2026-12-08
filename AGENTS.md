@@ -12,7 +12,7 @@ board document every board file is read into (`docs/schemas/universal-board.md`)
 states an Allegro board as one, `ipc2581/document.ts` an IPC-2581 file
 (`docs/ipc2581-format.md`), `altium/document.ts` an Altium board
 (`docs/altium-pcbdoc-format.md`) from the records `altium/primitives.ts` decodes; its texts,
-planes, stackup and rules are still to come.
+stackup and rules are still to come.
 `allegro/glyphs.ts` is Allegro's stroke font, the lines that draw a text, measured from the
 films the fixture boards ship with (`docs/cadence-brd-format.md` §7.8).
 `placement.ts` is the schema's placement rule, `naming.ts` the names a reader gives where a
@@ -30,7 +30,7 @@ after a vendor or a file format.
 Gerbers from the document and compares it, pixel by pixel, with the Gerber file
 (`test/helpers/board-render.ts`). It is the instrument for any change to what the Allegro
 or the Altium reader states about copper, pads and drawings; `docs/cadence-brd-format.md`
-§24.8 and `docs/altium-pcbdoc-format.md` §10 and §14 have the results and the gaps.
+§24.8 and `docs/altium-pcbdoc-format.md` §10, §14 and §15 have the results and the gaps.
 
 No tool returns raw format records. Universal Netlist decodes vendor formats, and a client
 never sees a block key, a type number, a stream name, a hex word or an undecoded field. Raw

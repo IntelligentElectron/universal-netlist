@@ -1,0 +1,133 @@
+{
+  "name": "plane-holes",
+  "rules": [
+    {
+      "when": {
+        "hole": [
+          "none"
+        ]
+      },
+      "outcome": "nothing",
+      "next": "",
+      "cells": 24
+    },
+    {
+      "when": {
+        "hole": [
+          "round"
+        ],
+        "record": [
+          "holds-plane-values"
+        ],
+        "style": [
+          "direct"
+        ]
+      },
+      "outcome": "antipad",
+      "next": "",
+      "cells": 4
+    },
+    {
+      "when": {
+        "hole": [
+          "round"
+        ],
+        "record": [
+          "holds-plane-values"
+        ],
+        "style": [
+          "not-connected"
+        ],
+        "net": [
+          "no-net"
+        ]
+      },
+      "outcome": "antipad",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
+        "hole": [
+          "round"
+        ],
+        "record": [
+          "holds-plane-values"
+        ],
+        "style": [
+          "not-connected"
+        ],
+        "net": [
+          "on-a-net"
+        ]
+      },
+      "outcome": "antipad, counted as a plane connection",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
+        "hole": [
+          "round"
+        ],
+        "record": [
+          "holds-plane-values"
+        ],
+        "style": [
+          "relief"
+        ],
+        "relief": [
+          "four-spokes"
+        ]
+      },
+      "outcome": "antipad and thermal",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
+        "hole": [
+          "round"
+        ],
+        "record": [
+          "holds-plane-values"
+        ],
+        "relief": [
+          "other"
+        ],
+        "net": [
+          "no-net"
+        ]
+      },
+      "outcome": "antipad",
+      "next": "",
+      "cells": 1
+    },
+    {
+      "when": {
+        "hole": [
+          "round"
+        ],
+        "record": [
+          "holds-plane-values"
+        ],
+        "style": [
+          "relief"
+        ],
+        "relief": [
+          "other"
+        ],
+        "net": [
+          "on-a-net"
+        ]
+      },
+      "outcome": "antipad, counted as a plane connection",
+      "next": "",
+      "cells": 1
+    }
+  ],
+  "default": {
+    "outcome": "nothing, counted as a plane hole",
+    "next": ""
+  }
+}

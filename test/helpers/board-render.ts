@@ -183,13 +183,18 @@ export interface FilmOptions {
   texts?: Raster;
 }
 
-/** What a film draws, as the Gerber header names it: `ETCH/TOP`, `PIN/TOP`, `VIA CLASS/TOP`, `BOARD GEOMETRY/OUTLINE`. */
+/**
+ * What a film draws, as the Gerber header names it: `ETCH/TOP`, `PIN/TOP`, `VIA CLASS/TOP`,
+ * `BOARD GEOMETRY/OUTLINE`. `PLANE/<layer>` is the film of a negative layer.
+ */
 export const drawFilm = (
   board: UniversalBoard,
   filmLayers: readonly string[],
-  raster: Raster,
+  target: Raster,
   options: FilmOptions
 ): { texts: number; undrawn: string[] } => {
+  // what the figures below draw on: the film, or for a while a sheet of its size
+  let raster = target;
   const step = raster.pixel / 4;
   const copper = new Set(board.layers.filter((l) => l.type === "copper").map((l) => l.name));
   const opposite = new Map(board.layers.map((l) => [l.name, l.opposite]));
@@ -406,6 +411,46 @@ export const drawFilm = (
           if (shape && kept(via.padstack, shape, net || undefined, layer, via.x, via.y))
             pad(shape, via.x, via.y, via.rotation ?? 0, false);
         }
+    } else if (cls === "PLANE") {
+      // A negative layer's film is the copper removed: what is drawn on the layer, and at each
+      // hole the thermal where a pour of the hole's net holds it, the antipad anywhere else.
+      // A hole whose centre is on a drawn figure is in removed copper, so no pour holds it.
+      const removed = target.like();
+      raster = removed;
+      for (const drawn of board.drawings?.[subclass] ?? []) figure(drawn);
+      for (const refdes of Object.keys(board.components))
+        for (const placed of placedDrawings(board, refdes))
+          if (placed.layer === subclass) figure(placed.figure);
+      const held = (net: string | undefined, x: number, y: number) => {
+        const [col, row] = [
+          Math.floor((x - removed.minX) / removed.pixel),
+          Math.floor((y - removed.minY) / removed.pixel),
+        ];
+        const cut =
+          col >= 0 && row >= 0 && col < removed.width && row < removed.height
+            ? removed.data[row * removed.width + col]
+            : 0;
+        return !cut && connected(net, subclass, x, y, 0);
+      };
+      raster = target;
+      for (let k = 0; k < removed.data.length; k++) if (removed.data[k]) target.data[k] = 1;
+      const hole = (
+        placed: { padstack: string; x: number; y: number; rotation?: number },
+        net: string | undefined,
+        mirrored: boolean
+      ) => {
+        const stack = board.padstacks?.[placed.padstack];
+        const key = mirrored ? (opposite.get(subclass) ?? subclass) : subclass;
+        const shape = held(net, placed.x, placed.y)
+          ? stack?.thermals?.[key]
+          : stack?.antipads?.[key];
+        if (shape) pad(shape, placed.x, placed.y, placed.rotation ?? 0, mirrored);
+      };
+      for (const [refdes, component] of Object.entries(board.components))
+        for (const placed of placedPads(board, refdes, nets))
+          hole(placed, placed.net, isBottom(board, component.layer));
+      for (const [net, conductors] of Object.entries(board.copper ?? {}))
+        for (const via of conductors.vias ?? []) hole(via, net, false);
     } else {
       const layer = name;
       const type = board.layers.find((l) => l.name === layer)?.type;
@@ -541,6 +586,40 @@ export const drawGerber = (text: string, raster?: Raster): GerberFilm => {
             ],
             value
           );
+        } else if (p[0] === 5) {
+          // a regular polygon: vertices, centre, the diameter of the circle around it, rotation
+          const [count, cx, cy, radius, angle] = [p[2], p[3], p[4], p[5] / 2, p[6] ?? 0];
+          const ring: XY[] = [];
+          for (let k = 0; k < count; k++) {
+            const a = (2 * Math.PI * k) / count;
+            ring.push(turn(angle, cx + radius * Math.cos(a), cy + radius * Math.sin(a)));
+          }
+          raster.fill([ring], value);
+        } else if (p[0] === 7) {
+          // a thermal: a ring between two diameters, cut by a cross of the given thickness
+          const [cx, cy, outer, inner, half, angle] = [
+            p[1],
+            p[2],
+            p[3] / 2,
+            p[4] / 2,
+            p[5] / 2,
+            p[6] ?? 0,
+          ];
+          for (let quarter = 0; quarter < 4; quarter++) {
+            const ring: XY[] = [];
+            for (const [radius, back] of [
+              [outer, false],
+              [inner, true],
+            ] as const) {
+              const cut = Math.asin(Math.min(1, half / radius));
+              for (let k = 0; k <= 24; k++) {
+                const t = back ? 1 - k / 24 : k / 24;
+                const a = quarter * (Math.PI / 2) + cut + t * (Math.PI / 2 - 2 * cut);
+                ring.push(turn(angle, cx + radius * Math.cos(a), cy + radius * Math.sin(a)));
+              }
+            }
+            raster.fill([ring], dark);
+          }
         } else unsupported.add(`macro primitive ${p[0]}`);
       }
   };
@@ -590,7 +669,18 @@ export const drawGerber = (text: string, raster?: Raster): GerberFilm => {
         .filter(Boolean)
         .map((v) => Number(v) * unit);
       const kind = m[2];
-      if ((kind === "C" && size.length > 1) || size.length > 2) unsupported.add("aperture hole");
+      // a regular polygon, with no hole: the diameter around it, its vertices, its rotation
+      const polygon =
+        kind === "P" && size.length <= 3 ? (m[3] ?? "").split("X").map(Number) : undefined;
+      if (polygon)
+        apertures.set(Number(m[1]), {
+          kind: "macro",
+          size: [],
+          macro: [[5, 1, polygon[1], 0, 0, polygon[0], polygon[2] ?? 0]],
+        });
+      else if ((kind === "C" && size.length > 1) || size.length > 2)
+        unsupported.add("aperture hole");
+      if (polygon) continue;
       if (kind === "C" || kind === "R" || kind === "O")
         apertures.set(Number(m[1]), { kind, size: [size[0], size[1] ?? size[0]] });
       else if (macros.has(kind))

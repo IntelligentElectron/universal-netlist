@@ -37,6 +37,7 @@ import {
   type Fill,
   type Head,
   type Pad,
+  type PlaneConnection,
   type PadFigure,
   type Region,
   type RegionVertex,
@@ -220,7 +221,8 @@ const documentLayers = (layers: PcbDocLayers, held: ReadonlySet<number>): BoardL
     return {
       name: layers.name(n),
       type: layerType(n),
-      ...(isPlaneLayer(n) ? { plane: true as const } : {}),
+      // a plane is drawn in the negative: what is drawn on it is copper removed
+      ...(isPlaneLayer(n) ? { plane: true as const, negative: true as const } : {}),
       ...(other !== undefined && other !== n ? { opposite: layers.name(other) } : {}),
     };
   });
@@ -315,8 +317,12 @@ const shownDesignators = (doc: PcbDoc): Map<number, string> | string => {
 
 /** What the file holds that the document does not state yet, as counts. */
 export interface PcbDocLeftOut {
-  /** Figures on an internal plane layer. */
+  /** Figures on every layer at once, and keepouts on a plane layer: what they do to a plane is not stated. */
   planeFigures: number;
+  /** Holes through a plane that are not round, or whose record is too short to hold its plane values: no antipad is stated for them. */
+  planeHoles: number;
+  /** Holes on a net whose way of meeting a plane the document cannot state: not connected, or a relief the reader has no figure for. */
+  planeConnections: number;
   /** Regions that cut a pour: the pours already have them as voids. */
   cutouts: number;
   /** Regions whose outline is fewer than three vertices: they enclose nothing. */
@@ -607,6 +613,84 @@ const sameFootprint = (
 
 const turned = (degrees: number): number => clean(((degrees % 360) + 360) % 360);
 
+/** Whether a point is inside a ring of straight edges. */
+const within = (p: BoardPoint, ring: readonly BoardPoint[]): boolean => {
+  let inside = false;
+  for (let k = 0, j = ring.length - 1; k < ring.length; j = k++) {
+    const [ax, ay] = ring[k];
+    const [bx, by] = ring[j];
+    if (ay > p[1] !== by > p[1] && p[0] < ((bx - ax) * (p[1] - ay)) / (by - ay) + ax)
+      inside = !inside;
+  }
+  return inside;
+};
+
+/**
+ * A thermal relief of four spokes, as the film flashes it: the ring a plane removes around
+ * a hole of its own net, from `expansion` beyond the hole and `airGap` wide, crossed by
+ * spokes of `conductorWidth` at 45 degrees. It is the outer circle with the copper that
+ * stays, the inner disc and the spokes, as its void; the void meets the circle at the spoke
+ * ends. Undefined for a relief of another count of spokes, which no film on hand shows, or
+ * one whose spokes leave no ring.
+ */
+const thermal = (
+  hole: number,
+  plane: PlaneConnection
+): BoardPadstack["pads"][string] | undefined => {
+  const inner = hole / 2 + plane.expansion;
+  const outer = inner + plane.airGap;
+  const half = plane.conductorWidth / 2;
+  if (plane.entries !== 4 || !(half > 0 && half < inner && outer > inner)) return undefined;
+  const [alongInner, alongOuter] = [
+    Math.sqrt(inner ** 2 - half ** 2),
+    Math.sqrt(outer ** 2 - half ** 2),
+  ];
+  const stays: BoardPoint[] = [];
+  const around: BoardPoint[] = [];
+  for (let k = 0; k < 4; k++) {
+    const [cos, sin] = turn(45 + 90 * k);
+    const at = (along: number, side: number): [number, number] => [
+      um(along * cos - side * half * sin),
+      um(along * sin + side * half * cos),
+    ];
+    const [start, out, back] = [at(alongInner, -1), at(alongOuter, -1), at(alongOuter, 1)];
+    // along the inner circle to this spoke, out one side, across its end, back the other
+    stays.push(k ? [...start, 0, 0, "ccw"] : start);
+    stays.push(out, [...back, 0, 0, "ccw"], at(alongInner, 1));
+    // the outer circle passes the same two corners, so both rings draw one arc across the spoke
+    around.push(k ? [...out, 0, 0, "ccw"] : out, [...back, 0, 0, "ccw"]);
+  }
+  stays.push([...(stays[0] as [number, number]), 0, 0, "ccw"]);
+  around.push([...(around[0] as [number, number]), 0, 0, "ccw"]);
+  return { shape: "polygon", points: around, voids: [stays] };
+};
+
+/**
+ * What a hole states for a plane it passes: the antipad, the copper a plane of another net
+ * keeps away from it, and the thermal, the ring a plane of its own net removes around it.
+ * A hole that meets its plane directly states no thermal. The rules, in order, are those of
+ * `docs/decision-tables/altium-plane-holes`.
+ */
+export const holeOnPlane = (
+  hole: number,
+  round: boolean,
+  plane: PlaneConnection | undefined,
+  onNet: boolean
+): {
+  antipad?: BoardPadstack["pads"][string];
+  thermal?: BoardPadstack["pads"][string];
+  leftOut?: "planeHoles" | "planeConnections";
+} => {
+  if (hole <= 0) return {};
+  if (!plane || !round) return { leftOut: "planeHoles" };
+  const width = hole + 2 * plane.clearance;
+  const antipad = width > 0 ? { antipad: { shape: "circle" as const, width: um(width) } } : {};
+  const relief = plane.style === 1 ? thermal(hole, plane) : undefined;
+  if (relief) return { ...antipad, thermal: relief };
+  // on its own net's plane the hole is neither held directly nor by a relief the document has
+  return onNet && plane.style !== 2 ? { ...antipad, leftOut: "planeConnections" } : antipad;
+};
+
 /** Read a .PcbDoc as a Universal Board document, or return an error message. */
 export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
   const boards = records(doc, "Board6");
@@ -665,6 +749,8 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
 
   const leftOut: PcbDocLeftOut = {
     planeFigures: 0,
+    planeHoles: 0,
+    planeConnections: 0,
     cutouts: 0,
     emptyRegions: 0,
     otherRegions: 0,
@@ -777,7 +863,9 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     const owner = h.component === undefined ? undefined : parts[h.component];
     const net = netName(h.net) ?? polygonNet(h.polygon);
     for (const n of h.layer === LAYER.multiLayer ? layers.stack : [h.layer]) {
-      if (isPlaneLayer(n)) {
+      // A figure on a plane layer is copper removed from the plane, a drawing of that layer.
+      // What one on every layer or a keepout does to a plane no board shows.
+      if (isPlaneLayer(n) && (h.layer === LAYER.multiLayer || h.keepout)) {
         leftOut.planeFigures++;
         continue;
       }
@@ -816,14 +904,31 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
    * in priority order, that is not one for pads or vias alone. It is stated when that rule
    * is over every object; a rule with another query needs the query language.
    */
-  const ruleExpansion = (kind: string): number | undefined => {
-    const rule = rules
+  const enabledRules = (kind: string) =>
+    rules
       .map((r) => r.fields)
       .filter((f) => f.RULEKIND === kind && f.ENABLED !== "FALSE")
-      .sort((a, b) => (Number(a.PRIORITY) || 0) - (Number(b.PRIORITY) || 0))
-      .find((f) => !/^is(via|pad)$/i.test(f.SCOPE1EXPRESSION ?? ""));
+      .sort((a, b) => (Number(a.PRIORITY) || 0) - (Number(b.PRIORITY) || 0));
+  const ruleExpansion = (kind: string): number | undefined => {
+    const rule = enabledRules(kind).find((f) => !/^is(via|pad)$/i.test(f.SCOPE1EXPRESSION ?? ""));
     return rule?.SCOPE1EXPRESSION === "All" ? units(rule.EXPANSION) : undefined;
   };
+  /**
+   * Whether a via's mask opening is measured from its hole: the rule that governs vias says
+   * so, and the via's expansion is that rule's. The rule is the first enabled one, in priority
+   * order, over vias or over every object; one with another query in front of it is not known.
+   */
+  const viaMask = enabledRules("SolderMaskExpansion").find(
+    (f) => !/^ispad$/i.test(f.SCOPE1EXPRESSION ?? "")
+  );
+  const viaMaskFromHole =
+    viaMask &&
+    /^(isvia|all)$/i.test(viaMask.SCOPE1EXPRESSION ?? "") &&
+    viaMask.SOLDERMASKFROMHOLE === "TRUE"
+      ? units(viaMask.EXPANSION)
+      : undefined;
+  const openFromHole = (expansion: number): boolean => expansion === viaMaskFromHole;
+
   /**
    * State the openings a figure on an outer copper layer asks for: the figure grown by the
    * expansion, which for an area is the area and a line of twice the expansion along its edges.
@@ -888,11 +993,64 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
       leftOut.emptyRegions++;
       continue;
     }
-    if (r.boardCutout) cutouts.push(regionShape(r));
-    else if (r.kind === 0) figure("Region", k, r, regionShape(r));
+    if (r.boardCutout) {
+      cutouts.push(regionShape(r));
+      // a hole in the board is a hole in each plane: its film draws the cutout as copper removed
+      for (const n of layers.stack.filter(isPlaneLayer))
+        (drawings[layerKey(n, false, false)] ??= []).push(drawn(regionShape(r), onBoard));
+    } else if (r.kind === 0) figure("Region", k, r, regionShape(r));
+    // a cutout of a plane is copper removed from it, as any figure on the layer is
+    else if (r.kind === 1 && isPlaneLayer(r.layer)) state(r, regionShape(r));
     else if (r.kind === 1) leftOut.cutouts++;
     else leftOut.otherRegions++;
   }
+
+  // A plane: each area of one net is a polygon of its own, bounded by the lines that split
+  // the plane and pull it back from the board edge. An area inside another is a void of it.
+  const areas = polygonRecords.flatMap((p) => {
+    const n = /^split plane$/i.test(p.POLYGONTYPE ?? "") ? layerOfToken(p.LAYER) : undefined;
+    const contour = readVertices(p, point);
+    if (n === undefined || !isPlaneLayer(n) || !layers.stack.includes(n) || !contour) return [];
+    const points = ring(contour);
+    return points.length < 3 ? [] : [{ n, points, net: netName(Number(p.NET)) ?? "" }];
+  });
+  for (const area of areas) {
+    const inside = (other: (typeof areas)[number]) =>
+      other !== area && other.n === area.n && within(other.points[0], area.points);
+    const voids = areas
+      .filter(
+        (a) =>
+          inside(a) && !areas.some((b) => inside(b) && b !== a && within(a.points[0], b.points))
+      )
+      .map((a) => a.points);
+    (copperOf(area.net).pours ??= []).push({
+      layer: layerKey(area.n, false, false),
+      points: area.points,
+      ...(voids.length ? { voids } : {}),
+    });
+  }
+
+  /** What a hole states for the planes it passes, under each plane's name. */
+  const onPlanes = (
+    holeSize: number,
+    round: boolean,
+    plane: PlaneConnection | undefined,
+    passed: readonly number[],
+    net: string | undefined,
+    mirrored: boolean
+  ): Pick<BoardPadstack, "antipads" | "thermals"> => {
+    const planes = passed.filter(isPlaneLayer);
+    if (!planes.length) return {};
+    const stated = holeOnPlane(holeSize, round, plane, net !== undefined);
+    if (stated.leftOut) leftOut[stated.leftOut]++;
+    const names = planes.map((n) => layerKey(n, false, mirrored));
+    const each = (figure: BoardPadstack["pads"][string]) =>
+      Object.fromEntries(names.map((name) => [name, figure]));
+    return {
+      ...(stated.antipad ? { antipads: each(stated.antipad) } : {}),
+      ...(stated.thermal ? { thermals: each(stated.thermal) } : {}),
+    };
+  };
 
   // Padstacks, named in the order their pads are first met.
   const padstacks: NonNullable<UniversalBoard["padstacks"]> = {};
@@ -934,7 +1092,8 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
    */
   const padstackOf = (pad: Pad, flip?: "x" | "y"): BoardPadstack => {
     const figures: BoardPadstack["pads"] = {};
-    for (const n of pad.layer === LAYER.multiLayer ? layers.stack : [pad.layer]) {
+    const passed = pad.layer === LAYER.multiLayer ? layers.stack : [pad.layer];
+    for (const n of passed) {
       if (isPlaneLayer(n)) continue;
       const figure = padFigure(pad.figure(n), flip, leftOut);
       if (figure) figures[layerKey(n, false, flip !== undefined)] = figure;
@@ -957,7 +1116,18 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
           : undefined;
       if (pasted) figures[layerKey(paste, false, mirrored)] = pasted;
     }
-    return { ...hole(pad, flip), pads: figures };
+    return {
+      ...hole(pad, flip),
+      pads: figures,
+      ...onPlanes(
+        pad.hole,
+        pad.holeShape === 0,
+        pad.plane,
+        passed,
+        netName(pad.net),
+        flip !== undefined
+      ),
+    };
   };
 
   const pins = new Map<string, Map<string, string[]>>();
@@ -1022,7 +1192,8 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
       [top, LAYER.topSolder, via.tentedTop],
       [bottom, LAYER.bottomSolder, via.tentedBottom],
     ] as const) {
-      const width = via.diameter(side) + 2 * via.solderExpansion;
+      const from = openFromHole(via.solderExpansion) ? via.hole : via.diameter(side);
+      const width = from + 2 * via.solderExpansion;
       if (span.includes(side) && !tented && via.diameter(side) > 0 && width > 0)
         figures[layerKey(solder, false, false)] = { shape: "circle", width: um(width) };
     }
@@ -1030,7 +1201,11 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     (copperOf(netName(via.net) ?? "").vias ??= []).push({
       x,
       y,
-      padstack: padstackName({ ...(via.hole > 0 ? { drill: um(via.hole) } : {}), pads: figures }),
+      padstack: padstackName({
+        ...(via.hole > 0 ? { drill: um(via.hole) } : {}),
+        pads: figures,
+        ...onPlanes(via.hole, true, via.plane, span, netName(via.net), false),
+      }),
     });
   }
 

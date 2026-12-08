@@ -174,7 +174,7 @@ const documentOfBrd = (bytes: Uint8Array): LoadedDocument | string => {
 };
 
 const PCBDOC_NOTE =
-  "Not read from this file yet: its texts, what is drawn on its internal plane layers, its layer thicknesses and its design rules.";
+  "Not read from this file yet: its texts, its layer thicknesses and its design rules.";
 
 /** The note of an Altium board: what is not read yet, and what this board holds that the document cannot state. */
 export const pcbDocNote = (leftOut: PcbDocLeftOut): string => {
@@ -197,6 +197,21 @@ export const pcbDocNote = (leftOut: PcbDocLeftOut): string => {
         "mask or paste opening of a figure",
         "mask or paste openings of figures"
       ) + " whose size this reader cannot state",
+    leftOut.planeFigures &&
+      plural(
+        leftOut.planeFigures,
+        "figure on every layer or keepout on a plane",
+        "figures on every layer or keepouts on a plane"
+      ) + ", which the planes do not state",
+    leftOut.planeHoles &&
+      plural(
+        leftOut.planeHoles,
+        "hole through a plane states no antipad",
+        "holes through a plane state no antipad"
+      ) + ": a slot or a square hole",
+    leftOut.planeConnections &&
+      plural(leftOut.planeConnections, "hole", "holes") +
+        " on a net whose way of meeting its plane this reader cannot state",
   ].filter(Boolean);
   return parts.length ? `${PCBDOC_NOTE} Left out of this board: ${parts.join("; ")}.` : PCBDOC_NOTE;
 };
