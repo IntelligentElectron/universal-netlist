@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { serviceContextFromEnvironment } from "../../service/context.js";
 import { callTool } from "../../tools/index.js";
 import { loadBoard } from "../load.js";
+import { withFailureCause } from "../../telemetry/failure-cause.js";
 import type { UniversalBoard } from "../universal-board.js";
 import { validateUniversalBoard, toUniversalBoardDocument } from "../universal-board.js";
 import type { BoardOverview } from "../../service/tools/board-overview.js";
@@ -404,5 +405,16 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
     expect(await callTool(tool, { board: STM32, ...args }, context)).toEqual({
       error: `${part} are not yet read for Altium PcbDoc`,
     });
+  });
+});
+
+describe("a board file the reader cannot follow", () => {
+  it.skipIf(!existsSync(STM32))("answers in plain words and keeps what was thrown", async () => {
+    const whole = readFileSync(STM32);
+    const files = { readFile: async () => whole.subarray(0, whole.length / 2) };
+    const { result, cause } = await withFailureCause(() => loadBoard("cut.PcbDoc", files as never));
+    expect(result).toMatch(/^'cut.PcbDoc' could not be read as an Altium PCB document: /);
+    expect(result).not.toMatch(/buffer|stream|record|byte|Board6/i);
+    expect(cause).toBeInstanceOf(Error);
   });
 });

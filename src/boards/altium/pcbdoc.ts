@@ -54,21 +54,19 @@ export const pcbDocKindError = (prefix: Uint8Array, name: string): string | unde
   return `'${name}' is not an Altium PcbDoc compound file`;
 };
 
-/** Open a .PcbDoc, or return the error message for a file that is not a binary PCB document. */
+/**
+ * Open a .PcbDoc, or return the error message for a file that is not a binary PCB
+ * document. A compound file that cannot be followed throws.
+ */
 export const openPcbDoc = (bytes: Uint8Array, name: string): PcbDoc | string => {
   const kind = pcbDocKindError(bytes, name);
   if (kind) return kind;
-  let ole: OleReader;
-  try {
-    ole = new OleReader(bytes);
-  } catch (error) {
-    return `'${name}' is not a readable compound file: ${(error as Error).message}`;
-  }
+  const ole = new OleReader(bytes); // throws on a file cut short or damaged
   const streams = new Map<string, { size: number }>();
   for (const { path, entry } of ole.listAllEntries())
     if (entry.type === 2) streams.set(path, { size: entry.size });
   if (!streams.has("Board6/Data"))
-    return `'${name}' holds no Board6 stream, so it is not a PCB document`;
+    return `'${name}' holds no board, so it is not an Altium PCB document`;
   return { ole, streams };
 };
 

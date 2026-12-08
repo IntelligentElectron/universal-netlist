@@ -8,8 +8,9 @@ import type { FileReader } from "../parsers/context.js";
 import { at, readBrdInfo } from "./allegro/brd.js";
 import { readBrdDocument, type BrdDocument } from "./allegro/document.js";
 import type { BrdRulesLeftOut } from "./allegro/rules.js";
-import { readPcbDocDocument } from "./altium/document.js";
-import { altiumVersion, openPcbDoc } from "./altium/pcbdoc.js";
+import { readPcbDocDocument, type PcbDocDocument } from "./altium/document.js";
+import { altiumVersion, openPcbDoc, type PcbDoc } from "./altium/pcbdoc.js";
+import { noteFailureCause } from "../telemetry/failure-cause.js";
 import { readIpc2581Document, type IpcLeftOut } from "./ipc2581/document.js";
 import type { UniversalBoard, UniversalBoardOrigin } from "./universal-board.js";
 
@@ -176,10 +177,25 @@ const documentOfBrd = (bytes: Uint8Array): LoadedDocument | string => {
 };
 
 const documentOfPcbDoc = (bytes: Uint8Array, filePath: string): LoadedDocument | string => {
-  const doc = openPcbDoc(bytes, path.basename(filePath));
-  if (typeof doc === "string") return doc;
-  const read = readPcbDocDocument(doc);
-  if (typeof read === "string") return read;
+  const name = path.basename(filePath);
+  let doc: PcbDoc | string;
+  let read: PcbDocDocument | string;
+  try {
+    doc = openPcbDoc(bytes, name);
+    if (typeof doc === "string") return doc;
+    read = readPcbDocDocument(doc);
+    if (typeof read === "string") throw new Error(read);
+  } catch (cause) {
+    // the stream, record and offset the reader names are for telemetry, not for the result
+    const error = new Error(
+      `'${name}' could not be read as an Altium PCB document: it is incomplete or damaged, or ` +
+        "written in a way this reader does not know. Open it in Altium Designer and save it " +
+        "again, or get a fresh copy of the file.",
+      { cause }
+    );
+    noteFailureCause(error);
+    return error.message;
+  }
   const formatVersion = altiumVersion(doc);
   return {
     board: read.board,
