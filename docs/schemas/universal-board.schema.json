@@ -349,7 +349,7 @@
                 },
                 "width": {
                   "type": "number",
-                  "exclusiveMinimum": 0
+                  "minimum": 0
                 },
                 "points": {
                   "$ref": "#/definitions/Points"
@@ -1004,7 +1004,7 @@
                 },
                 "width": {
                   "type": "number",
-                  "exclusiveMinimum": 0
+                  "minimum": 0
                 },
                 "cap": {
                   "type": "string",
@@ -1071,7 +1071,7 @@
                           },
                           "width": {
                             "type": "number",
-                            "exclusiveMinimum": 0
+                            "minimum": 0
                           },
                           "cap": {
                             "type": "string",

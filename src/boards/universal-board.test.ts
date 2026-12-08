@@ -111,6 +111,11 @@ describe("Universal Board document", () => {
       "`rules.nets` entry 'GND' rule 'viaPadstacks' names padstack 'X'",
     ],
     [
+      "a net property of an unknown net",
+      (b) => (b.netProperties!.X = { VOLTAGE: "1" }),
+      "`netProperties` names net 'X'",
+    ],
+    [
       "an antipad on an unknown layer",
       (b) => (b.padstacks!["via_0.6"].antipads = { X: { shape: "circle", width: 1 } }),
       "padstack 'via_0.6' names layer 'X'",
@@ -124,6 +129,20 @@ describe("Universal Board document", () => {
     expect(refusal(change)).toContain(message);
   });
 
+  it("writes a line of width 0, and only the keys the schema has", () => {
+    const board = demo();
+    board.drawings!["Edge.Cuts"].push({
+      points: [
+        [0, 0],
+        [5, 0],
+      ],
+      width: 0,
+    });
+    const document = toUniversalBoardDocument(Object.assign(board, { scratch: 1 }));
+    expect(document).not.toHaveProperty("scratch");
+    expect(document.drawings!["Edge.Cuts"]).toHaveLength(2);
+  });
+
   it("refuses a document whose content does not match its hash", () => {
     const raw = JSON.parse(demoText);
     raw.components.C1.x += 1;
@@ -133,6 +152,9 @@ describe("Universal Board document", () => {
   });
 
   it("refuses a version it has no reader for, and a file that is not a board", () => {
+    expect(() => parseUniversalBoard('{"universalBoardSchemaVersion":"1"}')).toThrow(
+      'unsupported Universal Board schema version "1"; supported: 1'
+    );
     expect(() => parseUniversalBoard('{"universalBoardSchemaVersion":2}')).toThrow(
       "unsupported Universal Board schema version 2; supported: 1"
     );

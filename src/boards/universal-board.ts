@@ -45,6 +45,8 @@ export const NUMERIC_RULES = [
 const name = z.string().min(1);
 const length = z.number();
 const size = length.positive();
+// Zero is a line the file draws with no stated width.
+const stroke = length.nonnegative();
 const angle = z.number();
 
 const point = z.union([
@@ -90,7 +92,7 @@ const properties = z.record(name, z.string()).meta({ id: "Properties" });
 const nets = z.record(name, z.record(name, z.union([name, z.array(name).min(1)])));
 
 const cap = z.enum(["square", "flat"]).optional();
-const line = z.strictObject({ points, width: size, cap });
+const line = z.strictObject({ points, width: stroke, cap });
 const area = z.strictObject({ points, voids: voids.optional() });
 const text = z.strictObject({
   text: z.string().min(1),
@@ -153,7 +155,7 @@ const padstack = z.strictObject({
 });
 
 const netCopper = z.strictObject({
-  tracks: z.array(z.strictObject({ layer: name, width: size, points, cap })).optional(),
+  tracks: z.array(z.strictObject({ layer: name, width: stroke, points, cap })).optional(),
   vias: z
     .array(z.strictObject({ x: length, y: length, rotation: angle.optional(), padstack: name }))
     .optional(),
@@ -311,6 +313,11 @@ const checkReferences = (board: UniversalBoard, fail: Fail): void => {
     for (const via of conductors.vias ?? []) padstackOf(via.padstack, where);
   }
   drawingLayers(board.drawings, "`drawings`");
+  for (const net of Object.keys(board.netProperties ?? {})) {
+    if (!Object.hasOwn(board.nets, net)) {
+      fail(`\`netProperties\` names net '${net}', which is not in \`nets\``);
+    }
+  }
   ruleLayers(board.rules?.defaults, "`rules.defaults`");
   for (const group of ["netClasses", "nets", "diffPairs", "matchGroups"] as const) {
     for (const [ruleName, values] of Object.entries(board.rules?.[group] ?? {})) {
@@ -384,14 +391,21 @@ const VERSION_1: UniversalBoardSchemaCodec = {
     }
     return board;
   },
-  write: (board, generatedAt, boardOrigin) => ({
-    universalBoardSchemaVersion: 1,
-    metadata: { generatedAt, boardHash: calculateUniversalBoardHash(board), origin: boardOrigin },
-    // Written in the order the schema page lists the keys, whatever order the board was built in.
-    ...(Object.fromEntries(
+  write(board, generatedAt, boardOrigin) {
+    // Only the schema's keys, in the order its page lists them, whatever the board object holds.
+    const content = Object.fromEntries(
       BOARD_KEYS.filter((key) => board[key] !== undefined).map((key) => [key, board[key]])
-    ) as UniversalBoard),
-  }),
+    ) as UniversalBoard;
+    return {
+      universalBoardSchemaVersion: 1,
+      metadata: {
+        generatedAt,
+        boardHash: calculateUniversalBoardHash(content),
+        origin: boardOrigin,
+      },
+      ...content,
+    };
+  },
 };
 
 /** Every on-disk schema version this build reads and writes. Never replace an entry; add one. */
@@ -416,7 +430,7 @@ export const validateUniversalBoard = (raw: unknown, source = "board"): Universa
   const codec = SCHEMA_CODECS.get(version as number);
   if (!codec) {
     return fail(
-      `unsupported Universal Board schema version ${String(version)}; supported: ` +
+      `unsupported Universal Board schema version ${JSON.stringify(version)}; supported: ` +
         SUPPORTED_UNIVERSAL_BOARD_SCHEMA_VERSIONS.join(", ")
     );
   }

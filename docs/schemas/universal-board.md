@@ -54,7 +54,8 @@ A point is `[x, y]`. A point reached along an arc is `[x, y, centerX, centerY, "
 only geometry the schema has. Every track, outline, pour and polygon is a list of points.
 
 - A list with a `width` is a **stroked path**. Its ends are round unless it says
-  `"cap": "square"` or `"cap": "flat"`.
+  `"cap": "square"` or `"cap": "flat"`. A `width` of 0 is a line the file draws with
+  no stated width.
 - A list without a `width` is a **closed, filled area**. Its last point joins its first
   without repeating it. It may have `voids`, a list of point lists, each a hole in it.
 - A full circle is two half-circle arc points.
@@ -224,7 +225,8 @@ any tool reads it, and refused on the first defect with a message that names it.
 3. Every footprint a component names is in `footprints`, and every padstack a footprint
    pad, a via or a `viaPadstacks` rule names is in `padstacks`.
 4. Every pin `nets` lists for a placed component is the `pin` of a pad of its footprint.
-5. `metadata.boardHash` matches the content.
+5. Every net `netProperties` names is in `nets`.
+6. `metadata.boardHash` matches the content.
 
 ## Schema evolution
 
