@@ -86,6 +86,7 @@ place in the stackup, and layers that are only drawn on.
 | `thickness`, `material`, `dielectricConstant`, `lossTangent` | Optional, on physical layers. |
 | `plane` | `true` on a copper layer that is a solid plane. |
 | `negative` | `true` on a copper layer drawn in the negative: the figures on it are copper removed. |
+| `unconnectedPads` | `false` on a copper layer that is drawn without its unconnected pads, by the test below. Absent on a layer whose file does not say its pads are left out. |
 | `opposite` | The layer's counterpart on the other side of the board, when it has one. |
 
 A physical layer that is neither copper nor mask (a flex coverlay, an adhesive, a
@@ -94,6 +95,18 @@ courtyard, fabrication, keepout) is told by its name. A board may have several l
 one type, and several of type `outline`.
 
 The first copper layer is the top of the board and the last is the bottom.
+
+On a copper layer with `unconnectedPads: false`, the pad of a pin or via is not drawn when
+all three hold:
+
+- the layer is neither the first nor the last copper layer the pad's padstack has a pad on;
+- no track of the pad's net on the layer has a vertex on the pad;
+- no pour of the pad's net on the layer touches the pad.
+
+A pad on no net has no track and no pour of its net, so the first condition alone decides
+it. The key says how the layer is drawn and removes nothing from the document: the padstack
+still states its pad on the layer, and every pin and via is listed. The only value is
+`false`. A layer without the key is a layer whose file does not say the pads are left out.
 
 ### nets
 

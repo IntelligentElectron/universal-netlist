@@ -59,6 +59,11 @@ describe("Universal Board document", () => {
     ],
     ["an unknown opposite", (b) => (b.layers[0].opposite = "X"), "layer 'F.Mask' names layer 'X'"],
     [
+      "unconnected pads left out of a layer that is not copper",
+      (b) => (b.layers[0].unconnectedPads = false),
+      "layer 'F.Mask' states `unconnectedPads` and is not a copper layer",
+    ],
+    [
       "a component on an unknown layer",
       (b) => (b.components.C1.layer = "X"),
       "component 'C1' names layer 'X'",

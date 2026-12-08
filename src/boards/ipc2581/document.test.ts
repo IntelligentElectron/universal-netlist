@@ -478,6 +478,13 @@ describe.skipIf(!existsSync(BBB_BRD) || !existsSync(BBB_XML))(
         dots += pours(ipc, layer, (net) => !(net in brd.nets)).length;
       }
       expect(dots).toBe(3);
+
+      // the board says two of its layers are drawn without their unconnected pads; the
+      // export, which holds the layers and not how the board plots them, says so of none
+      const leftOut = (board: UniversalBoard) =>
+        board.layers.filter((l) => l.unconnectedPads === false).map((l) => l.name);
+      expect(leftOut(brd)).toEqual(["LYR2_GND", "LYR5_PWR"]);
+      expect(leftOut(ipc)).toEqual([]);
     }, 60_000);
   }
 );

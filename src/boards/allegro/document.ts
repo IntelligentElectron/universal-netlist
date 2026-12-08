@@ -617,10 +617,15 @@ export const brdToUniversalBoard = (
   const isCopper = (type: string) => type === "CONDUCTOR" || type === "PLANE";
   const copperLayer = (k: number): BoardLayer => {
     const other = opposite(copper[k].name);
+    // a film is not a layer: the layer states what every film that draws it says
+    const drawnBy = layout.films.filter((film) => film.layers.includes(`ETCH/${copper[k].name}`));
     return {
       name: copper[k].name,
       type: "copper",
       ...(copper[k].plane ? { plane: true as const } : {}),
+      ...(drawnBy.length && drawnBy.every((film) => !film.keepsUnconnectedPads)
+        ? { unconnectedPads: false as const }
+        : {}),
       ...(other ? { opposite: other } : {}),
     };
   };
