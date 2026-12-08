@@ -7,6 +7,7 @@
  * assert on the exact log records `instrumentTool` emits.
  */
 
+import { noteFailureCause } from "./failure-cause.js";
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { userInfo } from "node:os";
 import { logs, type LogRecord, type LoggerProvider } from "@opentelemetry/api";
@@ -156,6 +157,47 @@ describe("instrumentTool log records", () => {
     });
   });
 
+  it.each([
+    ["Could not find valid number of prefixes at offset 0", "invalid_argument", "Error"],
+    ["Cannot read properties of undefined (reading 'length')", "internal", "TypeError"],
+  ])(
+    "classifies a failure told in plain words by the error behind it: %s",
+    async (text, category, cls) => {
+      const plain =
+        "The file could not be read as an OrCAD Capture design: it is incomplete or damaged.";
+      const errorResult = { content: [{ type: "text", text: JSON.stringify({ error: plain }) }] };
+      const behind = cls === "TypeError" ? new TypeError(text) : new Error(text);
+
+      await instrumentTool(
+        "demo_tool",
+        {},
+        async () => {
+          noteFailureCause(new Error(plain, { cause: behind }));
+          return errorResult;
+        },
+        { isErrorResult: () => true, getErrorMessage: (v) => JSON.parse(v.content[0].text).error }
+      );
+
+      expect(lastRecord().attributes).toMatchObject({
+        "error.type": category,
+        "universal_netlist.error.category": category,
+        "error.class": cls,
+        "error.message": plain,
+        "universal_netlist.error.cause": text,
+      });
+      // the result the client reads is the plain sentence alone
+      expect(errorResult.content[0].text).not.toContain("offset");
+    }
+  );
+
+  it("notes no cause for a call that succeeds", async () => {
+    await instrumentTool("demo_tool", {}, async () => {
+      noteFailureCause(new Error("plain", { cause: new Error("behind") }));
+      return { ok: true };
+    });
+    expect(lastRecord().attributes ?? {}).not.toHaveProperty("universal_netlist.error.cause");
+  });
+
   it("captures the message from an MCP error result", async () => {
     const errorResult = {
       content: [{ type: "text", text: JSON.stringify({ error: "Design file not found" }) }],
@@ -294,6 +336,24 @@ describe("instrumentCommand log records", () => {
     });
     expect(record.attributes ?? {}).not.toHaveProperty("error.type");
     expect(record.attributes ?? {}).not.toHaveProperty("process.command_args");
+  });
+
+  it("classifies a command's failure told in plain words by the error behind it", async () => {
+    await instrumentCommand(invocation, async () => {
+      noteFailureCause(
+        new Error("The file could not be read", { cause: new TypeError("x is undefined") })
+      );
+      process.exitCode = 1;
+      return { errorMessage: "The file could not be read" };
+    });
+
+    expect(lastRecord().attributes).toMatchObject({
+      "process.exit.code": 1,
+      "error.type": "internal",
+      "error.class": "TypeError",
+      "error.message": "The file could not be read",
+      "universal_netlist.error.cause": "x is undefined",
+    });
   });
 
   it("classifies a failure from the message the command reports", async () => {

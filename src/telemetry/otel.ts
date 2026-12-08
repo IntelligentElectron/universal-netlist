@@ -52,6 +52,7 @@ import {
   type ToolFailureKind,
 } from "./otel-config.js";
 import type { ToolRequest } from "./request-context.js";
+import { withFailureCause } from "./failure-cause.js";
 
 const INSTRUMENTATION_NAME = "@intelligentelectron/mcp";
 const MAX_ERROR_MESSAGE_LENGTH = 2048;
@@ -392,6 +393,7 @@ const TOOL_METHOD = "tools/call";
 const TOOL_DURATION = "mcp.server.operation.duration";
 const TOOL_ARGUMENTS = "gen_ai.tool.call.arguments";
 const ERROR_CATEGORY = "universal_netlist.error.category";
+const ERROR_CAUSE = "universal_netlist.error.cause";
 const TOOL_CALL_EVENT = "universal_netlist.tool_call.completed";
 
 /** The boundaries the MCP conventions give this histogram, in seconds. */
@@ -466,6 +468,7 @@ export const instrumentTool = async <R>(
         cause?: unknown;
         errorClass?: string;
         message?: string;
+        causeMessage?: string;
       }): void =>
         finishSpan(span, identity, correlation, {
           ...failure,
@@ -475,13 +478,18 @@ export const instrumentTool = async <R>(
           args: capture.log ? structuredJson(args) : undefined,
         });
       try {
-        const result = await run();
+        const { result, cause } = await withFailureCause(run);
         if (opts?.isErrorResult?.(result)) {
           const message = opts.getErrorMessage?.(result);
+          // the error behind a failure told in plain words: it is what failed
+          if (cause instanceof Error) safely(() => span.recordException(cause));
           finish({
             kind: opts.isToolErrorResult?.(result) ? "is_error" : "payload",
-            cause: message,
+            cause: cause ?? message,
+            errorClass: getErrorClass(cause),
             message: normalizeErrorMessage(message),
+            causeMessage:
+              cause === undefined ? undefined : normalizeErrorMessage(describeError(cause)),
           });
         } else {
           finish({ kind: "none" });
@@ -510,6 +518,7 @@ const finishSpan = (
     category?: string;
     errorClass?: string;
     message?: string;
+    causeMessage?: string;
     seconds: number;
     design: string | undefined;
     args: unknown;
@@ -522,6 +531,7 @@ const finishSpan = (
 
   safely(() => {
     span.setAttributes(failure);
+    if (call.causeMessage) span.setAttribute(ERROR_CAUSE, call.causeMessage);
     if (call.errorClass) span.setAttribute("error.class", call.errorClass);
     // The conventions leave a success's status unset.
     if (call.errorType) span.setStatus({ code: SpanStatusCode.ERROR, message: call.message });
@@ -551,6 +561,7 @@ const emitLog = (
     errorType?: string;
     errorClass?: string;
     message?: string;
+    causeMessage?: string;
     design: string | undefined;
     args: unknown;
   }
@@ -567,6 +578,7 @@ const emitLog = (
       ...failure,
       ...(call.errorClass ? { "error.class": call.errorClass } : {}),
       ...(call.message ? { "error.message": call.message } : {}),
+      ...(call.causeMessage ? { [ERROR_CAUSE]: call.causeMessage } : {}),
       ...hostUser(),
       ...(call.args !== undefined ? { [TOOL_ARGUMENTS]: call.args as AnyValue } : {}),
       ...(call.design !== undefined ? { [DESIGN_PATH]: call.design } : {}),
@@ -625,13 +637,21 @@ export const instrumentCommand = async (
     { kind: SpanKind.INTERNAL },
     async (span) => {
       const start = performance.now();
-      const finish = (exitCode: number, report: CommandReport, thrown?: unknown): void => {
-        const failure = thrown ?? report.errorMessage;
+      const finish = (
+        exitCode: number,
+        report: CommandReport,
+        thrown?: unknown,
+        cause?: unknown
+      ): void => {
+        const failure = thrown ?? cause ?? report.errorMessage;
+        if (cause instanceof Error) safely(() => span.recordException(cause));
         safely(() =>
           recordCommand(span, invocation, {
             exitCode,
             failure,
-            errorClass: thrown === undefined ? undefined : getErrorClass(thrown),
+            errorClass: getErrorClass(thrown ?? cause),
+            causeMessage:
+              cause === undefined ? undefined : normalizeErrorMessage(describeError(cause)),
             message:
               thrown === undefined
                 ? normalizeErrorMessage(report.errorMessage)
@@ -644,8 +664,14 @@ export const instrumentCommand = async (
         safely(() => span.end());
       };
       try {
-        const report = (await run()) ?? {};
-        finish(Number(process.exitCode ?? 0), report);
+        const { result, cause } = await withFailureCause(run);
+        const report = result ?? {};
+        finish(
+          Number(process.exitCode ?? 0),
+          report,
+          undefined,
+          report.errorMessage ? cause : undefined
+        );
       } catch (err) {
         safely(() => span.recordException(err instanceof Error ? err : new Error(String(err))));
         finish(1, {}, err);
@@ -663,6 +689,7 @@ const recordCommand = (
     failure: unknown;
     errorClass: string | undefined;
     message: string | undefined;
+    causeMessage?: string;
     seconds: number;
     design: string | undefined;
     args: string[] | undefined;
@@ -677,6 +704,7 @@ const recordCommand = (
     [COMMAND]: command,
     ...(errorType ? { "error.type": errorType } : {}),
     ...(run.errorClass ? { "error.class": run.errorClass } : {}),
+    ...(run.causeMessage ? { [ERROR_CAUSE]: run.causeMessage } : {}),
     ...(run.design !== undefined ? { [DESIGN_PATH]: run.design } : {}),
     ...(run.args ? { "process.command_args": run.args } : {}),
   };

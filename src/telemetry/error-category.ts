@@ -62,7 +62,6 @@ const MESSAGE_SHAPES: ReadonlyArray<readonly [ToolErrorType, RegExp]> = [
   ["not_found", /^(?:MCP error -?\d+: )?Tool .+ not found$/i],
   ["invalid_argument", /^Unknown rule id\(s\): /i],
   ["not_found", /^No netlist for /],
-  ["invalid_argument", /^The file could not be read as an OrCAD Capture design: /],
   ["invalid_argument", /^No schematic documents found for project /],
   ["invalid_argument", /^Design variant '.*' needs the root \.kicad_sch beside /],
   ["timeout", /^kicad-cli netlist export failed for [\s\S]*\(timed out after \d+ms; /],

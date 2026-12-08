@@ -150,11 +150,14 @@ describe.skipIf(!hasFixtures)("Library stream versions in parseDsnFile", () => {
   it("reports a failure at a tested version in plain words, the thrown error as its cause", () => {
     atVersion(3, 3, true);
     expect(pageError).toBe(UNREADABLE_DESIGN);
+    let thrown: unknown;
     try {
       parseDsnFile(DSN);
     } catch (error) {
-      expect(((error as Error).cause as Error).message).toMatch(/offset \d+/);
+      thrown = error;
     }
+    expect(thrown).toBeInstanceOf(Error);
+    expect(((thrown as Error).cause as Error).message).toMatch(/offset \d+/);
   });
 
   it("refuses a variant the design does not have in the refusal's own words", () => {
