@@ -40,6 +40,12 @@ export const byPolarity = (a: string, b: string): [string, string] | undefined =
 /** The n-th padstack a file describes without naming it, in the order its pads are first met. */
 export const unnamedPadstackName = (n: number): string => `padstack ${n}`;
 
+/** The n-th component a file places without a reference designator, in the file's order. */
+export const componentName = (n: number): string => `component ${n}`;
+
+/** The n-th footprint a file places without a name, in the file's order. */
+export const footprintName = (n: number): string => `footprint ${n}`;
+
 /** A name no other thing has taken: the name, or the name with `(2)`, `(3)` and on after it. */
 export const uniqueName = (name: string, taken: ReadonlySet<string>): string => {
   let unique = name;

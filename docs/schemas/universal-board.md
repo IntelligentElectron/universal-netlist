@@ -23,7 +23,8 @@ complete small board that uses every key.
    of the original file. Every angle is in degrees, counterclockwise. Every coordinate is
    seen from the top of the board, X to the right and Y up.
 3. **Names are the designer's.** A layer, net, footprint or padstack name is the name the
-   designer sees in their tool, unchanged.
+   designer sees in their tool, unchanged. A name a file gives to two things of one kind is
+   kept on the first and gets ` (2)`, ` (3)` after it on the later ones, in the file's order.
 4. **A small fixed vocabulary.** Seven layer types, five pad shapes, two line ends,
    three text justifications, two arc directions and eleven rule names are all the fixed
    words there are.

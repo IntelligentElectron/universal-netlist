@@ -8,8 +8,7 @@ import type { FileReader } from "../parsers/context.js";
 import { at, readBrdInfo } from "./allegro/brd.js";
 import { readBrdDocument, type BrdDocument } from "./allegro/document.js";
 import type { BrdRulesLeftOut } from "./allegro/rules.js";
-import { pcbDocBoard } from "./altium/board.js";
-import { readPcbDocLayout } from "./altium/layout.js";
+import { readPcbDocDocument } from "./altium/document.js";
 import { altiumVersion, openPcbDoc } from "./altium/pcbdoc.js";
 import { readIpc2581Document, type IpcLeftOut } from "./ipc2581/document.js";
 import type { UniversalBoard, UniversalBoardOrigin } from "./universal-board.js";
@@ -81,8 +80,8 @@ export interface LoadedDocument {
   /** One sentence on the rules the file holds and the document does not, when there is something to say. */
   readonly rulesNote?: string;
   /**
-   * Set when the reader fills only part of the document: layer contents are not read, and
-   * the document leaves out a component it cannot name. Holds the file's own component count.
+   * Set when the reader fills only part of the document: layer contents are not read.
+   * Holds the file's own component count.
    */
   readonly partial?: { readonly componentCount: number };
 }
@@ -179,12 +178,12 @@ const documentOfBrd = (bytes: Uint8Array): LoadedDocument | string => {
 const documentOfPcbDoc = (bytes: Uint8Array, filePath: string): LoadedDocument | string => {
   const doc = openPcbDoc(bytes, path.basename(filePath));
   if (typeof doc === "string") return doc;
-  const layout = readPcbDocLayout(doc);
-  if (typeof layout === "string") return layout;
+  const read = readPcbDocDocument(doc);
+  if (typeof read === "string") return read;
   const formatVersion = altiumVersion(doc);
   return {
-    board: pcbDocBoard(layout),
-    partial: { componentCount: layout.components.length },
+    board: read.board,
+    partial: { componentCount: read.componentCount },
     origin: {
       type: "vendor",
       source: {
