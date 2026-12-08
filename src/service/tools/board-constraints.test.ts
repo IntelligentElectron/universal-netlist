@@ -1,11 +1,12 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { writeFile, mkdir, rm } from "node:fs/promises";
+import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { IPC2581_NOTE, queryConstraints as queryConstraintsIn } from "./board-constraints.js";
 import { groupCmArchives, parseCmObjects, scanZipMembers } from "../../boards/cadence-cm.js";
 import { readBrdConstraints, readBrdInfo, type BrdInfo } from "../../boards/allegro/brd.js";
+import { walkBrdBlocks } from "../../boards/allegro/blocks.js";
 import { isErrorResult } from "../../types.js";
 import type {
   ConstraintObject,
@@ -193,7 +194,7 @@ const syntheticBrd = (): Buffer => {
     words(0x3 | (0x1cf << 16), 0x306, 0x400, 0x400, 0x66, 0, 500), // unnamed spacing code
     words(0x2c | (0x15 << 16), 0x400, 0x401, LT_TABLES, 0, 0, 5, 0x500, 0, 0, 0),
     words(0x2c | (0x103 << 16), 0x401, LT_TABLES, LT_TABLES, 0, 0, 6, 0, 0, 0, 0),
-    words(0x37, 0x500, 0x400, 0, 2, 2, 0x100, 0x101, 0), // a fixed 428 bytes before g14.09
+    words(0x37, 0x500, 0x400, 0, 2, 2, 0, 0x100, 0x101), // member keys from word 7 up to g14.04
     Buffer.alloc(428 - 36),
     words(0x26, 0x600, 0, 0x100, 0x401, 0),
     words(0x26, 0x601, 0, 0x101, 0x401, 0),
@@ -428,6 +429,51 @@ describe.skipIf(!existsSync(PUBLIC_BRD))("queryConstraints on a public Allegro 1
     expect(defXml.attributes.MIN_LINE_WIDTH.value).toBe("5.00");
     expect(def.attributes.MIN_LINE_WIDTH.value).toBe("0.1270");
     expect(def.attributes.MIN_BVIA_STAGGER.value).toBe("0.1270");
+  });
+});
+
+// A public Allegro 23.1 board whose bus of 111 nets fills one member container exactly
+const FULL_CONTAINER_BRD = path.resolve(
+  import.meta.dirname,
+  "../../../test/fixtures/cadence/dune-gps-interface-board/gps_interface_boardv49dc_downrev.brd"
+);
+
+describe.skipIf(!existsSync(FULL_CONTAINER_BRD))("a group whose member container is full", () => {
+  it("lists all 111 nets of the bus", async () => {
+    const result = (await queryConstraints(
+      FULL_CONTAINER_BRD,
+      "BrdBus"
+    )) as ConstraintsSectionResult;
+    const bus = result.objects.find((o) => o.name === "FMC[0..110]")!;
+    expect(bus.members).toHaveLength(111);
+  });
+
+  it("reads the member in the container's last slot from the container itself", async () => {
+    // Each net member is also tied to its bus by a link record, which hides a missed slot.
+    // This removes the link of the last slot's net, so only the container still names it.
+    const buf = Buffer.from(await readFile(FULL_CONTAINER_BRD));
+    const info = readBrdInfo(buf) as BrdInfo;
+    const w = new Uint32Array(buf.buffer, buf.byteOffset, buf.length >>> 2);
+    const blocks = walkBrdBlocks(w, info) as Exclude<ReturnType<typeof walkBrdBlocks>, string>;
+    const type = (i: number) => w[i] & 0xff;
+    const bus = blocks.starts.find(
+      (i) =>
+        type(i) === 0x2c && w[i] >>> 16 === 0x104 && info.strings.get(w[i + 6]) === "FMC[0..110]"
+    )!;
+    let full = blocks.byKey.get(w[bus + 7])!;
+    while (w[full + 5] !== w[full + 4]) full = blocks.byKey.get(w[full + 3])!;
+    const lastMember = w[full + 8 + w[full + 4] - 1];
+    const links = blocks.starts.filter(
+      (i) => type(i) === 0x26 && w[i + 3] === lastMember && w[i + 4] === w[bus + 1]
+    );
+    expect(links).toHaveLength(1);
+    const members = () =>
+      (readBrdConstraints(buf, info) as Record<string, ConstraintObject[]>).BrdBus.find(
+        (o) => o.name === "FMC[0..110]"
+      )!.members;
+    expect(members()).toHaveLength(111);
+    w[links[0] + 4] = 0;
+    expect(members()).toHaveLength(111);
   });
 });
 

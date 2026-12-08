@@ -22,6 +22,7 @@ const CC13 = path.join(
   CADENCE,
   "LAUNCHXL-CC1310/doc/hardware/cc1310/cc1310emk/swrc315_design_files/Cadence/CC13xxEM_5XD_7793_4L.brd"
 );
+const DUNE = path.join(CADENCE, "dune-gps-interface-board/gps_interface_boardv49dc_downrev.brd");
 const stackup = async (file: string) => (await queryStackup(file, context)) as BoardStackupResult;
 const isCopper = (type: string) => type === "conductor" || type === "plane";
 
@@ -102,6 +103,32 @@ describe("get_board_stackup on Allegro boards", () => {
         { name: "BOTTOM", type: "conductor" },
       ],
     });
+  });
+
+  it("counts only copper on a board that lists its dielectrics among the copper subclasses", async () => {
+    // 23 entries in the board's copper subclass list: 8 conductors and planes, 15 dielectrics.
+    const overview = (await getDesignOverview(DUNE, context)) as DesignOverview;
+    expect(overview.layers.map((l) => l.name)).toEqual([
+      "TOP",
+      "GND1",
+      "SIG",
+      "GND2",
+      "PWR1",
+      "PWR2",
+      "GND3",
+      "BOTTOM",
+    ]);
+    const copper = (await stackup(DUNE)).layers.filter((l) => isCopper(l.type));
+    expect(copper.map((l) => l.type)).toEqual([
+      "conductor",
+      "plane",
+      "conductor",
+      "plane",
+      "plane",
+      "plane",
+      "plane",
+      "conductor",
+    ]);
   });
 
   it("agrees with get_board_overview's copper layers on every fixture board", async () => {
