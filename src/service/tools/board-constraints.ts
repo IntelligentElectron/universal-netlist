@@ -1,7 +1,7 @@
 /**
  * get_board_constraints: design rules, net classes, differential pairs and
- * stackup of an Allegro .brd, from its embedded Constraint Manager archives and
- * its binary constraint blocks.
+ * match groups of an Allegro .brd, from its embedded Constraint Manager archives
+ * and its binary constraint blocks. The cross-section is left to get_board_stackup.
  */
 
 import path from "node:path";
@@ -44,6 +44,16 @@ const validateBoard = async (files: FileReader, filePath: string): Promise<Error
 // Allegro .brd: embedded Constraint Manager XML archives + binary blocks
 // =============================================================================
 
+/** The binary section holding the cross-section, which get_board_stackup reports. */
+const STACKUP_SECTION = "BrdStackup";
+
+/** An object without its cross-section, which get_board_stackup reports. */
+const withoutCrossSection = (obj: ConstraintObject): ConstraintObject => {
+  if (!obj.crossSection) return obj;
+  const { crossSection: _, ...rest } = obj;
+  return rest;
+};
+
 interface CadenceSection {
   source: string;
   units?: string;
@@ -77,13 +87,14 @@ const loadCadenceSections = async (
       sections.set(sections.has(name) ? `${name}#${a.index}` : name, {
         source,
         units: a.units ?? board?.units,
-        objects: parseCmObjects(xml),
+        objects: parseCmObjects(xml).map(withoutCrossSection),
       });
     }
   }
   const binary = board ? readBrdConstraints(buf, board) : undefined;
   if (typeof binary === "object") {
     for (const [name, objects] of Object.entries(binary)) {
+      if (name === STACKUP_SECTION) continue;
       sections.set(name, { source: "binary", units: "mm", objects });
     }
   }
