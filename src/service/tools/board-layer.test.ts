@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { beforeAll, describe, it, expect } from "vitest";
 import { withoutPoints } from "../../boards/view.js";
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -29,7 +29,15 @@ const BBB = path.resolve(
   "../../../test/fixtures/cadence/BeagleBone-Black/ALLEGRO/BeagleBone Black_PCB_RevC_No Logo_210401.brd"
 );
 
+const LAUNCHXL = path.resolve(
+  import.meta.dirname,
+  "../../../test/fixtures/cadence/LAUNCHXL-CC1310/doc/hardware/cc1310/launchpad/design_files/Cadence/Allegro/LAUNCHXL-CC1310.brd"
+);
+
 describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => {
+  // the board is read once here, outside any one test's time
+  beforeAll(async () => void (await getDesignOverview(BBB)));
+
   it("summarises the items of matching layers", async () => {
     const r = (await queryLayer(BBB, "PACKAGE KEEPOUT/TOP")) as LayerQueryResult;
     expect(r).toEqual({
@@ -114,30 +122,6 @@ describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => 
     expect(texts.some((t) => "shapes" in t)).toBe(false);
   });
 
-  it("reaches every item once through the pages", async () => {
-    const seen: unknown[] = [];
-    for (let offset: number | undefined = 0; offset !== undefined;) {
-      const page = (await queryLayer(BBB, "^LYR2_GND$", {
-        detail: "full",
-        maxResults: 20,
-        offset,
-      })) as LayerQueryResult;
-      seen.push(...page.items!);
-      offset = page.next_offset;
-    }
-    const whole = (await queryLayer(BBB, "^LYR2_GND$", {
-      detail: "full",
-      maxResults: 100,
-    })) as LayerQueryResult;
-    expect(seen).toEqual(whole.items);
-    const past = (await queryLayer(BBB, "^LYR2_GND$", {
-      detail: "full",
-      offset: 99,
-    })) as LayerQueryResult;
-    expect(past.items).toEqual([]);
-    expect(past.notes).toEqual(["offset 99 is past the last of 65 items entries."]);
-  });
-
   it("counts what get_board_overview counts on each layer", async () => {
     const overview = (await getDesignOverview(BBB)) as BoardOverview;
     expect(overview.layers.find((l) => l.name === "PACKAGE KEEPOUT/TOP")).toMatchObject({
@@ -182,6 +166,34 @@ describe("query_board_layer errors", () => {
       error: "File not found: '/no/such/board.xml'",
     });
     if (existsSync(BBB)) expect(await queryLayer(BBB, "NO_SUCH_LAYER")).toHaveProperty("error");
+  });
+});
+
+// a small board, after the tests of the large one: every page is a query of the whole board
+describe.skipIf(!existsSync(LAUNCHXL))("query_board_layer pages", () => {
+  it("reaches every item once through the pages", async () => {
+    const seen: unknown[] = [];
+    for (let offset: number | undefined = 0; offset !== undefined;) {
+      const page = (await queryLayer(LAUNCHXL, "^L2$", {
+        detail: "full",
+        maxResults: 10,
+        offset,
+      })) as LayerQueryResult;
+      seen.push(...page.items!);
+      offset = page.next_offset;
+    }
+    const whole = (await queryLayer(LAUNCHXL, "^L2$", {
+      detail: "full",
+      maxResults: 100,
+    })) as LayerQueryResult;
+    expect(seen).toHaveLength(30);
+    expect(seen).toEqual(whole.items);
+    const past = (await queryLayer(LAUNCHXL, "^L2$", {
+      detail: "full",
+      offset: 99,
+    })) as LayerQueryResult;
+    expect(past.items).toEqual([]);
+    expect(past.notes).toEqual(["offset 99 is past the last of 30 items entries."]);
   });
 });
 
