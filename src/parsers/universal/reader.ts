@@ -373,12 +373,7 @@ const readNetProperties = (
  * string is read as a one-element array, which is the form every tool works on.
  */
 const makeVersionReader =
-  ({
-    componentTextFields,
-    metadataKeys,
-    pinDetails,
-    netProperties: allowsNetProperties,
-  }: VersionShape) =>
+  ({ componentTextFields, metadataKeys, pinDetails, netProperties: allowsNetProperties }: VersionShape) =>
   (raw: Record<string, unknown>, fail: Fail): ParsedNetlist => {
     if (!isObject(raw.metadata)) fail("`metadata` must be an object");
     rejectUnexpectedKeys(raw.metadata, metadataKeys, "metadata", fail);

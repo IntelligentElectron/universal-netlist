@@ -81,7 +81,7 @@ export const resolveBundles = (
     }
   }
 
-  for (let joined = true; joined;) {
+  for (let joined = true; joined; ) {
     joined = false;
     const byMember = new Map<string, string>();
     for (const [node, { parent, member }] of nested) {

@@ -526,9 +526,9 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
   };
   const areaItem = (i: number, layer: string): BoardItem => {
     // the flags word is the 0x28's (8.2); a 0x24 rectangle has none
-    const filled = type(i) === 0x0e || (type(i) === 0x28 && Boolean(w[i + (v16 ? 10 : 5)] & 1));
-    const outline =
-      type(i) === 0x28 ? contours(segments(i, w[i + O.shapeSeg]), true) : [rectangle(i)];
+    const filled =
+      type(i) === 0x0e || (type(i) === 0x28 && Boolean(w[i + (v16 ? 10 : 5)] & 1));
+    const outline = type(i) === 0x28 ? contours(segments(i, w[i + O.shapeSeg]), true) : [rectangle(i)];
     const holes = type(i) === 0x28 ? voids(i) : [];
     const item: BoardItem = { kind: type(i) === 0x28 ? "shape" : "rectangle", layer, filled };
     item.contours = [...outline, ...holes];

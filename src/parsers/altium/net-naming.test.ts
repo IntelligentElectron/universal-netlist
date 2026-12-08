@@ -116,10 +116,9 @@ describe("naming a sheet's nets", () => {
       })
     );
     const schematic = buildHierarchy({ header: [], records });
-    const built = nets.map(({ devices }, i): AltiumNet => ({
-      name: null,
-      devices: [...devices, ...pins[i]],
-    }));
+    const built = nets.map(
+      ({ devices }, i): AltiumNet => ({ name: null, devices: [...devices, ...pins[i]] })
+    );
     return { schematic, nets: built };
   };
 

@@ -6,7 +6,7 @@ export class UnionFind<T> {
   find(x: T): T {
     let root = x;
     while (this.parent.has(root) && this.parent.get(root) !== root) root = this.parent.get(root)!;
-    for (let node = x; node !== root;) {
+    for (let node = x; node !== root; ) {
       const next = this.parent.get(node)!;
       this.parent.set(node, root);
       node = next;

@@ -194,8 +194,9 @@ describe("planChannelNetNames", () => {
       pinNamed: new Map([["NetR4_2", { refdes: "R4", pin: "2" }]]),
     };
 
-    const names = ["AY1", "AY2", "AY3"].map((room, i) =>
-      planChannelNetNames(["NetR4_2"], scope, room, i + 1, "$Component_$RoomName").get("NetR4_2")!
+    const names = ["AY1", "AY2", "AY3"].map(
+      (room, i) =>
+        planChannelNetNames(["NetR4_2"], scope, room, i + 1, "$Component_$RoomName").get("NetR4_2")!
     );
     expect(new Set(names).size).toBe(3);
     expect(names).toEqual(["NetR4_AY1_2", "NetR4_AY2_2", "NetR4_AY3_2"]);
