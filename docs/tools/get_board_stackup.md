@@ -8,7 +8,7 @@ Returns every layer of the board's cross-section in order, top to bottom, in one
 
 | Format | Source | Notes |
 |--------|--------|-------|
-| Allegro `.brd` | The cross-section in the binary database (Allegro 17.2 and later) | Allegro does not name dielectric and surface rows; they are named by their type and position (`SURFACE 1`, `DIELECTRIC 2`). Conductor and plane rows take the board's copper layer names, in order. A board whose cross-section is not decoded (Allegro 16.x) lists its copper layers only, with no thickness. `totalThickness` is the sum of the layers. |
+| Allegro `.brd` | The cross-section in the binary database (Allegro 17.2 and later) | Allegro does not name dielectric and surface rows; they are named by their type and position (`SURFACE 1`, `DIELECTRIC 2`). Conductor and plane rows take the board's copper layer names, in order. A board whose cross-section is not decoded (Allegro 16.x), or whose copper rows do not match its copper layers one to one, lists its copper layers only, with no thickness. `totalThickness` is the sum of the layers. |
 | IPC-2581 `.xml` | The `<Stackup>`, in document order | A layer's type comes from its `<Layer layerFunction>`, or from a `LAYER_TYPE` the file states. Its properties come from the `<Spec>` its `<SpecRef>` names (RevB, RevC) or from its own attributes (RevA). A `<StackupGroup>` named after a layer is a row of its own, as Zuken writes one group per conductor. `totalThickness` is the `<Stackup>`'s `overallThickness`. A file with no `<Stackup>` returns an empty `layers` list. |
 
 `type` is one of `conductor`, `plane`, `dielectric`, `mask`, `paste`, `silkscreen`, `surface`, or the file's own word in lower case when none of those fits (`unknown` when the file states none).
