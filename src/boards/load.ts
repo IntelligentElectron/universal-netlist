@@ -197,11 +197,18 @@ export const pcbDocNote = (leftOut: PcbDocLeftOut): string => {
         "mask or paste openings of figures"
       ) + " whose size this reader cannot state",
     leftOut.textsWithoutShapes &&
-      plural(leftOut.textsWithoutShapes, "text states", "texts state") +
-        " no lines that draw the text: it has a TrueType font, a stroke font or a character this reader has not measured, or is set in a frame",
+      plural(
+        leftOut.textsWithoutShapes,
+        "text is stated without the lines that draw it",
+        "texts are stated without the lines that draw them"
+      ) +
+        ": a TrueType font, a stroke font or a character this reader has not measured, a text set in a frame, or an inverted text",
     leftOut.specialStrings &&
-      plural(leftOut.specialStrings, "text names", "texts name") +
-        " a value the board fills in, stated by that name",
+      plural(
+        leftOut.specialStrings,
+        "text is stated by the name of the value the board fills in",
+        "texts are stated by the name of the value the board fills in"
+      ),
     leftOut.planeFigures &&
       plural(
         leftOut.planeFigures,

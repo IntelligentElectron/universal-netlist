@@ -12,7 +12,7 @@
       },
       "outcome": "the name as stored, without lines, counted as a special string",
       "next": "",
-      "cells": 36
+      "cells": 72
     },
     {
       "when": {
@@ -29,7 +29,7 @@
       },
       "outcome": "the string, without lines",
       "next": "",
-      "cells": 24
+      "cells": 48
     },
     {
       "when": {
@@ -45,7 +45,7 @@
       },
       "outcome": "the name as stored, without lines, counted as a special string",
       "next": "",
-      "cells": 18
+      "cells": 36
     },
     {
       "when": {
@@ -58,7 +58,7 @@
       },
       "outcome": "the name as stored, without lines, counted as a special string",
       "next": "",
-      "cells": 12
+      "cells": 24
     },
     {
       "when": {
@@ -78,7 +78,7 @@
       },
       "outcome": "the designator, without lines",
       "next": "",
-      "cells": 12
+      "cells": 24
     },
     {
       "when": {
@@ -94,7 +94,7 @@
       },
       "outcome": "the string, without lines",
       "next": "",
-      "cells": 8
+      "cells": 16
     },
     {
       "when": {
@@ -110,7 +110,7 @@
       },
       "outcome": "the name as stored, without lines, counted as a special string",
       "next": "",
-      "cells": 6
+      "cells": 12
     },
     {
       "when": {
@@ -120,32 +120,13 @@
         "switch": [
           "on"
         ],
-        "drawn": [
-          "default-stroke"
-        ],
-        "frame": [
-          "none"
-        ]
-      },
-      "outcome": "the string, with lines",
-      "next": "",
-      "cells": 6
-    },
-    {
-      "when": {
-        "string": [
-          "literal"
-        ],
-        "switch": [
-          "on"
-        ],
-        "frame": [
-          "framed"
+        "inverted": [
+          "yes"
         ]
       },
       "outcome": "the string, without lines",
       "next": "",
-      "cells": 4
+      "cells": 10
     },
     {
       "when": {
@@ -164,7 +145,7 @@
       },
       "outcome": "the designator, without lines",
       "next": "",
-      "cells": 4
+      "cells": 8
     },
     {
       "when": {
@@ -181,6 +162,83 @@
       },
       "outcome": "the string, without lines",
       "next": "",
+      "cells": 8
+    },
+    {
+      "when": {
+        "string": [
+          "literal"
+        ],
+        "switch": [
+          "on"
+        ],
+        "drawn": [
+          "default-stroke"
+        ],
+        "frame": [
+          "none"
+        ],
+        "inverted": [
+          "no"
+        ]
+      },
+      "outcome": "the string, with lines",
+      "next": "",
+      "cells": 6
+    },
+    {
+      "when": {
+        "string": [
+          "designator-name"
+        ],
+        "switch": [
+          "on"
+        ],
+        "inverted": [
+          "yes"
+        ],
+        "designator": [
+          "known"
+        ]
+      },
+      "outcome": "the designator, without lines",
+      "next": "",
+      "cells": 5
+    },
+    {
+      "when": {
+        "string": [
+          "literal"
+        ],
+        "switch": [
+          "on"
+        ],
+        "frame": [
+          "framed"
+        ]
+      },
+      "outcome": "the string, without lines",
+      "next": "",
+      "cells": 4
+    },
+    {
+      "when": {
+        "string": [
+          "designator-name"
+        ],
+        "flag": [
+          "free"
+        ],
+        "drawn": [
+          "other-stroke",
+          "truetype"
+        ],
+        "designator": [
+          "known"
+        ]
+      },
+      "outcome": "the designator, without lines",
+      "next": "",
       "cells": 4
     },
     {
@@ -196,6 +254,9 @@
         ],
         "frame": [
           "none"
+        ],
+        "inverted": [
+          "no"
         ],
         "designator": [
           "known"
@@ -237,6 +298,9 @@
         ],
         "frame": [
           "none"
+        ],
+        "inverted": [
+          "no"
         ]
       },
       "outcome": "the string, with lines",
@@ -246,20 +310,16 @@
     {
       "when": {
         "string": [
-          "designator-name"
+          "literal"
         ],
         "flag": [
           "free"
         ],
-        "drawn": [
-          "other-stroke",
-          "truetype"
-        ],
-        "designator": [
-          "known"
+        "inverted": [
+          "yes"
         ]
       },
-      "outcome": "the designator, without lines",
+      "outcome": "the string, without lines",
       "next": "",
       "cells": 2
     },
@@ -277,11 +337,33 @@
         "frame": [
           "none"
         ],
+        "inverted": [
+          "no"
+        ],
         "designator": [
           "known"
         ]
       },
       "outcome": "the designator, with lines",
+      "next": "",
+      "cells": 1
+    },
+    {
+      "when": {
+        "string": [
+          "designator-name"
+        ],
+        "flag": [
+          "free"
+        ],
+        "inverted": [
+          "yes"
+        ],
+        "designator": [
+          "known"
+        ]
+      },
+      "outcome": "the designator, without lines",
       "next": "",
       "cells": 1
     }

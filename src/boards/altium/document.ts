@@ -680,14 +680,18 @@ const STROKE_FONTS = ["Default", "Sans Serif", "Serif"];
  * `docs/decision-tables/altium-texts`.
  */
 export const textStated = (
-  t: Pick<Text, "text" | "height" | "designator" | "comment" | "kind" | "strokeFont" | "framed">,
+  t: Pick<
+    Text,
+    "text" | "height" | "designator" | "comment" | "kind" | "strokeFont" | "framed" | "inverted"
+  >,
   shown: boolean,
   designator: string | undefined
 ): { text: string; strokes: boolean; leftOut?: "specialStrings" } | undefined => {
   if (t.height <= 0 || !t.text.trim()) return undefined;
   // a designator or a comment its component switches off is on no film
   if ((t.designator || t.comment) && !shown) return undefined;
-  const strokes = t.kind === 0 && t.strokeFont === 1 && !t.framed;
+  // an inverted text is drawn some other way than by its strokes alone, and no film shows how
+  const strokes = t.kind === 0 && t.strokeFont === 1 && !t.framed && !t.inverted;
   if (/^\.designator\s*$/i.test(t.text) && designator) return { text: designator, strokes };
   // any other name after a dot is a value the board fills in, and no film shows which
   if (/^\.[A-Za-z_]/.test(t.text))

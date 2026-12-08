@@ -561,7 +561,7 @@ describe("the note of an Altium board", () => {
       /rules\. Left out of this board: 52 regions of a kind this reader does not know; 1 pad on a net has no name and states no pin\.$/
     );
     expect(pcbDocNote({ ...none, textsWithoutShapes: 1, specialStrings: 2 })).toMatch(
-      /: 1 text states no lines that draw the text: .* set in a frame; 2 texts name a value the board fills in, stated by that name\.$/
+      /: 1 text is stated without the lines that draw it: .* an inverted text; 2 texts are stated by the name of the value the board fills in\.$/
     );
     expect(pcbDocNote({ ...none, maskOpenings: 2 })).toMatch(
       /: 2 mask or paste openings of figures whose size this reader cannot state\.$/

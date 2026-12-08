@@ -16,7 +16,7 @@ const STRINGS: Record<string, string> = {
 };
 
 describe("golden table: texts", () => {
-  const dims = ["string", "flag", "switch", "drawn", "frame", "designator"];
+  const dims = ["string", "flag", "switch", "drawn", "frame", "inverted", "designator"];
   for (const row of readTable(TABLES, "texts")) {
     it(cellName(row, dims), () => {
       const stated = textStated(
@@ -28,6 +28,7 @@ describe("golden table: texts", () => {
           kind: row.drawn === "truetype" ? 1 : 0,
           strokeFont: row.drawn === "other-stroke" ? 2 : 1,
           framed: row.frame === "framed",
+          inverted: row.inverted === "yes",
         },
         row.switch === "on",
         row.designator === "known" ? "U7" : undefined

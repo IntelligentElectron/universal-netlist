@@ -147,6 +147,8 @@ export interface Text extends Head {
   readonly kind: number;
   /** The TrueType font's name. */
   readonly fontName: string;
+  /** Inverted: what the tool draws for it is not known. */
+  readonly inverted: boolean;
   /** Set inside a frame, which places and wraps it. */
   readonly framed: boolean;
   readonly text: string;
@@ -385,6 +387,7 @@ export const readTexts = (doc: PcbDoc): Text[] | string => {
       designator: b[41] !== 0,
       kind: b[43],
       fontName: b.length >= 110 ? b.subarray(46, 110).toString("utf16le").split("\0")[0] : "",
+      inverted: b.length > 110 && b[110] !== 0,
       framed: b.length > 230 && b[230] !== 0,
       text: stored ? (whole ?? stored) : "",
     };
