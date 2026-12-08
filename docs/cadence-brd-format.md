@@ -7,7 +7,6 @@ A specification of the binary board database that Cadence Allegro PCB Editor wri
 | Marker | Meaning |
 | --- | --- |
 | plain statement | A fact. |
-| Earlier reading | A reading of the format published before this document, and the fact that corrects or confirms it. |
 | **Unknown.** | Not known. The text says exactly what is missing. |
 | **Unconfirmed:** | A likely reading that is not proven. |
 | Known values: …; meaning unknown | Values that occur, whose meaning is not known. |
@@ -115,31 +114,31 @@ Allegro names its element types in a 62-entry table indexed by `type & 0x7F`. Th
 
 Allegro's database also has a field-name dictionary for its structures. Two examples are its grid settings (`number_x_grids`, `x_major_grid`, `x_origin`, …) and its allocator (`appl_mask`, `current_num_inuse`, `max_index_inuse`, `num_of_entries`, `timestamp`, `unique_id`). The complete dictionary is **Unknown.**
 
-## Corrections to earlier readings
+## Points that are easy to misread
 
-Each section repeats the corrections that touch it, with more detail.
+Each section repeats the points that touch it, with more detail.
 
-| Earlier reading | Fact | § |
-| --- | --- | --- |
-| `0x0013` / `0x0014` / `0x0015` are 16.x / 17.x / 18.x, and `0x1409xx` and up is 17.4. | The magic names a database generation and revision, not a release. `magic & 0xFFFFFF00` selects the layout family. Generation `0x15` is written by 23.1 and 25.1, and `0x16` by 25.1. No release is called 18.x. `0x1414`/`0x1415`/`0x1417` form g14.14, which sizes `0x1F` and `0x36` discriminator `0x05` differently from g14.09. 17.4 writes both. | 1 |
-| The string table is at `0x1200`, with its count at `0x194` (`0x34` later) and entries `[u32 id][NUL text padded to 4]`. | Confirmed for `.brd` and `.dra`. `.psm` and `.pad` start the table at `0x5F8`. A second word gives the table's byte length (`0x198` / `0x38`). String ids share the key space. The first record starts at the first 4-byte boundary after the table. | 2, 3 |
-| Header list descriptors start at `0x3C` (`0x60` later) as `[tail][head]` pairs. | The start is right, but each pair is `[sentinel][head]`. The sentinel is `B + i`, with `B` ∈ {1, 101, 4,097} varying per file. Every chain on the list ends by pointing at it. There are 23, 24 or 28 pairs, and pair 20 is not a list. | 2 |
-| Blocks run back to back to EOF or into zero padding. | Records run back to back on 4-byte boundaries, from the end of the string table to the end-of-stream word − 1. A chain of `0x3B` attachment records then runs to EOF. With correct sizes there is no zero padding. | 4 |
-| Byte 0 is the type; byte 1 is 0 or 2. | Confirmed, plus `0x80`, rarely, on `0x2C` records. What 2 means is **Unknown.** | 4, 5a |
-| The key is word 1, except `0x21` (word 2) and `0x2A` (last word); `0x27` and `0x3B` are keyless. | Confirmed. `0x35` also keeps its key at `+0x78` (w30). Word 1 of `0x21` is its length. `0x3B` never occurs inside the record stream. | 4 |
-| Keys are unique. | Confirmed. A duplicate key means the framing is wrong. | 4 |
-| Six layout families. | Record sizes change at g13.04, g13.0C, g13.10, g13.15, g14.04, g14.09, g14.14, g15.00, g15.02 and g16.01. | 4, 20 |
-| `0x27` runs to the offset at header `0x18C` (`0x28` later). | It ends one byte earlier. The byte at that offset − 1 is the `0x3B` tag of the first attachment. | 2, 4 |
-| `0x21` holds zipped Constraint Manager XML. | No `0x21` holds ZIP, zlib or XML data. Constraint Manager XML is in the `DBAttachFile` attachment (a ZIP), with a stale copy in `CMDBbase`. `CMFDBAttachment` is the Cadence material library. The binary records are authoritative. | 14 |
-| The layer map is at `0x42C + 8·class` as `[0x2A key][unknown]`. | The class table starts at `0x428`, with `[built-in subclass count][0x2A key]` per class, for 28 classes. Read from `0x42C`, the word read as unknown is the next class's count. | 2, 9 |
-| A layer entry is `[name id][flags][0]`, or a 32-byte inline name before 16.5. | The name id is right. The second word is a flag word only in the ETCH list. The third word encodes a layer copy in the lists of classes 2, 3, 13, 16, 17 and 25. Entries before g13.10 are 36 bytes, with fields **Unknown.** † | 9 |
-| Flag `0x8000` marks a routable layer. | `0x8000` marks a signal conductor. A plane carries `0x0100`, TOP adds `0x80000` and BOTTOM `0x100000`. **Unconfirmed:** `0x0800` means negative artwork; it is not known to occur. Seven more bits occur, with meaning **Unknown.** | 9 |
-| Classes 5, 6, 12, 15, 18 and 19–24 share the ETCH list. | Confirmed. | 2, 9 |
-| Byte 2 is the class and byte 3 the subclass. | Only on layered record types (§9.1). Elsewhere these bytes hold other things: the property code on `0x03`, side and layer on `0x2D`, symbol kind on `0x2B`, subtype on `0x21`, discriminator on `0x36`, and 0 plus flags on `0x01`/`0x15`–`0x17`. | 5a, 5b, 9 |
-| Subclasses below the list count index the list; higher codes are fixed. | User subclasses index the list from 0. Fixed subclasses are the top *n* codes ending at `0xFD`, where *n* is the class's built-in count, and that count depends on the writing release. | 9 |
-| Class codes as listed, with 10 and 14 guessed and 0, 8, 20, 21, 22 and 24 unknown. | 10 PACKAGE KEEPIN and 14 ROUTE KEEPIN are right. 0 is unused, 8 is ANALYSIS, 20 ANTI_ETCH, 21 BOUNDARY and 22 CONSTRAINT_REGION. The names of 23, 24, 25 and 27 are **Unknown.** | 9 |
-| `0x03` = `[0x03 \| code<<16][key][next][owner, 17.x+][subtype \| len<<16][0, 17.x+]` then the value; subtype `0x68` is a string. | Right from g14.04, with refinements. The subtype is the byte at `+0x10`, `+0x11` is a flag byte and `+0x12` is the u16 length. Word 2 is the previous property, and the chain ends on the owner. Word 5 is the auxiliary word (§4.10), usually 0. There are 18 value forms: `0x68` is inline text, and `0x6A` is a string id. | 13 |
-| Films are `0x38` → `0x39` → chains of `0x3A`. | Confirmed. Films are on header list 14. The last `0x3A` points back to its `0x39`. | 15 |
+| Fact | § |
+| --- | --- |
+| The magic names a database generation and revision, not a release. `magic & 0xFFFFFF00` selects the layout family. Generation `0x15` is written by 23.1 and 25.1, and `0x16` by 25.1. No release is called 18.x. `0x1414`/`0x1415`/`0x1417` form g14.14, which sizes `0x1F` and `0x36` discriminator `0x05` differently from g14.09. 17.4 writes both. | 1 |
+| In `.brd` and `.dra` files the string table is at `0x1200`, with its count at `0x194` (`0x34` in g15.00, g15.02 and g16.01) and entries `[u32 id][NUL text padded to 4]`. `.psm` and `.pad` start the table at `0x5F8`. A second word gives the table's byte length (`0x198` / `0x38`). String ids share the key space. The first record starts at the first 4-byte boundary after the table. | 2, 3 |
+| Header list descriptors start at `0x3C` (`0x60` in g15.00, g15.02 and g16.01), and each is a `[sentinel][head]` pair. The sentinel is `B + i`, with `B` ∈ {1, 101, 4,097} varying per file. Every chain on the list ends by pointing at it. There are 23, 24 or 28 pairs, and pair 20 is not a list. | 2 |
+| Records run back to back on 4-byte boundaries, from the end of the string table to the end-of-stream word − 1. A chain of `0x3B` attachment records then runs to EOF. With correct sizes there is no zero padding. | 4 |
+| Byte 0 is the type; byte 1 is 0, 2 or, rarely, `0x80` (on `0x2C` records). What 2 means is **Unknown.** | 4, 5a |
+| The key is word 1, except `0x21` (word 2), `0x2A` (last word) and `0x35` (`+0x78`, w30). Word 1 of `0x21` is its length. `0x27` and `0x3B` are keyless, and `0x3B` never occurs inside the record stream. | 4 |
+| Keys are unique. A duplicate key means the framing is wrong. | 4 |
+| Record sizes change at g13.04, g13.0C, g13.10, g13.15, g14.04, g14.09, g14.14, g15.00, g15.02 and g16.01. | 4, 20 |
+| `0x27` ends one byte before the offset at header `0x18C` (`0x28` in g15.00, g15.02 and g16.01). The byte at that offset − 1 is the `0x3B` tag of the first attachment. | 2, 4 |
+| No `0x21` holds ZIP, zlib or XML data. Constraint Manager XML is in the `DBAttachFile` attachment (a ZIP), with a stale copy in `CMDBbase`. `CMFDBAttachment` is the Cadence material library. The binary records are authoritative. | 14 |
+| The class table starts at `0x428`, with `[built-in subclass count][0x2A key]` per class, for 28 classes. Read from `0x42C`, each pair appears as `[0x2A key][next class's count]`. | 2, 9 |
+| The first word of a layer entry is the name id. The second word is a flag word only in the ETCH list. The third word encodes a layer copy in the lists of classes 2, 3, 13, 16, 17 and 25. Entries before g13.10 are 36 bytes, with fields **Unknown.** † | 9 |
+| `0x8000` marks a signal conductor. A plane carries `0x0100`, TOP adds `0x80000` and BOTTOM `0x100000`. **Unconfirmed:** `0x0800` means negative artwork; it is not known to occur. Seven more bits occur, with meaning **Unknown.** | 9 |
+| Classes 5, 6, 12, 15, 18 and 19–24 share the ETCH list. | 2, 9 |
+| Byte 2 is the class and byte 3 the subclass only on layered record types (§9.1). Elsewhere these bytes hold other things: the property code on `0x03`, side and layer on `0x2D`, symbol kind on `0x2B`, subtype on `0x21`, discriminator on `0x36`, and 0 plus flags on `0x01`/`0x15`–`0x17`. | 5a, 5b, 9 |
+| User subclasses index the list from 0. Fixed subclasses are the top *n* codes ending at `0xFD`, where *n* is the class's built-in count, and that count depends on the writing release. | 9 |
+| Class 10 is PACKAGE KEEPIN and 14 ROUTE KEEPIN. 0 is unused, 8 is ANALYSIS, 20 ANTI_ETCH, 21 BOUNDARY and 22 CONSTRAINT_REGION. The names of 23, 24, 25 and 27 are **Unknown.** | 9 |
+| From g14.04, `0x03` is `[0x03 \| code<<16][key][previous][owner]`, then the subtype byte at `+0x10`, a flag byte at `+0x11`, the u16 length at `+0x12` and word 5, then the value. Word 2 is the previous property, and the chain ends on the owner. Word 5 is the auxiliary word (§4.10), usually 0. There are 18 value forms: `0x68` is inline text, and `0x6A` is a string id. | 13 |
+| Films are `0x38` → `0x39` → chains of `0x3A`, on header list 14. The last `0x3A` points back to its `0x39`. | 15 |
 
 ## Contents
 
@@ -166,16 +165,16 @@ Each section repeats the corrections that touch it, with more detail.
 20. Version change log
 21. Examples: a blank board, annotated
 22. DRC analysis modes
-23. Evidence and additions from earlier notes
+23. Verification evidence and additions
 
 ---
 
 # 1. Versions
 
-**Corrections**
+**Points that are easy to misread**
 
-- *Earlier reading:* magics `0x0013`, `0x0014`, `0x0015` are Allegro 16.x, 17.x and 18.x. *Fact:* the generation byte (`MM` in `0x00MMRRBB`, §1.1) names a database generation, not a release. Generation `0x14` files are written by Allegro 17.2, 17.4 and 22.1, and by 23.1 when it saves in the older database. Generation `0x15` is the database of 23.1; 25.1 also writes it. Generation `0x16` is the database of 25.1. No Allegro release is called 18.x. This specification therefore names layout families by generation and revision (g14.09, g15.00, …), not by release.
-- *Earlier reading:* "`0x1409xx` and up is 17.4". *Fact:* `0x1409`, `0x140E` †, `0x1411` and `0x1412` form layout family g14.09. `0x1414`, `0x1415` and `0x1417` form g14.14, which sizes record `0x1F` and `0x36` discriminator-`0x05` items differently (§4.3). The revision byte follows the design, not the release: Allegro 17.4 S037–S039 writes both `0x00140902` (g14.09) and `0x00141502` (g14.14) files.
+- The generation byte (`MM` in `0x00MMRRBB`, §1.1) names a database generation, not a release. Generation `0x14` files are written by Allegro 17.2, 17.4 and 22.1, and by 23.1 when it saves in the older database. Generation `0x15` is the database of 23.1; 25.1 also writes it. Generation `0x16` is the database of 25.1. No Allegro release is called 18.x. This specification therefore names layout families by generation and revision (g14.09, g15.00, …), not by release.
+- `0x1409`, `0x140E` †, `0x1411` and `0x1412` form layout family g14.09. `0x1414`, `0x1415` and `0x1417` form g14.14, which sizes record `0x1F` and `0x36` discriminator-`0x05` items differently (§4.3). The revision byte follows the design, not the release: Allegro 17.4 S037–S039 writes both `0x00140902` (g14.09) and `0x00141502` (g14.14) files.
 
 † Not verified against real files.
 
@@ -300,7 +299,7 @@ Known values as listed; meaning unknown. It does not follow the release that wro
 | g≤12 → g13.00 † | Unknown. No g≤12 layout is known. |
 | g13.04 † | `0x1F` sub-record stride 240 → 280 bytes |
 | g13.0C † | `0x23` 68 → 84 bytes; `0x2B` 68 → 72; `0x1E` length word moves from `+0x10` (w4) to `+0x14` (w5); `0x36` disc `0x02` item +12 |
-| g13.10 † | `0x12` 24 → 28; `0x2A` entries 36 → 12 bytes; `0x1C` header 72 → 76 bytes |
+| g13.10 † | `0x12` 24 → 28; `0x2A` entries 36 → 12 bytes; `0x1C` header 80 → 84 bytes, fixed slots 10 → 11 |
 | g13.15 † | `0x38` 64 → 52 |
 | g14.04 | Most records grow by 4–8 bytes; new `0x1C` layout; `0x03` header 16 → 24 bytes; 4-byte tails on `0x1D` and the in-stream `0x3B` †; `0x1E` header 24 → 28 bytes; `0x36` header 28 → 32 |
 | g14.09 | `0x04`, `0x09`, `0x0A`, `0x0C`, `0x0D`, `0x0F`, `0x10`, `0x11`, `0x12`, `0x23`, `0x26`, `0x30`, `0x38`, `0x3A` grow; `0x20` 40 → 80; `0x2A` head 8 → 12; `0x31` fixed part 24 → 28; `0x36` header 32 → 36; `0x37` becomes variable; `0x3C` count moves `+0x08` (w2) → `+0x0C` (w3) |
@@ -353,7 +352,7 @@ No known family frames g14.00 files.
 | String table | At `0x1200`, usual entry format, but ids are pointer-like, ascending and not consecutive |
 | `max_key` (`0x138`) | Pointer-like, same magnitude |
 | Record stream | Does not frame under any known family |
-| Attachment records | 176-byte header: the payload starts at `+0xB0` (w44) (180 in every other family) |
+| Attachment records | 176-byte header: the payload starts at `+0xB0` (w44), as before g14.04 (180 from g14.04 on) |
 | Version string | `batv17-0…`, `padv17-0…` |
 
 **Unconfirmed:** an early generation-`0x14` database revision that stored raw object addresses in place of keys. Its record layout: Unknown.
@@ -380,13 +379,13 @@ The role does not depend on the family. Allegro's DBDoctor rebuilds a missing se
 
 # 2. Header
 
-**Corrections**
+**Points that are easy to misread**
 
-- *Earlier reading:* the header lists start at `0x3C` (`0x60` in "18.x") as `[tail][head]` pairs. *Fact:* the start offsets are right, but each pair is `[sentinel][head]`. The sentinel is not a tail pointer: it is a reserved id, `B + i` for list `i`, and every chain on the list ends by pointing at it. There are 23 pairs in g14.xx, 24 in g15.00 and 28 in g15.02 and g16.01.
-- *Earlier reading:* the `0x27` record runs to the header offset at `0x18C` (`0x28` in g15.00). *Fact:* that word holds the end of the record stream **plus one**. The byte at `word − 1` is the type byte of the first attachment record (§4.7).
-- *Earlier reading:* the layer map is at `0x42C + 8·class` as `[0x2A key][unknown]`. *Fact:* the pairs start at `0x428`: `[built-in subclass count][0x2A key]` at `0x428 + 8·class`. Read from `0x42C`, the "unknown" word is the next class's count.
-- *Earlier reading:* classes 5, 6, 12, 15, 18 and 19–24 share the ETCH list. *Fact:* confirmed. These eleven classes always hold the same `0x2A` key, and no other class shares a key.
-- *Earlier reading:* the string count is at `0x194` (`0x34` in "18.x"). *Fact:* confirmed. A second word gives the table's byte length: `0x198` (g14.xx) and `0x38` (g15.00, g15.02, g16.01).
+- The header lists start at `0x3C` (`0x60` in g15.00, g15.02 and g16.01) as `[sentinel][head]` pairs. The sentinel is not a tail pointer: it is a reserved id, `B + i` for list `i`, and every chain on the list ends by pointing at it. There are 23 pairs in g14.xx, 24 in g15.00 and 28 in g15.02 and g16.01.
+- The header word at `0x18C` (`0x28` in g15.00) holds the end of the record stream, where the `0x27` record ends, **plus one**. The byte at `word − 1` is the type byte of the first attachment record (§4.7).
+- The layer map pairs start at `0x428`: `[built-in subclass count][0x2A key]` at `0x428 + 8·class`. Read from `0x42C`, each pair appears as `[0x2A key][next class's count]`.
+- Classes 5, 6, 12, 15, 18 and 19–24 share the ETCH list. These eleven classes always hold the same `0x2A` key, and no other class shares a key.
+- The string count is at `0x194` (`0x34` in g15.00, g15.02 and g16.01). A second word gives the table's byte length: `0x198` (g14.xx) and `0x38` (g15.00, g15.02, g16.01).
 
 All offsets in this section are absolute file offsets. "Design units" are the integer coordinate units of §2.8. Columns: **g14.xx** covers generation `0x14` (g14.00, g14.04, g14.09, g14.14); g13.xx † are assumed to share that layout. The **g16.01** column also covers g15.02 (§1.5).
 
@@ -685,10 +684,10 @@ Allegro rejects a file whose `0x20` disagrees with its length as truncated. No h
 
 # 3. Strings
 
-**Corrections**
+**Points that are easy to misread**
 
-- *Earlier reading:* the string table is at `0x1200`, its count at `0x194` (`0x34` in "18.x"), entries `[u32 id][NUL-terminated text padded to 4]`. *Fact:* confirmed for boards and drawings, with three additions. `.psm` and `.pad` files start the table at `0x5F8` with an extra leading entry. A second header word gives the table's byte length (`0x198`; `0x38` in g15.00, g15.02 and g16.01). The first record of the stream starts at the first 4-byte boundary after the table.
-- *Earlier reading:* keys are unique. *Fact:* string ids and record keys are one numbering space, and no string id equals a record key. Ids below the first string id are reserved (§3.3).
+- In boards and drawings the string table is at `0x1200`, its count at `0x194` (`0x34` in g15.00, g15.02 and g16.01), with entries `[u32 id][NUL-terminated text padded to 4]`. `.psm` and `.pad` files start the table at `0x5F8` with an extra leading entry. A second header word gives the table's byte length (`0x198`; `0x38` in g15.00, g15.02 and g16.01). The first record of the stream starts at the first 4-byte boundary after the table.
+- Keys are unique across strings and records: string ids and record keys are one numbering space, and no string id equals a record key. Ids below the first string id are reserved (§3.3).
 
 Header offsets are absolute file offsets. g13.xx † are assumed to use the g14.xx layout.
 
@@ -775,15 +774,15 @@ Built-in subclass names are not stored in the file; only user-defined subclass n
 
 # 4. Framing
 
-**Corrections**
+**Points that are easy to misread**
 
-- *Earlier reading:* blocks run back to back to EOF or to zero padding. *Fact:* records run back to back, each on a 4-byte boundary, from the end of the string table to the end-of-stream word minus 1 (`0x18C`; `0x28` in g15.00 and g16.01). A chain of attachment records follows and runs to EOF. Correctly sized records leave no zero padding.
-- *Earlier reading:* byte 0 is the type; byte 1 is 0 or 2. *Fact:* confirmed, with one more value: `0x80`, which is rare. Byte 0 never has bit 7 set.
-- *Earlier reading:* the key is in word 1, except `0x21` (word 2) and `0x2A` (last word); `0x27` and `0x3B` are keyless. *Fact:* confirmed, except that `0x35` has a key at `+0x78` (w30). `0x27` has no key. `0x3B` never occurs inside the record stream.
-- *Earlier reading:* keys are unique. *Fact:* confirmed: no two records in a file share a key.
-- *Earlier reading:* six layout families. *Fact:* record sizes change at g13.04, g13.0C, g13.10, g13.15, g14.04, g14.09, g14.14, g15.00, g15.02 and g16.01 (§1.3, §20).
-- *Earlier reading:* `0x27` runs to the header offset at `0x18C` (`0x28` in g15.00). *Fact:* it ends one byte earlier, where the first attachment record starts.
-- *Earlier reading:* `0x21` holds zipped Constraint Manager XML. *Fact:* no `0x21` record holds a ZIP, zlib or XML stream. Constraint Manager XML is in attachment records: `DBAttachFile` (a ZIP of the constraint sets) and `CMDBbase` (a ZIP, an older snapshot). `CMFDBAttachment` is not Constraint Manager data: it is the Cadence material library (§14.12, §16.7).
+- Records run back to back, each on a 4-byte boundary, from the end of the string table to the end-of-stream word minus 1 (`0x18C`; `0x28` in g15.00 and g16.01). A chain of attachment records follows and runs to EOF. Correctly sized records leave no zero padding.
+- Byte 0 is the type; byte 1 is 0, 2 or, rarely, `0x80`. Byte 0 never has bit 7 set.
+- The key is in word 1, except `0x21` (word 2), `0x2A` (last word) and `0x35` (`+0x78`, w30). `0x27` has no key. `0x3B` never occurs inside the record stream.
+- Keys are unique: no two records in a file share a key.
+- Record sizes change at g13.04, g13.0C, g13.10, g13.15, g14.04, g14.09, g14.14, g15.00, g15.02 and g16.01 (§1.3, §20).
+- `0x27` ends one byte before the header offset at `0x18C` (`0x28` in g15.00), where the first attachment record starts.
+- No `0x21` record holds a ZIP, zlib or XML stream. Constraint Manager XML is in attachment records: `DBAttachFile` (a ZIP of the constraint sets) and `CMDBbase` (a ZIP, an older snapshot). `CMFDBAttachment` is not Constraint Manager data: it is the Cadence material library (§14.12, §16.7).
 
 Offsets in this section are bytes from the start of the record; the type byte is `+0x00`. Header offsets are absolute.
 
@@ -828,6 +827,8 @@ There is no generic way to size a record. No length field is shared by all types
 - `0x21` holds its own total length (u32 at `+0x04` (w1)).
 - `0x27` runs to the end-of-stream word minus 1.
 - Every other type has a fixed size or a size computed from fields at known offsets. Both depend on the type and the label.
+
+The sizes of g13.0C, g13.10 and g13.15 are verified by framing: 75 boards (6, 10 and 59) walk record by record to the exact end of the stream with no key repeated, so a † on a g13 column of a size table applies to g13.00 and g13.04 only. The one board of each of those two families on hand does not frame.
 
 A record of an unknown type cannot be skipped. Software can only search forward for a place where several consecutive records parse (§4.9). Such a search can lock onto text that happens to look like records, for example inside `0x1E` topology text.
 
@@ -889,7 +890,7 @@ Total record size in bytes, type byte included.
 | --- | --- | --- |
 | `0x03` | g14.04+: `24 + P`; g13.xx †: `16 + P` | Subtype `s` = `u8(+0x10)` (g13.xx: `+0x0C` (w3)); size `z` = `u16(+0x12)` (g13.xx: `+0x0E`); payload at `+0x18` (w6) (g13.xx: `+0x10` (w4)). `P` by subtype: `0x65` → 0; `0x64`, `0x66`, `0x67`, `0x6A` → 4; `0x69` → 8; `0x68`, `0x6B`, `0x6D`, `0x6E`, `0x6F`, `0x71`, `0x73`, `0x78` → `ceil4(z)`; `0x6C` → `4 + 4·u32(payload)`; `0x70`, `0x74` → `4 + u16(payload + 2) + 4·u16(payload)`; `0xF6` → 80; any other → `z` when `z` is 4 or 8 (other values: unsizable). |
 | `0x1C` g14.04+ | `16 + h + (21 + 4·L)·36 + 40·T` | `h` = 208 (g15.00, g15.02, g16.01) or 176 (g14.04–g14.14); `T` = `u8(+0x02)`; `L` = `u16(+0x2C)` |
-| `0x1C` g13.xx † | `16 + b + (F + 3·L − 1)·28 + 24 + 32·T` | `b` = 76 (g13.10+) or 72; `F` = 11 (g13.10+) or 10; `T` = `u8(+0x02)`; `L` = `u16(+0x30)` |
+| `0x1C` g13.xx | `b + (F + 3·L)·28` | `b` = 84 (g13.10+) or 80; `F` = 11 (g13.10+) or 10; `L` = `u16(+0x32)`. Verified by framing from g13.0C on (§10.4) |
 | `0x1D` | `24 + 256·u16(+0x14) + 56·u16(+0x16)`, plus 4 from g14.04 | |
 | `0x1E` | g14.04–g15.00: `28 + ceil4(n)`. g16.01: `32 + ceil4(n)`. g13.0C–g13.15 †: `24 + ceil4(n)`. g13.00–g13.04 †: `20 + ceil4(u32(+0x10))`. | `n` = `u32(+0x14)` (w5), the text length including its closing NUL; 0 for a record without text. Text starts at `+0x1C` (w7) in g14.04–g15.00 and at `+0x20` (w8) in g16.01, and is followed only by zero padding to a multiple of 4; the record has no tail. The text is a parenthesised topology description starting `(SKIDL` (§14.4). Kind byte `u8(+0x02)` ∈ {0, 2, 3, 4}; only kind 0 carries text. |
 | `0x1F` | `28 + N·S + E`, `N` = `u16(+0x1A)` | `(S, E)` = (384, 8) g14.14+; (280, 8) g14.04–g14.09; (280, 4) g13.04–g13.15 †; (240, 4) g13.00 † |
@@ -990,10 +991,10 @@ A chain of attachment records runs from `end − 1` to the end of the file, back
 | `+0xB0` (w44) | u8 × 4 | `+0xB0` (w44), `+0xB1` = 0; `+0xB2` ∈ {0, 1}; `+0xB3` ∈ {0, 4}; meaning unknown |
 | `+0xB4` (w45) | bytes | Payload, `n` bytes, zero-padded to a multiple of 4 |
 
-- Record length = `180 + ceil4(n)`.
+- Record length = header + `ceil4(n)`. The header is 180 bytes from g14.04 on and 176 bytes before (g13.0C to g13.15): there the payload starts at `+0xB0` (w44) and the four bytes at `+0xB0` are absent. With that length the chain ends exactly at the end of the file on 129 of 143 boards from g14.04 on and on 66 of 68 earlier ones; with the other length, on none.
 - In `.brd` files the chain ends exactly at the end of the file.
 - Old library parts may add zero fill up to a 1 KiB multiple after the chain; the header word `0x20` excludes it (§2.11).
-- g14.00 files use a 176-byte header: their payload starts at `+0xB0` (w44) (§1.5).
+- g14.00 files also use the 176-byte header (§1.5).
 - Names and payload contents: §16. Release information in two of them: §1.2.
 
 ## 4.8 Padding
@@ -1098,14 +1099,14 @@ The two words of `0x3E` at `+0x14` and `+0x20` (§5b.32) are not the auxiliary w
 
 # 5a. Block types 0x01–0x1F
 
-**Corrections**
+**Points that are easy to misread**
 
-- *Earlier reading:* byte 0 is the type and byte 1 is 0 or 2. *Fact:* true for every type in this range. Byte 1 is 2 only on `0x01`, `0x05`, `0x0E`, `0x14`, `0x15`–`0x17` and `0x1B`, and only on a small minority of those records (5a.2). What 2 means: **Unknown.**
-- *Earlier reading:* the key is in word 1, and keys are unique. *Fact:* true. Every type in this range keeps its key at `+0x04` (w1), none is keyless, and no two records share a key.
-- *Earlier reading:* there are six layout families. *Fact:* in this range there are five layouts from g14.04 on: g14.04, g14.09, g14.14, g15.00 and g16.01. g14.09 and g14.14 differ only in the `0x1F` row stride, g14.14 and g15.00 only in the `0x1C` prologue, g15.00 and g16.01 only in `0x0F` and `0x1E`. g14.04 differs from g14.09 in nine types. The g13.xx families † add further variants (5a.3).
-- *Earlier reading:* byte 2 is the class and byte 3 the subclass. *Fact:* true only for `0x05`, `0x09`, `0x0A`, `0x0C`, `0x0E` and `0x14`. On `0x01` and `0x15`–`0x17` byte 2 is 0 and byte 3 holds flags; the parent record carries the layer. `0x03` uses bytes 2–3 as a property code, `0x1C` as trailer count and start layer, `0x1D`, `0x1E` and `0x1F` byte 2 as a kind (5a.2).
-- *Earlier reading:* `0x03` is `[0x03|code<<16][key][next][owner, 17.x+][subtype|len<<16][0, 17.x+]` then the value, and subtype `0x68` is a string. *Fact:* nearly right. The subtype is the byte at `+0x10` alone; byte `+0x11` is a separate flag byte; the length is the u16 at `+0x12`. The word at `+0x14` is not always 0 (it is the auxiliary word, §4.10). The value starts at `+0x18`. `0x68` is the only text subtype; `0x6B`, `0x6E`, `0x71` and `0x73` are length-counted binary.
-- *Earlier reading:* records follow each other back to back. *Fact:* true for every type in this range, but only with the right `0x1E` size: the length is the u32 at `+0x14` in every family from g14.04 on, and the record is `0x1C + ceil4(length)` bytes (g14.04–g15.00) or `0x20 + ceil4(length)` (g16.01).
+- Byte 0 is the type and byte 1 is 0 or 2 for every type in this range. Byte 1 is 2 only on `0x01`, `0x05`, `0x0E`, `0x14`, `0x15`–`0x17` and `0x1B`, and only on a small minority of those records (5a.2). What 2 means: **Unknown.**
+- Every type in this range keeps its key at `+0x04` (w1), none is keyless, and no two records share a key.
+- In this range there are five layouts from g14.04 on: g14.04, g14.09, g14.14, g15.00 and g16.01. g14.09 and g14.14 differ only in the `0x1F` row stride, g14.14 and g15.00 only in the `0x1C` prologue, g15.00 and g16.01 only in `0x0F` and `0x1E`. g14.04 differs from g14.09 in nine types. The g13.xx families † add further variants (5a.3).
+- Byte 2 is the class and byte 3 the subclass only for `0x05`, `0x09`, `0x0A`, `0x0C`, `0x0E` and `0x14`. On `0x01` and `0x15`–`0x17` byte 2 is 0 and byte 3 holds flags; the parent record carries the layer. `0x03` uses bytes 2–3 as a property code, `0x1C` as trailer count and start layer, `0x1D`, `0x1E` and `0x1F` byte 2 as a kind (5a.2).
+- `0x03` is `[0x03|code<<16][key][next][owner]`, then the subtype, which is the byte at `+0x10` alone; byte `+0x11` is a separate flag byte; the length is the u16 at `+0x12`. The word at `+0x14` is the auxiliary word (§4.10), not always 0. The value starts at `+0x18`. `0x68` is the only text subtype; `0x6B`, `0x6E`, `0x71` and `0x73` are length-counted binary.
+- Records of every type in this range follow each other back to back, given the right `0x1E` size: the length is the u32 at `+0x14` in every family from g14.04 on, and the record is `0x1C + ceil4(length)` bytes (g14.04–g15.00) or `0x20 + ceil4(length)` (g16.01).
 
 ## 5a.1 Conventions
 
@@ -1242,8 +1243,8 @@ g15.02 (magic `0x00150200`, §1.5) uses the g15.00 size for the types of this ra
 | Symbol | Rule |
 | --- | --- |
 | P (`0x03`) | Payload size, from the subtype at `+0x10` (g13.xx †: `+0x0C`) and the length u16 at `+0x12` (g13.xx †: `+0x0E`); table 5a-03 |
-| F1 † | `364 + 84·L + 32·T`, L = u16 `+0x30` |
-| F2 † | `396 + 84·L + 32·T`, L = u16 `+0x30` |
+| F1 | `360 + 84·L`, L = u16 `+0x32` († for g13.00 and g13.04) |
+| F2 | `392 + 84·L`, L = u16 `+0x32` |
 | F3 | `192 + 36·(21 + 4·L) + 40·T`, L = u16 `+0x2C`, T = byte `+0x02` |
 | F4 | `224 + 36·(21 + 4·L) + 40·T` |
 | M (`0x1D`) | `56·L + 256·V`, V = u16 `+0x14`, L = u16 `+0x16` |
@@ -1694,7 +1695,7 @@ A padstack definition. Pads and drill meaning are in §10.
 | `+0x10` (w4) | same | Second name | usually the string id of the empty string, else 0 or a non-string value; rarely a non-empty string (§10.3) | |
 | `+0x14` (w5) | same | Known values: 0, or a string id; meaning unknown | u32 | |
 | `+0x18` (w6) | same | Attribute chain | key → `0x03`, or 0 | usually set |
-| `+0x1C` | same | Type flags, a bit field (not an enum): `0x01` partial span, `0x02` no drill and one layer, `0x04` drilled, `0x08`/`0x10` unknown, `0x20` **Unconfirmed:** non-plated | u8 | usually `0x0A`; §10.3 |
+| `+0x1C` | same | Type flags, a bit field (not an enum): `0x01` partial span, `0x02` no drill and one layer, `0x04` drilled, `0x08`/`0x10` unknown, `0x20` unknown | u8 | usually `0x0A`; §10.3 |
 | `+0x1D` | same | Known values: 0, 1, 4; meaning unknown. A separate byte, not part of `+0x1C` | u8 | |
 | `+0x1E` | same | Attribute flags (bit field) | u8 | Known values: 0, `0x20`, `0x21`, `0x01`, `0x23`, `0x03`, `0x29`, `0x24`; §10.3 |
 | `+0x1F` | same | 0 | u8 | |
@@ -1924,22 +1925,22 @@ Layer record: field i at `+4·i`, i32 in board units. At stride 280 indices 70�
 
 This section describes every record type from `0x20` to `0x3E`, one type at a time. Framing rules shared by all records (walking, padding, keys in general) are in §4. Types below `0x20` are in §5a.
 
-## Corrections
+## Points that are easy to misread
 
-| Earlier reading | Fact |
-| --- | --- |
-| Byte 0 is the type; byte 1 is 0 or 2. | True for every record of type `0x20` and above, with one exception: a few `0x2C` records carry byte 1 = `0x80`. What 2 means is **Unknown.** It is not tied to a class: on `0x28` shapes it occurs on many different classes. |
-| Class is in byte 2 and subclass in byte 3. | Only for `0x20`, `0x24`, `0x28`, `0x29`, `0x2E`, `0x30`, `0x31`, `0x32`, `0x34` and `0x3A` (and byte 2 of `0x33`). Bytes 2–3 mean something else in `0x21` (subtype, revision), `0x2A` (u16 entry count), `0x2C` (group kind, flag), `0x2D` (side, copper index), `0x36` (u16 discriminator) and `0x38` (byte 3 = film sequence). In `0x23`, `0x2B`, `0x2F`, `0x3E` and byte 3 of `0x33` they hold small values of unknown meaning. In `0x26`, `0x27`, `0x35`, `0x37`, `0x39` and `0x3C` they are constant or nearly so. |
-| The key is word 1, except `0x21` (word 2) and `0x2A` (last word); `0x27` and `0x3B` have no key. | Also `0x35`: its key is at `+0x78` (w30). Its word 1 holds the sentinel word of header list 18. Rows of `0x36` discriminator `0x10` carry their own keys, drawn from the same key space. |
-| Keys are unique. | True for every type in this section, including `0x21` ids, `0x35`, `0x3E` and `0x36` row keys. |
-| Six layout families. | For these types the layouts change at g13.0C, g13.10, g13.15, g14.04, g14.09, g14.14, g15.00, g15.02 and g16.01. See the size table and §20. |
-| `0x27` runs to the header offset at `0x18C` (`0x28` in g15.00 and later). | It ends one byte earlier. The byte at that offset − 1 is the `0x3B` tag of the first attachment. |
-| `0x21` holds zipped Constraint Manager XML. | No `0x21` record holds a ZIP archive, a gzip or zlib stream, or XML text. Constraint Manager XML is in the attachments `DBAttachFile` (ZIP of the constraint sets) and `CMDBbase` (ZIP, an older snapshot) (§14.12). `CMFDBAttachment` is plain XML of the Cadence material library, not Constraint Manager data; `wire_profile_definitions.xml` is plain XML (§16.7). |
-| Layer map at `0x42C + 8·class` = `[0x2A key][unknown]`. | Every non-zero word at `0x42C + 8·class` is the key of a `0x2A` record. The pair layout is in §2 and §9. |
-| Layer entry = `[name id][flags][0]`, or a 32-byte inline name before 16.5. | From g14.04 an entry is three words: name string id, a second word, a third word. The second word is a flag word only in the conductor list. The third word is not always 0. Before g13.10 an entry is 36 bytes; its contents are **Unknown.**† |
-| Flag `0x8000` means routable. | `0x8000` marks a signal conductor. A plane conductor carries `0x0100` instead. |
-| Classes 5, 6, 12, 15, 18 and 19–24 share ETCH. | True. All of them name the same `0x2A` record. |
-| Films chain `0x38` → `0x39` → `0x3A`. | True. The `0x3A` chain ends on its `0x39`, not on 0. |
+| Fact |
+| --- |
+| Byte 0 is the type; byte 1 is 0 or 2 for every record of type `0x20` and above, with one exception: a few `0x2C` records carry byte 1 = `0x80`. What 2 means is **Unknown.** It is not tied to a class: on `0x28` shapes it occurs on many different classes. |
+| Class is in byte 2 and subclass in byte 3 only for `0x20`, `0x24`, `0x28`, `0x29`, `0x2E`, `0x30`, `0x31`, `0x32`, `0x34` and `0x3A` (and byte 2 of `0x33`). Bytes 2–3 mean something else in `0x21` (subtype, revision), `0x2A` (u16 entry count), `0x2C` (group kind, flag), `0x2D` (side, copper index), `0x36` (u16 discriminator) and `0x38` (byte 3 = film sequence). In `0x23`, `0x2B`, `0x2F`, `0x3E` and byte 3 of `0x33` they hold small values of unknown meaning. In `0x26`, `0x27`, `0x35`, `0x37`, `0x39` and `0x3C` they are constant or nearly so. |
+| The key is word 1, except `0x21` (word 2), `0x2A` (last word) and `0x35` (`+0x78`, w30); `0x27` and `0x3B` have no key. Word 1 of `0x35` holds the sentinel word of header list 18. Rows of `0x36` discriminator `0x10` carry their own keys, drawn from the same key space. |
+| Keys are unique for every type in this section, including `0x21` ids, `0x35`, `0x3E` and `0x36` row keys. |
+| For these types the layouts change at g13.0C, g13.10, g13.15, g14.04, g14.09, g14.14, g15.00, g15.02 and g16.01. See the size table and §20. |
+| `0x27` ends one byte before the header offset at `0x18C` (`0x28` in g15.00 and later). The byte at that offset − 1 is the `0x3B` tag of the first attachment. |
+| No `0x21` record holds a ZIP archive, a gzip or zlib stream, or XML text. Constraint Manager XML is in the attachments `DBAttachFile` (ZIP of the constraint sets) and `CMDBbase` (ZIP, an older snapshot) (§14.12). `CMFDBAttachment` is plain XML of the Cadence material library, not Constraint Manager data; `wire_profile_definitions.xml` is plain XML (§16.7). |
+| Every non-zero word at `0x42C + 8·class` is the key of a `0x2A` record. The pair layout is in §2 and §9. |
+| From g14.04 an entry is three words: name string id, a second word, a third word. The second word is a flag word only in the conductor list. The third word is not always 0. Before g13.10 an entry is 36 bytes; its contents are **Unknown.**† |
+| `0x8000` marks a signal conductor. A plane conductor carries `0x0100` instead. |
+| Classes 5, 6, 12, 15, 18 and 19–24 share ETCH: all of them name the same `0x2A` record. |
+| Films chain `0x38` → `0x39` → `0x3A`. The `0x3A` chain ends on its `0x39`, not on 0. |
 
 ## How to read this section
 
@@ -2036,7 +2037,7 @@ This section describes every record type from `0x20` to `0x3E`, one type at a ti
 
 ## 5b.3 Patterns shared by these types
 
-**Word 0.** Byte 0 is the type. Byte 1 is 0 or 2 (see Corrections). Bytes 2–3 per type:
+**Word 0.** Byte 0 is the type. Byte 1 is 0 or 2 (see Points that are easy to misread). Bytes 2–3 per type:
 
 | Type | Byte 2 | Byte 3 |
 | --- | --- | --- |
@@ -2830,6 +2831,8 @@ A member container of a group, with a fixed capacity.
 
 A group with more members than one container holds uses several containers linked through `+0x0C` (forward) and `+0x08` (back). Some slots below the count are 0.
 
+Over 20,747 records read (11,185 up to g14.04, 9,562 from g14.09), `+0x18` never holds a record key, nor does `+0x1C` from g14.09 on; in each of the 100 full containers from g14.09 on, the last slot (`+0x1C` + 4 × capacity) holds a key.
+
 ## 5b.27 `0x38` ARTWORK FILM
 
 One artwork film (§15).
@@ -2941,10 +2944,10 @@ A 44-byte record that exists only in g16.01 files. Allegro's name for it is **Un
 
 Units and coordinates, line segments, arcs, the chains that tie them to their owners, rectangles, the double-stored rotation, and the transform from footprint to board.
 
-## Corrections
+## Points that are easy to misread
 
-1. **Earlier reading:** byte 2 of a record is the class and byte 3 the subclass. **Fact:** not on geometry primitives. On `0x15`/`0x16`/`0x17` segments and `0x01` arcs, byte `+0x02` is always 0 and byte `+0x03` is a flag byte (bit `0x40` = clockwise on arcs). A segment or arc takes its layer from the record that owns its chain (§6.7). On `0x2D` placements, byte `+0x02` is the side byte and byte `+0x03` a layer index (§6.11).
-2. **Earlier reading:** the key is in word 1. **Fact:** true for every record in this section. Words 2 and 3 hold `next` and the owner.
+1. On `0x15`/`0x16`/`0x17` segments and `0x01` arcs, byte `+0x02` is always 0 and byte `+0x03` is a flag byte (bit `0x40` = clockwise on arcs). A segment or arc takes its layer from the record that owns its chain (§6.7). On `0x2D` placements, byte `+0x02` is the side byte and byte `+0x03` a layer index (§6.11).
+2. The key is in word 1 for every record in this section. Words 2 and 3 hold `next` and the owner.
 
 ## 6.1 Units and scaling
 
@@ -3346,11 +3349,11 @@ A drill legend is a `0x2C` group whose members (through a `0x37`) include `0x30`
 
 The `0x30` TEXT and `0x31` TEXT LINE record pair, the style word, the text-block (font size) table, and how text extents and flips work.
 
-## Corrections
+## Points that are easy to misread
 
-1. **Earlier reading:** strings live in the string table at `0x1200` as `[u32 id][NUL-terminated text padded to 4]`. **Fact:** board text does not use the string table. Each `0x31` TEXT LINE carries its own characters, NUL-terminated, padded so the record length is a multiple of 4 (§7.6). Text may contain bytes above `0x7E` and a line feed; the string table never does.
-2. **Earlier reading:** byte 2 is the class and byte 3 the subclass. **Fact:** true for `0x30` and `0x31`, and **both** records of a text carry the pair. They must be equal; Allegro's DBDoctor reports `SPMHA1-127 Illegal subclass` when they differ.
-3. **Earlier reading:** the key is in word 1. **Fact:** true for both records. On `0x31`, word 2 (`+0x08`) is the owning `0x30`, not a `next` link.
+1. Board text does not use the string table. Each `0x31` TEXT LINE carries its own characters, NUL-terminated, padded so the record length is a multiple of 4 (§7.6). Text may contain bytes above `0x7E` and a line feed; the string table never does.
+2. Byte 2 is the class and byte 3 the subclass for `0x30` and `0x31`, and **both** records of a text carry the pair. They must be equal; Allegro's DBDoctor reports `SPMHA1-127 Illegal subclass` when they differ.
+3. The key is in word 1 for both records. On `0x31`, word 2 (`+0x08`) is the owning `0x30`, not a `next` link.
 
 ## 7.1 The record pair
 
@@ -3556,11 +3559,11 @@ Drill-legend figures with code 0 draw one character (`+0x18`), centred, height =
 
 `0x28` SHAPE, `0x34` VOID, `0x20` PATCH SET, and the records that make a shape dynamic, connected, owned and filled.
 
-## Corrections
+## Points that are easy to misread
 
-1. **Earlier reading:** classes 5, 6, 12, 15, 18 and 19–24 share the ETCH layer list. **Fact (for shapes):** sharing the list does not make a shape copper. Only class 6 (ETCH) and class 20 (ANTI_ETCH) shapes are copper. Class 21 (BOUNDARY) shapes are the user-drawn outlines of dynamic shapes: every dynamic-shape descriptor names a class-21 shape, and its copper is a separate set of class-6 fills. Class 22 (CONSTRAINT_REGION) shapes are unfilled region outlines (flags always 0). Their subclass indexes the copper list, but they hold no copper.
-2. **Earlier reading:** class 10 is PACKAGE KEEPIN and class 14 ROUTE KEEPIN (guessed). **Fact:** §9 names them so. A board has at most one class-14 shape (the route keep-in) and at most one class-10 shape (the package keep-in).
-3. **Earlier reading:** byte 2 is the class and byte 3 the subclass. **Fact:** true for `0x28`, `0x34` and `0x20`. A void and a patch set carry the same class and subclass as their shape.
+1. Classes 5, 6, 12, 15, 18 and 19–24 share the ETCH layer list, but sharing the list does not make a shape copper. Only class 6 (ETCH) and class 20 (ANTI_ETCH) shapes are copper. Class 21 (BOUNDARY) shapes are the user-drawn outlines of dynamic shapes: every dynamic-shape descriptor names a class-21 shape, and its copper is a separate set of class-6 fills. Class 22 (CONSTRAINT_REGION) shapes are unfilled region outlines (flags always 0). Their subclass indexes the copper list, but they hold no copper.
+2. Class 10 is PACKAGE KEEPIN and class 14 ROUTE KEEPIN (§9). A board has at most one class-14 shape (the route keep-in) and at most one class-10 shape (the package keep-in).
+3. Byte 2 is the class and byte 3 the subclass for `0x28`, `0x34` and `0x20`. A void and a patch set carry the same class and subclass as their shape.
 
 ## 8.1 Records involved
 
@@ -3835,16 +3838,16 @@ The layer is always the shape's own class and subclass.
 
 # 9. Layers
 
-## Corrections
+## Points that are easy to misread
 
-- *Earlier reading:* the layer map at `0x42C + 8·class` is `[0x2A key][unknown]`. *Fact:* the class table starts at `0x428`. Each pair is `[built-in subclass count][0x2A key]`. Read from `0x42C`, the "unknown" word is the next class's count (§2.6, 9.2).
-- *Earlier reading:* a layer entry is `[name id][flags][0]`. *Fact:* the name id is right on every entry. The second word is a flag word only in the ETCH list; in other lists it is mostly 0 and otherwise holds stale values. The third word is 0 in the ETCH list but encodes a layer copy in the lists of classes 2, 3, 13, 16, 17 and 25 (9.6).
-- *Earlier reading:* before 16.5 an entry is a 32-byte inline name plus flags. *Fact:* entries before g13.10 are 36 bytes long; their fields are **Unknown.**†
-- *Earlier reading:* `0x8000` means "routable". *Fact:* `0x8000` marks a signal conductor. A plane carries `0x0100` instead. The first conductor adds `0x80000` (TOP), the last `0x100000` (BOTTOM). Seven more bits occur (9.6).
-- *Earlier reading:* classes 5, 6, 12, 15, 18 and 19–24 share the ETCH list. *Fact:* true.
-- *Earlier reading:* class in byte 2, subclass in byte 3. *Fact:* true on the layered record types listed in 9.1. On `0x32`, `0x33`, `0x2E`, `0x2D` and some others those bytes mean something else.
-- *Earlier reading:* subclasses below the list count index the list; higher ones are fixed. *Fact:* user subclasses index the list from 0. Fixed subclasses are only the top *n* codes ending at `0xFD`, where *n* is the class's built-in count (9.4).
-- *Earlier reading:* codes 10 PACKAGE KEEPIN and 14 ROUTE KEEPIN are guesses; 0, 8, 20, 21, 22 and 24 are unknown. *Fact:* 10 and 14 are right. 0 is unused, 8 is ANALYSIS, 20 ANTI_ETCH, 21 BOUNDARY, 22 CONSTRAINT_REGION. The names of 23, 24, 25 and 27 are **Unknown**: two candidate name sets exist and neither is confirmed (9.3).
+- The class table starts at `0x428`. Each pair is `[built-in subclass count][0x2A key]`. Read from `0x42C`, each pair appears as `[0x2A key][next class's count]` (§2.6, 9.2).
+- The first word of every layer entry is the name id. The second word is a flag word only in the ETCH list; in other lists it is mostly 0 and otherwise holds stale values. The third word is 0 in the ETCH list but encodes a layer copy in the lists of classes 2, 3, 13, 16, 17 and 25 (9.6).
+- Entries before g13.10 are 36 bytes long; their fields are **Unknown.**†
+- `0x8000` marks a signal conductor. A plane carries `0x0100` instead. The first conductor adds `0x80000` (TOP), the last `0x100000` (BOTTOM). Seven more bits occur (9.6).
+- Classes 5, 6, 12, 15, 18 and 19–24 share the ETCH list.
+- Class is in byte 2 and subclass in byte 3 on the layered record types listed in 9.1. On `0x32`, `0x33`, `0x2E`, `0x2D` and some others those bytes mean something else.
+- User subclasses index the list from 0. Fixed subclasses are only the top *n* codes ending at `0xFD`, where *n* is the class's built-in count (9.4).
+- Class 10 is PACKAGE KEEPIN and 14 ROUTE KEEPIN. 0 is unused, 8 is ANALYSIS, 20 ANTI_ETCH, 21 BOUNDARY, 22 CONSTRAINT_REGION. The names of 23, 24, 25 and 27 are **Unknown**: two candidate name sets exist and neither is confirmed (9.3).
 
 † Not verified against real files.
 
@@ -4208,6 +4211,7 @@ Entry `i` describes conductor `i`, from TOP (0) to BOTTOM (`n − 1`). The ETCH 
 | `0x02000000` | **Unknown** |
 
 - Exactly one of `0x8000` and `0x0100` is set on every entry that has a conductor row in the cross-section, and it matches the row type.
+- An entry without a conductor row carries neither bit. Of 144 boards read (g14.04 to g16.01), 140 have one entry per conductor or plane row: all 595 conductor entries carry `0x8000` and not `0x0100`, and all 279 plane entries the reverse. The other 4 have a longer list, whose 47 extra entries carry neither bit; on 3 of them (one design saved by three releases) the list length equals the conductor, plane and dielectric rows together, and the extra entries name the dielectric layers in stackup order. A reader that counts copper layers must skip entries with neither bit, and must still index the whole list by subclass.
 - TOP is `0x00088000` (or `0x00080100` when TOP is a plane); BOTTOM is `0x00108000`.
 - An ETCH list with all flags 0 makes DBDoctor fail its orphan check.
 
@@ -4289,6 +4293,7 @@ The stackup is a `0x36` table with discriminator `0x10`, one per board. Type `0x
 
 † Not verified against real files.
 
+- The 112-byte slot is verified on all 54 g15.00 to g16.01 boards read: every row gives a thickness below 10 mm, and on 5 of the 6 boards whose embedded Constraint Manager stackup has the same number of rows, every row's thickness equals it (22 of 28 boards for the 108-byte slot). An embedded archive can be older than the board ([cadence-constraint-manager.md](cadence-constraint-manager.md)).
 - **Slots are not contiguous.** Empty slots often sit between used ones. Read all 150 slots and skip the all-zero ones. `+0x18` is never below the highest used slot; `+0x14` usually equals the count of non-empty slots and may be smaller (freed slots keep old bytes).
 - Physical order comes from the position field, not from the slot index. Slot 0 is always the top AIR row.
 
@@ -4311,7 +4316,7 @@ g15.00, g15.02 and g16.01 use the 112-byte layout. Earlier families drop 4 bytes
 | `+0x20` | `+0x20` | u32 | default trace width (conductors) | design units |
 | `+0x24` | `+0x24` | u32 | default differential-pair gap (conductors) | design units |
 | `+0x28` | `+0x28` | u32 | material name, string id | |
-| `+0x2C` | `+0x2C` | u32 | layer name, string id. 0 on conductor rows (their names are the ETCH list entries); set on every type-5 row | |
+| `+0x2C` | `+0x2C` | u32 | layer name, string id. 0 on conductor rows (their names are the ETCH list entries); set on every type-5 row: all 22 solder mask rows read name `SOLDERMASK_TOP` or `SOLDERMASK_BOTTOM`, and none of the 2,078 rows of functions 0 to 3, 17 and 21 holds a string here | |
 | `+0x30`–`+0x3F` | `+0x30`–`+0x3B` | | Known values: almost always 0; meaning unknown | |
 | `+0x40` | `+0x3C` | f64 | thickness | metres |
 | `+0x48` | `+0x44` | f64, f64 | Known values: 0, or two values of 1–100 µm, usually equal; meaning unknown | metres |
@@ -4362,7 +4367,7 @@ Codes 4 and 6 and above do not occur. Their meaning: **Unknown.**
 | 14 | **Unknown** | 5 |
 | 15 | solder mask | 5 |
 | 16 | **Unknown** | 5 |
-| 17 | **Unknown** | 2 |
+| 17 | **Unconfirmed:** dielectric core. 16 rows read, each with an FR-4 material, on boards whose prepreg rows use 21 | 2 |
 | 18 | dielectric base | 2, 5 |
 | 20 | adhesive | 2, 5 |
 | 21 | prepreg | 2, 5 |
@@ -4411,10 +4416,10 @@ Flags B (§2.5: `0x16C` in g14.xx, `0x178` in g15.00, `0x198` in g15.02 and g16.
 
 # 10. Padstacks
 
-## Corrections
+## Points that are easy to misread
 
-- *Earlier reading:* "0x1409xx and up is 17.4". *Fact:* the padstack-adjacent record `0x1F` (with `0x36` discriminator-`0x05` rows, §4.3) splits these magics in two. `0x001409xx`, `0x00140Exx`, `0x001411xx` and `0x001412xx` (g14.09) use a 280-byte per-layer stride; `0x001414xx`, `0x001415xx` and `0x001417xx` (g14.14) use 384 bytes (10.9). Allegro 17.4 wrote files of both kinds (§1).
-- *Earlier reading:* byte 1 of a record is 0 or 2. *Fact:* for `0x1C`, byte 1 is always 0. Byte 2 is the trailer count and byte 3 the first conductor of the span (10.2, 10.5).
+- The padstack-adjacent record `0x1F` (with `0x36` discriminator-`0x05` rows, §4.3) splits the magics `0x001409xx` and up in two. `0x001409xx`, `0x00140Exx`, `0x001411xx` and `0x001412xx` (g14.09) use a 280-byte per-layer stride; `0x001414xx`, `0x001415xx` and `0x001417xx` (g14.14) use 384 bytes (10.9). Allegro 17.4 wrote files of both kinds (§1).
+- For `0x1C`, byte 1 is always 0. Byte 2 is the trailer count and byte 3 the first conductor of the span (10.2, 10.5).
 
 ---
 
@@ -4444,8 +4449,8 @@ Flags B (§2.5: `0x16C` in g14.xx, `0x178` in g15.00, `0x198` in g15.02 and g16.
 
 | Family | Record size, bytes |
 | --- | --- |
-| g13.00–g13.0C † | 16 + 72 + ((10 + 3·L) − 1)·28 + 24 + T·32 |
-| g13.10, g13.15 † | 16 + 76 + ((11 + 3·L) − 1)·28 + 24 + T·32 |
+| g13.00 †, g13.04 †, g13.0C | 80 + (10 + 3·L)·28 |
+| g13.10, g13.15 | 84 + (11 + 3·L)·28 |
 | g14.04, g14.09, g14.14 | 16 + 176 + (21 + 4·L)·36 + T·40 |
 | g15.00, g15.02, g16.01 | 16 + 208 + (21 + 4·L)·36 + T·40 |
 
@@ -4453,8 +4458,8 @@ Flags B (§2.5: `0x16C` in g14.xx, `0x178` in g15.00, `0x198` in g15.02 and g16.
 
 | Field | g14.04–g16.01 | g13.xx † |
 | --- | --- | --- |
-| L = layer count | u16 at `+0x2C` (w11) | u16 at `+0x30` |
-| T = trailer count | u8 at `+0x02` | u8 at `+0x02` |
+| L = layer count | u16 at `+0x2C` (w11) | u16 at `+0x32` (upper half of w12) |
+| T = trailer count | u8 at `+0x02` | none seen |
 
 - Byte `+0x01` is always 0. Byte `+0x02` is usually 0. When it is 1 (known in g16.01), the record carries one 40-byte trailer.
 - first + L never exceeds the ETCH length (10.5). L above 256 means the record is not a padstack.
@@ -4537,10 +4542,10 @@ A bit field, not an enum. Known values: `0x0A` (most common), `0x00`, `0x11`, `0
 | `0x04` | drilled: a record with this bit almost always has a hole |
 | `0x08` | **Unknown.** Set on most surface-mount pads (`0x0A`) and on some drilled ones |
 | `0x10` | **Unknown.** Set on most blind and buried via padstacks |
-| `0x20` | **Unconfirmed:** non-plated hole. Drilled records with this bit lack a pad larger than the hole far more often than other drilled records |
+| `0x20` | **Unknown.** It is not the plating flag: on BeagleBone Black RevC it is set on 7 of the 90 holes the board's IPC-2581 export calls plated and on none of the 26 it calls non-plated. Drilled records with this bit lack a pad larger than the hole far more often than other drilled records |
 | `0x40`, `0x80` | never set |
 
-Read the byte bit by bit; no value is an enum. `0x28` = `0x20` + `0x08`: **Unconfirmed:** a non-plated through hole (it rests on the `0x20` reading). `0x11` = `0x10` + `0x01`: a partial-span (blind or buried) padstack.
+Read the byte bit by bit; no value is an enum. `0x11` = `0x10` + `0x01`: a partial-span (blind or buried) padstack.
 
 ### Attribute flags (`+0x1E`)
 
@@ -4551,25 +4556,24 @@ Known values: `0x00` (most common), `0x20`, `0x21`, `0x01`, `0x23`, `0x03`, `0x2
 | `0x01` | drilled (almost always agrees with `+0x40` ≠ 0) |
 | `0x02` | **Unknown.** Mostly on slotted and mounting-hole padstacks |
 | `0x04`, `0x08` | **Unknown.** Rare |
-| `0x20` | **Unknown.** **Unconfirmed:** set when the padstack was edited in the design rather than loaded from the library |
+| `0x20` | plated hole. On BeagleBone Black RevC it is set on all 90 holes the board's IPC-2581 export calls plated and clear on all 26 it calls non-plated (116 of 116). It is also set on many undrilled padstacks, where it says nothing about a hole |
 
-## 10.4 `0x1C` before g14.04 †
+## 10.4 `0x1C` before g14.04
 
-**Unknown.** Two incompatible readings exist and neither is confirmed:
-
-| Field | Reading 1 | Reading 2 |
+| Field | g13.0C | g13.10, g13.15 |
 | --- | --- | --- |
-| drill diameter | `+0x10` | – |
-| slot X, Y | `+0x14`, `+0x18` | – |
-| layer count | u16 `+0x2E` | u16 `+0x30` |
-| first slot | `+0x52` (g13.10, g13.15), `+0x4E` (earlier) | `+0x5C`, `+0x58` |
-| slot size | 24 bytes, last slot 20 | 28 bytes, last slot 24 |
-| slots | 10 + 3·L (g13.00–g13.0C), 11 + 3·L (g13.10, g13.15) | same |
-| slot fields | figure byte + 3 flag bytes, width `+4`, height `+8`, offset X `+12`, offset Y `+16` | – |
+| drill diameter | `+0x10` (w4) | same |
+| layer count L | u16 `+0x32` (upper half of w12) | same |
+| header | 80 bytes (20 words) | 84 bytes (21 words) |
+| fixed slots | 10 | 11 |
+| per-layer slots | 3 per copper layer, in the order antipad, thermal relief, pad | same |
+| slot | 28 bytes (7 words): word 1 the figure code, word 2 the width, word 3 the height | same |
+| record size | 80 + (10 + 3·L)·28 | 84 + (11 + 3·L)·28 |
 
-The size rule of 10.2 follows reading 2. Fixed-slot meanings: **Unknown.**
-
-† Not verified against real files.
+- The size is verified by framing: 5,195 `0x1C` records on 75 boards (6 g13.0C, 10 g13.10, 59 g13.15) walk to the exact end of the record stream with no key repeated.
+- The drill, the layer count and the per-layer pad figures are verified by the layout comparison of §23.1 on the 16.x boards.
+- Word 0 of a slot, the slot words after the height, the meaning of each fixed slot, and the slot (oblong hole) dimensions: **Unknown.**
+- g13.00 and g13.04 †: read as g13.0C. Not verified: the one board of each family on hand does not frame.
 
 ## 10.5 Span: which conductors a padstack covers
 
@@ -4682,7 +4686,7 @@ A `.dra` that embeds a shaped padstack carries a copy of the `0x28` and points w
 | --- | --- |
 | diameter | `+0x40`; 0 = no hole |
 | slot | `+0x4C` (X), `+0x50` (Y); a slot when Y > 0. Then X > 0 and `+0x40` = min(X, Y) |
-| plating | **Unconfirmed:** type flag `0x20` (`+0x1C`) means non-plated (10.3) |
+| plating | attribute flag `0x20` (`+0x1E`) set = plated (10.3) |
 | drill symbol | 10.3 |
 | tolerances, offsets, rows/columns | **Unconfirmed** fields in 10.3 |
 | back-drill | **Unknown** (see the g15.00 words in 10.3) |
@@ -4760,10 +4764,10 @@ A `.pad` is the same container with file role 4 (§1, §2). It holds one `0x1C` 
 
 # 11. Components
 
-**Corrections**
+**Points that are easy to misread**
 
-- *Earlier reading:* byte 2 of word 0 is the class and byte 3 the subclass. *Fact:* for the component records this holds only for `0x32` (class 12, PIN). On `0x2D` byte `+0x02` is the side code and byte `+0x03` the embedded-layer index. On `0x2B` byte `+0x02` is the symbol kind. On `0x06` and `0x11` byte `+0x02` is a small code of unknown meaning. On `0x03` bytes `+0x02..+0x03` are the property code (§13).
-- *Earlier reading:* records chain through their own `next` word to 0. *Fact:* every component chain ends on its owner's key, never on 0. Two pin chains do not use word 2 at all: the footprint-pin chain links through `0x0D +0x0C` and the pad chains through `0x32 +0x18` and `0x32 +0x34`.
+- For the component records, byte 2 of word 0 is the class and byte 3 the subclass only on `0x32` (class 12, PIN). On `0x2D` byte `+0x02` is the side code and byte `+0x03` the embedded-layer index. On `0x2B` byte `+0x02` is the symbol kind. On `0x06` and `0x11` byte `+0x02` is a small code of unknown meaning. On `0x03` bytes `+0x02..+0x03` are the property code (§13).
+- Every component chain ends on its owner's key, never on 0. Two pin chains do not use word 2 at all: the footprint-pin chain links through `0x0D +0x0C` and the pad chains through `0x32 +0x18` and `0x32 +0x34`.
 
 This section covers the footprint side (symbol definitions, placed symbols, footprint pins, placed pads) and the logical side (devices, components, gates, pins). Offsets are bytes from the start of the record; the type byte is `+0x00`. Coordinates are signed 32-bit integers in design units (§2.8). Angles are in millidegrees.
 
@@ -5156,10 +5160,10 @@ The extra word that some files carry in many record types at once (`0x06 +0x24`,
 
 # 12. Connectivity
 
-**Corrections**
+**Points that are easy to misread**
 
-- *Earlier reading:* byte 2 of word 0 is the class and byte 3 the subclass. *Fact:* true for `0x05` and `0x09`, and for the `0x2E` T when it has a layer. On `0x33` byte 2 is always 18 (VIA_CLASS) and byte 3 holds flags (§9.1). On the `0x23` ratsnest byte `+0x03` is a connected flag, and `0x04`, `0x1B` carry no class at all.
-- *Earlier reading:* lists are chains through a `next` word that end in 0 or on a header-list sentinel. *Fact:* connectivity uses three list shapes: circular member lists that close on their branch, connection lists that end in **0**, and chains that end on their owner. One record can be on several lists through different words.
+- Byte 2 of word 0 is the class and byte 3 the subclass on `0x05` and `0x09`, and on the `0x2E` T when it has a layer. On `0x33` byte 2 is always 18 (VIA_CLASS) and byte 3 holds flags (§9.1). On the `0x23` ratsnest byte `+0x03` is a connected flag, and `0x04`, `0x1B` carry no class at all.
+- Connectivity uses three list shapes: circular member lists that close on their branch, connection lists that end in **0**, and chains that end on their owner. One record can be on several lists through different words.
 
 Connectivity in the file is by reference: which pads, vias, shapes and clines are joined is stated by `0x04` branches, `0x05` clines and `0x09` connections, not by geometry. Offsets are bytes from the start of the record; the type byte is `+0x00`. Coordinates are in design units (§2.8).
 
@@ -5447,10 +5451,10 @@ Vias, clines and shapes placed by a via-structure instance carry two more words 
 
 # 13. Properties
 
-**Corrections**
+**Points that are easy to misread**
 
-- *Earlier reading:* `0x03` = `[0x03 | code<<16][key][next][owner, 17.x+][subtype | len<<16][0, 17.x+]` value, subtype 0x68 = string. *Fact:* the layout is right from g14.04 on, with four refinements. The subtype is the byte at `+0x10`; the byte at `+0x11` is a separate flag byte (0x04, 0x01 or 0x10 on some codes), not part of the subtype. Word 5 (`+0x14`) is the auxiliary word (§4.10): usually 0, and non-zero almost only in files that carry auxiliary words; no subtype stores its value there, and subtype 0x65 has no value at all. 0x68 is the only text subtype; 0x6B, 0x6E, 0x71 and 0x73 are length-counted binary. The chain can run through `0x30` texts before it reaches the owner. Before g14.04 the layout is **Unknown** †.
-- *Earlier reading:* bytes 2 and 3 of word 0 are class and subclass. *Fact:* on `0x03` they are one u16, the property code.
+- From g14.04 on, `0x03` is `[0x03 | code<<16][key][next][owner]`, then the subtype, which is the byte at `+0x10`; the byte at `+0x11` is a separate flag byte (0x04, 0x01 or 0x10 on some codes), not part of the subtype; the u16 at `+0x12` is the length; then word 5 and the value. Word 5 (`+0x14`) is the auxiliary word (§4.10): usually 0, and non-zero almost only in files that carry auxiliary words; no subtype stores its value there, and subtype 0x65 has no value at all. 0x68 is the only text subtype; 0x6B, 0x6E, 0x71 and 0x73 are length-counted binary. The chain can run through `0x30` texts before it reaches the owner. Before g14.04 the layout is **Unknown** †.
+- On `0x03`, bytes 2 and 3 of word 0 are one u16, the property code.
 
 † Not verified against real files.
 
@@ -6247,13 +6251,13 @@ The known built-in codes. In the Subtype column, `0x4nn`, `0x1nn` and `0x10nn` m
 
 Where a `.brd` keeps its design rules: constraint sets, the property records that hold rule values and set assignments, the objects that rules attach to, class-to-class rules, and the Constraint Manager XML copies in the attachment tail. Lengths are signed 32-bit integers in board units (§2).
 
-**Corrections**
+**Points that are easy to misread**
 
-| Earlier reading | Fact |
-| --- | --- |
-| `0x21` holds zipped Constraint Manager XML. | No `0x21` record contains a ZIP, gzip, zlib or XML signature. Rules live in binary records `0x1D`, `0x1F`, `0x1E`, `0x03`, `0x2C` and `0x36`. Constraint Manager XML exists only in the attachments `DBAttachFile` and `CMDBbase` (14.12). |
-| `0x03` = `[0x03 \| code<<16][key][next][owner, 17.x+][subtype \| len<<16][0, 17.x+]` value. | Close. `+0x08` (w2) is the previous property of the owner's chain, and the chain ends on the owner. `+0x10` is a byte (the value form) and `+0x11` a separate flag byte. `+0x14` (w5) is the auxiliary word (§4.10): usually 0, and non-zero almost only in files that use that word (14.6). |
-| Subtype `0x68` is a string. | `0x68` is inline text, one of 18 value forms (14.6). Constraint-set references use form `0x6A`: a string id that names the set. |
+| Fact |
+| --- |
+| No `0x21` record contains a ZIP, gzip, zlib or XML signature. Rules live in binary records `0x1D`, `0x1F`, `0x1E`, `0x03`, `0x2C` and `0x36`. Constraint Manager XML exists only in the attachments `DBAttachFile` and `CMDBbase` (14.12). |
+| `0x03` is `[0x03 \| code<<16][key][previous][owner]`, then a byte at `+0x10` (the value form), a separate flag byte at `+0x11`, the u16 length at `+0x12`, word 5 and the value. `+0x08` (w2) is the previous property of the owner's chain, and the chain ends on the owner. `+0x14` (w5) is the auxiliary word (§4.10): usually 0, and non-zero almost only in files that use that word (14.6). |
+| `0x68` is inline text, one of 18 value forms (14.6). Constraint-set references use form `0x6A`: a string id that names the set. |
 
 ## 14.1 Where constraint data lives
 
@@ -6343,7 +6347,7 @@ Negative stagger values: meaning unknown.
 | `+0x00` | u32 | **Unknown.** Known values: usually 0; otherwise numbers such as 564, 486, 632, `0x00200020`; meaning unknown |
 | `+0x04` | char[252] | padstack name, NUL-terminated; empty = unused row |
 
-- Empty rows can sit anywhere in the list, not only at the end.
+- The list ends at the first empty row. Rows after it can still hold names, left from an earlier state: 339 of 546 sets read have one. On each of the 107 such sets whose board embeds a Constraint Manager set of the same name, the embedded `VIA_LIST` equals the rows before the first empty one.
 - Bytes after the NUL are not always cleared. Read up to the NUL only.
 - A via-row name need not match a padstack stored in the file: named rows often name padstacks the file does not contain.
 
@@ -6727,7 +6731,7 @@ At most one record per design (usually present), 1,152 bytes, `+0x03` = 2. Width
 | Net | `0x1B` | |
 | Net class | `0x2C` kind `0x15` | members: nets, diff pairs, Xnets, net groups, kind `0x04` groups |
 | Net group | `0x2C` kind `0x1E` | members: nets, Xnets, diff pairs |
-| Differential pair | `0x2C` kind `0x03` | always exactly 2 members (nets or Xnets), in a `0x3C` list |
+| Differential pair | `0x2C` kind `0x03` | always exactly 2 members (nets or Xnets), in a `0x3C` list. `0x26` records link the same members to the pair: on 4,072 of 4,072 pairs with a list, the list's keys equal the linked keys. 1,950 of 6,147 pairs read have no list |
 | Xnet | `0x2C` kind `0x02` | members: nets, in a `0x37` list |
 | Match group | `0x2C` kind `0x06` | members: nets, Xnets and pin pairs |
 | Pin pair | `0x2C` kind `0x05` | always exactly 2 members, both `0x32` pins; no name; `+0x0C` names the net |
@@ -6789,10 +6793,10 @@ The XML files share one schema: every XML member of both archives has the root e
 
 # 15. Manufacturing
 
-## Corrections
+## Points that are easy to misread
 
-- *Earlier reading:* films are `0x38` → `0x39` → `0x3A` chains. *Fact:* confirmed, with these details. The films are on header list 14 and chain through `0x38 +0x08`. `0x38 +0x0C` names the film's single `0x39`; `0x39 +0x08` names the film back; `0x39 +0x0C` names the first `0x3A`. The `0x3A` entries chain through `+0x08`, and the **last one names its own `0x39`**, not 0 (15.1).
-- *Earlier reading:* header lists are `[tail][head]` pairs. *Fact:* each pair is `[sentinel][head]` (§2.3). The chains used here end on the sentinel: films (list 14), figures (lists 2 and 16) and DRC markers (lists 11 and 22). DRC markers use two lists; byte 0 of `+0x38` in each marker matches the list (15.3), but what selects the list is **Unknown.**
+- Films are `0x38` → `0x39` → `0x3A` chains, with these details. The films are on header list 14 and chain through `0x38 +0x08`. `0x38 +0x0C` names the film's single `0x39`; `0x39 +0x08` names the film back; `0x39 +0x0C` names the first `0x3A`. The `0x3A` entries chain through `+0x08`, and the **last one names its own `0x39`**, not 0 (15.1).
+- Header lists are `[sentinel][head]` pairs (§2.3). The chains used here end on the sentinel: films (list 14), figures (lists 2 and 16) and DRC markers (lists 11 and 22). DRC markers use two lists; byte 0 of `+0x38` in each marker matches the list (15.3), but what selects the list is **Unknown.**
 
 ---
 
@@ -7110,12 +7114,12 @@ Messages tied to the file format:
 
 Content that is not geometry, text, shapes, layers, padstacks, components, connectivity, properties, constraints or manufacturing data: groups, parameter blocks, colours, rigid-flex zones and bends, 3D models, design settings, and the attachment tail.
 
-**Corrections**
+**Points that are easy to misread**
 
-| Earlier reading | Fact |
-| --- | --- |
-| `0x21` holds zipped Constraint Manager XML. | No `0x21` payload holds ZIP, gzip, zlib or XML data. `0x21` records are fixed-layout parameter blocks (16.2). Constraint Manager XML sits in the attachments `DBAttachFile` and `CMDBbase` (§14.12). |
-| Byte 2 of a record is a class. | Not for `0x2C` GROUP, where it is the group kind (16.1), nor for `0x21`, where it is the subtype (16.2). |
+| Fact |
+| --- |
+| No `0x21` payload holds ZIP, gzip, zlib or XML data. `0x21` records are fixed-layout parameter blocks (16.2). Constraint Manager XML sits in the attachments `DBAttachFile` and `CMDBbase` (§14.12). |
+| On `0x2C` GROUP byte 2 of a record is the group kind (16.1), and on `0x21` it is the subtype (16.2). |
 
 ## 16.1 `0x2C` GROUP
 
@@ -7386,11 +7390,11 @@ Header layout and encodings: §19.2. Sections that can occur (names built from m
 
 Which stored values are copies derived from other data, and which are the state itself. A read-only reader can ignore a copy, but it must know which copy Allegro trusts when two disagree.
 
-**Corrections**
+**Points that are easy to misread**
 
-| Earlier reading | Fact |
-|---|---|
-| `0x27` runs to the header word at `0x18C` (`0x28` in g15.00+) and is opaque. | `0x27` is the SECTOR TABLE, a stored spatial index of object keys. It ends one byte before that word's value (§4.6). A stale entry is an error for Allegro, not a harmless cache miss (17.1). |
+| Fact |
+|---|
+| `0x27` is the SECTOR TABLE, a stored spatial index of object keys. It ends one byte before the value of the header word at `0x18C` (`0x28` in g15.00+) (§4.6). A stale entry is an error for Allegro, not a harmless cache miss (17.1). |
 
 ## 17.1 Classification
 
@@ -7444,17 +7448,17 @@ Values that are not stored at all: the shape connection chain (built at load fro
 
 Facts about the format that careful software still gets wrong. Each item states the fact on the first line and what it means for software on the second.
 
-**Corrections**
+**Points that are easy to misread**
 
-| Earlier reading | Fact |
-| --- | --- |
-| `0x0013` / `0x0014` / `0x0015` = 16.x / 17.x / 18.x, and "`0x1409xx` and up is 17.4". | The magic names a database generation and layout family, not a release (items 1–3, §1). |
-| Header lists are `[tail][head]` pairs. | Each pair is `[sentinel][head]`, with sentinel `B + i` and `B` varying per file (known values 1, 101, 4,097) (items 11–12). |
-| Blocks run back to back to end of file, or to zero padding. | Records run back to back from the first 4-byte boundary after the string table to the end-of-stream word − 1, with no padding; the attachment chain follows (items 8, 28). |
-| The key is word 1, except `0x21` (word 2) and `0x2A` (last word); `0x27` and `0x3B` are keyless. | Confirmed, plus `0x35` at `+0x78` (w30). The sentinels are reserved ids that no record holds, except `B + 20`, which is the id of one `0x21` (item 27, §2.3). |
-| Keys are unique. | True. A duplicate means the framing is wrong (item 28). |
-| `0x27` runs to the header word at `0x18C` (`0x28` in g15.00 and later). | It ends one byte before that word's value; the byte there is the `0x3B` of the first attachment (§4.6). |
-| `0x21` holds zipped Constraint Manager XML. | No `0x21` holds ZIP, zlib or XML data. Constraint Manager XML is in the `DBAttachFile` ZIP attachment, with a stale copy in `CMDBbase`; `CMFDBAttachment` is the Cadence material library (item 66). |
+| Fact |
+| --- |
+| The magic names a database generation and layout family, not a release (items 1–3, §1). |
+| Header lists are `[sentinel][head]` pairs, with sentinel `B + i` and `B` varying per file (known values 1, 101, 4,097) (items 11–12). |
+| Records run back to back from the first 4-byte boundary after the string table to the end-of-stream word − 1, with no padding; the attachment chain follows (items 8, 28). |
+| The key is word 1, except `0x21` (word 2), `0x2A` (last word) and `0x35` (`+0x78`, w30); `0x27` and `0x3B` are keyless. The sentinels are reserved ids that no record holds, except `B + 20`, which is the id of one `0x21` (item 27, §2.3). |
+| Keys are unique. A duplicate means the framing is wrong (item 28). |
+| `0x27` ends one byte before the value of the header word at `0x18C` (`0x28` in g15.00 and later); the byte there is the `0x3B` of the first attachment (§4.6). |
+| No `0x21` holds ZIP, zlib or XML data. Constraint Manager XML is in the `DBAttachFile` ZIP attachment, with a stale copy in `CMDBbase`; `CMFDBAttachment` is the Cadence material library (item 66). |
 
 † Not verified against real files.
 
@@ -7573,7 +7577,7 @@ Facts about the format that careful software still gets wrong. Each item states 
 
 ## Padstacks
 
- 1. **`0x1C +0x1C` is a bit field, not an enum:** `0x01` partial span, `0x02` no drill and one layer, `0x04` drilled, `0x08` and `0x10` unknown, `0x20` **Unconfirmed:** non-plated. `+0x1D` is a separate byte (§10.3).
+ 1. **`0x1C +0x1C` is a bit field, not an enum:** `0x01` partial span, `0x02` no drill and one layer, `0x04` drilled, `0x08`, `0x10` and `0x20` unknown. `+0x1D` is a separate byte, and plating is bit `0x20` of `+0x1E` (§10.3).
     Consequence: do not read it as a u16 type code ("40 = non-plated", "17 = blind/buried").
  2. **The `0x1C` prologue grows from 176 to 208 bytes at g15.00,** moving the drill symbol from `+0x5C` to `+0x78` and the slots from `+0xC0` to `+0xE0`.
     Consequence: size and read padstacks per family.
@@ -7610,7 +7614,7 @@ Facts about the format that careful software still gets wrong. Each item states 
 
 ## Attachments
 
- 1. **The attachment header is 180 bytes** (176 on g14.00), followed by the payload padded to 4 bytes (§4.7).
+ 1. **The attachment header is 180 bytes** (176 on g14.00 and before g14.04), followed by the payload padded to 4 bytes (§4.7).
     Consequence: parse the attachment chain with its own rule, not as records.
  2. **Each ZIP attachment is a complete archive.**
     Consequence: cut the payload out by its length before opening it; a ZIP tool pointed at the whole file finds only the last archive.
@@ -7638,12 +7642,12 @@ Facts about the format that careful software still gets wrong. Each item states 
 
 This section covers what a reader needs besides the record layouts: the sibling file types that share the container, the attachment tail, Allegro's own validation, and how to tell a damaged file from a sound one.
 
-**Corrections**
+**Points that are easy to misread**
 
-| Earlier reading | Fact |
-| --- | --- |
-| Blocks run back to back to end of file, or to zero padding. | The block stream ends at `block_0x27_end − 1` (header word, §2). From there to end of file is a chain of attachments with a 180-byte header of their own (19.2). The byte at `block_0x27_end − 1` is `0x3B`, and the attachment chain ends exactly at end of file (library files may add zero fill, 19.1). |
-| The string table is at `0x1200`. | Only in `.brd` and `.dra` files. `.psm` and `.pad` files start it at `0x5F8` with an empty id-0 entry; the counted entries start at `0x600` (19.1, §3.1). |
+| Fact |
+| --- |
+| The block stream ends at `block_0x27_end − 1` (header word, §2). From there to end of file is a chain of attachments with a 180-byte header of their own (19.2). The byte at `block_0x27_end − 1` is `0x3B`, and the attachment chain ends exactly at end of file (library files may add zero fill, 19.1). |
+| The string table is at `0x1200` only in `.brd` and `.dra` files. `.psm` and `.pad` files start it at `0x5F8` with an empty id-0 entry; the counted entries start at `0x600` (19.1, §3.1). |
 
 ## 19.1 Sibling formats: `.dra`, `.psm`, `.pad`
 
@@ -7756,10 +7760,10 @@ A walk that stops early can look clean. A mis-sized record can claim a huge leng
 
 # 20. Version change log
 
-**Corrections**
+**Points that are easy to misread**
 
-- *Earlier reading:* `0x0013/0x0014/0x0015` = 16.x/17.x/18.x and six layout families. *Fact:* the generations are databases, not releases. This specification names layout families by generation and revision (g13.00 … g16.01, §1.1), and record layouts change at g13.04, g13.0C, g13.10, g13.15, g14.04, g14.09, g14.14, g15.00, g15.02 and g16.01 (§20.2).
-- *Earlier reading:* "`0x1409xx` and up is 17.4". *Fact:* `0x1409`–`0x1412` form layout family g14.09; `0x1414`, `0x1415` and `0x1417` form g14.14, which sizes `0x1F` rows and `0x36` discriminator-`0x05` rows differently (§20.2).
+- The generations are databases, not releases. This specification names layout families by generation and revision (g13.00 … g16.01, §1.1), and record layouts change at g13.04, g13.0C, g13.10, g13.15, g14.04, g14.09, g14.14, g15.00, g15.02 and g16.01 (§20.2).
+- `0x1409`–`0x1412` form layout family g14.09; `0x1414`, `0x1415` and `0x1417` form g14.14, which sizes `0x1F` rows and `0x36` discriminator-`0x05` rows differently (§20.2).
 
 How to read the log:
 
@@ -7798,7 +7802,7 @@ How to read the log:
 | `0x2B` | 68 → 72 bytes | g13.0C | † |
 | `0x36` disc `0x02` | Row 88 → 100 bytes | g13.0C | † |
 | `0x12` | 24 → 28 bytes | g13.10 | † |
-| `0x1C` | Prologue 72 → 76 bytes; fixed slots 10 → 11 | g13.10 | † |
+| `0x1C` | Header 80 → 84 bytes; fixed slots 10 → 11 | g13.10 | – |
 | `0x2A` | Entries 36 → 12 bytes (record `8 + 36n` → `8 + 12n`) | g13.10 | † |
 | `0x38` | 64 → 52 bytes | g13.15 | † |
 | Header | g14 layout: list table at `0x3C` (23 pairs), version string `0xF8`, `max_key` `0x138`, flags B `0x16C`, header box `0x170`, units `0x180`, text-block count `0x184`, end-of-stream word `0x18C`, string count `0x194`, string bytes `0x198`, divisor `0x26C` | g14.04 | † |
@@ -7816,7 +7820,7 @@ How to read the log:
 | `0x0E` | Corners `+0x1C` → `+0x24`; octant `+0x34` → `+0x3C`; rotation `+0x38` → `+0x40` | g14.04 | † |
 | `0x14` | First segment `+0x14` → `+0x18`; attributes `+0x18` → `+0x1C`; relation `+0x1C` → `+0x20` | g14.04 | † |
 | `0x15`–`0x17` | Width `+0x14` → `+0x18`; end points from `+0x18` → `+0x1C` | g14.04 | † |
-| `0x1C` | New layout: 21 fixed + 4 per layer slots of 36 bytes, 40-byte trailers; layer count `+0x30` → `+0x2C`; prologue 176 bytes, slots from `+0xC0`, drill symbol at `+0x5C`; type flags byte `+0x1C`, separate byte `+0x1D` | g14.04 | † |
+| `0x1C` | New layout: 21 fixed + 4 per layer slots of 36 bytes, 40-byte trailers; layer count `+0x32` → `+0x2C`; prologue 176 bytes, slots from `+0xC0`, drill symbol at `+0x5C`; type flags byte `+0x1C`, separate byte `+0x1D` | g14.04 | † |
 | `0x1D` | 4-byte tail added: `24 + 56L + 256V` → `28 + 56L + 256V` | g14.04 | † |
 | `0x1E` | Header 24 → 28 bytes: word `+0x18` added, text `+0x18` → `+0x1C`; record `28 + ceil4(u32 +0x14)`, no tail | g14.04 | † |
 | `0x1F` | Tail 4 → 8 bytes; attribute chain `+0x14` present but 0 | g14.04 | † |
@@ -9979,15 +9983,15 @@ Tables also hold the codes below, which have no name in §22.3. Their items use 
 
 ---
 
-# 23. Evidence and additions from earlier notes
+# 23. Verification evidence and additions
 
-This section holds what earlier, shorter format notes had and the sections above did not: verification evidence, 16.x layouts, property codes and the points where the two disagree. Each item names the section it belongs to.
+This section holds the verification evidence behind the sections above, with 16.x layouts and property codes. Each item names the section it belongs to.
 
 ## 23.1 Verification evidence
 
 **Layout geometry (§7, §8, §11).** Checked against KiCad 10's Allegro importer, run as a separate program, on ten public boards (one 16.4, three 16.6, one 17.2, five 17.4) and 61 corpus boards (five 16.4, seven 16.5, thirty 16.6, twelve 17.2, six 17.4, one 23.1). On every board, every named component's position and side, every pad's position, size and net, every track segment, every arc (centre and direction) and every via (position, drill, net) agree. The only differences are KiCad's own: it names nets and parts it cannot resolve (Net_<n>, UNK...), lists mounting-hole pads under other pin names, and drops the routing of one net on the 23.1 board. On BeagleBone Black RevC (17.2), the components, their values and device types, and the TOP and BOTTOM routing of the nets checked also agree with the board's IPC-2581 export. Arc centres and directions were checked on 16.5, 17.4 and 23.1 boards.
 
-**Framing (§1.1, §1.4, §4.3, §5a.3).** Walking 222 distinct board files block by block covered every family from g13.0C to g16.01 (Allegro 16.4 to 25.1), among them 4 g14.14, 19 g15.00, 20 g15.02 and 10 g16.01 boards. Every walk ends exactly at the end of the block stream, no key repeats, and on every 17.2 and later board the block and string count equals the header object count. The one g13.00 board seen (16.0) does not frame. g13.00 and g13.04 sizes stay unverified; g13.0C, g13.10 and g13.15 sizes are verified, so the † on those columns can be dropped.
+**Framing (§1.1, §1.4, §4.3, §5a.3).** Walking 222 distinct board files block by block covered every family from g13.0C to g16.01 (Allegro 16.4 to 25.1), among them 4 g14.14, 19 g15.00, 20 g15.02 and 10 g16.01 boards. Every walk ends exactly at the end of the block stream, no key repeats, and on every 17.2 and later board the block and string count equals the header object count. The one g13.00 board seen (16.0) does not frame. g13.00 and g13.04 sizes stay unverified; g13.0C, g13.10 and g13.15 sizes are verified (§4.3).
 
 **16.x offsets (§5a to §12, g13 columns).** Every 16.x offset below agrees with the † g13 columns and is verified by the KiCad comparison:
 - 0x2D: side `+0x02`, component `+0x0C`, rotation `+0x18`, x,y `+0x1C`/`+0x20`, first pad `+0x28`.
@@ -10024,18 +10028,9 @@ This section holds what earlier, shorter format notes had and the sections above
 
 **End of stream (§2.9, §4.6).** The end-of-stream word (0x18C; 0x28 from g15.00) is 0 when the file holds no attachments; the stream then runs to the end of the file.
 
-**Attachment header (§4.7).** Before g14.04 (g13.xx) the attachment header is 176 bytes, as in g14.00; from g14.04 on it is 180 bytes. Observed by walking g13.0C to g13.15 files.
-
 **Unknown revision byte (§1.4).** An alternative rule that worked on every file seen: read a revision byte outside the table with the first family of its generation that frames the file exactly.
 
 **0x2A (§9.6).** g13.0C (16.4) entry, 36 bytes: a 32-byte inline subclass name, then a flags word. From g13.10 (16.5) the entry is [name string id][flags][0]. ETCH entries without bit 0x8000 are the planes; the IPC-2581 export calls them PLANE.
-
-**0x1C before g14.04 (§10.4).** Verified by framing 16.4 to 16.6 boards and reading drills, pads and layers:
-- copper layer count: upper half of word 12 (u16 `+0x32`); drill: word 4 (`+0x10`)
-- header: 21 words (16.5, 16.6), 20 words (16.4)
-- fixed components: 11 (16.5, 16.6), 10 (16.4); then 3 per copper layer: antipad, thermal relief, pad (fixed + 3·l + 0, 1, 2)
-- each component 7 words: [?, figure, width, height, ...]
-- size: 21 + (11 + 3·L)·7 words (16.5, 16.6); 20 + (10 + 3·L)·7 words (16.4). This accounts for the whole block on 16.x boards.
 
 **Placement (§11.5).** A bottom-side part's rotation as IPC-2581 reports it is 360 minus the stored rotation.
 
@@ -10072,7 +10067,7 @@ This section holds what earlier, shorter format notes had and the sections above
 0x62D CDS_SKILL_DEFINED 0x65 presence (XML writes 1). VERIFIED (on all 450 diff pairs, net classes and physical sets that carry it; order on 388)
 ```
 
-**Details for codes §14.7 already has.** 0x049 is `pin:pin:min:max`, with `AD:AR` meaning all drivers and receivers. 0x063 is `group:scope:pin:pin:delta:tolerance`. 0x05C verified on 3 objects, 3 boards. 0x1FB verified on 2 nets and 1 Xnet, 3 boards; an override on nets, Xnets and net classes. 0x1A0 and 0x1A1 verified. 0x077 observed; an earlier reading calls it net schedule.
+**Details for codes §14.7 already has.** 0x049 is `pin:pin:min:max`, with `AD:AR` meaning all drivers and receivers. 0x063 is `group:scope:pin:pin:delta:tolerance`. 0x05C verified on 3 objects, 3 boards. 0x1FB verified on 2 nets and 1 Xnet, 3 boards; an override on nets, Xnets and net classes. 0x1A0 and 0x1A1 verified. 0x077 observed; **Unconfirmed:** net schedule.
 
 **Spacing code blocks** (0x66 lengths on regions, Xnets, nets, net classes):
 
@@ -10114,21 +10109,3 @@ This section holds what earlier, shorter format notes had and the sections above
 ## 23.4 Constraint Manager archives and XML (§14.12)
 
 The archive and XML format is in [cadence-constraint-manager.md](cadence-constraint-manager.md).
-
-## 23.5 Where the earlier notes and this document disagree
-
-Where the notes cite verification on real boards, they are likely right; elsewhere this document is.
-
-- **Plating bit (§10.3, §10.8).** This document reads `+0x1C` bit 0x20 as non-plated and `+0x1E` bit 0x20 as "edited in the design". The notes read `+0x1E` bit 0x20 as plated, verified on 116 holes against IPC-2581 and by name across the corpus (§23.1). universal-netlist's reader uses the notes' reading.
-- **0x1C before g14.04 (§10.4, §5a.3).** This document gives the layer count at u16 `+0x2E` or `+0x30` and sizes one word larger than the notes' rule (§23.2) when T = 0. The notes framed 16.4 to 16.6 boards with their rule.
-- **Attachment header (§4.7, §1.5).** This document says 176 bytes only in g14.00; the notes say 176 bytes in every family before g14.04, observed on g13.0C to g13.15.
-- **g13 sizes (§4.3, §5a.3).** Marked † here; verified by framing for g13.0C, g13.10 and g13.15 (§23.1).
-- **Header list 12.** The notes called it 0x1F padstack dimensions; §10.9 and §14.3 (0x1F is NET SPACING CONSTRAINTS) are right.
-- **0x1D via list (§14.2).** The notes ended the live list at the first empty slot; this document's "empty rows can sit anywhere" is likely right.
-- **0x1D slot 0.** The notes said always 0; this document's "usually 0, sometimes 50013 or small values" is likely right.
-- **0x37 member slots (§5b.26).** The notes read capacity at w4, used at w5, members from w6; this document's offsets (members from w7, or w8 from g14.09, w7 small integers in g14.09+) are more precise.
-- **Diff pair and match group members (§5b.15, §14.11).** The notes found members through 0x26 links (3 boards) and saw no 0x37 for them; this document's 0x3C container for diff pairs and 0x37 for match groups likely also exist. Both paths may occur.
-- **Cross-section layer names (§9.8).** The notes said names are not in the record; this document's `+0x2C` string id on type-5 rows is likely right.
-- **Cross-section from g15.00 (§9.8, §1.3).** The notes read 108-byte rows at g14.09 offsets for every later family (verified only on 17.2 and 17.4); this document's 112-byte rows from g15.00, with fields from the thickness on 4 bytes later, are likely right, as are the g16.01 changes in §1.3.
-- **0x2E.** The notes called it connections; it is T, a tee junction (§12.8), and 0x09 is CONNECTION.
-- **0x1D word 4 (§14.2).** Both readings fit: the head of the set's property chain, which holds the 0x037 schematic-path field.

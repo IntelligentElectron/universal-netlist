@@ -387,7 +387,7 @@ export const readBrdConstraints = (
   };
 
   const netBlocks = walk(5, (t) => t === 0x1b);
-  // list 12 interleaves 0x1D, 0x1E and 0x1F (padstack dimensions, not read)
+  // list 12 interleaves 0x1D, 0x1E and 0x1F (net spacing constraints, not read)
   const setBlocks = walk(12, (t) => t >= 0x1d && t <= 0x1f).filter((i) => type(i) !== 0x1f);
   const tableBlocks = walk(15, (t) => t === 0x2c);
 
