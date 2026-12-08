@@ -1,6 +1,6 @@
 # get_board_object
 
-Look inside the binary database of an Allegro `.brd`, for anything the named tools do not cover.
+Look inside the raw records of an Allegro `.brd` or an Altium `.PcbDoc`, for anything the named tools do not cover.
 
 ## Description
 
@@ -11,18 +11,27 @@ An Allegro board is a stream of typed blocks (nets, pads, shapes, properties, ta
 - **`key`:** one block's words, each word that names another block or a string resolved (`"0x1b NET"`, `"\"GND\""`), and the blocks whose words hold this key.
 - **`attachment`:** that attachment's text, decompressed when zlib (ZIP payloads are reported by encoding only).
 
-Use the named tools first: they decode these blocks into board terms.
+An Altium board is a compound file of streams, one per kind of object (`Tracks6`, `Nets6`, `Rules6`...), each a list of records ([format specification](../altium-pcbdoc-format.md)):
+
+- **No arguments:** every stream with its size and record count, and the embedded files (3D models, fonts).
+- **`type`:** a stream's record count and, for a text stream, each record's `NAME`.
+- **`key`:** one record, named by its stream and its index counted from 0 (`Pads6#167`). A text record gives all its properties. A binary record gives its layer number, net, component and polygon index, and each of its blocks as hex.
+- **`attachment`:** an embedded file's text, decompressed when zlib (`Models/3`).
+
+Use the named tools first: they decode these records into board terms.
 
 ## Input Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `board` | string | Yes | - | Path to an Allegro `.brd` file (Allegro 16.0 to 25.1) |
-| `key` | string | No | - | A block key, decimal or hex (`'81234'`, `'0x13d52'`) |
-| `type` | string | No | - | A block type number (`'0x1B'`) |
-| `attachment` | string | No | - | An attachment name (`'ALLEGRO_DESIGN_WAS_LAST_SAVED'`) |
+| `board` | string | Yes | - | Path to an Allegro `.brd` file (Allegro 16.0 to 25.1) or an Altium `.PcbDoc` file |
+| `key` | string | No | - | Allegro: a block key, decimal or hex (`'81234'`, `'0x13d52'`). Altium: a stream and a record index (`'Pads6#167'`) |
+| `type` | string | No | - | Allegro: a block type number (`'0x1B'`). Altium: a stream name (`'Rules6'`) |
+| `attachment` | string | No | - | An attachment name (`'ALLEGRO_DESIGN_WAS_LAST_SAVED'`, `'Models/3'`) |
 
 ## Response Schema
+
+Allegro `.brd`:
 
 ```typescript
 // common to every mode
@@ -61,6 +70,51 @@ interface AttachmentContent extends ObjectQueryBase {
 }
 ```
 
+Altium `.PcbDoc`:
+
+```typescript
+// common to every mode
+interface PcbDocBase { fileName: string; format: "Altium PcbDoc"; altiumVersion?: string }
+
+// no arguments
+interface Inventory extends PcbDocBase {
+  streams: Array<{ name: string; bytes: number; records?: number }>;
+  attachments: Array<{ name: string; bytes: number; file?: string }>; // file: a 3D model's own name
+}
+
+// type
+interface StreamListing extends PcbDocBase {
+  type: string; count: number;
+  names?: string[];        // each record's NAME, text streams only; capped to 300
+  truncated?: boolean;
+}
+
+// key, text record
+interface TextRecord extends PcbDocBase {
+  key: string;
+  properties: Record<string, string>;
+  kind?: number;           // the number before a Rules6 or Dimensions6 record
+}
+
+// key, binary record
+interface BinaryRecord extends PcbDocBase {
+  key: string;
+  layer: number;           // the layer number
+  net?: string; component?: string; polygon?: number;
+  blocks: Array<{ bytes: number; hex: string }>; // hex capped to 512 bytes a block
+  truncated?: boolean;
+}
+
+// attachment
+interface AttachmentContent extends PcbDocBase {
+  name: string; bytes: number; file?: string;
+  encoding: "text" | "zlib" | "binary";
+  text?: string;           // printable payloads, capped to 20,000 characters
+  truncated?: boolean;
+}
+```
+
 ## Notes
 
+- An Altium text record can write a key more than once; `properties` gives the last value of each key.
 - A word is resolved when its value is a block key or a string id; a coordinate or count can coincide with one, so a resolution is a lead, not a fact. `referencedBy` has the same caveat.
