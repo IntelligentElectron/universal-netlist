@@ -192,6 +192,7 @@ One log record per call, with the event name `universal_netlist.tool_call.comple
 | Attribute | Description |
 |-----------|-------------|
 | `error.message` | Human-readable failure message, present on failure when available and truncated to 2,048 characters. For MCP error results, this is the result's `error` field. |
+| `universal_netlist.error.cause` | The message of the error behind a failure that the result states in plain words, such as a design the reader could not follow: the offset or record where reading stopped. Truncated like `error.message`. Also on the span. The failure's category and `error.class` are of this error. It is never in a tool result. |
 | `user.name`, `enduser.id` | The host OS account name, mirroring the resource attributes below. Best-effort; omitted if it can't be read. |
 | `gen_ai.tool.call.arguments` | Full tool arguments as a structured value, as the conventions require on a log record. Only present when [capture](#configuration-reference) asks for it. |
 
@@ -234,7 +235,8 @@ One span of kind `INTERNAL`, named `universal-netlist <command>`, the low-cardin
 | `process.pid` | The process id. |
 | `universal_netlist.command` | The command, as above. |
 | `error.type` | On a non-zero exit only: `invalid_argument` for the usage exit 2, otherwise a category from the closed set above. |
-| `error.class` | Runtime exception class, when the command threw. |
+| `error.class` | Runtime exception class, when the command threw, or of the error behind a failure stated in plain words. |
+| `universal_netlist.error.cause` | The message of the error behind a failure the command states in plain words. The failure's `error.type` is of this error. |
 | `process.command_args` | All arguments, starting with the executable. Only present when `UNIVERSAL_NETLIST_CAPTURE_ARGS` is enabled, as the convention asks. |
 | `universal_netlist.design.path` | The design's path relative to `UNIVERSAL_NETLIST_DESIGN_ROOT`, or to a packaged build's `designRoot`. Only present when one of them is set and the path qualifies. |
 

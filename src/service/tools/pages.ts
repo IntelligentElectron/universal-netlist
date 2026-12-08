@@ -6,6 +6,7 @@ import { readOnce } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
 import { cached } from "../cache.js";
+import { noteFailureCause } from "../../telemetry/failure-cause.js";
 import type { ServiceContext } from "../context.js";
 import { parseRegexPattern } from "../regex-helpers.js";
 import type { Paged } from "../pagination.js";
@@ -57,6 +58,7 @@ export const loadPages = async (
     );
     return { designPath, ...design };
   } catch (error) {
+    noteFailureCause(error);
     return { error: error instanceof Error ? error.message : String(error) };
   }
 };

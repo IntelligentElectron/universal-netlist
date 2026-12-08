@@ -1,3 +1,4 @@
+import { noteFailureCause } from "../telemetry/failure-cause.js";
 import path from "path";
 import { findHandler, parseDesign } from "../parsers/index.js";
 import { resolvePath } from "../paths.js";
@@ -153,6 +154,7 @@ export const loadNetlist = async (
     );
     return { ...parsed, design_variant: selection.selected, format: handler.name };
   } catch (error) {
+    noteFailureCause(error);
     const message = error instanceof Error ? error.message : "Unknown error occurred";
     return { error: message };
   }
