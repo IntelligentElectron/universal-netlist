@@ -503,6 +503,90 @@ const padFigure = (
   }
 };
 
+/** One pad or figure of a footprint: what it is, and its coordinates. */
+interface FootprintItem {
+  readonly kind: string;
+  readonly coordinates: number[];
+  /** A stroke's coordinates stated from its other end, where that is the same kind. */
+  readonly reversed?: number[];
+}
+
+const footprintItems = (body: BoardFootprint): FootprintItem[] => {
+  const items: FootprintItem[] = body.pads.map((pad) => ({
+    kind: JSON.stringify([pad.pin, pad.padstack, pad.rotation ?? 0]),
+    coordinates: [pad.x, pad.y],
+  }));
+  const numbers = (points: readonly BoardPoint[]) =>
+    points.flatMap((p) => (p.length === 2 ? [p[0], p[1]] : [p[0], p[1], p[2], p[3]]));
+  const turns = (points: readonly BoardPoint[]) => points.map((p) => (p.length === 2 ? "" : p[4]));
+  for (const [layer, figures] of Object.entries(body.drawings ?? {}))
+    for (const figure of figures) {
+      if ("text" in figure) continue;
+      if (!("width" in figure)) {
+        const rings = [figure.points, ...(figure.voids ?? [])];
+        items.push({
+          kind: JSON.stringify([layer, "area", rings.map(turns)]),
+          coordinates: rings.flatMap(numbers),
+        });
+        continue;
+      }
+      // A stroke is the same from either end, and a mirrored arc is stated from its other
+      // end: the stroke is taken from the end that gives the lesser list of arc turns.
+      const path = figure.points;
+      const back = path.map((_, k): BoardPoint => {
+        const [to, from] = [path[path.length - 1 - k], path[path.length - k]];
+        return from === undefined || from.length === 2
+          ? [to[0], to[1]]
+          : [to[0], to[1], from[2], from[3], from[4] === "cw" ? "ccw" : "cw"];
+      });
+      const [there, here] = [turns(path).join(), turns(back).join()];
+      const [first, second] = here < there ? [back, path] : [path, back];
+      items.push({
+        kind: JSON.stringify([layer, figure.width, turns(first)]),
+        coordinates: numbers(first),
+        ...(here === there ? { reversed: numbers(second) } : {}),
+      });
+    }
+  return items;
+};
+
+/**
+ * How far two instances of one footprint may lie apart along an axis, in file units, and
+ * still be one footprint. Altium stores a placed point and the component's own position
+ * each rounded to its grid, and the differences between instances fall away over the first
+ * four units and stay level from the fifth on (docs/altium-pcbdoc-format.md §12). A
+ * footprint turned off the quarter turns spreads that over both axes.
+ */
+const SAME_FOOTPRINT = 4;
+const sameWithin = (quarterTurns: boolean): number =>
+  (quarterTurns ? SAME_FOOTPRINT : SAME_FOOTPRINT * Math.SQRT2) * UNIT + 1e-5;
+
+const apart = (a: readonly number[], b: readonly number[]): number =>
+  a.reduce((most, value, k) => Math.max(most, Math.abs(value - b[k])), 0);
+
+/** Whether two footprints hold the same pads and figures at the same places, to within the rounding. */
+const sameFootprint = (
+  a: readonly FootprintItem[],
+  b: readonly FootprintItem[],
+  within: number
+): boolean => {
+  if (a.length !== b.length) return false;
+  const left = new Map<string, FootprintItem[]>();
+  for (const item of b) (left.get(item.kind) ?? left.set(item.kind, []).get(item.kind)!).push(item);
+  for (const item of a) {
+    const pool = left.get(item.kind);
+    if (!pool) return false;
+    const at = pool.findIndex(
+      (other) =>
+        apart(item.coordinates, other.coordinates) <= within ||
+        (other.reversed !== undefined && apart(item.coordinates, other.reversed) <= within)
+    );
+    if (at < 0) return false;
+    pool.splice(at, 1);
+  }
+  return true;
+};
+
 const turned = (degrees: number): number => clean(((degrees % 360) + 360) % 360);
 
 /** Read a .PcbDoc as a Universal Board document, or return an error message. */
@@ -822,33 +906,33 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
   }
 
   // Footprints, built from their instances: components whose pads and drawings are the
-  // same share one entry; a component that differs gets its own, under the next free name.
+  // same to within the grid's rounding share one entry; a component that differs gets its
+  // own, under the next free name. An unrotated component on the top states its footprint
+  // with no arithmetic, so those found the entries; the others follow in file order.
   const footprints: NonNullable<UniversalBoard["footprints"]> = {};
-  const entries = new Map<string, Map<string, string>>();
-  for (const part of parts) {
+  const entries = new Map<
+    string,
+    Array<{ name: string; items: FootprintItem[]; quarterTurn: boolean }>
+  >();
+  const plain = (part: Part) => !part.frame.mirrored && part.rotation === 0;
+  for (const part of [...parts.filter(plain), ...parts.filter((part) => !plain(part))]) {
     const body: BoardFootprint = {
       pads: part.pads,
       ...(Object.keys(part.drawings).length ? { drawings: part.drawings } : {}),
     };
-    // the same pads and figures in another order, or a line stated from its other end, are the same footprint
-    const figure = (item: BoardDrawings[string][number]): string =>
-      "width" in item && item.points.length === 2
-        ? JSON.stringify({ ...item, points: item.points.map((p) => JSON.stringify(p)).sort() })
-        : JSON.stringify(item);
-    const key = JSON.stringify([
-      part.pads.map((pad) => JSON.stringify(pad)).sort(),
-      Object.keys(part.drawings)
-        .sort()
-        .map((layer) => [layer, part.drawings[layer].map(figure).sort()]),
-    ]);
-    const variants = entries.get(part.name) ?? entries.set(part.name, new Map()).get(part.name)!;
-    let name = variants.get(key);
-    if (name === undefined) {
-      name = uniqueName(part.name, new Set(Object.keys(footprints)));
-      variants.set(key, name);
-      footprints[name] = body;
+    const items = footprintItems(body);
+    const known = entries.get(part.name) ?? entries.set(part.name, []).get(part.name)!;
+    const quarterTurn = part.rotation % 90 === 0;
+    let entry = known.find((one) =>
+      sameFootprint(items, one.items, sameWithin(quarterTurn && one.quarterTurn))
+    );
+    if (!entry) {
+      const name = uniqueName(part.name, new Set(Object.keys(footprints)));
+      entry = { name, items, quarterTurn };
+      known.push(entry);
+      footprints[entry.name] = body;
     }
-    components[part.refdes].footprint = name;
+    components[part.refdes].footprint = entry.name;
   }
 
   if (outline || cutouts.length) {

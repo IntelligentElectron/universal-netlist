@@ -337,7 +337,12 @@ describe.skipIf(!existsSync(LIME) || !existsSync(LIME_ASCII))(
         const stated = ((Number.parseFloat(pad.ROTATION) % 360) + 360) % 360;
         // a footprint's pads are in the order of the first component that has it, and two
         // pads may share a place: one of those there is this pad
-        const here = placed.get(owner)!.filter((p) => Math.hypot(p.x - x, p.y - y) < 1e-3);
+        // components that share a footprint entry are placed from one set of coordinates, so
+        // a pad lies within the grid's rounding of where the file states it: 4 units, 10.16 nm,
+        // along each axis of the footprint
+        const here = placed
+          .get(owner)!
+          .filter((p) => Math.abs(p.x - x) < 0.0144 && Math.abs(p.y - y) < 0.0144);
         expect(
           here.some(
             (p) =>
@@ -385,7 +390,7 @@ describe.skipIf(!existsSync(LIME) || !existsSync(LIME_ASCII))(
     it("gives a bottom component the footprint its top copies have", () => {
       // A footprint is what a component is once its placement is undone. Undone as the
       // file's turn plus half a turn, a bottom component is one of the top ones' entries:
-      // 331 of them, 148 placed at 0 or 180 degrees and 183 at 90 or 270.
+      // 486 of the 489 that have a top copy, 215 placed at 0 or 180 degrees and 271 at 90 or 270.
       const lime = read(LIME).board;
       const copper = lime.layers.filter((l) => l.type === "copper");
       const [top, bottom] = [copper[0].name, copper.at(-1)!.name];
@@ -397,8 +402,8 @@ describe.skipIf(!existsSync(LIME) || !existsSync(LIME_ASCII))(
           onTop.has(c.footprint) &&
           lime.footprints![c.footprint].pads.length > 1
       );
-      expect(shared).toHaveLength(331);
-      expect(shared.filter((c) => (c.rotation ?? 0) % 180 === 0)).toHaveLength(148);
+      expect(shared).toHaveLength(486);
+      expect(shared.filter((c) => (c.rotation ?? 0) % 180 === 0)).toHaveLength(215);
     });
 
     it("states the layer and the place the export states for a component", () => {

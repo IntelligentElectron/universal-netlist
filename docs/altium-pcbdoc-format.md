@@ -411,7 +411,7 @@ One text record per placed component; a primitive names its component by the rec
 The primitives of a component are stored where they lie on the board, so a footprint is what is left when the component's placement is undone. Undone as "flipped top to bottom, then turned by `ROTATION`", a bottom-side component gives the footprint that the top-side components with the same `PATTERN` give.
 
 - 12,446 bottom-side components with two or more pads have a top-side component with the same `PATTERN` on their board. 12,113 of them give the footprint of one of those top-side components: the same pin at the same place within a micrometre, with the same turn and the same pad figures. That holds at every angle: 5,899 placed at 0 or 180 degrees, 5,972 at 90 or 270 and 242 at another angle.
-- 332 give a footprint no top-side component of that name has, and one gives a top-side footprint turned half way round. A footprint name does not fix a footprint on the top side either (§12).
+- Of the other 333, about 190 carry a pad with another figure or hole than the top-side components of the name have, about 150 have a pad placed a micrometre or more elsewhere, and one gives a top-side footprint turned half way round. A footprint name does not fix a footprint on the top side either (§12).
 - A pad on the bottom side is turned the same way: its figure flipped top to bottom, then turned by the pad's own angle (§12).
 
 ### The designator a component shows
@@ -521,7 +521,14 @@ The extension block:
 - **Slots:** 903 pads have a slot. Its rotation is 0 on 715, 90 on 164, 270 on 18 and 45 or 315 on 6. **Unconfirmed:** the rotation is counted in the pad's own frame, before the pad's rotation; the films compared hold copper alone, so no slot is on them.
 - 276 pads have a figure off its hole, by the same distance on every layer. 197 pads have a hole and a top size of zero. 185 pads have no name, 58 of them a component's pad on a net.
 - All 160 pads in figure mode 1 and all 8 in mode 2 are outside the exported boards. **Unconfirmed:** the reading of the mid and per-layer figures for them. **Unconfirmed:** how far an octagon's corners are cut; none is exported or on a film.
-- **A footprint name does not fix a footprint.** Altium stores every primitive on its 2.54 nm grid after placing it, so two components of one footprint differ by a unit where their placements round differently. The 4,660 footprint names of the 218 boards give 14,079 distinct footprints compared exactly, 9,706 compared to 0.01 micrometres and 6,578 compared to a micrometre.
+- **Instances of one footprint differ by the grid's rounding.** Altium stores each placed point, and the component's own position, rounded to the 2.54 nm grid, so a point seen from its component is up to one unit off along each axis, and two components of one footprint differ by up to two. Compared exactly, the 4,660 footprint names of the 218 boards give 13,633 distinct footprints. For each one after the first of its name, the largest difference along an axis from the nearest earlier one, where both sit at quarter turns:
+
+  | Units apart | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Footprints | 3,619 | 1,946 | 307 | 66 | 23 | 31 | 14 | 23 | 24 | 141 | 24 | 51 |
+
+  The counts fall away over the first four units and are level from the fifth on, with 141 at ten units, a thousandth of a mil. 206 more lie between 12 and 400 units (a micrometre), 1,017 further apart, and 742 hold another set of pads or figures. Where a component is turned to another angle the same fall ends at 5 units, since a turn spreads the rounding over both axes: 265, 151, 55, 38, 22, then 1 to 4 for each further unit.
+- **One footprint** is therefore every instance of a name that agrees to within 4 units (10.16 nm) along each axis, or 4√2 units (14.37 nm) where one of the two is turned off the quarter turns. One rounding of a point and of its component's position accounts for 2 units. **Unconfirmed:** what accounts for the third and fourth; a second rounding of each, as when a placed component is moved by a distance off the grid, would. Compared so, the 4,660 names give 6,887 footprints: 3,786 names give one, 482 two, 305 three to five and 87 six or more.
 
 ## 13. Regions
 
@@ -565,7 +572,7 @@ An outline vertex:
 - What Altium shows as the designator of a component whose designator text is empty (§9).
 - The point a rotated fill turns about (§10).
 - A via's diameters in modes 1 and 2, and what the per-layer entries hold in mode 0 where they differ from the diameter (§11).
-- A pad's figures in modes 1 and 2, the cut of an octagon's corners, the frame of a slot's rotation, and blocks 2 to 4 (§12).
+- A pad's figures in modes 1 and 2, the cut of an octagon's corners, the frame of a slot's rotation, blocks 2 to 4, and what puts instances of one footprint three and four units apart (§12).
 - Region kind 2, and the 5 region arcs whose ends fit neither direction (§13).
 
 ## What the reader states
@@ -582,7 +589,7 @@ An outline vertex:
 | A component's key | Its designator text; where that is empty, `SOURCEDESIGNATOR`; where both are missing, `component 1`, `component 2` in file order. A designator a board shows twice gets ` (2)` on the later component. |
 | A component's `layer` | A copper layer: the stack layer `LAYER` names; for an overlay, paste or solder token the outer copper layer of that side; for a token with no side (`DRILLGUIDE`) the top layer, since the file places such a component unmirrored. |
 | A component's `rotation` | `ROTATION` on the top side. On the bottom side `ROTATION` plus half a turn: the document mirrors a bottom footprint left to right, which is the file's flip (§9) turned half way round. |
-| A component's `footprint` | `PATTERN`; where it is empty, `footprint 1`, `footprint 2` in file order. The footprint is the component's own primitives with its placement undone. Components whose footprints are equal share one entry; a footprint that differs under the same name gets ` (2)`, ` (3)` after it (§12). |
+| A component's `footprint` | `PATTERN`; where it is empty, `footprint 1`, `footprint 2` in file order. The footprint is the component's own primitives with its placement undone. Components whose footprints agree to within the grid's rounding (§12) share one entry, stated with the coordinates of an unrotated top-side component where there is one, else of the first in file order. A footprint that differs beyond that under the same name gets ` (2)`, ` (3)` after it. A placed pad or figure therefore lies within 14.4 nm of where the file states it; copper on a net is stated on the board and keeps the file's own coordinates. |
 | A footprint's pads | The component's pads: `pin` the pad's name, `padstack` its padstack, and its rotation in the footprint's frame. A pad with no name states no pin. |
 | A padstack | A pad's figures by layer, its hole and whether the hole is plated. A slot is a hole with a width, a height and a rotation. Equal padstacks are one entry, named `padstack 1`, `padstack 2` in the order first met; the file names none. A figure on layer 74 is stated on every copper layer. |
 | `nets` | Every net of `Nets6` with the pins of the pads that carry its index. |
