@@ -91,7 +91,7 @@ Response:
 
 ## Notes
 
-- Nets are sorted alphabetically (case-sensitive)
+- Nets are sorted alphabetically, with upper and lower case letters together (`gnd` next to `GND`)
 - The `NC` net represents "No Connect" pins
 - Power nets typically follow naming conventions:
   - `PP*` for power rails (e.g., `PP3V3`, `PP1V8_CORE`)
