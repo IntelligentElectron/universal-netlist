@@ -4,10 +4,23 @@
  * outline.
  */
 
-import { OUTLINE_LAYER, uniqueName } from "../naming.js";
+import { componentName, footprintName, OUTLINE_LAYER, uniqueName } from "../naming.js";
+import { clean, placer } from "../placement.js";
 import type { BoardLayer, UniversalBoard } from "../universal-board.js";
+import { readComponents, readEda } from "./eda.js";
 import { readFeatures, unitsOf, type Features } from "./features.js";
-import { figureReader, type LayerUse } from "./figures.js";
+import {
+  figureReader,
+  mirrorStack,
+  padGroup,
+  stacksOf,
+  type LayerUse,
+  type Owner,
+  type PadGroup,
+  type PlacedStack,
+  withoutQuarterTurn,
+} from "./figures.js";
+import { readRout, type Rout } from "./rout.js";
 import type { Area } from "./symbols.js";
 import { OdbJobError, type OdbJob } from "./job.js";
 
@@ -21,6 +34,12 @@ export interface OdbDocument {
   readonly step: string;
   /** Features the document does not state, counted by cause. */
   readonly leftOut: Readonly<Record<string, number>>;
+  /** Whether the step holds net data: without it the document states no net and no component. */
+  readonly netData: boolean;
+  /** The negative layers whose holes are of several nets: their pour is under no net. */
+  readonly splitPlanes: readonly string[];
+  /** The rout layers whose path around the board is not the profile, with the difference. */
+  readonly cutEdges: readonly ({ layer: string } & NonNullable<Rout["edge"]>)[];
   /** The steps of the job that repeat another step: panels, which are not read. */
   readonly panels: readonly string[];
 }
@@ -130,7 +149,7 @@ const useOf = (row: MatrixRow): LayerUse | undefined => {
   if (row.type === "DRILL") return "drill";
   const type = row.board ? LAYER_TYPE[row.type] : undefined;
   // the figures of a negative layer are copper removed: they are drawn on it
-  if (type === "copper") return row.negative ? "drawn" : "copper";
+  if (type === "copper") return row.negative ? "negative" : "copper";
   return type === "soldermask" || type === "paste" ? "pads" : "drawn";
 };
 
@@ -200,6 +219,13 @@ export const readProfile = (text: string): Area[] =>
 // The job as a document
 // =============================================================================
 
+/** The name the net data gives the features of no net. */
+const NO_NET = "$NONE$";
+
+const turned = (rotation: number): number => clean(((rotation % 360) + 360) % 360);
+/** A length of a footprint, to a hundredth of a micrometre: two files of a job round the same point apart by less. */
+const nm = (value: number): number => Math.round(value * 100) / 100 || 0;
+
 /** The tool that wrote the job: `ODB_SOURCE`, with the version where `SAVE_APP` adds one to the same name. */
 const producerOf = (info: Fields): string | undefined => {
   const source = info.ODB_SOURCE?.trim();
@@ -249,20 +275,195 @@ export const readOdbDocument = async (job: OdbJob, name: string): Promise<OdbDoc
       const symbol = /^symbols\/([^/]+)\/features$/.exec(file)?.[1];
       if (symbol) userSymbols.set(symbol, readFeatures((await job.text(file))!));
     }
+    // whose each feature is, by the layer's name and the feature's place in its file (§13)
+    const edaText = await job.text(`steps/${step}/eda/data`);
+    const eda = edaText === undefined ? undefined : readEda(edaText);
+    const owners = new Map<string, Map<number, Owner>>();
+    const viaGroups: { net: string; group: PadGroup }[] = [];
+    const pinGroups = new Map<string, PadGroup>();
+    const pinNets = new Map<PadGroup, string>();
+    const netName = (name: string | undefined) => (!name || name === NO_NET ? "" : name);
+    for (const net of eda?.nets ?? []) {
+      const name = netName(net.name);
+      for (const subnet of net.subnets) {
+        let group: PadGroup | undefined;
+        if (subnet.kind === "via") viaGroups.push({ net: name, group: (group = padGroup()) });
+        else if (subnet.kind === "pin") {
+          const key = `${subnet.side} ${subnet.component} ${subnet.pin}`;
+          if (!pinGroups.has(key)) pinGroups.set(key, padGroup());
+          group = pinGroups.get(key)!;
+          pinNets.set(group, name);
+        }
+        for (const ref of subnet.features) {
+          const layer = ref.layer.toLowerCase();
+          if (!owners.has(layer)) owners.set(layer, new Map());
+          owners.get(layer)!.set(ref.feature, { net: name, ...(group ? { group } : {}) });
+        }
+      }
+    }
+
     const reader = figureReader((symbol) => userSymbols.get(symbol.toLowerCase()));
+    const cutEdges: OdbDocument["cutEdges"][number][] = [];
     for (const row of matrix.rows) {
       const use = useOf(row);
       const text = use && (await job.text(`steps/${step}/layers/${row.name}/features`));
-      if (text) reader.add(readFeatures(text), use, row.name);
+      const owned = owners.get(row.name.toLowerCase());
+      if (!text) continue;
+      if (row.type !== "ROUT") {
+        reader.add(readFeatures(text), use, row.name, (feature) => owned?.get(feature));
+        continue;
+      }
+      // a rout layer's cuts under the document's own keys: slots as holes, cutouts as voids
+      // of the outline; what is neither stays drawn on the layer (§14)
+      const rout = readRout(readFeatures(text), outline);
+      reader.add(rout.slots, "rout", row.name);
+      reader.add(rout.rest, use, row.name);
+      if (rout.cutouts.length) outline[0].voids = [...(outline[0].voids ?? []), ...rout.cutouts];
+      if (rout.edge) cutEdges.push({ layer: row.name, ...rout.edge });
     }
-    const { tracks, pours, vias, padstacks, leftOut } = reader.figures;
+    const place = (net: string, stack: PlacedStack) =>
+      reader.copperOf(net).vias.push({
+        x: stack.x,
+        y: stack.y,
+        ...(stack.rotation ? { rotation: stack.rotation } : {}),
+        padstack: reader.padstackName(stack.stack),
+      });
+    for (const { net, group } of viaGroups) for (const stack of stacksOf(group)) place(net, stack);
+
+    // A negative layer is a plane of copper as wide as the board, and the job names its net
+    // nowhere: it is the net of the holes that reach the plane, those with a thermal on the
+    // layer or with nothing removed around them (§13). Where they are of one net the plane is
+    // a pour under it; where of several the plane is split, and the job does not say which
+    // area is whose, so the pour is under no net.
+    // shortcut: every hole is taken to pass through the plane; a job with blind holes beside a
+    // negative layer needs the drill rows' spans here (no corpus job has both)
+    const splitPlanes: string[] = [];
+    if (outline.length)
+      for (const row of matrix.rows) {
+        if (useOf(row) !== "negative") continue;
+        const reaching = new Set<string>();
+        for (const { net, group } of [
+          ...viaGroups,
+          ...[...pinNets].map(([group, net]) => ({ net, group })),
+        ])
+          if (
+            net &&
+            group.holes.length &&
+            !group.planes.some((plane) => plane.layer === row.name && plane.key === "antipads")
+          )
+            reaching.add(net);
+        if (reaching.size > 1) splitPlanes.push(row.name);
+        const pours = reader.copperOf(reaching.size === 1 ? [...reaching][0] : "").pours;
+        for (const area of outline) pours.push({ layer: row.name, ...area });
+      }
+
+    // the parts of each side, each with the footprint its pins' features make (§13)
+    const nets: UniversalBoard["nets"] = {};
+    for (const net of eda?.nets ?? []) if (netName(net.name)) nets[net.name] ??= {};
+    const components: UniversalBoard["components"] = {};
+    const footprints: NonNullable<UniversalBoard["footprints"]> = {};
+    const footprintNames = new Map<string, string>();
+    const copperRows = matrix.rows.filter((row) => row.board && LAYER_TYPE[row.type] === "copper");
+    const opposites = new Map(layers.map((layer) => [layer.name, layer.opposite ?? layer.name]));
+    const opposite = (layer: string) => opposites.get(layer) ?? layer;
+    const ranks = new Map(layers.map((layer, index) => [layer.name, index]));
+    const rank = (layer: string) => ranks.get(layer) ?? layers.length;
+    const placedPins = new Set<string>();
+    const named = new Set<string>();
+    for (const row of copperRows.length ? matrix.rows : []) {
+      if (row.type !== "COMPONENT") continue;
+      const text = await job.text(`steps/${step}/layers/${row.name}/components`);
+      if (text === undefined) continue;
+      // the matrix runs from the top of the board: a component row below the copper is the bottom's
+      const bottom = matrix.rows.indexOf(row) > matrix.rows.indexOf(copperRows[0]);
+      for (const [index, part] of readComponents(text).entries()) {
+        // a part on the top turns clockwise in the file, and one on the bottom the other way;
+        // a bottom part with the mirror flag is flipped top to bottom and turns clockwise (§13)
+        const rotation = turned(
+          !bottom ? part.rotation : part.mirrored ? 180 + part.rotation : -part.rotation
+        );
+        const back = placer({ x: 0, y: 0, rotation: -rotation }, false);
+        const refdes = uniqueName(part.refdes || componentName(named.size + 1), named);
+        named.add(refdes);
+        const pads = part.pins.flatMap((pin) => {
+          const key = `${bottom ? "B" : "T"} ${index} ${pin.pin}`;
+          placedPins.add(key);
+          // one tool names a pin by its part and its number, `C23-1`: the number is the pin's name
+          const inPackage = eda?.packages[part.package]?.pins[pin.pin]?.name;
+          const name =
+            (pin.name === `${part.refdes}-${inPackage}` ? inPackage : pin.name) ||
+            inPackage ||
+            String(pin.pin + 1);
+          const net = netName(eda?.nets[pin.net]?.name);
+          if (net) {
+            const members = ((nets[net] ??= {})[refdes] ??= []);
+            if (!members.includes(name)) members.push(name);
+          }
+          const group = pinGroups.get(key);
+          const stacks = group ? stacksOf(group, pin) : [];
+          // a pin with no feature of its own is a pad with no figure, at the pin's point
+          if (!stacks.length)
+            stacks.push({ x: pin.x, y: pin.y, rotation: 0, turns: 0, stack: { pads: {} } });
+          return stacks.map((stack) => {
+            const [fx, fy] = back(stack.x - part.x, stack.y - part.y);
+            const turn = stack.turns
+              ? clean(
+                  turned(bottom ? rotation - stack.rotation : stack.rotation - rotation) %
+                    stack.turns
+                )
+              : 0;
+            const own = withoutQuarterTurn(
+              bottom ? mirrorStack(stack.stack, opposite, rank) : stack.stack,
+              turn
+            );
+            return {
+              pin: name,
+              x: nm(bottom ? -fx : fx),
+              y: nm(fy),
+              ...(own.rotation ? { rotation: own.rotation } : {}),
+              padstack: reader.padstackName(own.stack),
+            };
+          });
+        });
+        // a footprint is a package with one set of pads: two packages never share one
+        const packageName = eda?.packages[part.package]?.name;
+        const key = JSON.stringify([packageName ?? part.package, pads]);
+        if (!footprintNames.has(key)) {
+          const name = uniqueName(
+            packageName ?? footprintName(footprintNames.size + 1),
+            new Set(Object.keys(footprints))
+          );
+          footprintNames.set(key, name);
+          footprints[name] = { pads };
+        }
+        const properties = { ...(part.part ? { part: part.part } : {}), ...part.properties };
+        components[refdes] = {
+          footprint: footprintNames.get(key)!,
+          layer: (bottom ? copperRows.at(-1)! : copperRows[0]).name,
+          x: part.x,
+          y: part.y,
+          rotation,
+          ...(Object.keys(properties).length ? { properties } : {}),
+        };
+      }
+    }
+    // a pin the net data names on no part of the job: its pads are placed on their own
+    for (const [key, group] of pinGroups)
+      if (!placedPins.has(key))
+        for (const stack of stacksOf(group)) place(pinNets.get(group) ?? "", stack);
+
+    const { padstacks, leftOut } = reader.figures;
     for (const [layer, drawn] of Object.entries(reader.figures.drawings))
       drawings[layer] = drawings[layer] ? drawings[layer].concat(drawn) : drawn;
-    const copper = {
-      ...(tracks.length ? { tracks } : {}),
-      ...(vias.length ? { vias } : {}),
-      ...(pours.length ? { pours } : {}),
-    };
+    const copper: NonNullable<UniversalBoard["copper"]> = {};
+    for (const [net, { tracks, vias, pours }] of Object.entries(reader.figures.copper)) {
+      if (!tracks.length && !vias.length && !pours.length) continue;
+      copper[net] = {
+        ...(tracks.length ? { tracks } : {}),
+        ...(vias.length ? { vias } : {}),
+        ...(pours.length ? { pours } : {}),
+      };
+    }
 
     const info = fieldsOf((await job.text("misc/info")) ?? "");
     const version =
@@ -273,13 +474,17 @@ export const readOdbDocument = async (job: OdbJob, name: string): Promise<OdbDoc
     return {
       board: {
         layers,
-        nets: {},
-        components: {},
+        nets,
+        components,
+        ...(Object.keys(footprints).length ? { footprints } : {}),
         ...(Object.keys(padstacks).length ? { padstacks } : {}),
-        ...(Object.keys(copper).length ? { copper: { "": copper } } : {}),
+        ...(Object.keys(copper).length ? { copper } : {}),
         ...(Object.keys(drawings).length ? { drawings } : {}),
       },
       leftOut,
+      netData: eda !== undefined,
+      splitPlanes,
+      cutEdges,
       ...(version ? { version } : {}),
       ...(producer ? { producer } : {}),
       step,

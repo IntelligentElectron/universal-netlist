@@ -200,13 +200,23 @@ const isFolder = async (files: FileReader, filePath: string): Promise<boolean> =
 const ODB_RULES_NOTE =
   "An ODB++ job describes the board as it is made and holds no design rules; the board's own design file has its spacing, width and net class rules.";
 
+const micrometres = (value: number): string => String(Math.round(value));
+
 const documentOfOdb = async (job: OdbJob, filePath: string): Promise<LoadedDocument | string> => {
   const read = await readOdbDocument(job, path.basename(filePath));
   if (typeof read === "string") return read;
   const panels = read.panels.map((step) => `'${step}'`);
   const leftOut = Object.entries(read.leftOut).map(([cause, count]) => `${count} ${cause}`);
   const note = [
-    "This build states the job's layers, outline, copper, holes and drawings. Its nets, components and texts are not read yet: all copper is under no net, and each pad and each hole is a padstack placed on its own.",
+    "The job's texts, its attributes and the thickness of its layers are not read yet.",
+    !read.netData &&
+      "The job holds no net data: the document states no net and no component, all copper is under no net, and each pad and each hole is a padstack placed on its own.",
+    ...read.cutEdges.map(
+      ({ layer, width, height, outside }) =>
+        `The outline is the job's profile, and the profile is not the edge the board is cut along: the path of rout layer '${layer}' closes around ${micrometres(width)} by ${micrometres(height)} µm, and the profile lies ${outside.map(micrometres).join(", ")} µm outside it on the left, the bottom, the right and the top.`
+    ),
+    read.splitPlanes.length &&
+      `A job does not name the net of a plane. ${read.splitPlanes.map((layer) => `'${layer}'`).join(", ")} ${read.splitPlanes.length > 1 ? "are planes" : "is a plane"} that holes of several nets reach, so a split plane: its copper is stated as one pour under no net, with the lines that split it drawn on the layer.`,
     leftOut.length && `Left out: ${leftOut.join("; ")}.`,
     panels.length &&
       `The document is the job's step '${read.step}'. Its ${panels.length > 1 ? "steps" : "step"} ${panels.join(", ")} ${panels.length > 1 ? "are panels that repeat" : "is a panel that repeats"} a step and ${panels.length > 1 ? "are" : "is"} not read.`,

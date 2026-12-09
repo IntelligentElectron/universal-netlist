@@ -204,13 +204,13 @@ export const readFeatures = (text: string): Features => {
             open = undefined;
           } else if (open && (o[0] === "OS" || o[0] === "OC")) open.push(o);
         }
-        if (islands.length)
-          features.push({
-            kind: "surface",
-            islands,
-            positive: t[1] !== "N",
-            ...(attributes ? { attributes } : {}),
-          });
+        // a surface with no contour is kept: the job's net data names a feature by its place in the file
+        features.push({
+          kind: "surface",
+          islands,
+          positive: t[1] !== "N",
+          ...(attributes ? { attributes } : {}),
+        });
         break;
       }
       case "T": {
