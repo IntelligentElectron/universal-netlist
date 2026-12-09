@@ -6,7 +6,7 @@
 import { readOnce } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
-import { loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
+import { loadBoard } from "../../boards/load.js";
 import { clean } from "../../boards/placement.js";
 import type { BoardLayer, UniversalBoard } from "../../boards/universal-board.js";
 import type { ServiceContext } from "../context.js";
@@ -23,8 +23,10 @@ const isPhysical = (layer: BoardLayer): boolean =>
   layer.thickness !== undefined || layer.type === "copper" || layer.type === "dielectric";
 
 const stackupOf = (board: UniversalBoard): BoardStackup => {
-  // the stack comes first in the layer list: it ends at the last layer that is part of it
-  const layers = board.layers.slice(0, board.layers.findLastIndex(isPhysical) + 1);
+  // the stack comes first in the layer list: it runs from the first layer that is part of it
+  // to the last, so a paste or overlay layer listed outside the masks is left to the overview
+  const first = Math.max(board.layers.findIndex(isPhysical), 0);
+  const layers = board.layers.slice(first, board.layers.findLastIndex(isPhysical) + 1);
   return {
     layers,
     // copper sheets with nothing between them are not the whole stack: their sum is no board thickness
@@ -41,8 +43,6 @@ export const queryStackup = async (
   context: ServiceContext
 ): Promise<BoardStackup | ErrorResult> => {
   const filePath = resolvePath(board, context.root);
-  const pending = pcbDocNotYetRead(filePath, "Layer stack properties");
-  if (pending) return pending;
   const loaded = await loadBoard(filePath, readOnce(context.parser.files));
   return typeof loaded === "string" ? { error: loaded } : stackupOf(loaded.board);
 };

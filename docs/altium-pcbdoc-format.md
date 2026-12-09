@@ -344,6 +344,37 @@ The copper layers of a board, top to bottom, are a chain: it starts at layer 1 a
 - The chain holds 2 layers on 139 boards, 4 on 34, 6 on 11, 8 on 28, 10 on 1, 12 on 4 and 14 on 1. Between layers 1 and 32 it holds mid layers (2 to 31) and internal planes (39 to 54), in any order.
 - A mid layer or plane outside the chain is still named, and 1,132 of them carry non-zero links. They hold nothing: all 843,040 primitives on layers 1 to 32 and all 1,207 on layers 39 to 54 lie on a layer of the chain.
 
+### The stackup
+
+The `Board6` record states the board's physical stack twice.
+
+**`V9_STACK_LAYERk_`**, k from 0, lists every layer of the stack from the top of the board to the bottom: 202 boards. `LAYERID` is a u32 with the kind in its upper 16 bits.
+
+| Upper 16 bits | Lower 16 bits | Layer | Entries |
+| --- | --- | --- | --- |
+| `0x0100` | 1 to 31, `0xFFFF` | The signal layer of that number; `0xFFFF` is the bottom layer, 32 | 713 |
+| `0x0101` | 1 to 16 | Internal plane n, layer 38 + n | 27 |
+| `0x0103` | 6, 7 | Top and bottom overlay | 182 each |
+| `0x0103` | 8, 9 | Top and bottom paste | 202 each |
+| `0x0103` | 10, 11 | Top and bottom solder | 182 each |
+| `0x0104` | a number | A dielectric, which has no layer number | 546 |
+
+- **A copper entry** carries `NAME` and `COPTHICK`, a length in mils. On all 202 boards the copper entries, in order, are the copper chain above, and on all 740 the name and the thickness are the layer's `LAYERnNAME` and `LAYERnCOPTHICK`.
+- **A dielectric entry** carries `NAME`, `DIELHEIGHT` (mils), `DIELCONST`, `DIELMATERIAL` and `DIELTYPE` (0 on 117, 1 on 234, 2 on 195), and on 19 boards `DIELLOSSTANGENT` (55 entries). 164 materials are empty and 4 heights are zero.
+- **A solder entry** carries the same keys with `DIELTYPE=3`. Overlay and paste entries carry none of them.
+- **The order** is the same on every board: paste, overlay and solder of the top side, then copper and dielectric in turn, then solder, overlay and paste of the bottom side. 20 boards list paste alone outside the copper. Between two copper layers lie one or more dielectrics (6 dielectrics follow another), and one board lists a dielectric outside each outer copper layer.
+- **Against Altium's ODB++ export:** three fixture boards ship the ODB++ job Altium wrote for them.
+  - The daisy-chain board's matrix lists the same rows in the same order, its dielectric rows name the entries' materials (`PP-006`, `FR-4`, `PP-006`), and the nine physical rows' attributes are the entries' values: thickness to the micrometre (`.copper_weight` for copper, `.layer_dielectric` for the others), `.dielectric_constant` and `.loss_tangent`. The two rows of `DIELTYPE` 2 are `DIELECTRIC_TYPE=PREPREG` and the row of type 0 states no type.
+  - The Infinity ESC's job, in inches, gives each copper layer the height of what lies under it: 0.0126, 0.005 and 0.01 inch are the three dielectrics' heights and 0.0004 inch the bottom solder's.
+- **Substacks.** `V9_SUBSTACKj_` describes the board's substacks: one on 195 boards, two on 4, three on 1 and four on 2, the rigid and flexible parts of one board. The list above is the master stack of them all. **Unknown.** Which entries belong to which substack.
+- **Unknown.** `DIELTYPE` 1, which no shipped output names; by its place between 0 and prepreg it would be a core.
+
+**The older keys.** All 218 boards also state, on each copper layer n, `LAYERnCOPTHICK` and the dielectric under it: `LAYERnDIELHEIGHT`, `LAYERnDIELCONST`, `LAYERnDIELMATERIAL`, `LAYERnDIELTYPE`; and the two masks in `TOPHEIGHT`, `TOPCONST`, `TOPMATERIAL`, `TOPTYPE` and their `BOTTOM` forms.
+
+- On the 202 boards with the list, the dielectric entry right under a copper layer has that layer's `LAYERnDIELHEIGHT` on 535 of 539. The other 4 are the gaps the list fills with two or three dielectrics, and there the older key holds the sum of their heights (2.559 and 2.559 mil against 5.118; 4.5827, 27.5591 and 4.5827 against 36.7245). The older keys hold one dielectric per gap; the document follows the list wherever a board has it.
+- On the 182 boards with solder entries `TOPTYPE` and `BOTTOMTYPE` are 3 and the height, constant and material are the entry's, all 364. On the 20 boards without them both types are 0.
+- The 16 boards without the list are of `VERSION` 5.00. Their stack is the copper chain with the dielectric of each layer but the last under it, and a mask where the type is 3 (14 boards). These dielectrics have no name.
+
 ### Layer tokens
 
 A text record names a layer by a token.
@@ -732,6 +763,8 @@ Altium plots a stroke text as line draws of a round aperture of the stroke width
 - The rule that sizes an opening in `Rule` mode where the board's rules carry queries of their own, and whether a pad or a via with its own expansion is opened from the hole (§14).
 - A slot or a square hole through a plane, a hole on a plane's net that is not connected, a relief of other than four spokes, and the NFC-WISP pad its outputs draw larger (§15).
 - The strokes of the Sans Serif and Serif fonts and of the characters the Default table lacks, the advance of `%`, the placing of a text in a frame, the value of every special string but `.Designator`, and what an inverted text draws (§16).
+- Which stack entries belong to which substack, and dielectric type 1 (§6). The document states no dielectric type.
+- The pad master films `GPT` and `GPB`: on two fixture boards they match the pads of the outer copper layer exactly, and on the LimeSDR-USB boards they hold more than those pads (§10).
 
 ## What the reader states
 
@@ -740,7 +773,7 @@ Altium plots a stroke text as line draws of a round aperture of the stroke width
 | In the document | From the file |
 | --- | --- |
 | Lengths | Micrometres, exact to the file's unit: a count × 0.00254 or a text record's `mil` value × 25.4, relative to the origin (§7). |
-| `layers` | The copper stack top to bottom (§6), an internal plane with `plane` and `negative`; then layers 33 to 38, 55, 56 and 73 and the enabled mechanical layers, in number order, those past 16 after the sixteenth. Overlays are `silkscreen`, paste and solder layers `paste` and `soldermask`, every other one `drawing`. Layer 74 is every copper layer at once and is not listed. |
+| `layers` | The stackup top to bottom (§6): the masks, overlays and paste layers the board places in it, each copper layer and each dielectric, with `thickness`, `material`, `dielectricConstant` and `lossTangent` where the board states them (a constant of 0 and an empty material are left out); a dielectric the board does not name is `dielectric n`. An internal plane has `plane` and `negative`. Then the other layers 33 to 38, 55, 56 and 73 and the enabled mechanical layers, in number order, those past 16 after the sixteenth. Overlays are `silkscreen`, paste and solder layers `paste` and `soldermask`, every other one `drawing`. Layer 74 is every copper layer at once and is not listed. |
 | A layer's `opposite` | The copper layer as far from the other side of the stack; the other side's overlay, paste and solder layer; a mechanical layer's partner in its pair (§6). |
 | A repeated layer name | The later layer in the list gets ` (2)` after its name. |
 | The outline | The board shape (§7), on a layer named `outline`. A region marked as a board cutout (§13) is a void of it. |
