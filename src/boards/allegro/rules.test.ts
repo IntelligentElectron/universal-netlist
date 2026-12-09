@@ -18,6 +18,7 @@ const read = (file: string): UniversalBoard => {
 
 describe("the rules of an Allegro board", () => {
   const bbb = read("BeagleBone-Black/ALLEGRO/BeagleBone Black_PCB_RevC_No Logo_210401.brd");
+  const dune = read("dune-gps-interface-board/gps_interface_boardv49dc_downrev.brd");
 
   it("states the DEFAULT physical set as the defaults, by layer where the layers differ", () => {
     expect(bbb.rules!.defaults).toMatchObject({
@@ -65,9 +66,35 @@ describe("the rules of an Allegro board", () => {
 
   it("lets an object's own value override its constraint set's", () => {
     // the bus CLK_TO_SFP sets its own line width (0.2032) over its set 100R_DIFF (0.3302)
-    const board = read("dune-gps-interface-board/gps_interface_boardv49dc_downrev.brd");
-    expect(board.rules!.nets!["CLK_TO_SFP.CLK_TO_SFP_N5"].minTrackWidth).toBe(203.2);
-    expect(board.rules!.diffPairs!.RECOV_ACLK_CLK.minTrackWidth).toBe(330.2);
+    expect(dune.rules!.nets!["CLK_TO_SFP.CLK_TO_SFP_N5"].minTrackWidth).toBe(203.2);
+    expect(dune.rules!.diffPairs!.RECOV_ACLK_CLK.minTrackWidth).toBe(330.2);
+  });
+
+  it("states a pair's minimum gap and its maximum uncoupled length", () => {
+    const rules = dune.rules!;
+    const pairs = Object.values(rules.diffPairs!);
+    expect(pairs).toHaveLength(65);
+    // DIFFP_MIN_SPACE, from the pair's electrical set
+    expect(pairs.filter((p) => p.minDiffPairGap === 203.2)).toHaveLength(65);
+    // DIFFP_UNCOUPLED_LENGTH, set on the pair itself: 20 mil
+    expect(pairs.filter((p) => p.maxUncoupledLength === 508)).toHaveLength(43);
+    expect(pairs.filter((p) => p.maxUncoupledLength === undefined)).toHaveLength(22);
+    // on a net, and in the DEFAULT physical set
+    expect(Object.values(rules.nets!).filter((n) => n.minDiffPairGap === 165.1)).toHaveLength(160);
+    expect(rules.defaults!.minDiffPairGap).toBe(169.9);
+    // a value stated under its key is not repeated as a property
+    expect(JSON.stringify(rules)).not.toMatch(/DIFFP_MIN_SPACE|DIFFP_UNCOUPLED_LENGTH/);
+  });
+
+  it("states a minimum gap by layer, on the layers that set one", () => {
+    const board = read(
+      "OSHW-Jetson-Series/reServer Jetson carrier board/reServer J2032/Layout/reServer J2032_V1.brd"
+    );
+    // the set gives 0.1651 on the two plane layers and 0 on the four others
+    expect(board.rules!.diffPairs!.HUB_T_USB3_RX.minDiffPairGap).toEqual({
+      LYR2_GND: 165.1,
+      LYR5_GND: 165.1,
+    });
   });
 
   it("lists an Xnet side of a pair as its nets", () => {
