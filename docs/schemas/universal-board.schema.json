@@ -567,6 +567,27 @@
                 }
               ]
             },
+            "minNeckWidth": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
+            "maxNeckLength": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
+            "diffPairNeckGap": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
             "impedance": {
               "allOf": [
                 {
@@ -705,6 +726,27 @@
                   }
                 ]
               },
+              "minNeckWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxNeckLength": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "diffPairNeckGap": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
               "impedance": {
                 "allOf": [
                   {
@@ -834,6 +876,27 @@
                 ]
               },
               "maxUncoupledLength": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "minNeckWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxNeckLength": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "diffPairNeckGap": {
                 "allOf": [
                   {
                     "$ref": "#/definitions/RuleValue"
@@ -978,6 +1041,27 @@
                   }
                 ]
               },
+              "minNeckWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxNeckLength": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "diffPairNeckGap": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
               "impedance": {
                 "allOf": [
                   {
@@ -1115,6 +1199,27 @@
                 ]
               },
               "maxUncoupledLength": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "minNeckWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxNeckLength": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "diffPairNeckGap": {
                 "allOf": [
                   {
                     "$ref": "#/definitions/RuleValue"

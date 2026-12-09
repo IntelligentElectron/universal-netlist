@@ -31,8 +31,12 @@ describe("the rules of an Allegro board", () => {
         BOTTOM: 120.6,
       },
       viaPadstacks: ["18RD8-1"],
-      properties: { MIN_NECK_WIDTH: "0.1206 mm" },
+      // MIN_NECK_WIDTH 4.75 mil and MAXIMUM_NECK_LENGTH 200 mil
+      minNeckWidth: 120.6,
+      maxNeckLength: 5080,
     });
+    // DIFFP_NECK_GAP is zero in the set: not set
+    expect(bbb.rules!.defaults).not.toHaveProperty("diffPairNeckGap");
     // a value of zero is a rule not set
     expect(bbb.rules!.defaults).not.toHaveProperty("maxTrackWidth");
   });
@@ -84,6 +88,42 @@ describe("the rules of an Allegro board", () => {
     expect(rules.defaults!.minDiffPairGap).toBe(169.9);
     // a value stated under its key is not repeated as a property
     expect(JSON.stringify(rules)).not.toMatch(/DIFFP_MIN_SPACE|DIFFP_UNCOUPLED_LENGTH/);
+  });
+
+  it("states the width a line may narrow to, for how long, and a pair's gap where it narrows", () => {
+    // the DEFAULT set: 6.5 mil, 10 mm and 7.09 mil
+    expect(dune.rules!.defaults).toMatchObject({
+      minNeckWidth: 165.1,
+      maxNeckLength: 10000,
+      diffPairNeckGap: 180.1,
+    });
+    // a pair takes the gap of its electrical set, 13.5 mil; no archive states an electrical set's
+    const pairs = Object.values(dune.rules!.diffPairs!);
+    expect(pairs.filter((p) => p.diffPairNeckGap === 342.9)).toHaveLength(65);
+    // a net's own neck width, 7 mil, over its set's 6.5
+    expect(dune.rules!.nets!["CLK_TO_SFP.CLK_TO_SFP_N5"].minNeckWidth).toBe(177.8);
+    const board = read(
+      "OSHW-Jetson-Series/reServer Jetson carrier board/reServer J2032/Layout/reServer J2032_V1.brd"
+    );
+    // the set gives 6.5 mil on the two plane layers: the length there, and the gap there alone
+    expect(board.rules!.diffPairs!.HUB_T_USB3_RX).toMatchObject({
+      minNeckWidth: 76.2,
+      maxNeckLength: {
+        TOP: 508000,
+        LYR2_GND: 165.1,
+        LYR3: 508000,
+        LYR4_PWR: 508000,
+        LYR5_GND: 165.1,
+        BOTTOM: 508000,
+      },
+      diffPairNeckGap: { LYR2_GND: 165.1, LYR5_GND: 165.1 },
+    });
+    // a value stated under its key is not repeated as a property; the gap tolerances stay properties
+    for (const b of [bbb, dune, board])
+      expect(JSON.stringify(b.rules)).not.toMatch(
+        /MIN_NECK_WIDTH|MAXIMUM_NECK_LENGTH|DIFFP_NECK_GAP/
+      );
+    expect(JSON.stringify(dune.rules)).toMatch(/DIFFP_COUPLED_PLUS/);
   });
 
   it("states a minimum gap by layer, on the layers that set one", () => {
