@@ -173,8 +173,7 @@ const documentOfBrd = (bytes: Uint8Array): LoadedDocument | string => {
   };
 };
 
-const PCBDOC_NOTE =
-  "Not read from this file yet: its texts, its layer thicknesses and its design rules.";
+const PCBDOC_NOTE = "Not read from this file yet: its layer thicknesses and its design rules.";
 
 /** The note of an Altium board: what is not read yet, and what this board holds that the document cannot state. */
 export const pcbDocNote = (leftOut: PcbDocLeftOut): string => {
@@ -197,6 +196,19 @@ export const pcbDocNote = (leftOut: PcbDocLeftOut): string => {
         "mask or paste opening of a figure",
         "mask or paste openings of figures"
       ) + " whose size this reader cannot state",
+    leftOut.textsWithoutShapes &&
+      plural(
+        leftOut.textsWithoutShapes,
+        "text is stated without the lines that draw it",
+        "texts are stated without the lines that draw them"
+      ) +
+        ": a TrueType font, a stroke font or a character this reader has not measured, a text set in a frame, or an inverted text",
+    leftOut.specialStrings &&
+      plural(
+        leftOut.specialStrings,
+        "text is stated by the name of the value the board fills in",
+        "texts are stated by the name of the value the board fills in"
+      ),
     leftOut.planeFigures &&
       plural(
         leftOut.planeFigures,

@@ -481,6 +481,61 @@ describe.skipIf(!existsSync(ESC) || !existsSync(WISP))("internal planes", () => 
   });
 });
 
+describe.skipIf(!existsSync(LIME) || !existsSync(WISP) || !existsSync(NFC))("texts", () => {
+  const texts = (file: string) =>
+    Object.entries(board(file).drawings ?? {}).flatMap(([layer, items]) =>
+      items.flatMap((item) => ("text" in item ? [{ layer, ...item }] : []))
+    );
+
+  it("states a text at its place with the lines that draw it", () => {
+    const gnd = texts(WISP).find((t) => t.text === "GND" && t.x === 86233)!;
+    expect(gnd).toMatchObject({
+      layer: "Mechanical 1",
+      height: 762,
+      lineWidth: 127,
+      font: "Default",
+    });
+    expect(gnd.shapes).toHaveLength(3);
+    expect(gnd.shapes!.every((s) => "width" in s && s.width === 127)).toBe(true);
+  });
+
+  it("states a text of another font without lines, mirrored and turned as the file has it", () => {
+    const title = texts(WISP).find((t) => t.text === "NFC-WISP_1.0")!;
+    expect(title).toMatchObject({
+      layer: "Bottom Overlay",
+      font: "Sans Serif",
+      rotation: 90,
+      mirrored: true,
+    });
+    expect(title.shapes).toBeUndefined();
+    expect(texts(WISP).filter((t) => !t.shapes)).toHaveLength(4);
+    expect(read(WISP).leftOut.textsWithoutShapes).toBe(4);
+  });
+
+  it("leaves out the designator and the comment a component switches off", () => {
+    // 455 text records: two designators and 141 comments are switched off
+    expect(texts(WISP)).toHaveLength(312);
+  });
+
+  it("draws the designator where a text names it, on every assembly drawing", () => {
+    const all = texts(LIME);
+    expect(all.filter((t) => t.text.startsWith("."))).toEqual([]);
+    const refdes = new Set(Object.keys(board(LIME).components));
+    for (const layer of ["ASM TOP", "ASM BOT"])
+      expect(all.filter((t) => t.layer === layer && refdes.has(t.text)).length).toBeGreaterThan(
+        260
+      );
+    expect(read(LIME).leftOut.specialStrings).toBe(0);
+  });
+
+  it("states any other name as the file stores it, and counts it", () => {
+    const named = texts(NFC).filter((t) => t.text.startsWith("."));
+    expect(named.map((t) => t.text).sort()).toEqual([".PCBNumber", ".PCBRevision"]);
+    expect(named.every((t) => !t.shapes)).toBe(true);
+    expect(read(NFC).leftOut).toMatchObject({ specialStrings: 2, textsWithoutShapes: 3 });
+  });
+});
+
 describe("the note of an Altium board", () => {
   const none = {
     planeFigures: 0,
@@ -492,16 +547,21 @@ describe("the note of an Altium board", () => {
     unknownPadShapes: 0,
     unnamedPins: 0,
     maskOpenings: 0,
+    textsWithoutShapes: 0,
+    specialStrings: 0,
   };
   it("says what is not read yet, and adds what this board holds that cannot be stated", () => {
     expect(pcbDocNote({ ...none, cutouts: 4 })).toBe(
-      "Not read from this file yet: its texts, its layer thicknesses and its design rules."
+      "Not read from this file yet: its layer thicknesses and its design rules."
     );
     expect(pcbDocNote({ ...none, planeHoles: 16, planeConnections: 1 })).toMatch(
       /: 16 holes through a plane state no antipad: a slot or a square hole; 1 hole on a net whose way of meeting its plane this reader cannot state\.$/
     );
     expect(pcbDocNote({ ...none, otherRegions: 52, unnamedPins: 1 })).toMatch(
       /rules\. Left out of this board: 52 regions of a kind this reader does not know; 1 pad on a net has no name and states no pin\.$/
+    );
+    expect(pcbDocNote({ ...none, textsWithoutShapes: 1, specialStrings: 2 })).toMatch(
+      /: 1 text is stated without the lines that draw it: .* an inverted text; 2 texts are stated by the name of the value the board fills in\.$/
     );
     expect(pcbDocNote({ ...none, maskOpenings: 2 })).toMatch(
       /: 2 mask or paste openings of figures whose size this reader cannot state\.$/
@@ -744,7 +804,9 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
     expect([Math.round(r.size!.width), Math.round(r.size!.height)]).toEqual([31000, 33000]);
     expect(r.outlineCount).toBeGreaterThan(0);
     expect(r.layers.find((l) => l.name === "Top Layer")!.items).toBeGreaterThan(0);
-    expect(r.notes).toEqual([expect.stringContaining("Not read from this file yet: its texts")]);
+    expect(r.notes).toEqual([
+      expect.stringContaining("Not read from this file yet: its layer thicknesses"),
+    ]);
   });
 
   it("get_board_overview counts every component of the file", async () => {

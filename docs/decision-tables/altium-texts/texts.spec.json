@@ -1,0 +1,25 @@
+{
+  "name": "texts",
+  "assumes": [
+    "a text record of an Altium .PcbDoc, on any layer; the outcome is what the board document states for it, as a text in the drawings of its layer at its real place",
+    "'empty' is a string with no character other than spaces, or a text of no height",
+    "'designator-name' is the string .Designator in any case; 'other-name' is any other string that begins with a dot and a letter, a value the board fills in when it draws the text; 'literal' is every other string",
+    "'flag' says whether the record is its component's designator text, its comment text, or neither",
+    "'switch' is the component's switch for the text the flag names (designator shown, comment shown); a free text has none and either value gives the same outcome",
+    "'drawn' is how the record says the text is drawn: with the Default stroke font, with another stroke font (Sans Serif, Serif), or with a TrueType font",
+    "'framed' is a text set in a frame, which places and wraps it",
+    "'inverted' is a text with its inverted switch set; what is drawn for one is proven on no film",
+    "'designator' says whether the text belongs to a component whose designator text holds a string",
+    "'with lines' means the text states the lines that draw it where every character it holds is in the measured table of the Default font; a text holding any other character states none",
+    "'counted' means the board's note counts the text"
+  ],
+  "dimensions": {
+    "string": ["empty", "literal", "designator-name", "other-name"],
+    "flag": ["free", "designator", "comment"],
+    "switch": ["on", "off"],
+    "drawn": ["default-stroke", "other-stroke", "truetype"],
+    "frame": ["none", "framed"],
+    "inverted": ["no", "yes"],
+    "designator": ["known", "none"]
+  }
+}
