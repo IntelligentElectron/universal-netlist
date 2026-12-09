@@ -66,6 +66,11 @@ describe("the rules of a KiCad board", () => {
     const { board: doc, rules } = rulesOf(board(""));
     expect(doc.rules).toBeUndefined();
     expect(rules.noProject).toBe(true);
+    // a project file that is not JSON is there and unreadable, which is another thing
+    const damaged = readKicadDocument(board(""), "b.kicad_pcb", '{"net_settings": {');
+    if (typeof damaged === "string") throw new Error(damaged);
+    expect(damaged.rules).toMatchObject({ noProject: false, projectUnreadable: true });
+    expect(damaged.board.rules).toBeUndefined();
   });
 
   it("reads a KiCad 5 board's own classes over a project file beside it", () => {
@@ -144,8 +149,11 @@ describe("against KiCad's own output", () => {
     "min hole": "Minimum through hole",
     "min diameter": "Minimum via diameter",
   };
-  const boards = (existsSync(FIXTURES) ? readdirSync(FIXTURES) : []).flatMap((dir) => {
-    const folder = path.join(FIXTURES, dir);
+  // the projects, and the boards that come with no schematic
+  const folders = [FIXTURES, `${FIXTURES}-boards`].flatMap((root) =>
+    existsSync(root) ? readdirSync(root).map((dir) => ({ dir, folder: path.join(root, dir) })) : []
+  );
+  const boards = folders.flatMap(({ dir, folder }) => {
     const pcb = existsSync(path.join(folder, "plots"))
       ? readdirSync(folder).find((f) => f.endsWith(".kicad_pcb"))
       : undefined;
@@ -156,7 +164,22 @@ describe("against KiCad's own output", () => {
       : [];
   });
   const text = (file: string) => (existsSync(file) ? readFileSync(file, "utf8") : undefined);
-  const total = { nets: 0, constraints: 0, clearances: 0, unstated: 0 };
+  const total = {
+    nets: 0,
+    constraints: 0,
+    clearances: 0,
+    unstated: 0,
+    ruleValues: 0,
+    ruleTexts: 0,
+  };
+  /** The custom rules of the fixtures that set rule values of one net class and that the check cites. */
+  const BY_KEYS = ["50R Outer", "50R Inner", "100ohm diff outer", "ddr3 data"];
+  /** The rule key of a constraint as the check words it when it cites a custom rule. */
+  const CITED: Record<string, "clearance" | "minTrackWidth" | "maxLength"> = {
+    clearance: "clearance",
+    "min width": "minTrackWidth",
+    "max length": "maxLength",
+  };
 
   it.skipIf(!boards.length).each(boards)(
     "$dir",
@@ -214,13 +237,46 @@ describe("against KiCad's own output", () => {
           ]);
           total.clearances++;
         }
+        // a custom rule the check cites: its value is a rule value of a class of the cited nets,
+        // or the rule is one the document states whole, as text
+        const cited = /\(rule '([^']*)' (.*?) ([\d.]+) mm; actual/.exec(description);
+        if (cited) {
+          const key = CITED[cited[2]];
+          const nets = items.flatMap((item) => /\[(.*?)\]/.exec(item.description)?.[1] ?? []);
+          const values = nets
+            .flatMap((net) => classesOf.get(net) ?? [])
+            .flatMap((name) => {
+              const value = key ? rules.netClasses![name][key] : undefined;
+              return typeof value === "object" ? Object.values(value) : (value ?? []);
+            });
+          if (key && BY_KEYS.includes(cited[1])) {
+            expect([description, values]).toEqual([
+              description,
+              expect.arrayContaining([Number(cited[3]) * 1000]),
+            ]);
+            total.ruleValues++;
+          } else {
+            expect([description, Object.keys(rules.defaults?.properties ?? {})]).toEqual([
+              description,
+              expect.arrayContaining([cited[1]]),
+            ]);
+            total.ruleTexts++;
+          }
+        }
       }
       // the largest board takes seconds to read on a slow machine
     },
     60_000
   );
 
-  it.skipIf(boards.length !== 14)("covers what the format page says it covers", () => {
-    expect(total).toEqual({ nets: 3001, constraints: 131, clearances: 141, unstated: 72 });
+  it.skipIf(boards.length !== 16)("covers what the format page says it covers", () => {
+    expect(total).toEqual({
+      nets: 4104,
+      constraints: 137,
+      clearances: 141,
+      unstated: 271,
+      ruleValues: 100,
+      ruleTexts: 81,
+    });
   });
 });

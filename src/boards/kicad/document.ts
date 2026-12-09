@@ -52,6 +52,8 @@ export interface KicadLeftOut {
   unnamedPins: number;
   /** Pads with a figure of their own on each layer, stated by their first figure. */
   padstackPads: number;
+  /** Pad figures and footprint drawings on a layer the board does not have (for a part on the bottom, the twin of the layer the file names). */
+  absentLayer: number;
   /** Graphic shapes not read: polygons with arcs. */
   graphics: number;
   /** Visible texts stated without the lines that draw them: markup, variables, knockout, an unknown character. */
@@ -124,6 +126,39 @@ const oppositeOf = (canonical: string): string | undefined =>
     : canonical.startsWith("B.")
       ? `F.${canonical.slice(2)}`
       : undefined;
+
+/**
+ * KiCad 4 and 5 let the designer rename a copper layer, and then write the new name wherever the
+ * layer is meant: `(0 Top signal)` in the table, `(layer Top)` on a track. The layer is known by
+ * its number: 0 is the front and 31 the back, and in a version 3 file 15 is the front and 0 the
+ * back. This gives such a file the form KiCad 6 writes, the standard name everywhere and the
+ * designer's name as the fourth word of the table row.
+ */
+const standardCopperNames = (root: Node): void => {
+  const [front, back] = str(childByTag(root, "version")) === "3" ? ["15", "0"] : ["0", "31"];
+  const renamed = new Map<string, string>();
+  const rows = (childByTag(root, "layers") ?? []).slice(1).filter(isList);
+  for (const row of rows) {
+    const [id, name, type] = [str(row, 0), str(row, 1), str(row, 2)];
+    if (!id || !name || name.endsWith(".Cu") || !/^(signal|power|mixed|jumper)$/.test(type ?? ""))
+      continue;
+    // a name two rows share says which layer nowhere: left as written
+    if (rows.some((other) => other !== row && str(other, 1) === name)) continue;
+    const standard = id === front ? "F.Cu" : id === back ? "B.Cu" : `In${id}.Cu`;
+    renamed.set(name, standard);
+    row.splice(1, 2, standard, type!, name);
+  }
+  if (!renamed.size) return;
+  const walk = (node: Node, table: boolean): void => {
+    const names = !table && (node[0] === "layer" || node[0] === "layers");
+    for (let i = 1; i < node.length; i++) {
+      const child = node[i];
+      if (isList(child)) walk(child, false);
+      else if (names && renamed.has(child)) node[i] = renamed.get(child)!;
+    }
+  };
+  for (const child of root) if (isList(child)) walk(child, child[0] === "layers");
+};
 
 const readLayers = (root: Node): KicadLayers => {
   const table = (childByTag(root, "layers") ?? []).slice(1).filter(isList);
@@ -234,8 +269,12 @@ const circumcentre = (a: XY, b: XY, c: XY): XY | undefined => {
   ];
 };
 
+// shortcut: a width below zero (4 corpus boards) is stated as zero; what KiCad draws for it is open
 const strokeWidth = (item: Node): number =>
-  um(num(childByTag(childByTag(item, "stroke"), "width")) ?? num(childByTag(item, "width")) ?? 0);
+  Math.max(
+    0,
+    um(num(childByTag(childByTag(item, "stroke"), "width")) ?? num(childByTag(item, "width")) ?? 0)
+  );
 
 /**
  * The lines and arcs of one graphic item, with Y up (`flip` is -1 for page coordinates, +1 for
@@ -634,6 +673,14 @@ export const readKicadDocument = (
   } catch {
     return `'${name}' could not be read as a KiCad board: it is cut short or damaged. Open it in KiCad and save it again, or get a fresh copy of the file.`;
   }
+  // A board with nothing on it has no layer table (KiCad writes one for a new project). A file
+  // with footprints and no table is a fragment: its parts are on layers it does not state.
+  if (
+    !childByTag(root, "layers")?.slice(1).some(isList) &&
+    root.some((c) => isList(c) && (c[0] === "footprint" || c[0] === "module"))
+  )
+    return `'${name}' has footprints and no layer table, so it is not a whole KiCad board. Open it in KiCad and save it again, or get the complete file.`;
+  standardCopperNames(root);
   const all = readLayers(root);
   const docName = (canonical: string): string => all.nameOf.get(canonical) ?? canonical;
   const topCopper = all.copper[0];
@@ -654,6 +701,7 @@ export const readKicadDocument = (
     maskOpenings: 0,
     unnamedPins: 0,
     padstackPads: 0,
+    absentLayer: 0,
   };
 
   const setup = childByTag(root, "setup");
@@ -975,6 +1023,13 @@ export const readKicadDocument = (
     const rotation = turned(bottom ? rot + 180 : rot);
     const layerName = (canonical: string): string =>
       docName(bottom ? (oppositeOf(canonical) ?? canonical) : canonical);
+    // The footprint is stated as if mounted on the top, so what a part on the bottom has on a
+    // layer is stated on that layer's twin. A board without the layer cannot state it: counted.
+    const inFrame = (canonical: string): boolean => {
+      const stated = bottom ? (oppositeOf(canonical) ?? canonical) : canonical;
+      if (!all.nameOf.has(stated)) leftOut.absentLayer++;
+      return all.nameOf.has(stated);
+    };
     const fpMargins = {
       mask: num(childByTag(fp, "solder_mask_margin")),
       paste: num(childByTag(fp, "solder_paste_margin")),
@@ -1025,7 +1080,7 @@ export const readKicadDocument = (
           .slice(1)
           .filter((l): l is string => typeof l === "string"),
         all
-      );
+      ).filter(inFrame);
       const onCopper = layers.some((l) => l.endsWith(".Cu"));
       // a `padstack` block states another figure for the inner layers, the back, or each layer
       const perLayer = childByTag(pad, "padstack");
@@ -1356,7 +1411,7 @@ export const readKicadDocument = (
         leftOut.graphics++;
         continue;
       }
-      for (const canonical of on)
+      for (const canonical of on.filter(inFrame))
         ((body.drawings ??= {})[layerName(canonical)] ??= []).push(
           ...onLayer(item, canonical, figures)
         );

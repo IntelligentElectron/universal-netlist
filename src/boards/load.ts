@@ -375,6 +375,9 @@ export const kicadNote = (leftOut: KicadLeftOut): string => {
         "mask or paste opening of a polygon pad",
         "mask or paste openings of polygon pads"
       ) + " whose size this reader cannot state",
+    leftOut.absentLayer &&
+      plural(leftOut.absentLayer, "pad figure or drawing", "pad figures or drawings") +
+        " of footprints on a layer the board does not have",
     leftOut.padstackPads &&
       plural(
         leftOut.padstackPads,
@@ -417,7 +420,10 @@ const kicadRulesNote = (rules: KicadRules, hasCustomRules: boolean): string | un
   const parts = [
     rules.noProject &&
       "No project file (.kicad_pro) is beside this board, so its net classes and constraints are not read.",
+    rules.projectUnreadable &&
+      "The project file (.kicad_pro) beside this board could not be read, so its net classes and constraints are not stated.",
     !rules.noProject &&
+      !rules.projectUnreadable &&
       "The net class named Default is stated as `defaults`: its values, and the board's constraints.",
     rules.undefinedClasses &&
       `${plural(rules.undefinedClasses, "net class is", "net classes are")} assigned to nets and defined nowhere, and ${rules.undefinedClasses === 1 ? "is" : "are"} stated with members and no values.`,

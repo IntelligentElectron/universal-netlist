@@ -73,5 +73,6 @@ The public board `reComputer J401_V1.0.brd` of the test fixtures (first three la
 
 ## Notes
 
+- A KiCad `.kicad_pcb` states its layers and stackup, outline, components, footprints, padstacks, nets, copper, drawings, dimensions and texts, mask and paste openings, and its rules. `notes` counts what the board holds that the document does not state, such as text boxes, tables, dashed lines stated as solid and zones saved unfilled. Boards of KiCad 4 to 10 are read ([how a KiCad board is read](../kicad-pcb-format.md)).
 - An IPC-2581 `.xml` file states `ipc-2581` as its `vendor` and the revision letter of the standard as its `formatVersion`. Its outline is the file's `Profile`, on a layer of type `outline` named `outline`: [how an IPC-2581 file is read](../ipc2581-format.md).
 - An Altium `.PcbDoc` states its layers and stackup, outline, components, footprints, padstacks, nets, copper, drawings, texts, mask and paste openings, and its net classes, differential pairs and track width, clearance, differential pair, length and matched length rules. `notes` says which of its rules are not read and counts what the document could not state. The file must be a binary PcbDoc: an ASCII one is refused with a message that says so ([format specification](../altium-pcbdoc-format.md)).

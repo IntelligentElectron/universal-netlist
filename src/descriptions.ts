@@ -17,7 +17,7 @@ Supported formats:
 - **Altium Designer**: .PrjPcb projects and their .SchDoc schematics.
 - **KiCad**: .kicad_pro projects or a root .kicad_sch.
 - **Universal Netlist**: .netlist.json.
-- **Boards**: Allegro .brd, IPC-2581 .xml, Altium .PcbDoc.
+- **Boards**: Allegro .brd, IPC-2581 .xml, Altium .PcbDoc, KiCad .kicad_pcb.
 
 ## Example Workflow
 

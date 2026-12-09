@@ -41,6 +41,9 @@ drawn from its file, which the syntax pages do not say, and each statement carri
 - A file with the markers of an unfinished Git merge is two versions of a board. Corpus: 21 files have a line that
   starts `<<<<<<< `, some of them after a first line that begins like a board. The reader refuses each, wherever the
   markers are. O
+- The board KiCad writes for a new project is its header alone, with no `(layers ...)` table: corpus, 6,594 files,
+  each read as a board with nothing on it. A file with footprints and no table is a fragment (corpus: 62 files, 57
+  of them under 5 kB, test inputs of tools), and the reader refuses it in those words. O
 - `(version N)` is the format stamp. Corpus: 117 distinct stamps. Release stamps: 3 (91 boards), 4 (956), 20171130
   (2,906, KiCad 5), 20211014 (5,811, KiCad 6), 20221018 (6,568, KiCad 7), 20240108 (7,379, KiCad 8), 20241229 (7,009,
   KiCad 9), 20260206 (663, KiCad 10). About 2,500 boards carry a development stamp between two releases, so the reader
@@ -162,6 +165,15 @@ The exact stamp of each change is to be read off the corpus in the sweep.
   name (`F.Silkscreen`, `overlay`). The document uses the designer's name where there is one. X: kicad-cli names
   its film by the designer's name on 102 of 102 renamed layers that have a film, one of them a free name. Corpus:
   1,025 boards rename a copper layer; no fixture does.
+- KiCad 4 and 5 write a renamed copper layer's new name in place of the standard one: `(0 Top signal)` in the
+  table and `(layer Top)` on every item of the layer. The layer is then known by its number: 0 is the front and 31
+  the back, and in a version 3 file 15 is the front and 0 the back, with the inner layers between them in table
+  order. Corpus: of the table rows numbered 0 in files of this syntax, 3,297 are named `F.Cu` and 85 `B.Cu` (the
+  version 3 files); of the rows numbered 31, 3,291 are `B.Cu`; 133 boards place a part on a copper layer named otherwise, and the
+  reader states each such layer under the designer's name. O
+- A footprint may draw, or have a pad, on a layer the board's table does not list, and a footprint on the bottom is
+  stated on the twin of each layer it names, which the table may not list either. The reader leaves such a pad
+  figure or drawing out and counts it. Corpus: 11 boards. O
 - The physical layers are the entries of `(setup (stackup ...))`, top to bottom: each layer of the table it names,
   with its thickness and material, and between the copper layers the dielectrics, named `dielectric N`, with their
   thickness, material, `epsilon_r`, `loss_tangent` and `core` or `prepreg`. A file without the block states its
@@ -356,20 +368,24 @@ KiCad's own output, kept in its `plots/`: the net class KiCad's Python resolves 
   no entry of `netClasses`.
 - **Members.** KiCad 6 lists a class's nets in the class (`nets`). KiCad 7 on assigns by net,
   `netclass_assignments` (net to one class name in KiCad 7, to a list from KiCad 8), and by pattern,
-  `netclass_patterns`, where `*` is any run of characters, `?` any one, and every other character itself. Letter case
-  counts in the reader; no fixture pattern differs from its net by case alone. A net may
-  be in several classes. X: the classes of all 3,001 nets of the 14 fixture boards are the ones KiCad names, 390 of
-  them in a class other than `Default`, through 464 patterns, 92 assignments and 2 class lists.
+  `netclass_patterns`. A pattern is read two ways, and a net is a member when either matches its whole name: as a
+  wildcard, where `*` is any run of characters, `?` any one and every other character itself, and as a regular
+  expression. A net may be in several classes. X: the classes of all 4,104 nets of 16 fixture boards are the ones
+  KiCad names. One board's patterns are regular expressions (`/USB/OTG_D[MP]`), and the same board has a pattern
+  that only a wildcard reads (`/DDR/DDR_~{RE*}`). Of the memberships the
+  480 patterns of the fixtures give, 146 come from both readings, 96 from the wildcard reading alone and 100 from
+  the regular expression alone, and KiCad names every one. A regular expression that matched part of a name would
+  add members KiCad does not name on three boards, so the match is of the whole name.
 - A net assigned to a class the project does not define keeps the assignment: the class is stated with its members
   and no values. X: one fixture, 2 nets, which KiCad names `I2C,Default`.
 - **Board constraints** are in the project file, `board.design_settings.rules`. `min_track_width` is
   `minTrackWidth` of `defaults`; the others are `properties` of `defaults` under the labels of KiCad's Constraints
-  page (Minimum clearance, Copper to hole clearance, and so on). X: 131 violations of 6 fixture boards state a
+  page (Minimum clearance, Copper to hole clearance, and so on). X: 137 violations on the fixture boards state a
   constraint the document states, each with the same value (hole clearance, edge clearance, annular width,
   connection width, through hole, via diameter, text height, text thickness). 141 clearance violations of 3 boards
   state the larger class clearance of their two nets.
 - A constraint a project does not state is KiCad's own default, which no file holds. The document states what the
-  files state. X: 72 violations of 4 boards cite such a value.
+  files state. X: 271 violations on the fixture boards cite such a value.
 - **KiCad 4 and 5** keep classes in the board, `(net_class NAME "description" (clearance ...) (trace_width ...)
 (via_dia ...) (add_net ...))`, and the least sizes in its `setup` (`trace_min`, `via_min_size`, `via_min_drill`,
   `uvia_min_size`, `uvia_min_drill`). Such a board is read from itself, also where a project file is beside it. X:
@@ -382,16 +398,69 @@ KiCad's own output, kept in its `plots/`: the net class KiCad's Python resolves 
   `A.NetClass == 'X'` or `A.hasNetclass('X')` (one class), or `A.NetName == 'N'` (one net); its layer is absent, a
   copper layer, `outer` or `inner`; and its constraint is `track_width`, `clearance` (min), `diff_pair_gap`,
   `diff_pair_uncoupled` (max) or `length` (min, max). A value for some layers is stated as a map of layer to value
-  beside the class value on the others. A later rule is over an earlier one. A rule with a part other than constraints,
-  condition and layer (a `severity`) sets no value. A rule with any other part is also
-  stated whole, as its text, in `properties` of `defaults` under its name. O: one fixture has a custom rules file;
-  each of its 27 rules has a part with no key (a courtyard condition, or a clearance given as `opt`), and none is
-  cited by a violation, so the mapping and the order are unproven. Corpus: 1,086 custom rules files; their
-  constraints by count are clearance 2,276, hole_size 1,942, track_width 1,146, hole_clearance 963.
+  beside the class value on the others. A rule's value is over the class's own, and a later rule is over an earlier
+  one. A rule with a part other than constraints, condition and layer (a `severity`) sets no value. A rule with any
+  part the keys cannot state is also stated whole, as its text, in `properties` of `defaults` under its name.
+  X: 100 violations of two fixture boards cite a custom rule of one net class, and each states the value the
+  document has on that class: a clearance on the outer and on the inner layers (72, over the class's own
+  clearance), a least track width on the outer layers (12) and a greatest length (16). 81 more cite a rule the
+  document states as text (a courtyard condition, a skew). The order of two rules for the same class and layer is
+  not cited by any violation and stays unproven. Corpus: 1,086 custom rules files; their constraints by count are
+  clearance 2,276, hole_size 1,942, track_width 1,146, hole_clearance 963.
+- **Read and unproven.** A class's track width, differential pair width and gap, and via sizes come from the same
+  class record as its clearance, which is proven. KiCad's check cites a constraint only where a board breaks it,
+  and no fixture board breaks one of these, so nothing of KiCad's output states them.
 - **Differential pairs.** KiCad pairs nets by their names when it routes and stores no pair. The document states
   none; a class's `diffPairWidth` and `diffPairGap` are on the class.
-- A board of KiCad 6 on with no project file beside it states no rules, and the rules note says so. The note also
+- A board of KiCad 6 on with no project file beside it states no rules, and the rules note says so. A project
+  file that is not one JSON object is said to be unreadable, with the same result. The note also
   says when no custom rules file is beside the board.
+
+## 9. The corpus read end to end
+
+Every file named `.kicad_pcb` of the corpus was read by the reader and its document checked against the schema:
+33,282 files.
+
+- **Read: 33,076**, each a valid Universal Board document, with no crash. By the release its stamp falls in or
+  after: KiCad 4 and older 1,139, KiCad 5 2,939, KiCad 6 6,629, KiCad 7 6,781, KiCad 8 7,629, KiCad 9 7,187,
+  KiCad 10 765, and 7 with no stamp. 8,584 of them have no part and no net, 6,594 being the header KiCad writes
+  for a new project.
+- **Refused in plain words: 206.** 66 Git LFS pointers, 62 fragments with footprints and no layer table, 29 files
+  cut short or damaged, 24 that do not start as a board, 21 with the markers of an unfinished merge, 4 empty.
+- **Left out and counted.** 25,680 boards have nothing left out. The kinds, by the boards that hold one:
+
+  | Kind                                                               | Boards | Items   |
+  | ------------------------------------------------------------------ | ------ | ------- |
+  | Texts stated without the lines that draw them                      | 4,507  | 42,430  |
+  | Outline lines and arcs that close no shape                         | 1,878  | 259,143 |
+  | Dashed or dotted lines, stated solid                               | 635    | 5,642   |
+  | Zones with no stored fill                                          | 418    | 7,382   |
+  | Text boxes, dimensions, tables and barcodes                        | 389    | 1,666   |
+  | Mask or paste openings of polygon pads                             | 359    | 21,836  |
+  | Pads with no name                                                  | 207    | 3,817   |
+  | Parts of custom pads drawn as an arc, a curve or an unfilled shape | 206    | 16,509  |
+  | Polygons with arcs                                                 | 132    | 7,322   |
+  | Curves of the board outline                                        | 46     | 485     |
+  | Fills stored as segments                                           | 12     | 14      |
+  | Zone fills the reader cannot state                                 | 12     | 71      |
+  | Pad figures and drawings on a layer the board does not have        | 11     | 12,278  |
+  | Vias whose hole size the file does not state                       | 8      | 201     |
+  | Pads with a figure of their own on each layer                      | 3      | 503     |
+  | Vias between layers the board does not have                        | 1      | 468     |
+
+- **Rules.** 30,708 boards state rules. 1,567 boards of KiCad 6 on have no project file beside them, and 17 have
+  one that is not readable JSON. 1,040 boards have a custom rules file, 7,357 rules in all, 7,292 of them stated as
+  text (on 568 boards) because a part of the rule has no rule key. 89 boards assign a net to a class defined
+  nowhere.
+- **Time and memory** (one process, an Apple M-series laptop). Half of the boards read in 14 ms or less and 99 in
+  100 in under half a second. The five largest files, 84 to 88 MB, read in 3.6 to 4.7 s with a peak of 2.1 to 3.6 GB
+  of memory, the document's schema check included. The slowest boards are not the largest: five boards of 3 to 20
+  MB take 2.2 to 6.6 s, four of them with 3,000 to 20,000 outline lines that close no shape, which the reader
+  compares pair by pair.
+- **What the sweep changed in the reader.** A copper layer renamed in a KiCad 4 or 5 board (section 3, Layers), a
+  pad or drawing on a layer the board does not have, a class assignment to the empty name, a line width below
+  zero, and the fragment with no layer table each produced a document the schema refused, on 224 boards in all.
+  Each now reads or is refused in plain words, with a test built from a file written for it.
 
 ## Open questions
 
@@ -408,7 +477,9 @@ KiCad's own output, kept in its `plots/`: the net class KiCad's Python resolves 
 5. Stored zone fill of KiCad 4 and 5 boards, with no film of the era that matches a board.
 6. Text markup, tabs, knockout, characters past ASCII; text boxes, tables, barcodes; leader, radial and centre
    dimensions; dashed and dotted strokes; which source of a text variable wins.
-7. Fills stored as segments (12 corpus boards).
-8. Rules: a custom rule cited by a violation, to prove the mapping and the order of rules. A KiCad 4 or 5 board
-   with a second net class. The constraints of a custom rule that have no rule key (hole size, hole clearance,
-   edge clearance and others). Legacy `.pro` project files beside KiCad 4 and 5 boards: what rules they hold.
+7. Fills stored as segments (12 corpus boards). The time to join an outline of thousands of open lines (section 9). A line width below zero (4 corpus boards), which the reader
+   states as zero.
+8. Rules: the order of two custom rules for the same class and layer. A class's track width, pair width and gap
+   and via sizes in KiCad's own output. Letter case in a class pattern. A KiCad 4 or 5 board with a second net
+   class. The constraints of a custom rule that have no rule key (hole size, hole clearance, edge clearance and
+   others). Legacy `.pro` project files beside KiCad 4 and 5 boards: what rules they hold.
