@@ -174,7 +174,7 @@ export const renderSkill = (): string => {
     "2. `search_nets` and `search_components_by_*` find things by pattern.",
     "3. `query_component` and `query_xnet_by_*` give detail and connectivity.",
     "4. `run_erc` runs the electrical rule checks.",
-    "5. `list_pages` and `query_page` read a Cadence `.DSN` page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).",
+    "5. `list_pages` and `query_page` read a Cadence, KiCad or Altium page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).",
     "6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, then `query_board_component`, `query_board_net`, `query_board_layer` and `query_board_footprint` look things up by name, and `get_board_rules` reads its design rules.",
     "",
     "Answer questions about a design with these query tools. `export_schematic` writes a whole design as a `.netlist.json` file and `export_board` a whole board as a `.board.json` file; each is only for a program that post-processes the file in that format; see [Command-line-only tools](#command-line-only-tools).",

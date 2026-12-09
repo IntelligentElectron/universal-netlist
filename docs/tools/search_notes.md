@@ -6,7 +6,7 @@ Search the text notes on every schematic page of a Cadence `.DSN`, KiCad or Alti
 
 A note is free text the designer placed on a page: default jumper settings, current ratings, assembly options, references to other sheets. No netlist carries it. `search_notes` returns every note whose text matches a regex pattern, case-insensitively, with the page it is on, named as [`list_pages`](list_pages.md) names it, and its position. Search for a net or part name to find the notes that mention it, or pass `.` to list every note. [`query_page`](query_page.md) returns the same notes for one page under `text_notes`.
 
-Pages are read from Cadence OrCAD `.DSN` schematics only. Notes do not depend on a design variant, so the tool takes none.
+Pages are read from Cadence `.DSN`, KiCad and Altium schematics. Notes do not depend on a design variant, so the tool takes none.
 
 ## Input Parameters
 

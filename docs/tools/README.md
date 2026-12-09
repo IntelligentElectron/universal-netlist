@@ -15,9 +15,9 @@ A tool's name says what it does. `list_` tools list everything of a kind, `searc
 | [`query_xnet_by_net`](query_xnet_by_net.md) | Get full XNET (Extended Net) connectivity for a net |
 | [`query_xnet_by_pin`](query_xnet_by_pin.md) | Get full XNET connectivity starting from a component pin |
 | [`run_erc`](run_erc.md) | Run electrical rule checks (ERC) on the netlist |
-| [`list_pages`](list_pages.md) | List the schematic pages of a Cadence `.DSN` design |
+| [`list_pages`](list_pages.md) | List the schematic pages of a Cadence, KiCad or Altium design |
 | [`query_page`](query_page.md) | Read one schematic page as drawn: parts, wires, labels and connectors with their nets |
-| [`search_notes`](search_notes.md) | Search the text notes on every page of a Cadence `.DSN` design |
+| [`search_notes`](search_notes.md) | Search the text notes on every page of a Cadence, KiCad or Altium design |
 | [`render_page`](render_page.md) | Render a schematic page, or one part or net on it, as a PNG image |
 | [`list_boards`](list_boards.md) | Find the Cadence Allegro `.brd`, IPC-2581 `.xml`, Altium `.PcbDoc`, KiCad `.kicad_pcb` and Universal Board `.board.json` board files and the ODB++ jobs (folders and archives) in a directory, recognised by their content |
 | [`get_board_overview`](get_board_overview.md) | Get an overview of a board: where the file comes from, its size, component and net counts, layers and outline |
