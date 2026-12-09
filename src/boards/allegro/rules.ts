@@ -27,10 +27,15 @@ type Attributes = ConstraintObject["attributes"];
 /** A length the constraint reader printed in millimetres, four decimals; one per copper layer when `:`-separated. */
 const MILLIMETRES = /^-?\d+\.\d{4}(:-?\d+\.\d{4})*$/;
 
-const LENGTH_RULES: Record<string, "minTrackWidth" | "maxTrackWidth" | "diffPairGap"> = {
+const LENGTH_RULES: Record<
+  string,
+  "minTrackWidth" | "maxTrackWidth" | "diffPairGap" | "minDiffPairGap" | "maxUncoupledLength"
+> = {
   MIN_LINE_WIDTH: "minTrackWidth",
   MAX_LINE_WIDTH: "maxTrackWidth",
   DIFFP_PRIMARY_GAP: "diffPairGap",
+  DIFFP_MIN_SPACE: "minDiffPairGap",
+  DIFFP_UNCOUPLED_LENGTH: "maxUncoupledLength",
 };
 
 export const brdRules = (

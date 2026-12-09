@@ -411,6 +411,26 @@ describe.skipIf(!existsSync(PUBLIC_BRD))("a public Allegro 17.4 board", () => {
     expect(def.attributes.MIN_BVIA_STAGGER.value).toBe("0.1270");
   });
 
+  it("decodes a pair's minimum spacing as the embedded archive states it", async () => {
+    const dune = path.resolve(
+      import.meta.dirname,
+      "../../../test/fixtures/cadence/dune-gps-interface-board/gps_interface_boardv49dc_downrev.brd"
+    );
+    const buf = await readFile(dune);
+    const spacing = (sets: ConstraintObject[]) =>
+      sets.map((o) => [o.name, o.attributes.DIFFP_MIN_SPACE.value]).sort();
+    // the archive: 6.69 mil for each of its three kinds of layer; the board: the same, in millimetres
+    expect(spacing(archiveSection(buf, "PhysicalCSet"))).toEqual([
+      ["DEFAULT", "6.69:6.69:6.69"],
+      ["PCS1", "6.69:6.69:6.69"],
+    ]);
+    expect(spacing(binarySections(buf).BrdPhysicalCSet)).toEqual([
+      ["DEFAULT", "0.1699"],
+      ["PCS1", "0.1699"],
+    ]);
+    expect((6.69 * 0.0254).toFixed(4)).toBe("0.1699");
+  });
+
   it("get_board_rules counts the sections and says what they leave out", async () => {
     expect(await queryConstraints(PUBLIC_BRD)).toEqual({
       sections: [
