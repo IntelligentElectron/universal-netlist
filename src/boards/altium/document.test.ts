@@ -532,6 +532,27 @@ describe.skipIf(!existsSync(DAISY) || !existsSync(ESC) || !existsSync(FMC))("the
       "FR-4",
       "PP-006",
     ]);
+    // and its type: the two PP-006 rows are DIELECTRIC_TYPE=PREPREG, the FR-4 row states none
+    const matrix = readFileSync(path.join(path.dirname(DAISY), "odb/matrix/matrix"), "utf8");
+    expect(matrix.match(/DIELECTRIC_TYPE=PREPREG/g)).toHaveLength(2);
+    expect(layers.filter((l) => l.type === "dielectric").map((l) => l.dielectricType)).toEqual([
+      "prepreg",
+      undefined,
+      "prepreg",
+    ]);
+  });
+
+  it("states a core where the board's own names say core", () => {
+    const dielectrics = board(MISKO).layers.filter(
+      (l) => l.type === "dielectric" && l.thickness !== undefined
+    );
+    expect(dielectrics.map((l) => [l.name, l.dielectricType])).toEqual([
+      ["Dielectric 1", "prepreg"],
+      ["Core 1", "core"],
+      ["Dielectric 2", "prepreg"],
+      ["Core 2", "core"],
+      ["Dielectric 3", "prepreg"],
+    ]);
   });
 
   it("states each dielectric with the height the job gives under the copper above it", () => {
@@ -582,6 +603,102 @@ describe.skipIf(!existsSync(DAISY) || !existsSync(ESC) || !existsSync(FMC))("the
     expect(result.totalThickness).toBeCloseTo(623.7224, 3);
   });
 });
+
+const LIME_BOARDS = [
+  ["plug/1v2", "LimeSDR_1v2", "LimeSDR_1v2"],
+  ["plug/1v4", "LimeSDR-USB_1v4", "LimeSDR-USB_1v4_LMS031pad"],
+  ["socket/1v2", "LimeSDR_1v2s", "LimeSDR_1v2s"],
+  ["socket/1v4", "LimeSDR-USB_1v4s", "LimeSDR-USB_1v4s_LMS031pad"],
+].map(([dir, name, outputs]) => ({
+  name,
+  file: fixture(`altium/LimeSDR-USB/hardware/${dir}/PCB/${name}.PcbDoc`),
+  report: fixture(
+    `altium/LimeSDR-USB/hardware/${dir}/Project Outputs for ${outputs}/DRC/${name}.html`
+  ),
+}));
+
+describe.skipIf(!LIME_BOARDS.every((b) => existsSync(b.file) && existsSync(b.report)))(
+  "rules against the design rule check report Altium wrote for the board",
+  () => {
+    // the report states each rule in millimetres: "Width Constraint (Min=0.1mm) ... (All)"
+    const lines = (report: string) =>
+      [
+        ...new Set(
+          readFileSync(report, "utf8")
+            .replace(/<[^>]*>/g, "\n")
+            .split("\n")
+        ),
+      ]
+        .map((line) => line.replace(/&#39;/g, "'").trim())
+        .filter((line) => /Constraint|Matched Lengths|Differential Pairs/.test(line));
+    const mm = (line: string, label: string, nth = 0) =>
+      Number([...line.matchAll(new RegExp(`${label}=([\\d.]+)mm`, "g"))][nth]?.[1]) * 1000;
+
+    it.each(LIME_BOARDS)("$name", ({ file, report }) => {
+      const rules = board(file).rules!;
+      let checked = 0;
+      for (const line of lines(report)) {
+        // the scope is the last parenthesis of the line, which may hold parentheses of its own
+        const scope = (() => {
+          let depth = 0;
+          for (let at = line.length - 1; at >= 0; at--) {
+            depth += line[at] === ")" ? 1 : line[at] === "(" ? -1 : 0;
+            if (depth === 0) return line.slice(at + 1, -1);
+          }
+          return "";
+        })();
+        const netClass = /^InNetClass\('([^']*)'\)$/.exec(scope)?.[1];
+        // what the scope names: every object, or net classes and nets joined by "or"
+        const held =
+          scope === "All"
+            ? [rules.defaults]
+            : scope.split(/ or /i).map((term) => {
+                const [, word, name] = /^In(NetClass|Net)\('([^']*)'\)$/.exec(term) ?? [];
+                return word === "Net" ? rules.nets?.[name] : rules.netClasses?.[name];
+              });
+        if (line.startsWith("Clearance Constraint") && line.endsWith("(All),(All)")) {
+          expect(rules.defaults?.clearance, line).toBeCloseTo(mm(line, "Gap"), 0);
+          checked++;
+        } else if (line.startsWith("Width Constraint") && scope === "All") {
+          // two rules over every object: the board's default is one of them
+          expect(rules.defaults?.minTrackWidth, line).toBeCloseTo(mm(line, "Min"), 0);
+          expect(rules.defaults?.trackWidth, line).toBeCloseTo(mm(line, "Preferred"), 0);
+          checked++;
+        } else if (line.startsWith("Differential Pairs")) {
+          for (const values of held) {
+            expect(values?.diffPairGap, line).toBeCloseTo(mm(line, "Prefered", 0), 0);
+            expect(values?.diffPairWidth, line).toBeCloseTo(mm(line, "Prefered", 1), 0);
+          }
+          checked++;
+        } else if (line.startsWith("Matched Lengths") && netClass) {
+          const nets = rules.netClasses?.[netClass]?.nets;
+          const group = Object.values(rules.matchGroups ?? {}).find(
+            (g) => JSON.stringify(g.nets) === JSON.stringify(nets)
+          );
+          expect(group?.tolerance, line).toBeCloseTo(mm(line, "Tolerance"), 0);
+          checked++;
+        }
+      }
+      expect(checked).toBeGreaterThanOrEqual(6);
+    });
+
+    it("answers get_board_rules", async () => {
+      const result = await callTool(
+        "get_board_rules",
+        { board: LIME_BOARDS[1].file },
+        serviceContextFromEnvironment()
+      );
+      expect(result).toMatchObject({
+        sections: expect.arrayContaining([{ name: "matchGroups", count: 6 }]),
+        notes: [
+          expect.stringMatching(
+            /^Read from its design rules: .* Its other rules are not read yet\./
+          ),
+        ],
+      });
+    });
+  }
+);
 
 describe.skipIf(!existsSync(NRF))("mechanical layers past 16", () => {
   it("names them from the board record, with the layer each is paired with", () => {
@@ -686,16 +803,18 @@ describe("the note of an Altium board", () => {
     maskOpenings: 0,
     textsWithoutShapes: 0,
     specialStrings: 0,
+    rules: 0,
+    danglingRules: 0,
   };
   it("says what is not read yet, and adds what this board holds that cannot be stated", () => {
     expect(pcbDocNote({ ...none, cutouts: 4 })).toBe(
-      "Not read from this file yet: its design rules."
+      "Read from its design rules: track width, clearance, differential pair, length and matched length rules. Its other rules are not read yet."
     );
     expect(pcbDocNote({ ...none, planeHoles: 16, planeConnections: 1 })).toMatch(
       /: 16 holes through a plane state no antipad: a slot or a square hole; 1 hole on a net whose way of meeting its plane this reader cannot state\.$/
     );
     expect(pcbDocNote({ ...none, otherRegions: 52, unnamedPins: 1 })).toMatch(
-      /rules\. Left out of this board: 52 regions of a kind this reader does not know; 1 pad on a net has no name and states no pin\.$/
+      /read yet\. Left out of this board: 52 regions of a kind this reader does not know; 1 pad on a net has no name and states no pin\.$/
     );
     expect(pcbDocNote({ ...none, textsWithoutShapes: 1, specialStrings: 2 })).toMatch(
       /: 1 text is stated without the lines that draw it: .* an inverted text; 2 texts are stated by the name of the value the board fills in\.$/
@@ -941,9 +1060,7 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
     expect([Math.round(r.size!.width), Math.round(r.size!.height)]).toEqual([31000, 33000]);
     expect(r.outlineCount).toBeGreaterThan(0);
     expect(r.layers.find((l) => l.name === "Top Layer")!.items).toBeGreaterThan(0);
-    expect(r.notes).toEqual([
-      expect.stringContaining("Not read from this file yet: its design rules"),
-    ]);
+    expect(r.notes).toEqual([expect.stringContaining("Its other rules are not read yet")]);
   });
 
   it("get_board_overview counts every component of the file", async () => {
@@ -990,13 +1107,6 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
       expect(await callTool(tool, { board: STM32, ...args }, context), tool).not.toHaveProperty(
         "error"
       );
-  });
-
-  // The rules are read in a later phase of the Altium reader.
-  it("get_board_rules says its part is not yet read", async () => {
-    expect(await callTool("get_board_rules", { board: STM32 }, context)).toEqual({
-      error: "Design rules are not yet read for Altium PcbDoc",
-    });
   });
 });
 

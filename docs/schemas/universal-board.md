@@ -84,6 +84,7 @@ place in the stackup, and layers that are only drawn on.
 | `name` | The layer's name, unique in the list. Every other key names a layer by it. Where the file gives a layer no name (an unnamed dielectric), the reader gives it a plain, stable one such as `dielectric 1`. |
 | `type` | `copper`, `dielectric`, `soldermask`, `paste`, `silkscreen`, `outline` or `drawing`. |
 | `thickness`, `material`, `dielectricConstant`, `lossTangent` | Optional, on physical layers. |
+| `dielectricType` | `core` or `prepreg`, on a dielectric whose file states which it is. |
 | `plane` | `true` on a copper layer that is a solid plane. |
 | `negative` | `true` on a copper layer drawn in the negative: the figures on it are copper removed. |
 | `unconnectedPads` | `false` on a copper layer that is drawn without its unconnected pads, by the test below. Absent on a layer whose file does not say its pads are left out. |

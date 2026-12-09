@@ -1,0 +1,81 @@
+kind,scope,other,value,outcome,next,status,note
+Width,all,all,length,defaults,,decided,245 real rules on the 218 boards; the 8 on the four LimeSDR-USB fixture boards carry the values their design rule check reports state
+Width,all,all,delay,n/a,,decided,only a matched length rule can be given as a delay
+Width,all,query,length,n/a,,decided,only a clearance has a second scope
+Width,all,query,delay,n/a,,decided,only a clearance has a second scope
+Width,names,all,length,named,,draft,36 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+Width,names,all,delay,n/a,,decided,only a matched length rule can be given as a delay
+Width,names,query,length,n/a,,decided,only a clearance has a second scope
+Width,names,query,delay,n/a,,decided,only a clearance has a second scope
+Width,names-absent,all,length,governs nothing,,draft,14 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+Width,names-absent,all,delay,n/a,,decided,only a matched length rule can be given as a delay
+Width,names-absent,query,length,n/a,,decided,only a clearance has a second scope
+Width,names-absent,query,delay,n/a,,decided,only a clearance has a second scope
+Width,query,all,length,not stated,,draft,24 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+Width,query,all,delay,n/a,,decided,only a matched length rule can be given as a delay
+Width,query,query,length,n/a,,decided,only a clearance has a second scope
+Width,query,query,delay,n/a,,decided,only a clearance has a second scope
+Clearance,all,all,length,defaults,,decided,219 real rules on the 218 boards; the 4 on the four LimeSDR-USB fixture boards carry the values their design rule check reports state
+Clearance,all,all,delay,n/a,,decided,only a matched length rule can be given as a delay
+Clearance,all,query,length,not stated,,draft,19 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+Clearance,all,query,delay,n/a,,decided,only a clearance has a second scope
+Clearance,names,all,length,named,,draft,9 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+Clearance,names,all,delay,n/a,,decided,only a matched length rule can be given as a delay
+Clearance,names,query,length,not stated,,draft,43 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+Clearance,names,query,delay,n/a,,decided,only a clearance has a second scope
+Clearance,names-absent,all,length,governs nothing,,draft,src/boards/altium/rules.ts readRules; no real rule on the 218 boards
+Clearance,names-absent,all,delay,n/a,,decided,only a matched length rule can be given as a delay
+Clearance,names-absent,query,length,governs nothing,,draft,18 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+Clearance,names-absent,query,delay,n/a,,decided,only a clearance has a second scope
+Clearance,query,all,length,not stated,,draft,83 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+Clearance,query,all,delay,n/a,,decided,only a matched length rule can be given as a delay
+Clearance,query,query,length,not stated,,draft,65 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+Clearance,query,query,delay,n/a,,decided,only a clearance has a second scope
+DiffPairsRouting,all,all,length,defaults,,decided,210 real rules on the 218 boards; the 4 on the four LimeSDR-USB fixture boards carry the values their design rule check reports state
+DiffPairsRouting,all,all,delay,n/a,,decided,only a matched length rule can be given as a delay
+DiffPairsRouting,all,query,length,n/a,,decided,only a clearance has a second scope
+DiffPairsRouting,all,query,delay,n/a,,decided,only a clearance has a second scope
+DiffPairsRouting,names,all,length,named,,decided,54 real rules on the 218 boards; the 20 on the four LimeSDR-USB fixture boards carry the values their design rule check reports state
+DiffPairsRouting,names,all,delay,n/a,,decided,only a matched length rule can be given as a delay
+DiffPairsRouting,names,query,length,n/a,,decided,only a clearance has a second scope
+DiffPairsRouting,names,query,delay,n/a,,decided,only a clearance has a second scope
+DiffPairsRouting,names-absent,all,length,governs nothing,,draft,88 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+DiffPairsRouting,names-absent,all,delay,n/a,,decided,only a matched length rule can be given as a delay
+DiffPairsRouting,names-absent,query,length,n/a,,decided,only a clearance has a second scope
+DiffPairsRouting,names-absent,query,delay,n/a,,decided,only a clearance has a second scope
+DiffPairsRouting,query,all,length,not stated,,draft,3 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+DiffPairsRouting,query,all,delay,n/a,,decided,only a matched length rule can be given as a delay
+DiffPairsRouting,query,query,length,n/a,,decided,only a clearance has a second scope
+DiffPairsRouting,query,query,delay,n/a,,decided,only a clearance has a second scope
+Length,all,all,length,defaults,,draft,2 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+Length,all,all,delay,n/a,,decided,only a matched length rule can be given as a delay
+Length,all,query,length,n/a,,decided,only a clearance has a second scope
+Length,all,query,delay,n/a,,decided,only a clearance has a second scope
+Length,names,all,length,named,,draft,src/boards/altium/rules.ts readRules; no real rule on the 218 boards
+Length,names,all,delay,n/a,,decided,only a matched length rule can be given as a delay
+Length,names,query,length,n/a,,decided,only a clearance has a second scope
+Length,names,query,delay,n/a,,decided,only a clearance has a second scope
+Length,names-absent,all,length,governs nothing,,draft,1 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+Length,names-absent,all,delay,n/a,,decided,only a matched length rule can be given as a delay
+Length,names-absent,query,length,n/a,,decided,only a clearance has a second scope
+Length,names-absent,query,delay,n/a,,decided,only a clearance has a second scope
+Length,query,all,length,not stated,,draft,src/boards/altium/rules.ts readRules; no real rule on the 218 boards
+Length,query,all,delay,n/a,,decided,only a matched length rule can be given as a delay
+Length,query,query,length,n/a,,decided,only a clearance has a second scope
+Length,query,query,delay,n/a,,decided,only a clearance has a second scope
+MatchedLengths,all,all,length,not stated,,draft,1 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+MatchedLengths,all,all,delay,not stated,,draft,src/boards/altium/rules.ts readRules; no real rule on the 218 boards
+MatchedLengths,all,query,length,n/a,,decided,only a clearance has a second scope
+MatchedLengths,all,query,delay,n/a,,decided,only a clearance has a second scope
+MatchedLengths,names,all,length,match group,,decided,94 real rules on the 218 boards; the 24 on the four LimeSDR-USB fixture boards carry the values their design rule check reports state
+MatchedLengths,names,all,delay,not stated,,draft,1 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+MatchedLengths,names,query,length,n/a,,decided,only a clearance has a second scope
+MatchedLengths,names,query,delay,n/a,,decided,only a clearance has a second scope
+MatchedLengths,names-absent,all,length,governs nothing,,draft,44 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+MatchedLengths,names-absent,all,delay,governs nothing,,draft,2 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+MatchedLengths,names-absent,query,length,n/a,,decided,only a clearance has a second scope
+MatchedLengths,names-absent,query,delay,n/a,,decided,only a clearance has a second scope
+MatchedLengths,query,all,length,not stated,,draft,9 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+MatchedLengths,query,all,delay,not stated,,draft,8 real rules on the 218 boards; src/boards/altium/rules.ts readRules; no shipped output states a rule of this cell
+MatchedLengths,query,query,length,n/a,,decided,only a clearance has a second scope
+MatchedLengths,query,query,delay,n/a,,decided,only a clearance has a second scope

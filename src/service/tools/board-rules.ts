@@ -8,7 +8,7 @@ import path from "node:path";
 import { readOnce, type FileReader } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
-import { isBoardFile, loadBoard, pcbDocNotYetRead, readBoardBytes } from "../../boards/load.js";
+import { isBoardFile, loadBoard, readBoardBytes } from "../../boards/load.js";
 import type { ServiceContext } from "../context.js";
 import { pageEntries } from "../pagination.js";
 
@@ -127,8 +127,6 @@ export const queryRules = async (
   context: ServiceContext
 ): Promise<BoardRulesOverview | BoardRulesSection | ErrorResult> => {
   const filePath = resolvePath(board, context.root);
-  const pending = pcbDocNotYetRead(filePath, "Design rules");
-  if (pending) return pending;
   const files = readOnce(context.parser.files);
   const refused = await validateBoard(files, filePath);
   if (refused) return refused;

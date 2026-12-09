@@ -367,7 +367,7 @@ The `Board6` record states the board's physical stack twice.
   - The daisy-chain board's matrix lists the same rows in the same order, its dielectric rows name the entries' materials (`PP-006`, `FR-4`, `PP-006`), and the nine physical rows' attributes are the entries' values: thickness to the micrometre (`.copper_weight` for copper, `.layer_dielectric` for the others), `.dielectric_constant` and `.loss_tangent`. The two rows of `DIELTYPE` 2 are `DIELECTRIC_TYPE=PREPREG` and the row of type 0 states no type.
   - The Infinity ESC's job, in inches, gives each copper layer the height of what lies under it: 0.0126, 0.005 and 0.01 inch are the three dielectrics' heights and 0.0004 inch the bottom solder's.
 - **Substacks.** `V9_SUBSTACKj_` describes the board's substacks: one on 195 boards, two on 4, three on 1 and four on 2, the rigid and flexible parts of one board. The list above is the master stack of them all. **Unknown.** Which entries belong to which substack.
-- **Unknown.** `DIELTYPE` 1, which no shipped output names; by its place between 0 and prepreg it would be a core.
+- **`DIELTYPE`** 1 is a core and 2 a prepreg. The daisy-chain job names both rows of type 2 `PREPREG` and gives the row of type 0 no type. The boards' own names agree: of the entries whose name or material says which they are, all 31 that say core are type 1 and all 42 that say prepreg are type 2. No shipped output names a row of type 1.
 
 **The older keys.** All 218 boards also state, on each copper layer n, `LAYERnCOPTHICK` and the dielectric under it: `LAYERnDIELHEIGHT`, `LAYERnDIELCONST`, `LAYERnDIELMATERIAL`, `LAYERnDIELTYPE`; and the two masks in `TOPHEIGHT`, `TOPCONST`, `TOPMATERIAL`, `TOPTYPE` and their `BOTTOM` forms.
 
@@ -746,6 +746,28 @@ Altium plots a stroke text as line draws of a round aperture of the stroke width
 - **Observed:** with justification 2 a line starts one stroke width from the frame's left edge; with 5 it is centred; the lines are centred vertically by their extent including descenders. That places 609 of the 764 lines of framed texts on the fixture films.
 - **Unknown.** The other justifications, the pitch between lines, and where a line wraps. Two long lines of one framed note on the `GM1` film of two LimeSDR-USB boards differ from the table by one stroke of a `.`.
 
+## 17. Rules, net classes and differential pairs
+
+**Net classes and pair classes.** `Classes6` holds one text record per class: `NAME`, `KIND`, `SUPERCLASS` and the members `M0`, `M1` and on. `KIND` 0 is a class of nets and 6 a class of differential pairs. A record with `SUPERCLASS=TRUE` is a class Altium keeps itself (`All Nets`, `All Differential Pairs`). Of the 8,874 members of the net classes on the 218 boards, 8,588 name a net of the board; the others name a net the board no longer has.
+
+**Differential pairs.** `DifferentialPairs6` holds one text record per pair: `NAME`, `POSITIVENETNAME` and `NEGATIVENETNAME`. On all 1,516 pairs both names are nets of the board.
+
+**Rules.** `Rules6` holds one text record per rule (§4): `RULEKIND`, `NAME`, `ENABLED`, `PRIORITY`, `SCOPE1EXPRESSION`, `SCOPE2EXPRESSION` and the keys of its kind. Lengths are text in mils. The lowest `PRIORITY` number governs where two rules of a kind reach one object, as for the mask rules (§14). The 218 boards hold 1,292 enabled rules of the five kinds below and 8,702 of other kinds.
+
+| `RULEKIND` | Enabled | Keys |
+| --- | --- | --- |
+| `Width` | 319 | `MINLIMIT`, `MAXLIMIT`, `PREFEREDWIDTH`, and by layer `MINWIDTH`, `MAXWIDTH`, `PREFWIDTH` |
+| `Clearance` | 456 | `GAP`, between the objects of the two scopes |
+| `DiffPairsRouting` | 355 | The gap: `MINLIMIT`, `MAXLIMIT`, `MOSTFREQGAP`, and by layer `PREFGAP` on 37. The width by layer: `MINWIDTH`, `MAXWIDTH`, `PREFWIDTH`. `MAXUNCOUPLEDLENGTH`. |
+| `Length` | 3 | `MINLIMIT`, `MAXLIMIT` |
+| `MatchedLengths` | 159 | `TOLERANCE`; with `USEDELAYUNITS=TRUE` (11) the tolerance is a time |
+
+- **A value by layer** is keyed `TOPLAYER_`, `MIDLAYERn_` for layer n + 1 and `BOTTOMLAYER_` before its word. A rule carries layer keys for layers outside the board's stack too.
+- **A scope** is a query. `All` is every object. `InNetClass('X')`, `InNet('X')`, `InDifferentialPair('X')` and `InDifferentialPairClass('X')` name a class, a net or a pair, with or without a space before the parenthesis, in any letter case, alone, in parentheses or joined by `or`. `InNetClass('All Nets')` is every net. Other queries name layers, rooms, polygons, footprints and object kinds (`OnLayer`, `WithinRoom`, `InPolygon`, `HasFootprint`, `IsVia`, `InxSignalClass`).
+- **Stale names.** 167 rules name only classes, nets or pairs the board does not have: 115 of the class names are in no class record of a board that has other net classes. Such a rule governs nothing.
+- **Against Altium's design rule check reports:** the four LimeSDR-USB fixture boards ship the report Altium wrote, which states each rule with its values in millimetres and its scope, for example `Width Constraint (Min=0.1mm) (Max=5mm) (Preferred=0.2mm) (All)`, `Clearance Constraint (Gap=0.1mm) (All),(All)`, `Matched Lengths(Tolerance=1mm) (InNetClass('LMS_PORT1'))` and `Differential Pairs Uncoupled Length using the Gap Constraints (Min=0.1mm) (Max=0.3mm) (Prefered=0.2mm) and Width Constraints (Min=0.1mm) (Max=0.3mm) (Prefered=0.2mm) (InNetClass('RX_RF'))`. The width and clearance lines over every object, and every differential pair and matched length line over net classes and nets, equal the keys above on all four boards: `PREFEREDWIDTH`, `MINLIMIT`, `GAP`, `MOSTFREQGAP`, `PREFWIDTH` and `TOLERANCE`.
+- **Unknown.** Which value Altium applies on a stack layer whose layer key differs from the rule's one value: no shipped report states such a rule. What the keys of the other rule kinds mean.
+
 ## Open questions
 
 - The framing and contents of the storages marked **Unknown.** in §2.
@@ -763,7 +785,8 @@ Altium plots a stroke text as line draws of a round aperture of the stroke width
 - The rule that sizes an opening in `Rule` mode where the board's rules carry queries of their own, and whether a pad or a via with its own expansion is opened from the hole (§14).
 - A slot or a square hole through a plane, a hole on a plane's net that is not connected, a relief of other than four spokes, and the NFC-WISP pad its outputs draw larger (§15).
 - The strokes of the Sans Serif and Serif fonts and of the characters the Default table lacks, the advance of `%`, the placing of a text in a frame, the value of every special string but `.Designator`, and what an inverted text draws (§16).
-- Which stack entries belong to which substack, and dielectric type 1 (§6). The document states no dielectric type.
+- Which stack entries belong to which substack, and what dielectric type 0 is (§6).
+- The value of a rule on a stack layer whose layer key differs from the rule's one value, a clearance between two scopes, a rule whose scope is a query, and every rule kind but the five of §17.
 - The pad master films `GPT` and `GPB`: on two fixture boards they match the pads of the outer copper layer exactly, and on the LimeSDR-USB boards they hold more than those pads (§10).
 
 ## What the reader states
@@ -773,7 +796,7 @@ Altium plots a stroke text as line draws of a round aperture of the stroke width
 | In the document | From the file |
 | --- | --- |
 | Lengths | Micrometres, exact to the file's unit: a count × 0.00254 or a text record's `mil` value × 25.4, relative to the origin (§7). |
-| `layers` | The stackup top to bottom (§6): the masks, overlays and paste layers the board places in it, each copper layer and each dielectric, with `thickness`, `material`, `dielectricConstant` and `lossTangent` where the board states them (a constant of 0 and an empty material are left out); a dielectric the board does not name is `dielectric n`. An internal plane has `plane` and `negative`. Then the other layers 33 to 38, 55, 56 and 73 and the enabled mechanical layers, in number order, those past 16 after the sixteenth. Overlays are `silkscreen`, paste and solder layers `paste` and `soldermask`, every other one `drawing`. Layer 74 is every copper layer at once and is not listed. |
+| `layers` | The stackup top to bottom (§6): the masks, overlays and paste layers the board places in it, each copper layer and each dielectric, with `thickness`, `material`, `dielectricConstant`, `lossTangent` and `dielectricType` where the board states them (a constant of 0 and an empty material are left out); a dielectric the board does not name is `dielectric n`. An internal plane has `plane` and `negative`. Then the other layers 33 to 38, 55, 56 and 73 and the enabled mechanical layers, in number order, those past 16 after the sixteenth. Overlays are `silkscreen`, paste and solder layers `paste` and `soldermask`, every other one `drawing`. Layer 74 is every copper layer at once and is not listed. |
 | A layer's `opposite` | The copper layer as far from the other side of the stack; the other side's overlay, paste and solder layer; a mechanical layer's partner in its pair (§6). |
 | A repeated layer name | The later layer in the list gets ` (2)` after its name. |
 | The outline | The board shape (§7), on a layer named `outline`. A region marked as a board cutout (§13) is a void of it. |
@@ -794,6 +817,7 @@ Altium plots a stroke text as line draws of a round aperture of the stroke width
 | A keepout (§5) | A drawing on a layer named `<layer> keepout`, of type `drawing`, listed after the file's layers, with the other side's keepout layer as its `opposite`. |
 | `drawings` | Every other track, arc, fill and region of kind 0, on its layer: the board's own under `drawings`, a component's in its footprint. |
 | A text (§16) | A text in the board's `drawings` on its layer, a component's too, at its real place: the string, the point, the height, the rotation, `mirrored`, the stroke width as `lineWidth` and the font's name (`Default`, `Sans Serif`, `Serif`, or the TrueType font). The string is the Unicode string where the file has one. A text in the Default font outside a frame, not inverted, whose every character is in the measured table states `shapes`, the lines that draw it. A `.Designator` text states its component's designator. A designator text of a component with `NAMEON=FALSE`, a comment text of one with `COMMENTON=FALSE`, and a text with no characters or no height are not stated. The board's note counts the texts without `shapes` and, apart from them, the special strings stated by name. |
+| `rules` (§17) | `netClasses`: each net class with its nets of the board. `diffPairs`: each pair with its two nets. The values of the enabled width, clearance, differential pair and length rules, on what the scope names: `defaults` for every object, else each class, net and pair named; a pair class is its pairs. `trackWidth`, `minTrackWidth` and `maxTrackWidth` from a width rule, `clearance` from a clearance against every object, `diffPairWidth` and `diffPairGap` from the preferred width and gap, `minLength` and `maxLength`. A value is one number, or a number per signal layer of the stack where they differ. Where two rules give one value to one target, the lower priority number gives it. `matchGroups`: a matched length rule under its `NAME`, with the nets its scope names and the `tolerance`. |
 | Left out | Figures on layer 74 and keepouts on an internal plane layer, regions of kind 1 and 2 off the planes, regions whose outline is fewer than three vertices, and the texts a component switches off. A pour states its own voids, so a kind 1 region adds nothing to it. The board's note counts its regions of kind 2 and its pads on a net that have no name. |
 
 No file examined reaches the `component N` or `footprint N` name.

@@ -81,6 +81,8 @@ const layer = z.strictObject({
   material: name.optional(),
   dielectricConstant: z.number().positive().optional(),
   lossTangent: z.number().nonnegative().optional(),
+  // On a dielectric: a cured core or a prepreg that bonds two of them.
+  dielectricType: z.enum(["core", "prepreg"]).optional(),
   plane: z.literal(true).optional(),
   // The figures on a negative layer are copper removed.
   negative: z.literal(true).optional(),

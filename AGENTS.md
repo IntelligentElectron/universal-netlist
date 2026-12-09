@@ -11,8 +11,8 @@ board document every board file is read into (`docs/schemas/universal-board.md`)
 `load.ts` picks the reader by file type and returns that document. `allegro/document.ts`
 states an Allegro board as one, `ipc2581/document.ts` an IPC-2581 file
 (`docs/ipc2581-format.md`), `altium/document.ts` an Altium board
-(`docs/altium-pcbdoc-format.md`) from the records `altium/primitives.ts` decodes; its
-rules are still to come.
+(`docs/altium-pcbdoc-format.md`) from the records `altium/primitives.ts` decodes, with its rules from
+`altium/rules.ts`.
 `allegro/glyphs.ts` is Allegro's stroke font, the lines that draw a text, measured from the
 films the fixture boards ship with (`docs/cadence-brd-format.md` §7.8); `altium/glyphs.ts` is
 Altium's Default stroke font, measured the same way (`docs/altium-pcbdoc-format.md` §16).
