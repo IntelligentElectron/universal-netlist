@@ -31,6 +31,7 @@ import {
   readFills,
   readPads,
   readRegions,
+  laterMechanical,
   readTexts,
   readTracks,
   readVias,
@@ -76,7 +77,7 @@ export const LAYER = {
 
 export const isPlaneLayer = (n: number): boolean => n >= LAYER.firstPlane && n <= LAYER.lastPlane;
 const isMechanical = (n: number): boolean =>
-  n >= LAYER.firstMechanical && n <= LAYER.lastMechanical;
+  (n >= LAYER.firstMechanical && n <= LAYER.lastMechanical) || n > laterMechanical(16);
 
 /** Altium's own English name of a layer number, for a layer the board record does not name. */
 const standardLayerName = (n: number): string | undefined => {
@@ -84,6 +85,7 @@ const standardLayerName = (n: number): string | undefined => {
   if (n === LAYER.bottom) return "Bottom Layer";
   if (n > LAYER.top && n < LAYER.bottom) return `Mid-Layer ${n - 1}`;
   if (isPlaneLayer(n)) return `Internal Plane ${n - LAYER.firstPlane + 1}`;
+  if (n > laterMechanical(16)) return `Mechanical ${n - laterMechanical(0)}`;
   if (isMechanical(n)) return `Mechanical ${n - LAYER.firstMechanical + 1}`;
   return (
     {
@@ -112,6 +114,8 @@ export interface PcbDocLayers {
   readonly name: (layer: number) => string;
   /** The layers in use, stack first: number and display name. */
   readonly named: ReadonlyArray<readonly [number, string]>;
+  /** The name of every layer the board record names, in use or not. */
+  readonly names: readonly string[];
   /** The mechanical layers the board pairs, each with its counterpart on the other side. */
   readonly pairs: ReadonlyMap<number, number>;
 }
@@ -121,11 +125,13 @@ export interface PcbDocLayers {
  * layer number. Undefined for a token the specification does not list.
  */
 export const layerOfToken = (token: string | undefined): number | undefined => {
-  const [, word, digits] = /^([A-Z]+?)(\d*)$/.exec(token ?? "") ?? [];
+  // a value that ends a line of the board record keeps the line break
+  const [, word, digits] = /^([A-Z]+?)(\d*)$/.exec(token?.trim() ?? "") ?? [];
   const n = Number(digits);
   if (word === "MID" && n >= 1 && n <= 30) return LAYER.top + n;
   if (word === "PLANE" && n >= 1 && n <= 16) return LAYER.firstPlane + n - 1;
   if (word === "MECHANICAL" && n >= 1 && n <= 16) return LAYER.firstMechanical + n - 1;
+  if (word === "MECHANICAL" && n > 16) return laterMechanical(n);
   if (digits) return undefined;
   return (
     {
@@ -156,15 +162,27 @@ export const readLayers = (board: TextRecord): PcbDocLayers => {
     stack.push(n);
 
   // Multi-Layer is every copper layer at once and is no layer of its own.
+  // A mechanical layer past 16 is described by a `LAYERV7_k` group: its id, name and switch.
+  const later = new Map<number, number>();
+  for (let k = 0; board[`LAYERV7_${k}LAYERID`] !== undefined; k++) {
+    const id = Number(board[`LAYERV7_${k}LAYERID`]);
+    if (id >>> 16 === 0x0102 && (id & 0xffff) > 16) later.set(laterMechanical(id & 0xffff), k);
+  }
+  const key = (n: number, word: string) =>
+    later.has(n) ? `LAYERV7_${later.get(n)}${word}` : `LAYER${n}${word}`;
   const others: number[] = [];
-  for (let n = LAYER.bottom + 1; n < LAYER.multiLayer; n++) if (!isPlaneLayer(n)) others.push(n);
-  const enabled = (n: number) => !isMechanical(n) || board[`LAYER${n}MECHENABLED`] === "TRUE";
+  for (let n = LAYER.bottom + 1; n < LAYER.multiLayer; n++) {
+    // the later mechanical layers follow mechanical 16
+    if (n === LAYER.drillDrawing) others.push(...[...later.keys()].sort((x, y) => x - y));
+    if (!isPlaneLayer(n)) others.push(n);
+  }
+  const enabled = (n: number) => !isMechanical(n) || board[key(n, "MECHENABLED")] === "TRUE";
   // A mechanical layer that is switched off is named last, so a name it shares stays with the layer in use.
   const order = [...stack, ...others.filter(enabled), ...others.filter((n) => !enabled(n))];
   const names = new Map<number, string>();
   const taken = new Set<string>();
   for (const n of order) {
-    const name = uniqueName(board[`LAYER${n}NAME`] || standardLayerName(n) || `Layer ${n}`, taken);
+    const name = uniqueName(board[key(n, "NAME")] || standardLayerName(n) || `Layer ${n}`, taken);
     names.set(n, name);
     taken.add(name);
   }
@@ -183,6 +201,7 @@ export const readLayers = (board: TextRecord): PcbDocLayers => {
     pairs,
     name: (layer) => names.get(layer) ?? standardLayerName(layer) ?? `Layer ${layer}`,
     named: order.filter(enabled).map((n) => [n, names.get(n)!] as const),
+    names: [...names.values()],
   };
 };
 
@@ -777,6 +796,7 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
   // Layer names: every layer number's, the outline's, and a keepout layer's per copper layer.
   const layerNames = new Set<string>();
   for (let n = LAYER.top; n <= LAYER.multiLayer; n++) layerNames.add(layers.name(n));
+  for (const name of layers.names) layerNames.add(name);
   const outlineLayer = uniqueName(OUTLINE_LAYER, layerNames);
   layerNames.add(outlineLayer);
   const held = new Set<number>();

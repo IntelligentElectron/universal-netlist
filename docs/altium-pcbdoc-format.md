@@ -322,7 +322,19 @@ The layer byte of every primitive record is a number from 1 to 74 (2,032,880 rec
 
 - **The display name** of a layer is its `LAYERnNAME`. Within a copper stack no two layers share a name on any board. On 35 boards two of the layers 1 to 74 share a name: a layer in the stack and one outside it, or two mechanical layers. Among the layers a board uses (its copper stack, layers 33 to 38, 55, 56, 73 and its enabled mechanical layers) 2 boards repeat a name, 3 names in all.
 - **`MECHPAIRkL1` and `MECHPAIRkL2`**, k from 0, are layer tokens that name the two mechanical layers of a pair: one for the top side and one for the bottom. 73 boards state pairs.
+- A value that ends a line of the `Board6` record keeps the line break: the last `MECHPAIRkL2` of all 73 boards ends in a carriage return, which is no part of the token.
 - **`LAYERnMECHENABLED`** (`TRUE` or `FALSE`) says whether mechanical layer n (57 to 72) is in use. 614,419 primitives lie on an enabled mechanical layer and 750 on one that is switched off. Of the 12 groups of mechanical layers that share a name on one board, 9 have a single layer in use.
+
+### Mechanical layers past 16
+
+A board holds mechanical layers past the sixteenth, and the layer byte has no number for them.
+
+- **`LAYERV7_kLAYERID`, `LAYERV7_kNAME` and `LAYERV7_kMECHENABLED`**, k from 0, describe them: 210 boards carry such groups, 19,242 in all, and every one's id is `0x0102` in its upper 16 bits and the layer's number, past 16, in its lower 16. The other 8 boards have none.
+- **A primitive on such a layer** has a layer byte of 72, the byte of mechanical 16, and names its layer by a u32 id of the same form: at `+0x29` of a track, `+0x34` of an arc, `+0x2A` of a fill and `+0xE2` of a text's main block, in records long enough to hold it. On every primitive with a mechanical layer byte that holds the id (417,764 tracks, 20,772 arcs, 81 fills, 27,658 texts) the id names the layer of the byte, except 3,860 tracks, 90 arcs, 3 fills and 5,604 texts whose byte is 72 and whose id names a layer from 17 to 31. All 7,735 pads on a mechanical layer hold the id of their byte's layer at `+0x72` of block 4.
+- **A region** on such a layer has a layer byte of 72 and `V7_LAYER=MECHANICALn` with n past 16: 39 regions, on layers 20, 21, 22 and 26. The other 100 regions with a byte of 72 state `MECHANICAL16`.
+- 16 boards hold figures on such layers, 36 layers in all. Each is described by a `LAYERV7` group and is switched on.
+- **`MECHPAIRkL1` and `MECHPAIRkL2`** name them as `MECHANICALn`: 33 boards pair a layer past 16.
+- **Against the films:** the nRF52840 development board pairs mechanical 16, "Top Via Capping", with 17, and 15 with 18. Eight tracks and one arc of two bottom-side footprints have a byte of 72 and the id of layer 18, the layer a mirrored footprint's figures on layer 15 land on. The board's `GM16` film, mechanical 16, draws none of them: it holds two texts and nothing else. No film of the set draws layer 18.
 
 ### The copper stack
 
@@ -355,7 +367,7 @@ A text record names a layer by a token.
 - **Export:** the LimeSDR-USB 1v4 fixture holds Altium's ASCII export of its board. The export lists the tracks, arcs, pads, vias, texts and fills in the order of the binary streams, and the `LAYER` token of each of the 41,928 exported primitives names the layer byte of the binary primitive at the same position.
 - **Polygons:** a `Polygons6` record names its layer in `LAYER`. All 27,085 tracks, arcs and regions that carry a polygon index (§5) lie on the layer their polygon's token names.
 - The tokens marked † occur in text records (`TOPPASTE` 55 times, `BOTTOMPASTE` 21, `BOTTOMSOLDER` 737, `PLANEn` 118, `DRILLGUIDE` 31) and no primitive has been matched against them yet.
-- `MECHANICAL31` and `CONNECT` occur once each. **Unknown.** The layers they name.
+- `MECHANICAL17` and later name the mechanical layers past 16 (above). `CONNECT` occurs on 77 regions. **Unknown.** The layer it names.
 
 ## 7. The board record: `Board6`
 
@@ -463,6 +475,9 @@ One block each, opening with the common header (§5).
 - **Against the films:** eight fixture boards ship Gerber files Altium plotted. Their 58 copper films (`GTL`, `GBL` and `G1` to `G10`) were drawn from the tracks, arcs, fills, regions, pads and vias read as this document states, and compared with the films on a grid of 25 micrometres. No film lacks anything the records state. What the films hold beyond them is one pad of 50 pixels on the `G4` film of four boards; the text on copper they held is stated now (§16).
 - **Two more fixture boards** ship films (§15). The Infinity ESC's `GTL` and `GBL` differ from the document by no pixel. On NFC-WISP `GTL` differs by none, `G1` holds 44 pixels of one pad the film draws and the document does not, and `GBL` differs by 53 pixels, the pad of §15.
 - **A film `Gn`** is the n-th mid layer of the copper stack counted from the top (§6), whatever its layer number: on the LimeSDR-USB boards the stack runs through layers 1, 2, 3, 4, 5, 10, 11, 6, 7, 8, 9, 32, and `G5` is layer 10.
+- **Mechanical and keep-out films.** A film `GMn` is mechanical layer n and `GKO` the keep-out layer. The ten boards ship 29 of them, compared the same way inside the board's outline, each layer drawn with its tracks, arcs, fills, regions, texts and the pads on it. 25 differ by no pixel outside the boxes of the texts stated without lines (§16), one of them empty like its layer. The nRF52840 development board's `GM16` holds two TrueType texts and nothing else, as the layer does (§6). Three differ only where a text is set in a frame (§16): 9 pixels on the NFC antenna's `GM4`, 2,529 on `GM15` of each LimeSDR-USB 1v2 board.
+- **A pad on a mechanical layer** is drawn on that layer's film as on a copper film. The `GM14` film of the LimeSDR-USB 1v4 board, its bottom assembly layer, holds 435 flashes: each is one of the 435 pads that footprints hold on mechanical layer 14, round figures of 0.2, 0.254, 0.5 and 0.508 mm that mark pin 1 and the like.
+- What a mechanical film holds outside the board's outline (a title block, notes, tables) is outside the comparison.
 
 ## 11. Vias
 
@@ -706,7 +721,7 @@ Altium plots a stroke text as line draws of a round aperture of the stroke width
 - The other flag bits of the common header, and the polygon indexes past the end of `Polygons6` (§5).
 - What the GUID entries of `FileVersionInfo` mark (§3).
 - The code page of bytes above `0x7F`, and what the repeated `UNICODE` key carries (§4).
-- The layer numbers of the tokens marked † and the layers `MECHANICAL31` and `CONNECT` name (§6).
+- The layer numbers of the tokens marked † and the layer `CONNECT` names (§6).
 - What Altium draws for a board shape arc whose ends do not lie on its vertices (§7).
 - The keys of `Components6` not listed (§9).
 - What Altium shows as the designator of a component whose designator text is empty (§9).
@@ -725,7 +740,7 @@ Altium plots a stroke text as line draws of a round aperture of the stroke width
 | In the document | From the file |
 | --- | --- |
 | Lengths | Micrometres, exact to the file's unit: a count × 0.00254 or a text record's `mil` value × 25.4, relative to the origin (§7). |
-| `layers` | The copper stack top to bottom (§6), an internal plane with `plane` and `negative`; then layers 33 to 38, 55, 56 and 73 and the enabled mechanical layers, in number order. Overlays are `silkscreen`, paste and solder layers `paste` and `soldermask`, every other one `drawing`. Layer 74 is every copper layer at once and is not listed. |
+| `layers` | The copper stack top to bottom (§6), an internal plane with `plane` and `negative`; then layers 33 to 38, 55, 56 and 73 and the enabled mechanical layers, in number order, those past 16 after the sixteenth. Overlays are `silkscreen`, paste and solder layers `paste` and `soldermask`, every other one `drawing`. Layer 74 is every copper layer at once and is not listed. |
 | A layer's `opposite` | The copper layer as far from the other side of the stack; the other side's overlay, paste and solder layer; a mechanical layer's partner in its pair (§6). |
 | A repeated layer name | The later layer in the list gets ` (2)` after its name. |
 | The outline | The board shape (§7), on a layer named `outline`. A region marked as a board cutout (§13) is a void of it. |

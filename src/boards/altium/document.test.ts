@@ -10,6 +10,7 @@ import type { UniversalBoard } from "../universal-board.js";
 import { validateUniversalBoard, toUniversalBoardDocument } from "../universal-board.js";
 import type { BoardOverview } from "../../service/tools/board-overview.js";
 import { layerOfToken, readLayers, readPcbDocDocument, readVertices } from "./document.js";
+import { laterMechanical, readArcs, readTracks } from "./primitives.js";
 import { openPcbDoc, type PcbDoc } from "./pcbdoc.js";
 import { readPads, readVias, type Pad, type Via } from "./primitives.js";
 
@@ -150,13 +151,15 @@ describe("layer names and tokens", () => {
         layerOfToken
       )
     ).toEqual([1, 2, 31, 32, 33, 69, 74]);
-    expect(["UNKNOWN", "MID31", "MECHANICAL17", "TOP1", undefined].map(layerOfToken)).toEqual([
-      undefined,
+    expect(["UNKNOWN", "MID31", "TOP1", undefined].map(layerOfToken)).toEqual([
       undefined,
       undefined,
       undefined,
       undefined,
     ]);
+    // a mechanical layer past 16 has a number of the reader's own, past every layer byte
+    expect(layerOfToken("MECHANICAL18")).toBe(laterMechanical(18));
+    expect(laterMechanical(18)).toBeGreaterThan(255);
   });
 });
 
@@ -478,6 +481,41 @@ describe.skipIf(!existsSync(ESC) || !existsSync(WISP))("internal planes", () => 
         { shape: "circle", width: 304.8 },
       ]),
     ]);
+  });
+});
+
+describe.skipIf(!existsSync(NRF))("mechanical layers past 16", () => {
+  it("names them from the board record, with the layer each is paired with", () => {
+    const layers = board(NRF).layers;
+    expect(layers.find((l) => l.name === "Bottom Placement")).toEqual({
+      name: "Bottom Placement",
+      type: "drawing",
+      opposite: "Top Placement",
+    });
+    expect(layers.find((l) => l.name === "Bottom Via Capping")?.opposite).toBe("Top Via Capping");
+    // the later layers follow mechanical 16 and come before the drill drawing
+    const names = layers.map((l) => l.name);
+    expect(names.indexOf("Bottom Placement")).toBeGreaterThan(names.indexOf("Top Via Capping"));
+    expect(names.indexOf("Bottom Placement")).toBeLessThan(names.indexOf("Drill Drawing"));
+  });
+
+  it("reads a figure's layer from its layer id where the layer byte says mechanical 16", () => {
+    const doc = openPcbDoc(readFileSync(NRF), "400236.PcbDoc");
+    if (typeof doc === "string") throw new Error(doc);
+    const [tracks, arcs] = [readTracks(doc), readArcs(doc)];
+    if (typeof tracks === "string" || typeof arcs === "string") throw new Error("unreadable");
+    // eight tracks and one arc of two bottom-side footprints are on mechanical 18
+    expect(tracks.filter((t) => t.layer === laterMechanical(18))).toHaveLength(8);
+    expect(arcs.filter((a) => a.layer === laterMechanical(18))).toHaveLength(1);
+    expect([...tracks, ...arcs].filter((f) => f.layer === 72)).toEqual([]);
+  });
+
+  it("leaves mechanical 16 with what its film shows: two texts", () => {
+    const document = board(NRF);
+    expect(document.drawings!["Top Via Capping"].every((d) => "text" in d)).toBe(true);
+    expect(document.drawings!["Top Via Capping"]).toHaveLength(2);
+    for (const footprint of Object.values(document.footprints ?? {}))
+      expect(footprint.drawings?.["Top Via Capping"]).toBeUndefined();
   });
 });
 
