@@ -1,8 +1,8 @@
 /**
  * A KiCad board (`.kicad_pcb`) as a Universal Board document: its layers, its stackup, its
  * outline, its components with their pins, its nets, footprints and padstacks, its tracks,
- * vias and zone fills. docs/kicad-pcb-format.md states each rule here with its evidence.
- * Drawings and rules are not read yet.
+ * vias and zone fills, its drawings and texts, and its design rules (`rules.ts`).
+ * docs/kicad-pcb-format.md states each rule here with its evidence.
  */
 import {
   childByTag,
@@ -15,6 +15,7 @@ import { kicadPinName, kicadPinType } from "../../parsers/kicad/netlist-parser.j
 import { componentName, footprintName, unnamedPadstackName, uniqueName } from "../naming.js";
 import { ringArea } from "../measure.js";
 import { drawnThickness, kicadTextLines } from "./glyphs.js";
+import { readKicadRules, type KicadRules } from "./rules.js";
 import { clean, placer } from "../placement.js";
 import type {
   BoardDrawings,
@@ -67,6 +68,8 @@ export interface KicadDocument {
   board: UniversalBoard;
   formatVersion?: string;
   leftOut: KicadLeftOut;
+  /** The rules read, with what the rule files hold that the document states another way or not at all. */
+  rules: KicadRules;
 }
 
 /** A board file begins with this word; one real file has it on a line of its own after the bracket. */
@@ -619,7 +622,9 @@ export const readKicadDocument = (
   text: string,
   name: string,
   /** The text of the project file beside the board (`.kicad_pro`), which holds its text variables. */
-  project?: string
+  project?: string,
+  /** The text of the custom rules file beside the board (`.kicad_dru`). */
+  customRules?: string
 ): KicadDocument | string => {
   // a file with the markers of a merge is two versions of the board, wherever the markers are
   if (!isKicadBoard(text.slice(0, 400)) || /^<<<<<<< /m.test(text)) return notABoard(name, text);
@@ -1470,6 +1475,7 @@ export const readKicadDocument = (
   }
 
   // A KiCad 4 or 5 via may state no drill: its hole is the `via_drill` of its net's class.
+  const viaStacks = new Set<string>();
   const classDrill = new Map<string, number>();
   let defaultDrill: number | undefined;
   for (const cls of childrenByTag(root, "net_class")) {
@@ -1553,11 +1559,9 @@ export const readKicadDocument = (
       (kind === "micro" ? undefined : (classDrill.get(net) ?? defaultDrill));
     if (drill === undefined) leftOut.viaDrills++;
     if (net) nets[net] ??= {};
-    ((copper[net] ??= {}).vias ??= []).push({
-      x: at[0],
-      y: at[1],
-      padstack: padstackName({ ...(drill ? { drill: um(drill) } : {}), pads }),
-    });
+    const viaStack = padstackName({ ...(drill ? { drill: um(drill) } : {}), pads });
+    viaStacks.add(viaStack);
+    ((copper[net] ??= {}).vias ??= []).push({ x: at[0], y: at[1], padstack: viaStack });
   }
 
   // A zone's copper is its stored fill. A board older than KiCad 6 whose zone does not say
@@ -1635,6 +1639,22 @@ export const readKicadDocument = (
   if (edgeItems.length && all.nameOf.has(EDGE)) drawings[all.nameOf.get(EDGE)!] = edgeItems;
   for (const [layer, items] of Object.entries(fillsDrawn)) (drawings[layer] ??= []).push(...items);
 
+  const read = readKicadRules(root, project, customRules, {
+    nets: Object.keys(nets),
+    copper: all.copper.map(docName),
+    copperLayer: (named) => {
+      const canonical = all.nameOf.has(named)
+        ? named
+        : [...all.nameOf].find(([, shown]) => shown === named)?.[0];
+      return canonical && all.copper.includes(canonical) ? docName(canonical) : undefined;
+    },
+    viaPadstacks: (diameter, drill) =>
+      [...viaStacks].filter((n) => {
+        const pad = padstacks[n].pads[docName(all.copper[0])];
+        return padstacks[n].drill === drill && pad?.shape === "circle" && pad.width === diameter;
+      }),
+  });
+
   return {
     board: {
       layers: all.layers,
@@ -1644,7 +1664,9 @@ export const readKicadDocument = (
       ...(Object.keys(padstacks).length ? { padstacks } : {}),
       ...(Object.keys(copper).length ? { copper } : {}),
       ...(Object.keys(drawings).length ? { drawings } : {}),
+      ...(read.rules ? { rules: read.rules } : {}),
     },
+    rules: read,
     formatVersion: str(childByTag(root, "version")),
     leftOut,
   };
