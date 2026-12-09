@@ -497,6 +497,8 @@ export interface GerberFilm {
   unsupported: string[];
   /** Every line the file draws with a round aperture, on the picture or off it. */
   draws: Draw[];
+  /** The smallest step of the file's coordinates, in micrometres. */
+  resolution: number;
 }
 
 const header = (text: string, key: string) =>
@@ -517,12 +519,14 @@ export const drawGerber = (text: string, raster?: Raster): GerberFilm => {
     undefinedLineWidth: Number(header(head, "UndefLineWidth")) * (inch ? 25.4 : 1000),
     unsupported: [],
     draws: [],
+    resolution: 0,
   };
   if (!raster) return film;
 
   const format = text.match(/FS([LT]?)([AI])X(\d)(\d)Y\d\d\*/);
   if (!format || format[2] !== "A") throw new Error(`${film.film}: no absolute coordinate format`);
   const [whole, decimals] = [Number(format[3]), Number(format[4])];
+  film.resolution = unit / 10 ** decimals;
   const coordinate = (digits: string): number => {
     const negative = digits.startsWith("-");
     let body = digits.replace(/^[+-]/, "");

@@ -38,7 +38,14 @@ import { nodeFileReader } from "../../src/parsers/context.js";
 import { boundsOf, joinBounds, type Bounds } from "../../src/boards/measure.js";
 import { placedPads, netsByPin } from "../../src/boards/view.js";
 import type { UniversalBoard } from "../../src/boards/universal-board.js";
-import { Raster, compare, drawFilm, drawGerber, missingDraws } from "../helpers/board-render.js";
+import {
+  Raster,
+  compare,
+  drawFilm,
+  drawGerber,
+  missingDraws,
+  type Draw,
+} from "../helpers/board-render.js";
 
 const FIXTURES = path.resolve(import.meta.dirname, "../fixtures/cadence");
 const PIXEL = 25;
@@ -325,6 +332,12 @@ describe("Allegro boards drawn from the document match their Gerber films", () =
  * outputs are of another state of that pad. The designator of that part is on the bottom
  * overlay film at another place than the board holds it. These are the only places a film
  * lacks pixels the document draws (`extra`).
+ *
+ * Each line of each text is also looked up among the lines its film's file draws, as on the
+ * Allegro boards: 191,732 lines on 34 films of nine boards (`strokes`). A line is found when a
+ * draw has both its ends and its width within one step of the film's coordinates: 0.1 µm on
+ * the four LimeSDR-USB sets, 0.254 µm on three boards, 2.54 µm on two. Every line is a draw of
+ * its film but the 13 of that one designator (`moved`).
  */
 type AltiumGap =
   | "texts set in a frame"
@@ -352,6 +365,10 @@ interface AltiumCase {
    * absolute origin: a setting of the plot, which the board file does not hold.
    */
   origin?: [number, number];
+  /** How many lines the texts on the board's films hold. */
+  strokes: number;
+  /** Lines of a designator the outputs place elsewhere, by film: the film does not draw them there. */
+  moved?: Record<string, number>;
 }
 
 const FRAMED = "texts set in a frame";
@@ -364,6 +381,7 @@ const ALTIUM_CASES: AltiumCase[] = [
     gerbers:
       "cadence/LAUNCHXL-CC1310/hardware/devices/temperatureSensor/temperatureSensor/Project Outputs for temperatureSensor",
     films: 13,
+    strokes: 841,
     gaps: { GTO: [FRAMED, 29657], GBO: [FRAMED, 26662] },
     drawn: {
       GKO: "Keep-Out Layer",
@@ -381,6 +399,7 @@ const ALTIUM_CASES: AltiumCase[] = [
     gerbers:
       "altium/nRF52840-Development-Kit/PCA10056-nRF52840 Development Board 3_0_3/Production files/GERBER",
     films: 15,
+    strokes: 11676,
     gaps: { GTO: [FRAMED, 3115] },
     drawn: {
       GM1: "Board Outline",
@@ -400,6 +419,7 @@ const ALTIUM_CASES: AltiumCase[] = [
     gerbers:
       "altium/nRF52840-Development-Kit/PCA64110-NFC antenna flexprint 1_0_1/Production files/GERBER",
     films: 12,
+    strokes: 0,
     empty: ["GBS", "GTP", "GBP", "GBO"],
     gaps: { GM4: [FRAMED, 9] },
     drawn: { GM1: "Mechanical 1", GM4: "Mechanical 4", GM5: "Mechanical 5", GM6: "Mechanical 6" },
@@ -410,6 +430,7 @@ const ALTIUM_CASES: AltiumCase[] = [
     gerbers:
       "altium/aberrant-sound-module/Project Outputs for aberrant_sound_module/aberrant_sound_module 1.0.0",
     films: 7,
+    strokes: 3579,
     drawn: { GM15: "PCB_Contour" },
   },
   {
@@ -417,6 +438,7 @@ const ALTIUM_CASES: AltiumCase[] = [
     board: "odbpp/altium-infinity-esc/ESC.PcbDoc",
     gerbers: "odbpp/altium-infinity-esc/Gerber",
     films: 11,
+    strokes: 2666,
     drawn: { GKO: "Keep-Out Layer" },
     origin: [5271.9912 * 25.4, 2100 * 25.4],
   },
@@ -425,6 +447,8 @@ const ALTIUM_CASES: AltiumCase[] = [
     board: "odbpp/altium-nfc-wisp/nfc-epd.PcbDoc",
     gerbers: "odbpp/altium-nfc-wisp/Gerber Files",
     films: 11,
+    strokes: 3000,
+    moved: { GBO: 13 },
     drawn: { GKO: "Keep-Out Layer" },
     gaps: {
       GBO: ["a designator the outputs place elsewhere", 410],
@@ -439,15 +463,16 @@ const ALTIUM_CASES: AltiumCase[] = [
     },
   },
   ...[
-    ["plug/1v2", "LimeSDR_1v2", "LimeSDR_1v2", 15576, 2699, 2529],
-    ["plug/1v4", "LimeSDR-USB_1v4", "LimeSDR-USB_1v4_LMS031pad", 9073, 0, 0],
-    ["socket/1v2", "LimeSDR_1v2s", "LimeSDR_1v2s", 15510, 2699, 2529],
-    ["socket/1v4", "LimeSDR-USB_1v4s", "LimeSDR-USB_1v4s_LMS031pad", 8895, 0, 0],
-  ].map(([dir, board, outputs, top, bottom, assembly]) => ({
+    ["plug/1v2", "LimeSDR_1v2", "LimeSDR_1v2", 15576, 2699, 2529, 41414],
+    ["plug/1v4", "LimeSDR-USB_1v4", "LimeSDR-USB_1v4_LMS031pad", 9073, 0, 0, 43518],
+    ["socket/1v2", "LimeSDR_1v2s", "LimeSDR_1v2s", 15510, 2699, 2529, 41420],
+    ["socket/1v4", "LimeSDR-USB_1v4s", "LimeSDR-USB_1v4s_LMS031pad", 8895, 0, 0, 43618],
+  ].map(([dir, board, outputs, top, bottom, assembly, strokes]) => ({
     name: `LimeSDR-USB ${dir}`,
     board: `altium/LimeSDR-USB/hardware/${dir}/PCB/${board}.PcbDoc`,
     gerbers: `altium/LimeSDR-USB/hardware/${dir}/Project Outputs for ${outputs}/Gerber`,
     films: 21,
+    strokes: strokes as number,
     drawn: { GM1: "Mechanical1", GM14: "ASM BOT", GM15: "ASM TOP" },
     gaps: {
       G4: ["pad the film keeps", 50],
@@ -493,6 +518,7 @@ describe("Altium boards drawn from the document match their copper, plane, mask,
 
         const [originX, originY] = c.origin ?? [0, 0];
         let films = 0;
+        let strokes = 0;
         for (const file of readdirSync(dir).sort()) {
           const name = path.extname(file).slice(1).toUpperCase();
           const plane = planes[Number(/^GP(\d+)$/.exec(name)?.[1]) - 1]?.name;
@@ -523,12 +549,30 @@ describe("Altium boards drawn from the document match their copper, plane, mask,
           const lists = plane
             ? [`PLANE/${plane}`]
             : [`ETCH/${layer}`, `PIN/${layer}`, `VIA CLASS/${layer}`, layer];
-          drawFilm(board, lists, document, {
+          const drawn = drawFilm(board, lists, document, {
             undefinedLineWidth: 0,
             // an Altium board file does not hold this plot setting, so no layer states it
             suppressUnconnectedPads: /^G\d+$/.test(name),
             texts,
           });
+          // the lists above name a layer's drawings twice, so each line of a text is taken once,
+          // and placed where the film has the sheet
+          const lines = [
+            ...new Map(
+              drawn.textStrokes.map(([a, b, w]): [string, Draw] => [
+                `${a} ${b} ${w}`,
+                [[a[0] + originX, a[1] + originY], [b[0] + originX, b[1] + originY], w],
+              ])
+            ).values(),
+          ];
+          strokes += lines.length;
+          // each line of each text is a line the film draws, to one step of the film's file
+          const missing = missingDraws(lines, film.draws, film.resolution);
+          if (process.env.RENDER_REPORT)
+            console.log(`${c.name} | ${name} | lines ${lines.length} | missing ${missing.length}`);
+          expect
+            .soft(missing.length, `${name}: text lines the film does not draw`)
+            .toBe(c.moved?.[name] ?? 0);
           const difference = compare(document, gerber, REACH, texts);
           if (process.env.RENDER_REPORT)
             console.log(`${c.name} | ${name} | ${difference.onlyFirst} | ${difference.onlySecond}`);
@@ -551,6 +595,7 @@ describe("Altium boards drawn from the document match their copper, plane, mask,
           }
         }
         expect(films).toBe(c.films);
+        expect(strokes).toBe(c.strokes);
       },
       180_000
     );
