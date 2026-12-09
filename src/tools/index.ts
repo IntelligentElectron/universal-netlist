@@ -422,7 +422,7 @@ export const queryXnetByPinNameTool = defineTool({
 
 export const queryComponentTool = defineTool({
   name: "query_component",
-  title: "Get component details",
+  title: "Query component",
   description: QUERY_COMPONENT_DESCRIPTION,
   annotations: READ_ONLY,
   inputSchema: toolArguments({
