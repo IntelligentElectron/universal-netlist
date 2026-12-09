@@ -158,63 +158,67 @@ describe("against KiCad's own output", () => {
   const text = (file: string) => (existsSync(file) ? readFileSync(file, "utf8") : undefined);
   const total = { nets: 0, constraints: 0, clearances: 0, unstated: 0 };
 
-  it.skipIf(!boards.length).each(boards)("$dir", ({ base, reference }) => {
-    const read = readKicadDocument(
-      text(`${base}.kicad_pcb`)!,
-      "b.kicad_pcb",
-      text(`${base}.kicad_pro`),
-      text(`${base}.kicad_dru`)
-    );
-    if (typeof read === "string") throw new Error(read);
-    const rules = read.board.rules ?? {};
-    const classesOf = new Map<string, string[]>();
-    for (const [name, cls] of Object.entries(rules.netClasses ?? {}))
-      for (const net of cls.nets) classesOf.set(net, [...(classesOf.get(net) ?? []), name]);
-
-    // every net is in the classes KiCad names for it, and in no other
-    const resolved = (
-      JSON.parse(text(`${reference}-netclasses.json`)!) as {
-        nets: Record<string, string>;
-      }
-    ).nets;
-    expect(Object.keys(resolved).sort()).toEqual(Object.keys(read.board.nets).sort());
-    for (const [net, named] of Object.entries(resolved)) {
-      const theirs = named.split(",").filter((name) => name !== "Default");
-      expect([net, (classesOf.get(net) ?? []).sort()]).toEqual([net, theirs.sort()]);
-      total.nets++;
-    }
-
-    // every constraint the check states is the document's value, or one the files do not state
-    const clearance = (net: string): number =>
-      Math.max(
-        ...(classesOf.get(net) ?? []).map((name) => rules.netClasses![name].clearance as number),
-        classesOf.has(net) ? 0 : (rules.defaults?.clearance as number)
+  it.skipIf(!boards.length).each(boards)(
+    "$dir",
+    ({ base, reference }) => {
+      const read = readKicadDocument(
+        text(`${base}.kicad_pcb`)!,
+        "b.kicad_pcb",
+        text(`${base}.kicad_pro`),
+        text(`${base}.kicad_dru`)
       );
-    const report = JSON.parse(text(`${reference}-drc.json`)!) as {
-      violations: { description: string; items: { description: string }[] }[];
-    };
-    for (const { description, items } of report.violations) {
-      const constraint = /\(board setup constraints (.*?) ([\d.]+) mm; actual/.exec(description);
-      if (constraint) {
-        const stated = rules.defaults?.properties?.[LABEL[constraint[1]]];
-        if (stated === undefined) total.unstated++;
-        else {
-          expect([description, parseFloat(stated)]).toEqual([description, Number(constraint[2])]);
-          total.constraints++;
+      if (typeof read === "string") throw new Error(read);
+      const rules = read.board.rules ?? {};
+      const classesOf = new Map<string, string[]>();
+      for (const [name, cls] of Object.entries(rules.netClasses ?? {}))
+        for (const net of cls.nets) classesOf.set(net, [...(classesOf.get(net) ?? []), name]);
+
+      // every net is in the classes KiCad names for it, and in no other
+      const resolved = (
+        JSON.parse(text(`${reference}-netclasses.json`)!) as {
+          nets: Record<string, string>;
+        }
+      ).nets;
+      expect(Object.keys(resolved).sort()).toEqual(Object.keys(read.board.nets).sort());
+      for (const [net, named] of Object.entries(resolved)) {
+        const theirs = named.split(",").filter((name) => name !== "Default");
+        expect([net, (classesOf.get(net) ?? []).sort()]).toEqual([net, theirs.sort()]);
+        total.nets++;
+      }
+
+      // every constraint the check states is the document's value, or one the files do not state
+      const clearance = (net: string): number =>
+        Math.max(
+          ...(classesOf.get(net) ?? []).map((name) => rules.netClasses![name].clearance as number),
+          classesOf.has(net) ? 0 : (rules.defaults?.clearance as number)
+        );
+      const report = JSON.parse(text(`${reference}-drc.json`)!) as {
+        violations: { description: string; items: { description: string }[] }[];
+      };
+      for (const { description, items } of report.violations) {
+        const constraint = /\(board setup constraints (.*?) ([\d.]+) mm; actual/.exec(description);
+        if (constraint) {
+          const stated = rules.defaults?.properties?.[LABEL[constraint[1]]];
+          if (stated === undefined) total.unstated++;
+          else {
+            expect([description, parseFloat(stated)]).toEqual([description, Number(constraint[2])]);
+            total.constraints++;
+          }
+        }
+        const between = /\( clearance ([\d.]+) mm; actual/.exec(description);
+        if (between) {
+          const nets = items.flatMap((item) => /\[(.*?)\]/.exec(item.description)?.[1] ?? []);
+          expect([description, Math.max(...nets.map(clearance)) / 1000]).toEqual([
+            description,
+            Number(between[1]),
+          ]);
+          total.clearances++;
         }
       }
-      const between = /\( clearance ([\d.]+) mm; actual/.exec(description);
-      if (between) {
-        const nets = items.flatMap((item) => /\[(.*?)\]/.exec(item.description)?.[1] ?? []);
-        expect([description, Math.max(...nets.map(clearance)) / 1000]).toEqual([
-          description,
-          Number(between[1]),
-        ]);
-        total.clearances++;
-      }
-    }
-    // the largest board takes seconds to read on a slow machine
-  }, 60_000);
+      // the largest board takes seconds to read on a slow machine
+    },
+    60_000
+  );
 
   it.skipIf(boards.length !== 14)("covers what the format page says it covers", () => {
     expect(total).toEqual({ nets: 3001, constraints: 131, clearances: 141, unstated: 72 });
