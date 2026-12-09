@@ -48,20 +48,10 @@ describe("query command line", () => {
     const help = cli(["--help"]);
     expect(help.stdout).toContain("Command-line tools (not offered over MCP):");
     expect(help.stdout).toContain("export_schematic");
-    expect(help.stdout).not.toContain("export-json");
 
     const typo = cli(["export-design", "board.DSN"]);
     expect(typo.code).toBe(2);
     expect(typo.stderr).toContain("export_schematic");
-  });
-
-  it("names export_schematic for the export-json command it replaced, in either spelling", () => {
-    for (const word of ["export-json", "--export-json"]) {
-      const { code, stdout, stderr } = cli([word, "board.DSN", "out.netlist.json"]);
-      expect(code, word).toBe(2);
-      expect(stdout).toBe("");
-      expect(stderr).toContain(`'${word}' is now the 'export_schematic' tool.`);
-    }
   });
 
   it("refuses a flag the tool does not have with the flags it has, and an unknown tool with the tools", () => {

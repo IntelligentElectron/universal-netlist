@@ -127,7 +127,7 @@ metadata and no hash.
 These files are **not** loadable by any current build. A document with no
 `universalNetlistSchemaVersion`, or with a version no registered codec claims,
 is refused, and the error lists the versions the build supports. Regenerate them
-with `export-json`.
+with `export_schematic`.
 
 ---
 

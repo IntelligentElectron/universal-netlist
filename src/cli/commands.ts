@@ -308,16 +308,6 @@ export const handleUnknownCommand = (word: string): CommandReport => {
   return { errorMessage: "Not a command or a tool" };
 };
 
-/** A command that was renamed: name its new spelling, and exit 2. */
-export const handleRenamedCommand = (word: string, replacement: string): CommandReport => {
-  process.stderr.write(
-    `error: '${word}' is now the '${replacement}' tool.\n` +
-      `Run '${BINARY_NAME} ${replacement} --help' for its flags.\n`
-  );
-  process.exitCode = 2;
-  return { errorMessage: `'${word}' is now the '${replacement}' tool` };
-};
-
 /** The command that wrote the usage log, which is gone: say what replaces it, and exit 2. */
 export const handleRemovedExportTelemetry = (word: string): CommandReport => {
   process.stderr.write(
