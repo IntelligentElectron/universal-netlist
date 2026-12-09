@@ -31,7 +31,7 @@ export const pageEntries = <T>(
   const end = offset + page.length;
   const note =
     page.length === 0
-      ? `offset ${offset} is past the last of ${total} ${field} entries.`
+      ? `${field} has ${total} ${total === 1 ? "entry" : "entries"}, and offset ${offset} is past the last.`
       : `${field} shows entries ${offset + 1}-${end} of ${total}.` +
         (end < total ? ` Pass offset=${end} for the next page.` : "");
   return { items: page, note, ...(end < total && { next_offset: end }) };

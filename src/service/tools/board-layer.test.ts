@@ -193,7 +193,7 @@ describe.skipIf(!existsSync(LAUNCHXL))("query_board_layer pages", () => {
       offset: 99,
     })) as LayerQueryResult;
     expect(past.items).toEqual([]);
-    expect(past.notes).toEqual(["offset 99 is past the last of 30 items entries."]);
+    expect(past.notes).toEqual(["items has 30 entries, and offset 99 is past the last."]);
   });
 });
 
