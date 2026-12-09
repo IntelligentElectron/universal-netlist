@@ -179,8 +179,27 @@ export interface Region extends Head {
 const NONE = 0xffff;
 const index = (value: number): number | undefined => (value === NONE ? undefined : value);
 
-const head = (b: Buffer): Head => ({
-  layer: b[0],
+/** The layer number this reader gives mechanical layer n past 16, which the layer byte cannot hold. */
+export const laterMechanical = (n: number): number => 1000 + n;
+
+/** A layer id of the newer kind for a mechanical layer: `0x0102` above the layer's number. */
+const mechanicalOfId = (id: number): number | undefined =>
+  id >>> 16 === 0x0102 ? id & 0xffff : undefined;
+
+/**
+ * The common header. The layer byte holds mechanical layers 1 to 16 only and says 16 for a
+ * later one; `idAt` is where the record holds the layer's id of the newer kind, which names it.
+ */
+const head = (b: Buffer, idAt?: number): Head => {
+  const later =
+    b[0] === 72 && idAt !== undefined && b.length >= idAt + 4
+      ? mechanicalOfId(b.readUInt32LE(idAt))
+      : undefined;
+  return headOn(b, later !== undefined && later > 16 ? laterMechanical(later) : b[0]);
+};
+
+const headOn = (b: Buffer, layer: number): Head => ({
+  layer,
   net: index(b.readUInt16LE(3)),
   polygon: index(b.readUInt16LE(5)),
   component: index(b.readUInt16LE(7)),
@@ -216,7 +235,7 @@ const decode = <T>(
 
 export const readTracks = (doc: PcbDoc): Track[] | string =>
   decode(doc, "Tracks6", 0, 33, (b) => ({
-    ...head(b),
+    ...head(b, 41),
     x1: b.readInt32LE(13),
     y1: b.readInt32LE(17),
     x2: b.readInt32LE(21),
@@ -226,7 +245,7 @@ export const readTracks = (doc: PcbDoc): Track[] | string =>
 
 export const readArcs = (doc: PcbDoc): Arc[] | string =>
   decode(doc, "Arcs6", 0, 45, (b) => ({
-    ...head(b),
+    ...head(b, 52),
     cx: b.readInt32LE(13),
     cy: b.readInt32LE(17),
     radius: b.readInt32LE(21),
@@ -237,7 +256,7 @@ export const readArcs = (doc: PcbDoc): Arc[] | string =>
 
 export const readFills = (doc: PcbDoc): Fill[] | string =>
   decode(doc, "Fills6", 0, 37, (b) => ({
-    ...head(b),
+    ...head(b, 42),
     x1: b.readInt32LE(13),
     y1: b.readInt32LE(17),
     x2: b.readInt32LE(21),
@@ -322,7 +341,7 @@ export const readPads = (doc: PcbDoc): Pad[] | string =>
       };
     };
     return {
-      ...head(b),
+      ...head(b, 114),
       name: name.length > 1 ? name.subarray(1, 1 + name[0]).toString("latin1") : "",
       x: b.readInt32LE(13),
       y: b.readInt32LE(17),
@@ -375,7 +394,7 @@ export const readTexts = (doc: PcbDoc): Text[] | string => {
       : "";
     const whole = b.length >= 119 ? wide.get(b.readUInt32LE(115)) : undefined;
     return {
-      ...head(b),
+      ...head(b, 226),
       x: b.readInt32LE(13),
       y: b.readInt32LE(17),
       height: b.readInt32LE(21),
@@ -435,8 +454,10 @@ export const readRegions = (doc: PcbDoc): Region[] | string => {
       holes.push(hole);
     }
     if (at !== b.length) throw new Error("does not end where its vertices end");
+    // a region names a mechanical layer past 16 in its properties
+    const later = Number(/^MECHANICAL(\d+)$/.exec(property("V7_LAYER") ?? "")?.[1]);
     return {
-      ...head(b),
+      ...(b[0] === 72 && later > 16 ? headOn(b, laterMechanical(later)) : head(b)),
       kind: Number(property("KIND") ?? 0),
       boardCutout: property("ISBOARDCUTOUT") === "TRUE",
       outline,

@@ -283,6 +283,11 @@ describe("Allegro boards drawn from the document match their Gerber films", () =
  * A plane film draws the copper removed from its plane: what is drawn on the layer, and at
  * each hole the thermal where a pour of the hole's net holds it, the antipad anywhere else.
  *
+ * A mechanical film `GMn` is mechanical layer n and `GKO` the keep-out layer, each drawn with
+ * the pads a footprint holds on that layer: the 435 flashes of one LimeSDR-USB assembly film
+ * are such pads. What a film holds outside the board's outline (notes, tables, a title
+ * block) is outside the picture and is not compared.
+ *
  * A text the document states without the lines that draw it (a TrueType font, a stroke font
  * or a character not measured, a text set in a frame) is left out of both pictures with a
  * box along its line. A text set in a frame runs on past that box, down the frame, and the
@@ -310,8 +315,13 @@ interface AltiumCase {
   gaps?: Record<string, [AltiumGap, number]>;
   /** Pixels the document draws and a film does not, by film. */
   extra?: Record<string, [AltiumGap, number]>;
-  /** Films that draw nothing: the board has nothing on that layer either. */
+  /** Films that draw nothing but texts stated without lines: the board has nothing else there either. */
   empty?: string[];
+  /**
+   * The layer each mechanical or keep-out film draws, by the name the board gives it: `GMn` is
+   * mechanical layer n, `GKO` the keep-out layer.
+   */
+  drawn?: Record<string, string>;
   /**
    * Where the board's origin is on the films, in micrometres, for films plotted from the
    * absolute origin: a setting of the plot, which the board file does not hold.
@@ -328,8 +338,16 @@ const ALTIUM_CASES: AltiumCase[] = [
       "cadence/LAUNCHXL-CC1310/hardware/devices/temperatureSensor/temperatureSensor/PCB/temperatureSensor.PcbDoc",
     gerbers:
       "cadence/LAUNCHXL-CC1310/hardware/devices/temperatureSensor/temperatureSensor/Project Outputs for temperatureSensor",
-    films: 8,
+    films: 13,
     gaps: { GTO: [FRAMED, 29657], GBO: [FRAMED, 26662] },
+    drawn: {
+      GKO: "Keep-Out Layer",
+      GM1: "Mechanical 1",
+      GM10: "Mechanical 10",
+      GM13: "Mechanical 13",
+      GM15: "Mechanical 15",
+    },
+    empty: ["GM10"],
   },
   {
     name: "nRF52840 development board",
@@ -337,8 +355,18 @@ const ALTIUM_CASES: AltiumCase[] = [
       "altium/nRF52840-Development-Kit/PCA10056-nRF52840 Development Board 3_0_3/Altium Designer files/400236.PcbDoc",
     gerbers:
       "altium/nRF52840-Development-Kit/PCA10056-nRF52840 Development Board 3_0_3/Production files/GERBER",
-    films: 10,
+    films: 15,
     gaps: { GTO: [FRAMED, 3115] },
+    drawn: {
+      GM1: "Board Outline",
+      GM7: "Top Assembly",
+      GM8: "Bottom Assembly",
+      GM11: "Top Impedance",
+      GM16: "Top Via Capping",
+    },
+    // two TrueType texts and nothing else: the figures two bottom-side footprints hold on
+    // mechanical layer 18 are on no film of the set
+    empty: ["GM16"],
   },
   {
     name: "nRF52840 NFC antenna",
@@ -346,28 +374,33 @@ const ALTIUM_CASES: AltiumCase[] = [
       "altium/nRF52840-Development-Kit/PCA64110-NFC antenna flexprint 1_0_1/Altium Designer files/400148.PcbDoc",
     gerbers:
       "altium/nRF52840-Development-Kit/PCA64110-NFC antenna flexprint 1_0_1/Production files/GERBER",
-    films: 8,
+    films: 12,
     empty: ["GBS", "GTP", "GBP", "GBO"],
+    gaps: { GM4: [FRAMED, 9] },
+    drawn: { GM1: "Mechanical 1", GM4: "Mechanical 4", GM5: "Mechanical 5", GM6: "Mechanical 6" },
   },
   {
     name: "aberrant sound module",
     board: "altium/aberrant-sound-module/PCB/main_board.PcbDoc",
     gerbers:
       "altium/aberrant-sound-module/Project Outputs for aberrant_sound_module/aberrant_sound_module 1.0.0",
-    films: 6,
+    films: 7,
+    drawn: { GM15: "PCB_Contour" },
   },
   {
     name: "Infinity ESC",
     board: "odbpp/altium-infinity-esc/ESC.PcbDoc",
     gerbers: "odbpp/altium-infinity-esc/Gerber",
-    films: 10,
+    films: 11,
+    drawn: { GKO: "Keep-Out Layer" },
     origin: [5271.9912 * 25.4, 2100 * 25.4],
   },
   {
     name: "NFC-WISP",
     board: "odbpp/altium-nfc-wisp/nfc-epd.PcbDoc",
     gerbers: "odbpp/altium-nfc-wisp/Gerber Files",
-    films: 10,
+    films: 11,
+    drawn: { GKO: "Keep-Out Layer" },
     gaps: {
       GBO: ["a designator the outputs place elsewhere", 410],
       G1: ["pad the film keeps", 44],
@@ -381,26 +414,28 @@ const ALTIUM_CASES: AltiumCase[] = [
     },
   },
   ...[
-    ["plug/1v2", "LimeSDR_1v2", "LimeSDR_1v2", 15576, 2699],
-    ["plug/1v4", "LimeSDR-USB_1v4", "LimeSDR-USB_1v4_LMS031pad", 9073, 0],
-    ["socket/1v2", "LimeSDR_1v2s", "LimeSDR_1v2s", 15510, 2699],
-    ["socket/1v4", "LimeSDR-USB_1v4s", "LimeSDR-USB_1v4s_LMS031pad", 8895, 0],
-  ].map(([dir, board, outputs, top, bottom]) => ({
+    ["plug/1v2", "LimeSDR_1v2", "LimeSDR_1v2", 15576, 2699, 2529],
+    ["plug/1v4", "LimeSDR-USB_1v4", "LimeSDR-USB_1v4_LMS031pad", 9073, 0, 0],
+    ["socket/1v2", "LimeSDR_1v2s", "LimeSDR_1v2s", 15510, 2699, 2529],
+    ["socket/1v4", "LimeSDR-USB_1v4s", "LimeSDR-USB_1v4s_LMS031pad", 8895, 0, 0],
+  ].map(([dir, board, outputs, top, bottom, assembly]) => ({
     name: `LimeSDR-USB ${dir}`,
     board: `altium/LimeSDR-USB/hardware/${dir}/PCB/${board}.PcbDoc`,
     gerbers: `altium/LimeSDR-USB/hardware/${dir}/Project Outputs for ${outputs}/Gerber`,
-    films: 18,
+    films: 21,
+    drawn: { GM1: "Mechanical1", GM14: "ASM BOT", GM15: "ASM TOP" },
     gaps: {
       G4: ["pad the film keeps", 50],
       GTO: [FRAMED, top as number],
       ...(bottom ? { GBO: [FRAMED, bottom as number] } : {}),
+      ...(assembly ? { GM15: [FRAMED, assembly as number] } : {}),
     } as AltiumCase["gaps"],
   })),
 ];
 
-describe("Altium boards drawn from the document match their copper, plane, mask, paste and overlay films", () => {
-  it("lists 124 films", () => {
-    expect(ALTIUM_CASES.reduce((n, c) => n + c.films, 0)).toBe(124);
+describe("Altium boards drawn from the document match their copper, plane, mask, paste, overlay and mechanical films", () => {
+  it("lists 153 films", () => {
+    expect(ALTIUM_CASES.reduce((n, c) => n + c.films, 0)).toBe(153);
   });
 
   for (const c of ALTIUM_CASES) {
@@ -436,7 +471,7 @@ describe("Altium boards drawn from the document match their copper, plane, mask,
         for (const file of readdirSync(dir).sort()) {
           const name = path.extname(file).slice(1).toUpperCase();
           const plane = planes[Number(/^GP(\d+)$/.exec(name)?.[1]) - 1]?.name;
-          const layer = plane ?? layerOf(name);
+          const layer = plane ?? c.drawn?.[name] ?? layerOf(name);
           if (!layer) continue;
           films++;
           const document = new Raster(
