@@ -69,10 +69,10 @@ Restart the client, or reconnect the server, after changing its environment.
 
 ## Exporting a protected design
 
-`export_design` reads the same variables:
+`export_schematic` reads the same variables:
 
 ```bash
-UNIVERSAL_NETLIST_DSN_PASSWORD_FILE=~/.orcad-passwords universal-netlist export_design Board.DSN
+UNIVERSAL_NETLIST_DSN_PASSWORD_FILE=~/.orcad-passwords universal-netlist export_schematic Board.DSN
 ```
 
 The `.netlist.json` it writes is not protected.
@@ -86,7 +86,7 @@ The `.netlist.json` it writes is not protected.
 | `Cannot read UNIVERSAL_NETLIST_DSN_PASSWORD_FILE: ...` | the file is missing or unreadable |
 | `Stream '...' is encrypted in a format other than SYENCRYPT01` | the design uses an encryption this reader does not cover |
 
-`list_designs` lists a protected design and its variants without a password.
+`list_schematics` lists a protected design and its variants without a password.
 
 ## Where the password goes
 

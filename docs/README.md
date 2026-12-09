@@ -24,7 +24,7 @@ Universal Netlist is a plugin for coding agents such as Claude Code and Codex. I
 | ODB++ | a job, as a folder or as a `.zip`, `.tgz`, `.tar.gz` or `.tar` archive | Reads the job's files directly, also where they are stored compressed: layers and their thickness and material, the outline, placement, nets, footprint and padstack definitions, copper, holes, cuts and drawings under their nets, plane copper, and texts |
 | Universal Board | `.board.json` | A versioned file in the [Universal Board schema](schemas/universal-board.md), as `export_board` writes it. Every board tool answers from it as from the board it was written from |
 
-Board tools take the path of the board file, or of the ODB++ job, in `board`, where schematic tools take a design path in `design`.
+Board tools take the path of the board file, or of the ODB++ job, in `board`, where schematic tools take the path of a schematic design in `schematic`.
 
 ## Format Specifications
 
@@ -70,9 +70,11 @@ The schema captures identification (MPN, description) but not electrical specifi
 
 ## Available Tools
 
+A tool's name says what it does: `list_` tools list everything of a kind, `search_` tools find names by a pattern, `query_` tools give the detail of what you name, and `get_` tools give a view of the whole file.
+
 | Tool | Description |
 |------|-------------|
-| [`list_designs`](tools/list_designs.md) | Find design projects in a directory, with each design's `design_variants` |
+| [`list_schematics`](tools/list_schematics.md) | Find design projects in a directory, with each design's `design_variants` |
 | [`list_components`](tools/list_components.md) | List components by type (U, R, C, etc.) |
 | [`list_nets`](tools/list_nets.md) | List all nets in a design |
 | [`search_nets`](tools/search_nets.md) | Search nets by pattern |
@@ -80,12 +82,12 @@ The schema captures identification (MPN, description) but not electrical specifi
 | [`search_components_by_mpn`](tools/search_components_by_mpn.md) | Search components by part number |
 | [`search_components_by_description`](tools/search_components_by_description.md) | Search components by description |
 | [`query_component`](tools/query_component.md) | Get component details with all pin connections |
-| [`query_xnet_by_net_name`](tools/query_xnet_by_net_name.md) | Trace circuit connectivity from a net |
-| [`query_xnet_by_pin_name`](tools/query_xnet_by_pin_name.md) | Trace circuit connectivity from a component pin |
+| [`query_xnet_by_net`](tools/query_xnet_by_net.md) | Trace circuit connectivity from a net |
+| [`query_xnet_by_pin`](tools/query_xnet_by_pin.md) | Trace circuit connectivity from a component pin |
 | [`run_erc`](tools/run_erc.md) | Run electrical rule checks (ERC) on the netlist |
-| [`list_pages`](tools/list_pages.md) | List the schematic pages of a Cadence `.DSN` design |
-| [`get_page`](tools/get_page.md) | Read one schematic page as drawn: parts, wires, labels and connectors with their nets |
-| [`search_notes`](tools/search_notes.md) | Search the text notes on every page of a Cadence `.DSN` design |
+| [`list_pages`](tools/list_pages.md) | List the schematic pages of a Cadence, KiCad or Altium design |
+| [`query_page`](tools/query_page.md) | Read one schematic page as drawn: parts, wires, labels and connectors with their nets |
+| [`search_notes`](tools/search_notes.md) | Search the text notes on every page of a Cadence, KiCad or Altium design |
 | [`render_page`](tools/render_page.md) | Render a schematic page, or one part or net on it, as a PNG image |
 
 ### Board tools
@@ -111,7 +113,7 @@ A `.DSN` saved with a password opens with a password the server reads from its e
 
 ## Command Line
 
-The binary's commands (`update`, `uninstall`, and every tool as a command) are documented in [cli.md](cli.md). `export_design`, a tool of the command line only, writes one build of a design as a versioned `.netlist.json` file, which is itself a design every tool reads.
+The binary's commands (`update`, `uninstall`, and every tool as a command) are documented in [cli.md](cli.md). `export_schematic`, a tool of the command line only, writes one build of a design as a versioned `.netlist.json` file, which is itself a design every tool reads.
 
 ## Observability
 

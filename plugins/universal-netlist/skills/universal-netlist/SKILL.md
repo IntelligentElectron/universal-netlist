@@ -24,16 +24,16 @@ or run it through npm without installing, writing `npx -y @intelligentelectron/u
 ## Usage
 
 ```bash
-universal-netlist <tool> [design or board] --flag value ...
+universal-netlist <tool> [schematic or board] --flag value ...
 universal-netlist <tool> --help     # the tool's description and every flag
 universal-netlist --help            # every tool
 ```
 
-- The tool is its name below, in snake_case. Flags are its arguments, spelled exactly: `--net_name`, not `--net-name`.
-- The design may be the first argument, or `--design`; a board tool's board, or `--board`.
-- A flag takes the next word, or `--flag=value`. A value that starts with a dash needs `=`: `--net_name=-12V`.
+- The tool is its name below, in snake_case. Flags are its arguments, spelled exactly: `--skip_prefixes`, not `--skip-prefixes`.
+- The schematic may be the first argument, or `--schematic`; a board tool's board, or `--board`.
+- A flag takes the next word, or `--flag=value`. A value that starts with a dash needs `=`: `--net=-12V`.
 - A boolean flag alone means true: `--include_dns`. `--include_dns false` and `--include_dns=false` turn it off.
-- A list repeats its flag: `--skip_types C --skip_types L`.
+- A list repeats its flag: `--skip_prefixes C --skip_prefixes L`.
 - Quote regex patterns for the shell: `--pattern '^VCC'`.
 
 ## Output and exit codes
@@ -52,25 +52,25 @@ Parsing a large design takes a second or two; a query on a parsed design takes m
 
 ## Workflow
 
-1. `universal-netlist list_designs --path <dir>` finds the designs, gives the path to query, and lists each design's `design_variants`.
+1. `universal-netlist list_schematics --path <dir>` finds the designs, gives the path to query, and lists each design's `design_variants`.
 2. `search_nets` and `search_components_by_*` find things by pattern.
 3. `query_component` and `query_xnet_by_*` give detail and connectivity.
 4. `run_erc` runs the electrical rule checks.
-5. `list_pages` and `get_page` read a Cadence `.DSN` page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).
+5. `list_pages` and `query_page` read a Cadence, KiCad or Altium page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).
 6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, then `query_board_component`, `query_board_net`, `query_board_layer` and `query_board_footprint` look things up by name, and `get_board_rules` reads its design rules.
 
-Answer questions about a design with these query tools. `export_design` writes a whole design as a `.netlist.json` file and `export_board` a whole board as a `.board.json` file; each is only for a program that post-processes the file in that format; see [Command-line-only tools](#command-line-only-tools).
+Answer questions about a design with these query tools. `export_schematic` writes a whole design as a `.netlist.json` file and `export_board` a whole board as a `.board.json` file; each is only for a program that post-processes the file in that format; see [Command-line-only tools](#command-line-only-tools).
 
 ```bash
-universal-netlist list_designs --path ./hardware
+universal-netlist list_schematics --path ./hardware
 universal-netlist search_nets hardware/board.DSN --pattern '^VCC'
-universal-netlist query_xnet_by_net_name hardware/board.DSN --net_name SPI_CLK --skip_types C
+universal-netlist query_xnet_by_net hardware/board.DSN --net SPI_CLK --skip_prefixes C
 ```
 
 ## Conventions
 
 - Pass absolute paths: a relative one resolves against this process's working directory, which a plugin may set to its own folder
-- Every result echoes one `design_variant`. A design with named variants requires one of the names `list_designs` lists on every query and refuses `<Default>`; a design with none has one build, `<Default>` (alias `default`), with each part's own Do Not Stuff state
+- Every result echoes one `design_variant`. A design with named variants requires one of the names `list_schematics` lists on every query and refuses `<Default>`; a design with none has one build, `<Default>` (alias `default`), with each part's own Do Not Stuff state
 - DNS (Do Not Stuff) parts are flagged `dns: true`: listing and search include them, traversal and ERC only with `--include_dns`
 - A variant's substitute part is flagged `alternate_part: true`
 - A result with an `error` field failed; its message names the tool that finds what you wanted
@@ -81,16 +81,16 @@ universal-netlist query_xnet_by_net_name hardware/board.DSN --net_name SPI_CLK -
 
 Each description is the MCP tool's own.
 
-Every tool but `list_designs`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules` and `get_board_stackup` also takes `--design`, and every tool but `list_designs`, `list_pages`, `get_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules` and `get_board_stackup` also takes `--design_variant`; neither is repeated below, and `--design` may be the first argument instead:
+Every tool but `list_schematics`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules` and `get_board_stackup` also takes `--schematic`, and every tool but `list_schematics`, `list_pages`, `query_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules` and `get_board_stackup` also takes `--design_variant`; neither is repeated below, and `--schematic` may be the first argument instead:
 
-- `--design` (required; string). Path to design file, as returned by list_designs.
-- `--design_variant` (string). Design variant name from list_designs' design_variants. Required when the design records named variants, which are its only builds. <Default> (alias: default) is the one build of a design that records none.
+- `--schematic` (required; string). Path to the schematic design, as returned by list_schematics.
+- `--design_variant` (string). Design variant name from list_schematics' design_variants. Required when the design records named variants, which are its only builds. <Default> (alias: default) is the one build of a design that records none.
 
-### list_designs
+### list_schematics
 
 List the design projects in a directory, one path each: a .DSN, a .PrjPcb, a .kicad_pro, or a Universal Netlist .netlist.json. That path is what every other tool takes; use this tool instead of searching the filesystem.
 
-`path` is optional. Omitted or blank, it searches the server's working directory, so check `root` for the directory actually searched. A misspelled argument name is refused with an error naming it. `designs` is paged: `max_results` entries (default 50) from `offset`, and `next_offset` is set when there are more. Notes about parts and nets cover the page only.
+`path` is optional. Omitted or blank, it searches the server's working directory, so check `root` for the directory actually searched. A misspelled argument name is refused with an error naming it. `schematics` is paged: `max_results` entries (default 50) from `offset`, and `next_offset` is set when there are more. Notes about parts and nets cover the page only.
 
 `design_variants` lists each design's builds: its native variants (Altium, Cadence CIS, KiCad; `fabrication` where the vendor marks one a build assembly), or `<Default>` alone when it records none. A design with variants requires `design_variant` on every query, and `<Default>` is refused on it.
 
@@ -98,17 +98,17 @@ Cadence: query the .DSN; it carries properties, connectivity, and CIS stuffing. 
 
 A design marked `unsupported: true` cannot be read (for example an OrCAD design saved in an older Capture format); `error` says why and what to do, and every query on it returns that error, so do not query it.
 
-- `--path` (string). Path to directory to search for designs.
-- `--pattern` (string). Regex pattern to filter design names.
+- `--path` (string). Path to directory to search for schematic designs.
+- `--pattern` (string). Regex pattern to filter schematic names.
 - `--max_depth` (number). Max directory recursion depth (0 = no recursion). Omit for unlimited.
-- `--max_results` (number; default 50). Max designs entries to return. Default: 50.
-- `--offset` (number; default 0). Index of the first designs entry to return, from next_offset. Default: 0.
+- `--max_results` (number; default 50). Max schematics entries to return. Default: 50.
+- `--offset` (number; default 0). Index of the first schematics entry to return, from next_offset. Default: 0.
 
 ### list_components
 
-List components of a specific type in a design. The type is the refdes prefix, matched whole and case-insensitively: "u" gives U1 and U2 but NOT USB1, whose prefix is USB, and "tp" gives the test points. Asking for a partial prefix returns nothing rather than everything starting with it, so if a part you expected is missing, look for it under its own prefix. Identical components are grouped for compact output: parts share a group only when their MPN, description, comment and value all agree, so every field a group reports is true of every part in it. `component_notes` names the parts with no MPN. If no components match, the error lists the prefixes the same query would return, and names apart any prefix whose components are all DNS. A prefix whose components are all DNS returns an empty list with a note saying so; pass --include_dns to list them. `components` is paged: `max_results` entries (default 50) from `offset`, and `next_offset` is set when there are more. Notes about parts and nets cover the page only.
+List the components of one refdes prefix in a design. The prefix is matched whole and case-insensitively: "u" gives U1 and U2 but NOT USB1, whose prefix is USB, and "tp" gives the test points. Asking for a partial prefix returns nothing rather than everything starting with it, so if a part you expected is missing, look for it under its own prefix. Identical components are grouped for compact output: parts share a group only when their MPN, description, comment and value all agree, so every field a group reports is true of every part in it. `component_notes` names the parts with no MPN. If no components match, the error lists the prefixes the same query would return, and names apart any prefix whose components are all DNS. A prefix whose components are all DNS returns an empty list with a note saying so; pass --include_dns to list them. `components` is paged: `max_results` entries (default 50) from `offset`, and `next_offset` is set when there are more. Notes about parts and nets cover the page only.
 
-- `--type` (required; string). Component prefix: U, C, R, L, etc.
+- `--prefix` (required; string). Component prefix: U, C, R, L, etc.
 - `--include_dns` (true or false; alone means true; default true). Include DNS (Do Not Stuff) components, flagged dns=true. Pass false to list only fitted parts.
 - `--max_results` (number; default 50). Max components entries to return. Default: 50.
 - `--offset` (number; default 0). Index of the first components entry to return, from next_offset. Default: 0.
@@ -155,22 +155,22 @@ Search for components by description pattern. Not all netlists include descripti
 - `--max_results` (number; default 50). Max results entries to return. Default: 50.
 - `--offset` (number; default 0). Index of the first results entry to return, from next_offset. Default: 0.
 
-### query_xnet_by_net_name
+### query_xnet_by_net
 
-Get full XNET (Extended Net) connectivity for a net. Traces through series components, so the result is the whole electrical node rather than the one net; `circuit_hash` identifies unique topologies. Traversal stops at power and ground nets: recognised by name (VCC*, VDD*, 3V3, GND, GND1, VSS, ...), by a supply or ground pin on the net (VDD, AVDD, VBUS, GND, PGND, ...), or by carrying more than 40 pins. `visited_nets` names every net the result crossed. `skip_types` leaves series passives out; `skip_types=['C','L','R']` removes all three from the result. Rejects a net named as a ground (GND, GND1, AGND, VSS, ...; not GND_SW) with an error. `components_by_mpn` is paged: `max_results` entries (default 50) from `offset`, and `next_offset` is set when there are more. Notes about parts and nets cover the page only. A name that matches no net exactly is matched ignoring leading and trailing whitespace, then as the 31-character name a PSTWRITER 16.6 Allegro export gives a longer net; `notes` says when that happened, and a name that could mean several nets returns them. `component_notes` names the parts with no MPN. `net_properties` gives the design's own properties of the nets listed, such as DIFFERENTIAL_PAIR (the pair a net belongs to: Capture's own property, an Altium Differential Pair directive on both nets, or KiCad's +/- or P/N pair naming less pairs carrying a supply pin) and VOLTAGE, where the design sets them. If the net is not found, `search_nets` finds the name.
+Get full XNET (Extended Net) connectivity for a net. Traces through series components, so the result is the whole electrical node rather than the one net; `circuit_hash` identifies unique topologies. Traversal stops at power and ground nets: recognised by name (VCC*, VDD*, 3V3, GND, GND1, VSS, ...), by a supply or ground pin on the net (VDD, AVDD, VBUS, GND, PGND, ...), or by carrying more than 40 pins. `visited_nets` names every net the result crossed. `skip_prefixes` leaves series passives out; `skip_prefixes=['C','L','R']` removes all three from the result. Rejects a net named as a ground (GND, GND1, AGND, VSS, ...; not GND_SW) with an error. `components_by_mpn` is paged: `max_results` entries (default 50) from `offset`, and `next_offset` is set when there are more. Notes about parts and nets cover the page only. A name that matches no net exactly is matched ignoring leading and trailing whitespace, then as the 31-character name a PSTWRITER 16.6 Allegro export gives a longer net; `notes` says when that happened, and a name that could mean several nets returns them. `component_notes` names the parts with no MPN. `net_properties` gives the design's own properties of the nets listed, such as DIFFERENTIAL_PAIR (the pair a net belongs to: Capture's own property, an Altium Differential Pair directive on both nets, or KiCad's +/- or P/N pair naming less pairs carrying a supply pin) and VOLTAGE, where the design sets them. If the net is not found, `search_nets` finds the name.
 
-- `--net_name` (required; string). Net name. An exact match wins; otherwise it is matched ignoring leading and trailing whitespace, and for Cadence as a 31-character PSTWRITER 16.6 name.
-- `--skip_types` (text, repeat the flag for each). Component prefixes to exclude (e.g., ['C', 'L']).
+- `--net` (required; string). Net name. An exact match wins; otherwise it is matched ignoring leading and trailing whitespace, and for Cadence as a 31-character PSTWRITER 16.6 name.
+- `--skip_prefixes` (text, repeat the flag for each). Component prefixes to exclude (e.g., ['C', 'L']).
 - `--include_dns` (true or false; alone means true; default false). Include DNS components.
 - `--max_results` (number; default 50). Max components_by_mpn entries to return. Default: 50.
 - `--offset` (number; default 0). Index of the first components_by_mpn entry to return, from next_offset. Default: 0.
 
-### query_xnet_by_pin_name
+### query_xnet_by_pin
 
-Get full XNET connectivity starting from a component pin, named REFDES.PIN (e.g. U1.A5, R10.1). Traces through series components, so the result is the whole electrical node; `circuit_hash` identifies unique topologies. Traversal stops at power and ground nets, recognised by name (VCC*, VDD*, 3V3, GND, GND1, VSS, ...), by a supply or ground pin on the net, or by carrying more than 40 pins; `visited_nets` names every net the result crossed. `skip_types` leaves series passives out, for example `skip_types=['C','L','R']`. `components_by_mpn` is paged like query_xnet_by_net_name's. A pin on no net reads as the net `NC` and returns an empty result. `component_notes` names the parts with no MPN. `net_properties` gives the design's own properties of the nets listed, such as DIFFERENTIAL_PAIR (the pair a net belongs to: Capture's own property, an Altium Differential Pair directive on both nets, or KiCad's +/- or P/N pair naming less pairs carrying a supply pin) and VOLTAGE, where the design sets them. Rejects pins on a net named as a ground (GND, GND1, AGND, VSS, ...) with an error.
+Get full XNET connectivity starting from a component pin, named REFDES.PIN (e.g. U1.A5, R10.1). Traces through series components, so the result is the whole electrical node; `circuit_hash` identifies unique topologies. Traversal stops at power and ground nets, recognised by name (VCC*, VDD*, 3V3, GND, GND1, VSS, ...), by a supply or ground pin on the net, or by carrying more than 40 pins; `visited_nets` names every net the result crossed. `skip_prefixes` leaves series passives out, for example `skip_prefixes=['C','L','R']`. `components_by_mpn` is paged like query_xnet_by_net's. A pin on no net reads as the net `NC` and returns an empty result. `component_notes` names the parts with no MPN. `net_properties` gives the design's own properties of the nets listed, such as DIFFERENTIAL_PAIR (the pair a net belongs to: Capture's own property, an Altium Differential Pair directive on both nets, or KiCad's +/- or P/N pair naming less pairs carrying a supply pin) and VOLTAGE, where the design sets them. Rejects pins on a net named as a ground (GND, GND1, AGND, VSS, ...) with an error.
 
-- `--pin_name` (required; string). Pin spec: REFDES.PIN (e.g., U2.10, U1.A5).
-- `--skip_types` (text, repeat the flag for each). Component prefixes to exclude.
+- `--pin` (required; string). Pin spec: REFDES.PIN (e.g., U2.10, U1.A5).
+- `--skip_prefixes` (text, repeat the flag for each). Component prefixes to exclude.
 - `--include_dns` (true or false; alone means true; default false). Include DNS components.
 - `--max_results` (number; default 50). Max components_by_mpn entries to return. Default: 50.
 - `--offset` (number; default 0). Index of the first components_by_mpn entry to return, from next_offset. Default: 0.
@@ -195,11 +195,11 @@ Run electrical rule checks (ERC) on a design's netlist and return findings group
 
 ### list_pages
 
-List the schematic pages of a Cadence .DSN, KiCad or Altium design: a .DSN in the order the netlist reads it, a KiCad design in page-number order (one page per sheet instance), an Altium project in its document order (a repeated sheet once per channel, named `<sheet> (<room>)`). Each page has its name, schematic, sheet size, title and page number from its title block, and counts of parts, nets, ports and off-page connectors. A Cadence schematic placed by several hierarchical blocks appears once per placement, named `<page> (block <path>)`; a KiCad sheet is named by its sheet path, such as `Power/LDO`, and the root sheet by its name. Use get_page for one page's contents.
+List the schematic pages of a Cadence .DSN, KiCad or Altium design: a .DSN in the order the netlist reads it, a KiCad design in page-number order (one page per sheet instance), an Altium project in its document order (a repeated sheet once per channel, named `<sheet> (<room>)`). Each page has its name, schematic, sheet size, title and page number from its title block, and counts of parts, nets, ports and off-page connectors. A Cadence schematic placed by several hierarchical blocks appears once per placement, named `<page> (block <path>)`; a KiCad sheet is named by its sheet path, such as `Power/LDO`, and the root sheet by its name. Use query_page for one page's contents.
 
-### get_page
+### query_page
 
-One schematic page of a Cadence .DSN, KiCad or Altium design as drawn: its parts (refdes, value, symbol, location, rotation, mirror, box, and pins with their electrical types and nets), wires with their nets, net labels, hierarchical ports with their direction, globals (power and ground symbols, and KiCad global labels), off-page connectors, bus entries, hierarchical blocks, the title-block fields, text_notes (free text the designer placed on the page, such as jumper defaults and current ratings), and erc_markers (messages Capture's own design rules check left on the page; KiCad and Altium save none). Net names match list_nets. Coordinates are in mils (1/1000 inch), x to the right and y down from the sheet's top-left corner. Name the page as list_pages reports it.
+One schematic page of a Cadence .DSN, KiCad or Altium design as drawn: its parts (refdes, value, symbol, location, rotation, mirror, box, and pins with their electrical types and nets), wires with their nets, net labels, hierarchical ports with their direction, globals (power and ground symbols, and KiCad global labels), off-page connectors, bus entries, hierarchical blocks, the title-block fields, text_notes (free text the designer placed on the page, such as jumper defaults and current ratings), and erc_markers (messages Capture's own design rules check left on the page; KiCad and Altium save none). Net names match list_nets. Coordinates are in mils (1/1000 inch), x to the right and y down from the sheet's top-left corner. Name the page as list_pages reports it. The page is the drawing as saved, the same in every design variant: a part shows the value drawn on the page and none is marked DNS.
 
 - `--page` (required; string). Page as list_pages names it; its plain name, or <schematic>/<page>, when only one page has that name.
 
@@ -213,7 +213,7 @@ Search the notes on every schematic page of a Cadence .DSN, KiCad or Altium desi
 
 ### render_page
 
-Render one schematic page of a Cadence .DSN, KiCad or Altium design as a PNG image, drawn from the design files: symbols, pins with their numbers and names, wires, junctions, net labels, ports, power and ground symbols, off-page connectors, text and the title block (Cadence). Pass focus to crop to one part (a refdes) or everything on one net, with a margin. Name the page as list_pages reports it. On the command line the PNG is written to --output.
+Render one schematic page of a Cadence .DSN, KiCad or Altium design as a PNG image, drawn from the design files: symbols, pins with their numbers and names, wires, junctions, net labels, ports, power and ground symbols, off-page connectors, text and the title block (Cadence). Pass focus to crop to one part (a refdes) or everything on one net, with a margin. Name the page as list_pages reports it. The page is the drawing as saved, the same in every design variant. On the command line the PNG is written to --output.
 
 - `--page` (required; string). Page as list_pages names it.
 - `--focus` (string). A refdes or net name on the page: crop to that part, or to everything on that net. Omit for the whole page.
@@ -223,76 +223,76 @@ Render one schematic page of a Cadence .DSN, KiCad or Altium design as a PNG ima
 
 List the PCB boards in a directory, one path each: a Cadence Allegro .brd, an IPC-2581 .xml, an Altium .PcbDoc, a KiCad .kicad_pcb, a Universal Board .board.json, or an ODB++ job, which is a folder or a .zip, .tgz or .tar archive of one. That path is what every board tool takes in `board`; use this tool instead of searching the filesystem. A file is recognised by its content as well as its extension, so an Eagle or old KiCad .brd, an .xml that is not IPC-2581, a .PcbDoc that holds no binary board, a .kicad_pcb that does not begin as a board, or an archive that holds no job, is not listed. An ODB++ job in a folder is listed as that folder, and the folders inside it are not searched.
 
-`path` is optional. Omitted or blank, it searches the server's working directory, so check `root` for the directory actually searched. `pattern` is a regex on board names. `boards` holds `max_results` entries (default 50) from `offset`; when a page comes back full, ask for the next one with `offset` raised by `max_results`.
+`path` is optional. Omitted or blank, it searches the server's working directory, so check `root` for the directory actually searched. `pattern` is a regex on board names. `boards` is paged: `max_results` entries (default 50) from `offset`, and `nextOffset` is set when there are more.
 
-Each board gives its `name`, `path` and `format` (`Cadence Allegro`, `IPC-2581`, `Altium Designer`, `KiCad`, `ODB++` or `Universal Board`). Schematic designs are found by list_designs.
+Each board gives its `name`, `path` and `format` (`Cadence Allegro`, `IPC-2581`, `Altium Designer`, `KiCad`, `ODB++` or `Universal Board`). Schematic designs are found by list_schematics.
 
 - `--path` (string). Path to directory to search for boards.
 - `--pattern` (string). Regex pattern to filter board names.
 - `--max_depth` (number). Max directory recursion depth (0 = no recursion). Omit for unlimited.
 - `--max_results` (number; default 50). Max boards entries to return. Default: 50.
-- `--offset` (number; default 0). Index of the first boards entry to return. Default: 0.
+- `--offset` (number; default 0). Index of the first boards entry to return, from nextOffset. Default: 0.
 
 ### get_board_overview
 
 Get an overview of a board: where the file comes from (origin), the board's size, its component and net counts, its layers in order with each one's type and how many items it holds, and its outline. Lengths are in micrometres. A long outline is cut and marked truncated.
 
-- `--board` (required; string). Path to the board file.
+- `--board` (required; string). Path to the board, as returned by list_boards.
 
 ### query_board_component
 
 Look up one component by its exact reference designator: its footprint, position, rotation, layer and properties, the name and electrical type of its pins where the board states them, the nets on its pins, its pad count and the padstacks its pads use. detail='full' adds every pad where the component puts it, with its pin, padstack and net. Positions are in micrometres, rotation in degrees counterclockwise seen from the top.
 
-- `--board` (required; string). Path to the board file.
+- `--board` (required; string). Path to the board, as returned by list_boards.
 - `--refdes` (required; string). Exact component reference designator (e.g., 'U5', 'C10', 'R22').
 - `--detail` (string; default "summary"). 'summary' (default) gives the pad count and the padstacks used. 'full' adds every pad with its position, capped at 300.
 
 ### query_board_net
 
-Look up nets by a regular expression on their names. Each matching net gives its pins by component, its properties, and its copper per layer: the track count, track length and track widths, the pour count and pour area, then its vias by padstack and its total track length. Lengths are in micrometres. A pattern that matches every net is refused. The nets are paged: max_results of them from offset, with matchCount the true number and next_offset the next page. detail='full' adds the net's copper itself: tracks, vias and pours with their points, up to 1,000 points and 200 vias an answer: a page ends before a net that does not fit, and a net too large for any page is cut and marked truncated. A track or pour with more points than that comes without its points, with pointCount, bounds and, for a pour, areaMm2.
+Look up nets by a regular expression on their names. Each matching net gives its pins by component, its properties, and its copper per layer: the track count, track length and track widths, the pour count and pour area, then its vias by padstack and its total track length. Lengths are in micrometres. A pattern that matches every net is refused. The nets are paged: max_results of them from offset, with matchCount the true number and nextOffset the next page. detail='full' adds the net's copper itself: tracks, vias and pours with their points, up to 1,000 points and 200 vias an answer: a page ends before a net that does not fit, and a net too large for any page is cut and marked truncated. A track or pour with more points than that comes without its points, with pointCount, bounds and, for a pour, areaMm2.
 
-- `--board` (required; string). Path to the board file.
+- `--board` (required; string). Path to the board, as returned by list_boards.
 - `--pattern` (required; string). Regex pattern for net name, case-insensitive (e.g., '^DDR_D0$', 'CLK', '^VCC_3V3$').
 - `--detail` (string; default "summary"). 'summary' (default) gives each net's routing per layer and its via counts. 'full' adds the net's copper: every track, via and pour with its points, capped.
 - `--max_results` (number; default 50). Max matches entries to return. Default: 50.
-- `--offset` (number; default 0). Index of the first matches entry to return, from next_offset. Default: 0.
+- `--offset` (number; default 0). Index of the first matches entry to return, from nextOffset. Default: 0.
 
 ### query_board_layer
 
-List what is on the layers whose name matches a regular expression: copper tracks and pours with their net, and drawn lines, areas and texts, a component's own drawings included. Each layer gives its type, a count of each kind and the bounds of what was counted; refdes and within narrow the query. detail='full' adds one page of the items with their points: max_results items from offset, up to 1,000 points a page, with itemCount the true total and next_offset the next page. An item with more points than a page holds comes without them, with pointCount, bounds and, when closed, areaMm2. Lengths are in micrometres.
+List what is on the layers whose name matches a regular expression: copper tracks and pours with their net, and drawn lines, areas and texts, a component's own drawings included. Each layer gives its type, a count of each kind and the bounds of what was counted; refdes and within narrow the query. detail='full' adds one page of the items with their points: max_results items from offset, up to 1,000 points a page, with itemCount the true total and nextOffset the next page. An item with more points than a page holds comes without them, with pointCount, bounds and, when closed, areaMm2. Lengths are in micrometres.
 
-- `--board` (required; string). Path to the board file.
-- `--layer` (required; string). Case-insensitive regex on layer names (e.g. '^TOP$', 'silkscreen', 'keepout').
+- `--board` (required; string). Path to the board, as returned by list_boards.
+- `--pattern` (required; string). Case-insensitive regex on layer names (e.g. '^TOP$', 'silkscreen', 'keepout').
 - `--refdes` (string). Only items drawn by this component (exact refdes).
 - `--within` (string). Only items overlapping this box: 'minX,minY,maxX,maxY' in micrometres.
 - `--detail` (string; default "summary"). 'summary' (default) gives counts and bounds per layer. 'full' adds one page of the items with their points and text; a page holds up to 1,000 points.
 - `--max_results` (number; default 50). Max items entries to return. Default: 50.
-- `--offset` (number; default 0). Index of the first items entry to return, from next_offset. Default: 0.
+- `--offset` (number; default 0). Index of the first items entry to return, from nextOffset. Default: 0.
 
 ### query_board_footprint
 
-Look up footprint and padstack definitions by a regular expression on their names. A footprint gives its pad count, the padstacks its pads use and the components placed with it. A padstack gives its drill and its pad on each layer, the footprints that use it and how many vias use it. The definitions are paged, footprints first: max_results of them from offset, with footprintCount and padstackCount the true numbers and next_offset the next page. detail='full' adds each footprint's pads and drawings in the footprint's own frame; an answer holds a budget of components, pads and drawing points: a page ends before a footprint that does not fit, and a footprint too large for any page is cut and marked truncated, beside the true counts. Lengths are in micrometres.
+Look up footprint and padstack definitions by a regular expression on their names. A footprint gives its pad count, the padstacks its pads use and the components placed with it. A padstack gives its drill and its pad on each layer, the footprints that use it and how many vias use it. The definitions are paged, footprints first: max_results of them from offset, with footprintCount and padstackCount the true numbers and nextOffset the next page. detail='full' adds each footprint's pads and drawings in the footprint's own frame; an answer holds a budget of components, pads and drawing points: a page ends before a footprint that does not fit, and a footprint too large for any page is cut and marked truncated, beside the true counts. Lengths are in micrometres.
 
-- `--board` (required; string). Path to the board file.
+- `--board` (required; string). Path to the board, as returned by list_boards.
 - `--pattern` (required; string). Case-insensitive regex on footprint and padstack names (e.g. '^SOIC', 'QFN48', 'VIA').
 - `--detail` (string; default "summary"). 'summary' (default) describes each definition. 'full' adds each footprint's pads and drawings, capped.
 - `--max_results` (number; default 50). Max definitions entries to return. Default: 50.
-- `--offset` (number; default 0). Index of the first definitions entry to return, from next_offset. Default: 0.
+- `--offset` (number; default 0). Index of the first definitions entry to return, from nextOffset. Default: 0.
 
 ### get_board_rules
 
-Read a board's design rules. Without a section, returns the sections with the number of entries in each (defaults, netClasses, nets, diffPairs, matchGroups, netProperties) and a note on anything the file holds that the sections do not state. With a section, returns one page of its entries (max_results from offset, with count the true number and next_offset the next page): track widths, clearances, differential pair gaps, impedance and length limits per net class, net, differential pair or match group, and the nets each one lists. Lengths are in micrometres; a rule that differs by layer is a map from layer name to value.
+Read a board's design rules. Without a section, returns the sections with the number of entries in each (defaults, netClasses, nets, diffPairs, matchGroups, netProperties) and a note on anything the file holds that the sections do not state. With a section, returns one page of its entries (max_results from offset, with count the true number and nextOffset the next page): track widths, clearances, differential pair gaps, impedance and length limits per net class, net, differential pair or match group, and the nets each one lists. Lengths are in micrometres; a rule that differs by layer is a map from layer name to value.
 
-- `--board` (required; string). Path to the board file.
+- `--board` (required; string). Path to the board, as returned by list_boards.
 - `--section` (string). The section to return: 'defaults', 'netClasses', 'nets', 'diffPairs', 'matchGroups' or 'netProperties'. Omit for the count of each.
 - `--max_results` (number; default 50). Max section entries to return. Default: 50.
-- `--offset` (number; default 0). Index of the first section entry to return, from next_offset. Default: 0.
+- `--offset` (number; default 0). Index of the first section entry to return, from nextOffset. Default: 0.
 
 ### get_board_stackup
 
 Get a board's physical layers from top to bottom: each layer's name and type (copper, dielectric, soldermask, paste, silkscreen...), and, where the file states them, its thickness in micrometres, material, dielectric constant and loss tangent, plus the total thickness when every layer states one.
 
-- `--board` (required; string). Path to the board file.
+- `--board` (required; string). Path to the board, as returned by list_boards.
 
 ## Command-line-only tools
 
@@ -300,7 +300,7 @@ These tools are not offered by the MCP server. Each takes the shared flags above
 
 To answer a question about a design, run a query tool: it reads the design directly and returns only what was asked, at a fraction of the cost of reading a whole-netlist file. Export a design only when the netlist itself must be post-processed in Universal Netlist format, by a script or another program, or kept as a snapshot of one build. The same holds for a board and `export_board`.
 
-### export_design
+### export_schematic
 
 Write one build of a design as a Universal Netlist JSON file (.netlist.json), for a program that post-processes the whole netlist outside universal-netlist. To answer a question about a design, use the query tools instead: they read the design directly and return only what was asked. A design with named variants is exported as the one design_variant names, and the file records it in metadata.designVariant; each part's dns flag is its Do Not Stuff state in that build. The written file is itself a design every tool reads. Command line only; the MCP server does not offer it.
 
@@ -310,5 +310,5 @@ Write one build of a design as a Universal Netlist JSON file (.netlist.json), fo
 
 Write a board as a Universal Board JSON file (.board.json), for a program that post-processes the whole board outside universal-netlist. To answer a question about a board, use the board tools instead: they read the board directly and return only what was asked. The file holds the layers, nets, components, footprints, padstacks, copper, drawings and rules, with lengths in micrometres. The written file is itself a board every board tool reads. Command line only; the MCP server does not offer it.
 
-- `--board` (required; string). Path to the board file.
+- `--board` (required; string). Path to the board, as returned by list_boards.
 - `--output` (string). Output path, ending in .board.json. Default: <board name>.board.json in the working directory.

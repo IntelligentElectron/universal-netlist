@@ -1,4 +1,4 @@
-# query_xnet_by_net_name
+# query_xnet_by_net
 
 Get full XNET (Extended Net) connectivity for a net.
 
@@ -10,11 +10,11 @@ Traces circuit connectivity starting from a net name, traversing through series 
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `design` | string | Yes | - | Path to design file |
-| `net_name` | string | Yes | - | Exact net name to start from |
-| `skip_types` | string[] | No | `[]` | Component prefixes to exclude (e.g., `["C", "L"]`) |
+| `schematic` | string | Yes | - | Path to the schematic design, as returned by `list_schematics` |
+| `net` | string | Yes | - | Exact net name to start from |
+| `skip_prefixes` | string[] | No | `[]` | Component prefixes to exclude (e.g., `["C", "L"]`) |
 | `include_dns` | boolean | No | `false` | Include DNS components in the traversal; by default a DNS part is treated as absent from the board |
-| `design_variant` | string | Conditional | - | Design variant name from `list_designs`' `design_variants`. Required when the design records named variants, which are its only builds. `<Default>` (alias: `default`) is the one build of a design that records none |
+| `design_variant` | string | Conditional | - | Design variant name from `list_schematics`' `design_variants`. Required when the design records named variants, which are its only builds. `<Default>` (alias: `default`) is the one build of a design that records none |
 | `max_results` | integer | No | 50 | Max `components_by_mpn` entries to return |
 | `offset` | integer | No | 0 | Index of the first `components_by_mpn` entry to return, from `next_offset` |
 
@@ -56,10 +56,10 @@ Returns circuit traversal results with components grouped by MPN. See [`Aggregat
 Call:
 ```json
 {
-  "tool": "query_xnet_by_net_name",
+  "tool": "query_xnet_by_net",
   "arguments": {
-    "design": "PowerBoard/PowerBoard.PrjPcb",
-    "net_name": "I2C_SDA"
+    "schematic": "PowerBoard/PowerBoard.PrjPcb",
+    "net": "I2C_SDA"
   }
 }
 ```
@@ -146,9 +146,9 @@ Identical hashes indicate identical circuit structures, useful for comparing des
 - **Stops at**: Power rails, ground nets, nets with a ground or supply pin, nets with more than 40 pins
 - **Stop nets**: See [Power/Ground Stop Nets](../schemas/shared-types.md#powerground-stop-nets)
 
-## skip_types Parameter
+## skip_prefixes Parameter
 
-Use `skip_types` to exclude components during traversal:
+Use `skip_prefixes` to exclude components during traversal:
 
 | Pattern | Effect |
 |---------|--------|

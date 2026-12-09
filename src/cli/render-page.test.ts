@@ -11,7 +11,7 @@ describe("render_page on the command line", () => {
   it("writes the PNG to --output and reports where", async () => {
     const output = join(mkdtempSync(join(tmpdir(), "render-")), "page.png");
     const result = (await renderPageCliTool.run(
-      { design: MULTIO, page: "P1: PI", output },
+      { schematic: MULTIO, page: "P1: PI", output },
       serviceContextFromEnvironment()
     )) as { output: string; image?: unknown };
     expect(result.output).toBe(output);

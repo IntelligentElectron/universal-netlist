@@ -4,7 +4,7 @@ List components of a specific type in a design.
 
 ## Description
 
-Lists the components whose reference designator prefix is exactly `type` (e.g., `U` for ICs, `R` for resistors). Components are grouped by MPN for compact output. DNS (Do Not Stuff) parts are listed and flagged `dns: true`; pass `include_dns: false` to hide them. Every result names the `design_variant` it describes, and a part the selected variant substitutes for the base one is flagged `alternate_part: true`.
+Lists the components whose reference designator prefix is exactly `prefix` (e.g., `U` for ICs, `R` for resistors). Components are grouped by MPN for compact output. DNS (Do Not Stuff) parts are listed and flagged `dns: true`; pass `include_dns: false` to hide them. Every result names the `design_variant` it describes, and a part the selected variant substitutes for the base one is flagged `alternate_part: true`.
 
 The prefix is matched whole, not as a leading substring: `U` returns `U1` and `U2` but **not** `USB1`, whose prefix is `USB`. A partial prefix therefore returns nothing rather than everything beneath it, so a part that seems to be missing is usually filed under a prefix of its own. The error for an unmatched type lists the prefixes the same query would return; with `include_dns: false` it names apart any prefix whose components are all DNS.
 
@@ -12,10 +12,10 @@ The prefix is matched whole, not as a leading substring: `U` returns `U1` and `U
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `design` | string | Yes | - | Path to design file (e.g., `./Design.PrjPcb`) |
-| `type` | string | Yes | - | Whole refdes prefix: `U`, `C`, `R`, `L`, `J`, `D`, `Q`, `TP`, `USB`, etc. |
+| `schematic` | string | Yes | - | Path to the schematic design, as returned by `list_schematics` |
+| `prefix` | string | Yes | - | Whole refdes prefix: `U`, `C`, `R`, `L`, `J`, `D`, `Q`, `TP`, `USB`, etc. |
 | `include_dns` | boolean | No | `true` | Include DNS (Do Not Stuff) components, flagged `dns: true`; pass `false` to list only fitted parts |
-| `design_variant` | string | Conditional | - | Design variant name from `list_designs`' `design_variants`. Required when the design records named variants, which are its only builds. `<Default>` (alias: `default`) is the one build of a design that records none |
+| `design_variant` | string | Conditional | - | Design variant name from `list_schematics`' `design_variants`. Required when the design records named variants, which are its only builds. `<Default>` (alias: `default`) is the one build of a design that records none |
 | `max_results` | integer | No | 50 | Max `components` entries to return |
 | `offset` | integer | No | 0 | Index of the first `components` entry to return, from `next_offset` |
 
@@ -43,8 +43,8 @@ Call:
 {
   "tool": "list_components",
   "arguments": {
-    "design": "PowerBoard/PowerBoard.PrjPcb",
-    "type": "U"
+    "schematic": "PowerBoard/PowerBoard.PrjPcb",
+    "prefix": "U"
   }
 }
 ```
@@ -89,8 +89,8 @@ Call:
 {
   "tool": "list_components",
   "arguments": {
-    "design": "PowerBoard/PowerBoard.PrjPcb",
-    "type": "R",
+    "schematic": "PowerBoard/PowerBoard.PrjPcb",
+    "prefix": "R",
     "design_variant": "Production"
   }
 }
@@ -148,7 +148,7 @@ Response:
 **Error (design variant omitted on a design that records named variants):**
 ```json
 {
-  "error": "Design 'BSPD_002.PrjPcb' defines design variants ['BSPD-DNP']. Pass design_variant as one of those names; they are the only builds it records. list_designs() reports them under design_variants."
+  "error": "Design 'BSPD_002.PrjPcb' defines design variants ['BSPD-DNP']. Pass design_variant as one of those names; they are the only builds it records. list_schematics() reports them under design_variants."
 }
 ```
 
@@ -161,8 +161,8 @@ Response:
 
 ## Notes
 
-- The `type` parameter is case-insensitive (`u` and `U` both work)
-- `type` matches the whole prefix, so `U` does not return `USB1`, and `TP` returns the test points. Query each prefix you need, or read the list the unmatched-type error gives you
+- The `prefix` parameter is case-insensitive (`u` and `U` both work)
+- `prefix` matches the whole prefix, so `U` does not return `USB1`, and `TP` returns the test points. Query each prefix you need, or read the list the unmatched-type error gives you
 - Components are grouped by MPN; components without MPN are listed individually
 - Components without MPN are named once in `component_notes`, beside the note suggesting next steps (see [`ComponentNote`](../schemas/shared-types.md#componentnote))
 - DNS components are listed by default and marked `dns: true`. With `include_dns: false` they are hidden: a prefix whose components are all DNS then returns an empty list with a `notes` entry saying so, and the unmatched-type error lists such prefixes apart from the ones the query would return

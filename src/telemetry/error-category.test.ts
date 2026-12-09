@@ -39,7 +39,7 @@ describe("classifyToolError", () => {
       "internal",
     ],
     [
-      "Design 'A.DSN' defines design variants ['Standard']. Pass design_variant as one of those names; they are the only builds it records. list_designs() reports them under design_variants.",
+      "Design 'A.DSN' defines design variants ['Standard']. Pass design_variant as one of those names; they are the only builds it records. list_schematics() reports them under design_variants.",
       "invalid_argument",
     ],
     [
@@ -57,7 +57,7 @@ describe("classifyToolError", () => {
     ["Design variant 'Nope' not found for design 'A.DSN'. Available: ['Standard'].", "not_found"],
     ["Design variant 'Nope' not found. Available: ['Standard']", "not_found"],
     ["Variant 'Nope' not found. Available variants: ['Standard']", "not_found"],
-    ["Missing required parameter: type", "invalid_argument"],
+    ["Missing required parameter: prefix", "invalid_argument"],
     ["MCP error -32602: Tool list_variants not found", "not_found"],
     [
       'No netlist for A.kicad_pro. Expected a committed "A.net" beside the project, or a root .kicad_sch plus an installed kicad-cli (set KICAD_CLI_PATH if KiCad is in a non-standard location).',

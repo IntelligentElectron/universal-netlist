@@ -4,7 +4,7 @@
  * The drawing works in the file's millimetres (y down) and is scaled once to
  * the SVG's mils, the unit every page tool uses. Symbols are drawn from the
  * file's embedded `lib_symbols`, placed with the same transform the
- * connectivity engine uses, so pins land where `get_page` puts them.
+ * connectivity engine uses, so pins land where `query_page` puts them.
  */
 
 import { childByTag, childrenByTag, parseSexpr, type SExpr } from "../sexpr.js";

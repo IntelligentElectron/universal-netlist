@@ -77,10 +77,10 @@ const flagLine = (flag: ReturnType<typeof flagsOf>[number]): string => {
 };
 
 /**
- * Flags every tool but list_designs takes, described once at the top of the
+ * Flags every tool but list_schematics takes, described once at the top of the
  * skill's Tools section instead of under each tool.
  */
-export const SHARED_FLAGS = ["design", "design_variant"] as const;
+export const SHARED_FLAGS = ["schematic", "design_variant"] as const;
 
 const isShared = (name: string): boolean => (SHARED_FLAGS as readonly string[]).includes(name);
 
@@ -142,16 +142,16 @@ export const renderSkill = (): string => {
     "## Usage",
     "",
     "```bash",
-    "universal-netlist <tool> [design or board] --flag value ...",
+    "universal-netlist <tool> [schematic or board] --flag value ...",
     "universal-netlist <tool> --help     # the tool's description and every flag",
     "universal-netlist --help            # every tool",
     "```",
     "",
-    "- The tool is its name below, in snake_case. Flags are its arguments, spelled exactly: `--net_name`, not `--net-name`.",
-    "- The design may be the first argument, or `--design`; a board tool's board, or `--board`.",
-    "- A flag takes the next word, or `--flag=value`. A value that starts with a dash needs `=`: `--net_name=-12V`.",
+    "- The tool is its name below, in snake_case. Flags are its arguments, spelled exactly: `--skip_prefixes`, not `--skip-prefixes`.",
+    "- The schematic may be the first argument, or `--schematic`; a board tool's board, or `--board`.",
+    "- A flag takes the next word, or `--flag=value`. A value that starts with a dash needs `=`: `--net=-12V`.",
     "- A boolean flag alone means true: `--include_dns`. `--include_dns false` and `--include_dns=false` turn it off.",
-    "- A list repeats its flag: `--skip_types C --skip_types L`.",
+    "- A list repeats its flag: `--skip_prefixes C --skip_prefixes L`.",
     "- Quote regex patterns for the shell: `--pattern '^VCC'`.",
     "",
     "## Output and exit codes",
@@ -170,19 +170,19 @@ export const renderSkill = (): string => {
     "",
     "## Workflow",
     "",
-    "1. `universal-netlist list_designs --path <dir>` finds the designs, gives the path to query, and lists each design's `design_variants`.",
+    "1. `universal-netlist list_schematics --path <dir>` finds the designs, gives the path to query, and lists each design's `design_variants`.",
     "2. `search_nets` and `search_components_by_*` find things by pattern.",
     "3. `query_component` and `query_xnet_by_*` give detail and connectivity.",
     "4. `run_erc` runs the electrical rule checks.",
-    "5. `list_pages` and `get_page` read a Cadence `.DSN` page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).",
+    "5. `list_pages` and `query_page` read a Cadence, KiCad or Altium page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).",
     "6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, then `query_board_component`, `query_board_net`, `query_board_layer` and `query_board_footprint` look things up by name, and `get_board_rules` reads its design rules.",
     "",
-    "Answer questions about a design with these query tools. `export_design` writes a whole design as a `.netlist.json` file and `export_board` a whole board as a `.board.json` file; each is only for a program that post-processes the file in that format; see [Command-line-only tools](#command-line-only-tools).",
+    "Answer questions about a design with these query tools. `export_schematic` writes a whole design as a `.netlist.json` file and `export_board` a whole board as a `.board.json` file; each is only for a program that post-processes the file in that format; see [Command-line-only tools](#command-line-only-tools).",
     "",
     "```bash",
-    "universal-netlist list_designs --path ./hardware",
+    "universal-netlist list_schematics --path ./hardware",
     "universal-netlist search_nets hardware/board.DSN --pattern '^VCC'",
-    "universal-netlist query_xnet_by_net_name hardware/board.DSN --net_name SPI_CLK --skip_types C",
+    "universal-netlist query_xnet_by_net hardware/board.DSN --net SPI_CLK --skip_prefixes C",
     "```",
     "",
     "## Conventions",
@@ -194,7 +194,7 @@ export const renderSkill = (): string => {
     "",
     "Each description is the MCP tool's own.",
     "",
-    `Every tool but ${joinNames(toolsWithout("design"))} also takes \`--design\`, and every tool but ${joinNames(toolsWithout("design_variant"))} also takes \`--design_variant\`; neither is repeated below, and \`--design\` may be the first argument instead:`,
+    `Every tool but ${joinNames(toolsWithout("schematic"))} also takes \`--schematic\`, and every tool but ${joinNames(toolsWithout("design_variant"))} also takes \`--design_variant\`; neither is repeated below, and \`--schematic\` may be the first argument instead:`,
     "",
     ...sharedFlagLines(),
   ];

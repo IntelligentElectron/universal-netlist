@@ -4,13 +4,13 @@
  * command line offers (`CLI_ONLY_TOOLS`), which take flags the same way.
  *
  *   universal-netlist search_nets board.DSN --pattern '^V'
- *   universal-netlist query_xnet_by_net_name --design board.DSN --net_name=-12V --skip_types C --skip_types L
+ *   universal-netlist query_xnet_by_net --schematic board.DSN --net=-12V --skip_prefixes C --skip_prefixes L
  *
  * The flags are built from each tool's schema, so the command line takes the
  * same arguments as the MCP tool and applies the same defaults. A string or
  * number flag takes the next token or `=value`; a value starting with a dash
  * needs `=`. A boolean flag alone means true, and takes `true` or `false` after
- * it or after `=`. An array flag repeats. `design` (or a board tool's `board`) may also come first, as a
+ * it or after `=`. An array flag repeats. `schematic` (or a board tool's `board`) may also come first, as a
  * positional argument.
  *
  * The result is the tool's JSON on stdout, indented on a terminal and compact
@@ -94,9 +94,9 @@ const BOOLEAN_WORDS: Record<string, boolean> = { true: true, false: false };
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
 
 /** The argument a tool takes without its flag, first: a schematic's design or a board file. */
-const positionalOf = (tool: AnyToolDefinition): "design" | "board" | undefined =>
-  flagsOf(tool).some((flag) => flag.name === "design")
-    ? "design"
+const positionalOf = (tool: AnyToolDefinition): "schematic" | "board" | undefined =>
+  flagsOf(tool).some((flag) => flag.name === "schematic")
+    ? "schematic"
     : flagsOf(tool).some((flag) => flag.name === "board")
       ? "board"
       : undefined;
@@ -322,7 +322,7 @@ export const runQuery = async (
   return {
     exitCode: isErrorResult(result) ? 1 : 0,
     stdout: json,
-    design: parsed.args.design,
+    design: parsed.args.schematic,
     ...(isErrorResult(result) ? { errorMessage: result.error } : {}),
   };
 };

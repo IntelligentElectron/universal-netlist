@@ -100,7 +100,7 @@ describe.skipIf(!existsSync(BBB))("query_board_footprint on an Allegro .brd", ()
 
   it("pages the definitions, footprints first, and states the true counts", async () => {
     const r = (await queryFootprint(BBB, ".")) as FootprintQueryResult;
-    expect(r).toMatchObject({ footprintCount: 41, padstackCount: 63, next_offset: 50 });
+    expect(r).toMatchObject({ footprintCount: 41, padstackCount: 63, nextOffset: 50 });
     expect([r.footprints.length, r.padstacks.length]).toEqual([41, 9]);
     expect(r.notes).toEqual([
       "definitions shows entries 1-50 of 104. Pass offset=50 for the next page.",
@@ -110,7 +110,7 @@ describe.skipIf(!existsSync(BBB))("query_board_footprint on an Allegro .brd", ()
       offset: 50,
     })) as FootprintQueryResult;
     expect([rest.footprints.length, rest.padstacks.length]).toEqual([0, 54]);
-    expect(rest.next_offset).toBeUndefined();
+    expect(rest.nextOffset).toBeUndefined();
     const all = (await queryFootprint(BBB, ".", "summary", {
       maxResults: 500,
       offset: 0,
@@ -189,7 +189,7 @@ describe("a page of footprints in full detail", () => {
       // only a page's first footprint may be cut
       if (r.truncated) expect(r.footprints.length).toBe(1);
       seen.push(...r.footprints.map((f) => f.name), ...r.padstacks.map((p) => p.name));
-      offset = r.next_offset;
+      offset = r.nextOffset;
     }
     expect(seen.length).toBe(104);
     expect(new Set(seen).size).toBe(104);

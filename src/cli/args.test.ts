@@ -24,7 +24,7 @@ describe("normalizeCliArgs", () => {
     expect(normalizeCliArgs([])).toEqual([]);
   });
 
-  it("has no export-json command: it became the export_design tool", () => {
+  it("has no export-json command: it became the export_schematic tool", () => {
     expect(COMMANDS).not.toContain("export-json");
     expect(normalizeCliArgs(["export-json", "update"])).toEqual(["export-json", "--update"]);
   });

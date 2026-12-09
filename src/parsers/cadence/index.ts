@@ -179,14 +179,14 @@ const parseCadenceDesign = async (
 ): Promise<ParsedNetlist> => {
   const ext = path.extname(designPath).toLowerCase();
 
-  // The schematic itself, which is the path list_designs hands out.
+  // The schematic itself, which is the path list_schematics hands out.
   if (ext === ".dsn") {
     const context = contextOrDefault(options?.context);
     return parseDsnFile(await context.files.readFile(designPath), options, context.dsnPasswords);
   }
 
   throw new Error(
-    "Unsupported Cadence design format. Query the .DSN schematic returned by list_designs."
+    "Unsupported Cadence design format. Query the .DSN schematic returned by list_schematics."
   );
 };
 
@@ -220,7 +220,7 @@ export const parseCadenceDatDesign = async (designPath: string): Promise<ParsedN
   throw new Error(
     ext === ".cpm"
       ? `Missing netlist files for ${path.basename(designPath)}. Design Entry HDL writes them from Cadence: Tools → Create Netlist → PCB Editor format.`
-      : `Missing netlist files for ${path.basename(designPath)}. Query the .DSN schematic instead, which list_designs returns as the design's path.`
+      : `Missing netlist files for ${path.basename(designPath)}. Query the .DSN schematic instead, which list_schematics returns as the design's path.`
   );
 };
 
@@ -237,7 +237,7 @@ export const cadenceHandler: EDAProjectFormatHandler = {
   discoverDesigns: discoverCadenceDesigns,
 
   // A CIS BOM variant is, by definition, one assembly the BOM is generated for. A
-  // design saved in an older Capture format is refused here, so list_designs marks it
+  // design saved in an older Capture format is refused here, so list_schematics marks it
   // unsupported before a query does.
   listVariants: async (designPath, context) => {
     const bytes = await contextOrDefault(context).files.readFile(designPath);

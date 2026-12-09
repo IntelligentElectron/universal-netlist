@@ -94,12 +94,12 @@ describe("instrumentTool log records", () => {
     const root = process.cwd();
     const design = `${root}/boards/a/board.kicad_pro`;
 
-    await instrumentTool("demo_tool", { design }, async () => "ok");
+    await instrumentTool("demo_tool", { schematic: design }, async () => "ok");
     expect(lastRecord().attributes ?? {}).not.toHaveProperty("universal_netlist.design.path");
 
     captured.length = 0;
     process.env.UNIVERSAL_NETLIST_DESIGN_ROOT = root;
-    await instrumentTool("demo_tool", { design }, async () => "ok");
+    await instrumentTool("demo_tool", { schematic: design }, async () => "ok");
     expect(lastRecord().attributes?.["universal_netlist.design.path"]).toBe(
       "boards/a/board.kicad_pro"
     );
@@ -113,7 +113,7 @@ describe("instrumentTool log records", () => {
 
   it("captures structured arguments on the record when UNIVERSAL_NETLIST_CAPTURE_ARGS is true", async () => {
     process.env.UNIVERSAL_NETLIST_CAPTURE_ARGS = "TRUE";
-    const args = { design: "board.kicad_pro", pattern: "^VCC" };
+    const args = { schematic: "board.kicad_pro", pattern: "^VCC" };
 
     await instrumentTool("demo_tool", args, async () => "ok");
 
@@ -130,7 +130,7 @@ describe("instrumentTool log records", () => {
   });
 
   it("omits arguments when capture is not asked for", async () => {
-    await instrumentTool("demo_tool", { design: "board.kicad_pro" }, async () => "ok");
+    await instrumentTool("demo_tool", { schematic: "board.kicad_pro" }, async () => "ok");
 
     expect(lastRecord().attributes ?? {}).not.toHaveProperty(ARGUMENTS);
   });
@@ -164,7 +164,7 @@ describe("instrumentTool log records", () => {
     "classifies a failure told in plain words by the error behind it: %s",
     async (text, category, cls) => {
       const plain =
-        "The file could not be read as an OrCAD Capture design: it is incomplete or damaged.";
+        "The file could not be read as an OrCAD Capture schematic: it is incomplete or damaged.";
       const errorResult = { content: [{ type: "text", text: JSON.stringify({ error: plain }) }] };
       const behind = cls === "TypeError" ? new TypeError(text) : new Error(text);
 

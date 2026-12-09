@@ -75,7 +75,7 @@ export interface BoardRulesSection {
   /** Which entries the page shows, and why the section is empty when the file's rules are not read. */
   notes?: string[];
   /** The `offset` of the next page, when there is one. */
-  next_offset?: number;
+  nextOffset?: number;
 }
 
 /** One page of a list: how many entries, and from which one. */
@@ -119,7 +119,7 @@ const queryDocument = async (
     count: all.length,
     entries: Object.fromEntries(page.items),
     ...(notes.length ? { notes } : {}),
-    ...(page.next_offset !== undefined ? { next_offset: page.next_offset } : {}),
+    ...(page.next_offset !== undefined ? { nextOffset: page.next_offset } : {}),
   };
 };
 

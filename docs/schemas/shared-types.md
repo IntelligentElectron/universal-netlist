@@ -337,7 +337,7 @@ The rules for which components a note names are the golden decision table in
 
 ## AggregatedCircuitResult
 
-Response type for `query_xnet_by_net_name` and `query_xnet_by_pin_name`.
+Response type for `query_xnet_by_net` and `query_xnet_by_pin`.
 
 ```json
 {
@@ -386,12 +386,12 @@ Response type for `query_xnet_by_net_name` and `query_xnet_by_pin_name`.
     "skipped": {
       "type": "object",
       "additionalProperties": { "type": "integer" },
-      "description": "Count of skipped components by type (when skip_types used)"
+      "description": "Count of skipped components by type (when skip_prefixes used)"
     },
     "notes": {
       "type": "array",
       "items": { "type": "string" },
-      "description": "How the queried net name was matched, when it was not the net's exact name (query_xnet_by_net_name)"
+      "description": "How the queried net name was matched, when it was not the net's exact name (query_xnet_by_net)"
     },
     "net_name_warnings": {
       "type": "array",
@@ -440,7 +440,7 @@ Response type for `query_xnet_by_net_name` and `query_xnet_by_pin_name`.
 
 ## Net Name Warnings
 
-Every tool that reports net names (`list_nets`, `search_nets`, `query_component`, `query_xnet_by_net_name`, `query_xnet_by_pin_name`) reports them as the schematic writes them, and adds a `net_name_warnings` array for each net in the result whose name carries label whitespace: leading or trailing whitespace, whitespace after a KiCad sheet path (`/Sheet/ SIG`), or, inside a Cadence hierarchical block, whitespace ahead of the placement suffix (`"SIG _U1"`). A net without whitespace of its own that reads the same as one of those also gets a warning, as the other half of the collision. The array is omitted when there is none.
+Every tool that reports net names (`list_nets`, `search_nets`, `query_component`, `query_xnet_by_net`, `query_xnet_by_pin`) reports them as the schematic writes them, and adds a `net_name_warnings` array for each net in the result whose name carries label whitespace: leading or trailing whitespace, whitespace after a KiCad sheet path (`/Sheet/ SIG`), or, inside a Cadence hierarchical block, whitespace ahead of the placement suffix (`"SIG _U1"`). A net without whitespace of its own that reads the same as one of those also gets a warning, as the other half of the collision. The array is omitted when there is none.
 
 Capture keeps leading and trailing whitespace as part of a net name; the Allegro netlister trims leading and trailing spaces on export. `"SIGNAL_A "` is written `SIGNAL_A` in `pstxnet.dat`, so an exact lookup, a mating board's netlist, or the design's own export spells the net differently from the schematic. Spaces inside a name are written unchanged.
 
@@ -466,7 +466,7 @@ Capture keeps leading and trailing whitespace as part of a net name; the Allegro
 | `sources` | Cadence `.DSN` only: the objects whose text names the net (`net_alias`, `off_page_connector`, `global`, `hierarchical_port`), with that `text`, the page each is on (with the block placement path for a page inside a hierarchical block), and its location in the page's own coordinates. An object is listed only on the net the connectivity puts it on |
 | `message` | The same, in a sentence |
 
-`query_xnet_by_net_name` resolves a name with no exact match in two further steps, and says which in `notes`:
+`query_xnet_by_net` resolves a name with no exact match in two further steps, and says which in `notes`:
 
 1. Ignoring label whitespace on both the name and the nets: `SIGNAL_A` finds `"SIGNAL_A "`, and `SIG_U1` finds `"SIG _U1"`.
 2. Cadence only: as the 31-character name a PSTWRITER 16.6 export gives a longer net: `DDR4_DQS_P_BYTE_LANE_0_TO_FPGA_` finds `DDR4_DQS_P_BYTE_LANE_0_TO_FPGA_BANK_64`. PSTWRITER 17.4 and later write long names in full.
@@ -506,7 +506,7 @@ All tools may return an error result instead of the expected response.
 
 ## Design Variants
 
-A design variant is one assembly of a design: the same schematic with some parts left off, substituted, or given different parameter values. `list_designs` reports each design's builds under `design_variants`: every native name the design records (Altium `ProjectVariantN` sections, Cadence CIS BOM variants, KiCad instance variant blocks), or `<Default>` alone for a design that records none. A design that records variants has only those to build. No vendor's file marks the bare design as an assembly: Altium's per-variant `AllowFabrication` is 0 on nearly every real project, KiCad and Cadence CIS record no such flag, and across the designs read for this the variants carry the parts left off the board while the bare design has everything fitted.
+A design variant is one assembly of a design: the same schematic with some parts left off, substituted, or given different parameter values. `list_schematics` reports each design's builds under `design_variants`: every native name the design records (Altium `ProjectVariantN` sections, Cadence CIS BOM variants, KiCad instance variant blocks), or `<Default>` alone for a design that records none. A design that records variants has only those to build. No vendor's file marks the bare design as an assembly: Altium's per-variant `AllowFabrication` is 0 on nearly every real project, KiCad and Cadence CIS record no such flag, and across the designs read for this the variants carry the parts left off the board while the bare design has everything fitted.
 
 Every tool that loads a design takes `design_variant`. A design that records named variants requires it on every call, because no single fitted/not-fitted answer represents several assemblies. Pass a native name. `<Default>` (alias `default`) is the one build of a design that records no variant, the design with every part's own Do Not Stuff state, and is refused on a design that records any. A declared variant named `default` takes the plain alias; the literal `<Default>` always names the base build. Names match case-insensitively; results echo the canonical spelling in a top-level `design_variant` field, which is the first field of every result from `list_components`, `list_nets`, `search_nets`, the three `search_components_by_*` tools, `query_component`, both `query_xnet_*` tools, and `run_erc`.
 
@@ -514,7 +514,7 @@ An omitted selector on a variant-bearing design is an error:
 
 ```json
 {
-  "error": "Design 'BSPD_002.PrjPcb' defines design variants ['BSPD-DNP']. Pass design_variant as one of those names; they are the only builds it records. list_designs() reports them under design_variants."
+  "error": "Design 'BSPD_002.PrjPcb' defines design variants ['BSPD-DNP']. Pass design_variant as one of those names; they are the only builds it records. list_schematics() reports them under design_variants."
 }
 ```
 
@@ -561,7 +561,7 @@ Components are marked as DNS (Do Not Stuff) at parse time when any of their MPN,
 
 When DNS is detected, marker tokens are stripped from MPN and value fields (e.g., `"10K,DNI"` becomes `"10K"`).
 
-`include_dns` defaults differ by what the tool does. `list_components` and the three `search_components_by_*` tools list DNS parts by default, flagged `dns: true`; pass `include_dns: false` to hide them. `query_xnet_by_net_name`, `query_xnet_by_pin_name`, and `run_erc` default to `false` and treat a DNS part as absent from the board; `run_erc` counts the parts it left out in `skipped.dns`.
+`include_dns` defaults differ by what the tool does. `list_components` and the three `search_components_by_*` tools list DNS parts by default, flagged `dns: true`; pass `include_dns: false` to hide them. `query_xnet_by_net`, `query_xnet_by_pin`, and `run_erc` default to `false` and treat a DNS part as absent from the board; `run_erc` counts the parts it left out in `skipped.dns`.
 
 Variant selection happens first, and `include_dns` then filters the resulting assembly. See [Design Variants](#design-variants) for the `design_variant` argument.
 
@@ -612,7 +612,7 @@ A note about particular components is in `component_notes`; see
 | `"All N components with prefix '...' ... are DNS ..."` | `list_components` was called with `include_dns: false`, found the prefix, and every part under it is DNS; pass `include_dns: true` (the default) to list them |
 | `"This netlist has no MPN data..."` | Design has no MPN information |
 | `"... is named like a ground, but its name has a separator, so it is answered instead of refused."` | `query_xnet_*` started on a net such as `GND_SW`; see [Power/Ground Stop Nets](#powerground-stop-nets) |
-| `"No net is named ... exactly. It matched ..."` | `query_xnet_by_net_name` matched the name ignoring leading and trailing whitespace, or as a 31-character PSTWRITER 16.6 name; see [Net Name Warnings](#net-name-warnings) |
+| `"No net is named ... exactly. It matched ..."` | `query_xnet_by_net` matched the name ignoring leading and trailing whitespace, or as a 31-character PSTWRITER 16.6 name; see [Net Name Warnings](#net-name-warnings) |
 
 ## Case Sensitivity
 
@@ -625,8 +625,8 @@ Different operations have different case sensitivity behaviors:
 | `search_components_by_mpn` pattern | No | Regex uses `i` flag for case-insensitive matching |
 | `search_components_by_description` pattern | No | Regex uses `i` flag for case-insensitive matching |
 | `query_component` refdes | No | Refdes lookup is case-insensitive |
-| `query_xnet_by_pin_name` refdes/pin | No | Both refdes and pin lookup are case-insensitive |
-| `query_xnet_by_net_name` net | Yes | Exact first, then ignoring leading and trailing whitespace; see [Net Name Warnings](#net-name-warnings) |
+| `query_xnet_by_pin` refdes/pin | No | Both refdes and pin lookup are case-insensitive |
+| `query_xnet_by_net` net | Yes | Exact first, then ignoring leading and trailing whitespace; see [Net Name Warnings](#net-name-warnings) |
 | `list_components` type prefix | No | Prefix matching is case-insensitive |
 
 **Examples:**

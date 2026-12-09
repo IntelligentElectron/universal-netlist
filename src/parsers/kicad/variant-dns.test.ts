@@ -33,7 +33,7 @@ const dnsRefdes = async (variant: string): Promise<string[]> => {
 describe.skipIf(!hasProject)("KiCad design variant DNP", () => {
   it("lists both native variants as the builds, with no fabrication flag", async () => {
     const listed = (await listDesigns({ searchPath: path.dirname(PROJECT) })) as ListDesignsResult;
-    const design = listed.designs.find((entry) => entry.path === PROJECT);
+    const design = listed.schematics.find((entry) => entry.path === PROJECT);
     expect(design?.design_variants.map((variant) => variant.name).sort()).toEqual([
       "Variant 1",
       "Variant2",

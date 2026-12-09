@@ -4,15 +4,15 @@ Search the text notes on every schematic page of a Cadence `.DSN`, KiCad or Alti
 
 ## Description
 
-A note is free text the designer placed on a page: default jumper settings, current ratings, assembly options, references to other sheets. No netlist carries it. `search_notes` returns every note whose text matches a regex pattern, case-insensitively, with the page it is on, named as [`list_pages`](list_pages.md) names it, and its position. Search for a net or part name to find the notes that mention it, or pass `.` to list every note. [`get_page`](get_page.md) returns the same notes for one page under `text_notes`.
+A note is free text the designer placed on a page: default jumper settings, current ratings, assembly options, references to other sheets. No netlist carries it. `search_notes` returns every note whose text matches a regex pattern, case-insensitively, with the page it is on, named as [`list_pages`](list_pages.md) names it, and its position. Search for a net or part name to find the notes that mention it, or pass `.` to list every note. [`query_page`](query_page.md) returns the same notes for one page under `text_notes`.
 
-Pages are read from Cadence OrCAD `.DSN` schematics only. Notes do not depend on a design variant, so the tool takes none.
+Pages are read from Cadence `.DSN`, KiCad and Altium schematics. Notes do not depend on a design variant, so the tool takes none.
 
 ## Input Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `design` | string | Yes | - | Path to a `.DSN` design, a KiCad `.kicad_pro` project or an Altium `.PrjPcb` project, as returned by `list_designs` |
+| `schematic` | string | Yes | - | Path to the schematic design, as returned by `list_schematics` |
 | `pattern` | string | Yes | - | Regex pattern, matched case-insensitively against each note's text |
 | `max_results` | integer | No | 50 | Max `text_notes` entries to return |
 | `offset` | integer | No | 0 | Index of the first `text_notes` entry to return, from `next_offset` |
@@ -44,7 +44,7 @@ Pages are read from Cadence OrCAD `.DSN` schematics only. Notes do not depend on
 
 **Error (not a Cadence, KiCad or Altium design):**
 ```json
-{ "error": "Pages are read from Cadence .DSN, KiCad and Altium .PrjPcb designs only. Use list_designs() first." }
+{ "error": "Pages are read from Cadence .DSN, KiCad and Altium .PrjPcb designs only. Use list_schematics() first." }
 ```
 
 **Error (bad pattern):**

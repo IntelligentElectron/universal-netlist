@@ -1,18 +1,20 @@
-# get_page
+# query_page
 
 Read one schematic page of a Cadence `.DSN`, KiCad or Altium design as drawn.
 
 ## Description
 
-Returns the page's parts, wires, net labels, hierarchical ports, globals (power and ground symbols, KiCad global labels, Altium power ports), off-page connectors, bus entries, hierarchical blocks and title-block fields, each with its position. Every net is named exactly as `list_nets` names it, so a result can be followed up with `query_xnet_by_net_name` or `query_component`.
+Returns the page's parts, wires, net labels, hierarchical ports, globals (power and ground symbols, KiCad global labels, Altium power ports), off-page connectors, bus entries, hierarchical blocks and title-block fields, each with its position. Every net is named exactly as `list_nets` names it, so a result can be followed up with `query_xnet_by_net` or `query_component`.
 
 Coordinates are page coordinates in mils (1/1000 inch), x to the right and y down from the sheet's top-left corner, on every page whether its sheet is imperial or metric.
+
+The page is the drawing as saved, the same in every design variant, so the tool takes no `design_variant`: a part shows the value drawn on the page, and none is marked DNS. The netlist tools give a part's state in a variant.
 
 ## Input Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `design` | string | Yes | - | Path to a `.DSN` design, a KiCad `.kicad_pro` project or an Altium `.PrjPcb` project, as returned by `list_designs` |
+| `schematic` | string | Yes | - | Path to the schematic design, as returned by `list_schematics` |
 | `page` | string | Yes | - | The page as `list_pages` names it. Its plain name, or `<schematic>/<page>`, also works when only one page has that name; matching ignores case and spaces at either end |
 
 ## Response

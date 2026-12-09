@@ -33,7 +33,7 @@ describe("query command line", () => {
   it("lists every tool in --help", () => {
     const { code, stdout } = cli(["--help"]);
     expect(code).toBe(0);
-    expect(stdout).toContain("query_xnet_by_net_name");
+    expect(stdout).toContain("query_xnet_by_net");
     expect(stdout).toContain("<tool> --help");
   });
 
@@ -44,38 +44,52 @@ describe("query command line", () => {
     expect(stderr).toContain("search_nets");
   });
 
-  it("lists export_design in --help and on an unknown word, as a command-line tool", () => {
+  it("lists export_schematic in --help and on an unknown word, as a command-line tool", () => {
     const help = cli(["--help"]);
     expect(help.stdout).toContain("Command-line tools (not offered over MCP):");
-    expect(help.stdout).toContain("export_design");
+    expect(help.stdout).toContain("export_schematic");
     expect(help.stdout).not.toContain("export-json");
 
     const typo = cli(["export-design", "board.DSN"]);
     expect(typo.code).toBe(2);
-    expect(typo.stderr).toContain("export_design");
+    expect(typo.stderr).toContain("export_schematic");
   });
 
-  it("names export_design for the export-json command it replaced, in either spelling", () => {
+  it("names export_schematic for the export-json command it replaced, in either spelling", () => {
     for (const word of ["export-json", "--export-json"]) {
       const { code, stdout, stderr } = cli([word, "board.DSN", "out.netlist.json"]);
       expect(code, word).toBe(2);
       expect(stdout).toBe("");
-      expect(stderr).toContain(`'${word}' is now the 'export_design' tool.`);
+      expect(stderr).toContain(`'${word}' is now the 'export_schematic' tool.`);
     }
   });
 
+  it("refuses a flag the tool does not have with the flags it has, and an unknown tool with the tools", () => {
+    const flag = cli(["query_xnet_by_net", "board.DSN", "--nope", "x"]);
+    expect(flag.code).toBe(2);
+    expect(flag.stderr).toContain("Unknown flag '--nope'.");
+    expect(flag.stderr).toContain(
+      "usage: universal-netlist query_xnet_by_net <schematic> --net <text> [--skip_prefixes <text> ...]"
+    );
+    const tool = cli(["no_such_tool", "board.DSN"]);
+    expect(tool.code).toBe(2);
+    expect(tool.stderr).toContain("'no_such_tool' is not a command or a tool.");
+    expect(tool.stderr).toContain("list_schematics");
+    expect(tool.stderr).toContain("query_board_layer");
+  });
+
   it("prints a tool's help from the registry", () => {
-    const { code, stdout } = cli(["query_xnet_by_net_name", "--help"]);
+    const { code, stdout } = cli(["query_xnet_by_net", "--help"]);
     expect(code).toBe(0);
-    expect(stdout).toContain("Usage: universal-netlist query_xnet_by_net_name <design> --net_name");
-    expect(stdout).toContain("--skip_types");
+    expect(stdout).toContain("Usage: universal-netlist query_xnet_by_net <schematic> --net");
+    expect(stdout).toContain("--skip_prefixes");
   });
 
   it("names a missing required flag on stderr, with the usage line, and exits 2", () => {
     const { code, stdout, stderr } = cli(["query_component", "--refdes", "U1"]);
     expect(code).toBe(2);
     expect(stdout).toBe("");
-    expect(stderr).toContain("--design: required");
+    expect(stderr).toContain("--schematic: required");
     expect(stderr).toContain("usage: universal-netlist query_component");
   });
 });
@@ -100,7 +114,7 @@ describe.skipIf(!hasFixtures)("query command line on a design", () => {
   });
 
   it("exits 1 on a result with an error field", () => {
-    const { code, stdout } = cli(["query_xnet_by_net_name", design, "--net_name=NOPE"]);
+    const { code, stdout } = cli(["query_xnet_by_net", design, "--net=NOPE"]);
     expect(code).toBe(1);
     expect(JSON.parse(stdout).error).toContain("Net 'NOPE' not found");
   });

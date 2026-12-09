@@ -51,7 +51,7 @@ export interface LayerQueryResult {
   /** Which items the page shows. */
   notes?: string[];
   /** The `offset` of the next page, when there is one. */
-  next_offset?: number;
+  nextOffset?: number;
 }
 
 // what one page holds of points, over all its items
@@ -188,7 +188,7 @@ export const queryLayer = async (
     const page = pageEntries(matched, "items", Math.max(items.length, 1), offset);
     result.items = items;
     if (page.note) result.notes = [page.note];
-    if (page.next_offset !== undefined) result.next_offset = page.next_offset;
+    if (page.next_offset !== undefined) result.nextOffset = page.next_offset;
   }
   return result;
 };

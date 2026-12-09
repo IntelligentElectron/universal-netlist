@@ -14,7 +14,7 @@ Use this first on a board. The result is read from the board's [Universal Board]
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `board` | string | Yes | - | Path to the board file |
+| `board` | string | Yes | - | Path to the board, as returned by `list_boards` |
 
 ## Response Schema
 

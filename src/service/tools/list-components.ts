@@ -28,7 +28,7 @@ export const listComponents = async (
 
   const prefix = type.trim().toUpperCase();
   if (!prefix) {
-    return { error: "Missing required parameter: type" };
+    return { error: "Missing required parameter: prefix" };
   }
 
   const entries = Object.entries(netlist.components).filter(([refdes]) =>

@@ -135,7 +135,7 @@ export const READ_ONLY: ToolAnnotations = Object.freeze({
 });
 
 /**
- * `export_design`, a command-line tool, writes a `.netlist.json` file and
+ * `export_schematic`, a command-line tool, writes a `.netlist.json` file and
  * overwrites an earlier one in place.
  */
 export const WRITES_TO_DISK: ToolAnnotations = Object.freeze({
@@ -145,13 +145,37 @@ export const WRITES_TO_DISK: ToolAnnotations = Object.freeze({
   openWorldHint: false,
 });
 
+/**
+ * A tool's arguments as a strict object: an argument the tool does not define is refused
+ * with the arguments it does take, the required ones marked.
+ */
+export const toolArguments = <S extends z.ZodRawShape>(shape: S) => {
+  const takes = Object.entries(shape)
+    .map(([name, type]) =>
+      (type as z.ZodType).safeParse(undefined).success ? name : `${name} (required)`
+    )
+    .join(", ");
+  return z.strictObject(shape, {
+    error: (issue) => {
+      if (issue.code !== "unrecognized_keys") return undefined;
+      const keys = (issue.keys as string[]).map((key) => `"${key}"`);
+      return `Unrecognized key${keys.length > 1 ? "s" : ""}: ${keys.join(", ")}. The arguments are: ${takes}.`;
+    },
+  });
+};
+
+/** The schematic a schematic tool reads. */
+export const SCHEMATIC = z
+  .string()
+  .describe("Path to the schematic design, as returned by list_schematics");
+
 /** One native design variant, or the explicit base build. */
 export const DESIGN_VARIANT_ARGUMENT = z
   .string()
   .min(1)
   .optional()
   .describe(
-    "Design variant name from list_designs' design_variants. Required when the design records named variants, which are its only builds. <Default> (alias: default) is the one build of a design that records none"
+    "Design variant name from list_schematics' design_variants. Required when the design records named variants, which are its only builds. <Default> (alias: default) is the one build of a design that records none"
   );
 
 /** Listing and search tools show DNS parts unless asked not to. */
@@ -177,35 +201,36 @@ const maxResults = (field: string) =>
     .default(50)
     .describe(`Max ${field} entries to return. Default: 50.`);
 
-const offset = (field: string) =>
+/** `key` is the result key that carries the next offset: a board answer spells it as its schema does. */
+const offset = (field: string, key: "next_offset" | "nextOffset" = "next_offset") =>
   z
     .number()
     .int()
     .min(0)
     .optional()
     .default(0)
-    .describe(`Index of the first ${field} entry to return, from next_offset. Default: 0.`);
+    .describe(`Index of the first ${field} entry to return, from ${key}. Default: 0.`);
 
 // =============================================================================
 // Tools
 // =============================================================================
 
 export const listDesignsTool = defineTool({
-  name: "list_designs",
-  title: "List designs",
+  name: "list_schematics",
+  title: "List schematics",
   description: LIST_DESIGNS_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
-    path: z.string().optional().describe("Path to directory to search for designs"),
-    pattern: z.string().optional().describe("Regex pattern to filter design names"),
+  inputSchema: toolArguments({
+    path: z.string().optional().describe("Path to directory to search for schematic designs"),
+    pattern: z.string().optional().describe("Regex pattern to filter schematic names"),
     max_depth: z
       .number()
       .int()
       .min(0)
       .optional()
       .describe("Max directory recursion depth (0 = no recursion). Omit for unlimited."),
-    max_results: maxResults("designs"),
-    offset: offset("designs"),
+    max_results: maxResults("schematics"),
+    offset: offset("schematics"),
   }),
   run: ({ path, pattern, max_depth, max_results, offset }, context) =>
     listDesigns(
@@ -219,9 +244,9 @@ export const listComponentsTool = defineTool({
   title: "List components",
   description: LIST_COMPONENTS_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
-    design: z.string().describe("Path to design file, as returned by list_designs"),
-    type: z.string().describe("Component prefix: U, C, R, L, etc."),
+  inputSchema: toolArguments({
+    schematic: SCHEMATIC,
+    prefix: z.string().describe("Component prefix: U, C, R, L, etc."),
     include_dns: z
       .boolean()
       .optional()
@@ -233,9 +258,9 @@ export const listComponentsTool = defineTool({
     max_results: maxResults("components"),
     offset: offset("components"),
   }),
-  run: async ({ design, type, include_dns, design_variant, max_results, offset }, context) =>
+  run: async ({ schematic, prefix, include_dns, design_variant, max_results, offset }, context) =>
     pageField(
-      await listComponents(design, type, include_dns, design_variant, context),
+      await listComponents(schematic, prefix, include_dns, design_variant, context),
       "components",
       max_results,
       offset
@@ -247,14 +272,14 @@ export const listNetsTool = defineTool({
   title: "List nets",
   description: LIST_NETS_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
-    design: z.string().describe("Path to design file"),
+  inputSchema: toolArguments({
+    schematic: SCHEMATIC,
     design_variant: DESIGN_VARIANT_ARGUMENT,
     max_results: maxResults("nets"),
     offset: offset("nets"),
   }),
-  run: async ({ design, design_variant, max_results, offset }, context) =>
-    pageField(await listNets(design, design_variant, context), "nets", max_results, offset),
+  run: async ({ schematic, design_variant, max_results, offset }, context) =>
+    pageField(await listNets(schematic, design_variant, context), "nets", max_results, offset),
 });
 
 export const searchNetsTool = defineTool({
@@ -262,15 +287,15 @@ export const searchNetsTool = defineTool({
   title: "Search nets",
   description: SEARCH_NETS_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
+  inputSchema: toolArguments({
     pattern: z.string().describe("Regex pattern"),
-    design: z.string().describe("Path to design file"),
+    schematic: SCHEMATIC,
     design_variant: DESIGN_VARIANT_ARGUMENT,
     max_results: maxResults("results"),
     offset: offset("results"),
   }),
-  run: async ({ pattern, design, design_variant, max_results, offset }, context) =>
-    pageResults(await searchNets(pattern, design, design_variant, context), max_results, offset),
+  run: async ({ pattern, schematic, design_variant, max_results, offset }, context) =>
+    pageResults(await searchNets(pattern, schematic, design_variant, context), max_results, offset),
 });
 
 export const searchComponentsByRefdesTool = defineTool({
@@ -278,17 +303,17 @@ export const searchComponentsByRefdesTool = defineTool({
   title: "Search components by refdes",
   description: SEARCH_COMPONENTS_BY_REFDES_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
+  inputSchema: toolArguments({
     pattern: z.string().describe("Regex pattern for refdes"),
-    design: z.string().describe("Path to design file"),
+    schematic: SCHEMATIC,
     include_dns: INCLUDE_DNS_IN_SEARCH,
     design_variant: DESIGN_VARIANT_ARGUMENT,
     max_results: maxResults("results"),
     offset: offset("results"),
   }),
-  run: async ({ pattern, design, include_dns, design_variant, max_results, offset }, context) =>
+  run: async ({ pattern, schematic, include_dns, design_variant, max_results, offset }, context) =>
     pageResults(
-      await searchComponentsByRefdes(pattern, design, include_dns, design_variant, context),
+      await searchComponentsByRefdes(pattern, schematic, include_dns, design_variant, context),
       max_results,
       offset
     ),
@@ -299,17 +324,17 @@ export const searchComponentsByMpnTool = defineTool({
   title: "Search components by MPN",
   description: SEARCH_COMPONENTS_BY_MPN_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
+  inputSchema: toolArguments({
     pattern: z.string().describe("Regex pattern for MPN"),
-    design: z.string().describe("Path to design file"),
+    schematic: SCHEMATIC,
     include_dns: INCLUDE_DNS_IN_SEARCH,
     design_variant: DESIGN_VARIANT_ARGUMENT,
     max_results: maxResults("results"),
     offset: offset("results"),
   }),
-  run: async ({ pattern, design, include_dns, design_variant, max_results, offset }, context) =>
+  run: async ({ pattern, schematic, include_dns, design_variant, max_results, offset }, context) =>
     pageResults(
-      await searchComponentsByMpn(pattern, design, include_dns, design_variant, context),
+      await searchComponentsByMpn(pattern, schematic, include_dns, design_variant, context),
       max_results,
       offset
     ),
@@ -320,35 +345,35 @@ export const searchComponentsByDescriptionTool = defineTool({
   title: "Search components by description",
   description: SEARCH_COMPONENTS_BY_DESCRIPTION_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
+  inputSchema: toolArguments({
     pattern: z.string().describe("Regex pattern for description"),
-    design: z.string().describe("Path to design file"),
+    schematic: SCHEMATIC,
     include_dns: INCLUDE_DNS_IN_SEARCH,
     design_variant: DESIGN_VARIANT_ARGUMENT,
     max_results: maxResults("results"),
     offset: offset("results"),
   }),
-  run: async ({ pattern, design, include_dns, design_variant, max_results, offset }, context) =>
+  run: async ({ pattern, schematic, include_dns, design_variant, max_results, offset }, context) =>
     pageResults(
-      await searchComponentsByDescription(pattern, design, include_dns, design_variant, context),
+      await searchComponentsByDescription(pattern, schematic, include_dns, design_variant, context),
       max_results,
       offset
     ),
 });
 
 export const queryXnetByNetNameTool = defineTool({
-  name: "query_xnet_by_net_name",
+  name: "query_xnet_by_net",
   title: "Trace XNET from a net",
   description: QUERY_XNET_BY_NET_NAME_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
-    design: z.string().describe("Path to design file"),
-    net_name: z
+  inputSchema: toolArguments({
+    schematic: SCHEMATIC,
+    net: z
       .string()
       .describe(
         "Net name. An exact match wins; otherwise it is matched ignoring leading and trailing whitespace, and for Cadence as a 31-character PSTWRITER 16.6 name"
       ),
-    skip_types: z
+    skip_prefixes: z
       .array(z.string())
       .optional()
       .describe("Component prefixes to exclude (e.g., ['C', 'L'])"),
@@ -358,11 +383,11 @@ export const queryXnetByNetNameTool = defineTool({
     offset: offset("components_by_mpn"),
   }),
   run: async (
-    { design, net_name, skip_types, include_dns, design_variant, max_results, offset },
+    { schematic, net, skip_prefixes, include_dns, design_variant, max_results, offset },
     context
   ) =>
     pageField(
-      await queryXnetByNetName(design, net_name, skip_types, include_dns, design_variant, context),
+      await queryXnetByNetName(schematic, net, skip_prefixes, include_dns, design_variant, context),
       "components_by_mpn",
       max_results,
       offset
@@ -370,25 +395,25 @@ export const queryXnetByNetNameTool = defineTool({
 });
 
 export const queryXnetByPinNameTool = defineTool({
-  name: "query_xnet_by_pin_name",
+  name: "query_xnet_by_pin",
   title: "Trace XNET from a pin",
   description: QUERY_XNET_BY_PIN_NAME_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
-    design: z.string().describe("Path to design file"),
-    pin_name: z.string().describe("Pin spec: REFDES.PIN (e.g., U2.10, U1.A5)"),
-    skip_types: z.array(z.string()).optional().describe("Component prefixes to exclude"),
+  inputSchema: toolArguments({
+    schematic: SCHEMATIC,
+    pin: z.string().describe("Pin spec: REFDES.PIN (e.g., U2.10, U1.A5)"),
+    skip_prefixes: z.array(z.string()).optional().describe("Component prefixes to exclude"),
     include_dns: INCLUDE_DNS_IN_TRAVERSAL,
     design_variant: DESIGN_VARIANT_ARGUMENT,
     max_results: maxResults("components_by_mpn"),
     offset: offset("components_by_mpn"),
   }),
   run: async (
-    { design, pin_name, skip_types, include_dns, design_variant, max_results, offset },
+    { schematic, pin, skip_prefixes, include_dns, design_variant, max_results, offset },
     context
   ) =>
     pageField(
-      await queryXnetByPinName(design, pin_name, skip_types, include_dns, design_variant, context),
+      await queryXnetByPinName(schematic, pin, skip_prefixes, include_dns, design_variant, context),
       "components_by_mpn",
       max_results,
       offset
@@ -400,15 +425,15 @@ export const queryComponentTool = defineTool({
   title: "Get component details",
   description: QUERY_COMPONENT_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
-    design: z.string().describe("Path to design file"),
+  inputSchema: toolArguments({
+    schematic: SCHEMATIC,
     refdes: z.string().describe("Component reference designator"),
     design_variant: DESIGN_VARIANT_ARGUMENT,
     max_results: maxResults("pins"),
     offset: offset("pins"),
   }),
-  run: async ({ design, refdes, design_variant, max_results, offset }, context) =>
-    pagePins(await queryComponent(design, refdes, design_variant, context), max_results, offset),
+  run: async ({ schematic, refdes, design_variant, max_results, offset }, context) =>
+    pagePins(await queryComponent(schematic, refdes, design_variant, context), max_results, offset),
 });
 
 export const runErcTool = defineTool({
@@ -416,8 +441,8 @@ export const runErcTool = defineTool({
   title: "Run electrical rule checks",
   description: RUN_ERC_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
-    design: z.string().describe("Path to design file"),
+  inputSchema: toolArguments({
+    schematic: SCHEMATIC,
     include_dns: z
       .boolean()
       .optional()
@@ -433,11 +458,11 @@ export const runErcTool = defineTool({
     offset: offset("findings"),
   }),
   run: (
-    { design, include_dns, include_rules, exclude_rules, design_variant, max_results, offset },
+    { schematic, include_dns, include_rules, exclude_rules, design_variant, max_results, offset },
     context
   ) =>
     runErc(
-      design,
+      schematic,
       {
         includeDns: include_dns,
         includeRules: include_rules,
@@ -455,19 +480,19 @@ export const listPagesTool = defineTool({
   title: "List pages",
   description: LIST_PAGES_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
-    design: z.string().describe("Path to a .DSN design, as returned by list_designs"),
+  inputSchema: toolArguments({
+    schematic: SCHEMATIC,
   }),
-  run: ({ design }, context) => listPages(design, context),
+  run: ({ schematic }, context) => listPages(schematic, context),
 });
 
 export const getPageTool = defineTool({
-  name: "get_page",
-  title: "Get page",
+  name: "query_page",
+  title: "Query page",
   description: GET_PAGE_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
-    design: z.string().describe("Path to a .DSN design, as returned by list_designs"),
+  inputSchema: toolArguments({
+    schematic: SCHEMATIC,
     page: z
       .string()
       .min(1)
@@ -475,7 +500,7 @@ export const getPageTool = defineTool({
         "Page as list_pages names it; its plain name, or <schematic>/<page>, when only one page has that name"
       ),
   }),
-  run: ({ design, page }, context) => getPage(design, page, context),
+  run: ({ schematic, page }, context) => getPage(schematic, page, context),
 });
 
 export const searchNotesTool = defineTool({
@@ -483,19 +508,19 @@ export const searchNotesTool = defineTool({
   title: "Search notes",
   description: SEARCH_NOTES_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
-    design: z.string().describe("Path to a .DSN design, as returned by list_designs"),
+  inputSchema: toolArguments({
+    schematic: SCHEMATIC,
     pattern: z.string().describe("Regex pattern, matched case-insensitively against each note"),
     max_results: maxResults("text_notes"),
     offset: offset("text_notes"),
   }),
-  run: async ({ design, pattern, max_results, offset }, context) =>
-    pageField(await searchNotes(design, pattern, context), "text_notes", max_results, offset),
+  run: async ({ schematic, pattern, max_results, offset }, context) =>
+    pageField(await searchNotes(schematic, pattern, context), "text_notes", max_results, offset),
 });
 
 /** render_page's arguments; the command line adds --output. */
 export const RENDER_PAGE_ARGUMENTS = {
-  design: z.string().describe("Path to a .DSN design, as returned by list_designs"),
+  schematic: SCHEMATIC,
   page: z.string().min(1).describe("Page as list_pages names it"),
   focus: z
     .string()
@@ -511,22 +536,22 @@ export const renderPageTool = defineTool({
   title: "Render page",
   description: RENDER_PAGE_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject(RENDER_PAGE_ARGUMENTS),
-  run: ({ design, page, focus }, context) => renderPage(design, page, focus, context),
+  inputSchema: toolArguments(RENDER_PAGE_ARGUMENTS),
+  run: ({ schematic, page, focus }, context) => renderPage(schematic, page, focus, context),
 });
 
 // =============================================================================
 // Board tools
 // =============================================================================
 
-const BOARD = z.string().describe("Path to the board file");
+export const BOARD = z.string().describe("Path to the board, as returned by list_boards");
 
 export const listBoardsTool = defineTool({
   name: "list_boards",
   title: "List boards",
   description: LIST_BOARDS_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
+  inputSchema: toolArguments({
     path: z.string().optional().describe("Path to directory to search for boards"),
     pattern: z.string().optional().describe("Regex pattern to filter board names"),
     max_depth: z
@@ -536,13 +561,7 @@ export const listBoardsTool = defineTool({
       .optional()
       .describe("Max directory recursion depth (0 = no recursion). Omit for unlimited."),
     max_results: maxResults("boards"),
-    offset: z
-      .number()
-      .int()
-      .min(0)
-      .optional()
-      .default(0)
-      .describe("Index of the first boards entry to return. Default: 0."),
+    offset: offset("boards", "nextOffset"),
   }),
   run: ({ path, pattern, max_depth, max_results, offset }, context) =>
     listBoards(
@@ -553,10 +572,10 @@ export const listBoardsTool = defineTool({
 
 export const getBoardOverviewTool = defineTool({
   name: "get_board_overview",
-  title: "Board overview",
+  title: "Get board overview",
   description: GET_BOARD_OVERVIEW_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
+  inputSchema: toolArguments({
     board: BOARD,
   }),
   run: ({ board }, context) => getDesignOverview(board, context),
@@ -564,10 +583,10 @@ export const getBoardOverviewTool = defineTool({
 
 export const queryBoardComponentTool = defineTool({
   name: "query_board_component",
-  title: "Board component by refdes",
+  title: "Query board component",
   description: QUERY_BOARD_COMPONENT_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
+  inputSchema: toolArguments({
     board: BOARD,
     refdes: z.string().describe("Exact component reference designator (e.g., 'U5', 'C10', 'R22')"),
     detail: z
@@ -582,10 +601,10 @@ export const queryBoardComponentTool = defineTool({
 
 export const queryBoardNetTool = defineTool({
   name: "query_board_net",
-  title: "Board nets by pattern",
+  title: "Query board nets",
   description: QUERY_BOARD_NET_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
+  inputSchema: toolArguments({
     board: BOARD,
     pattern: z
       .string()
@@ -599,7 +618,7 @@ export const queryBoardNetTool = defineTool({
         "'summary' (default) gives each net's routing per layer and its via counts. 'full' adds the net's copper: every track, via and pour with its points, capped."
       ),
     max_results: maxResults("matches"),
-    offset: offset("matches"),
+    offset: offset("matches", "nextOffset"),
   }),
   run: ({ board, pattern, detail, max_results, offset }, context) =>
     queryBoardNet(board, pattern, detail, { maxResults: max_results, offset }, context),
@@ -607,12 +626,12 @@ export const queryBoardNetTool = defineTool({
 
 export const queryBoardLayerTool = defineTool({
   name: "query_board_layer",
-  title: "Items on a board layer",
+  title: "Query board layer",
   description: QUERY_BOARD_LAYER_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
+  inputSchema: toolArguments({
     board: BOARD,
-    layer: z
+    pattern: z
       .string()
       .describe("Case-insensitive regex on layer names (e.g. '^TOP$', 'silkscreen', 'keepout')"),
     refdes: z.string().optional().describe("Only items drawn by this component (exact refdes)"),
@@ -627,18 +646,23 @@ export const queryBoardLayerTool = defineTool({
         "'summary' (default) gives counts and bounds per layer. 'full' adds one page of the items with their points and text; a page holds up to 1,000 points."
       ),
     max_results: maxResults("items"),
-    offset: offset("items"),
+    offset: offset("items", "nextOffset"),
   }),
-  run: ({ board, layer, refdes, within, detail, max_results, offset }, context) =>
-    queryLayer(board, layer, { refdes, within, detail, maxResults: max_results, offset }, context),
+  run: ({ board, pattern, refdes, within, detail, max_results, offset }, context) =>
+    queryLayer(
+      board,
+      pattern,
+      { refdes, within, detail, maxResults: max_results, offset },
+      context
+    ),
 });
 
 export const queryBoardFootprintTool = defineTool({
   name: "query_board_footprint",
-  title: "Board footprint and padstack definitions",
+  title: "Query board footprints",
   description: QUERY_BOARD_FOOTPRINT_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
+  inputSchema: toolArguments({
     board: BOARD,
     pattern: z
       .string()
@@ -652,7 +676,7 @@ export const queryBoardFootprintTool = defineTool({
         "'summary' (default) describes each definition. 'full' adds each footprint's pads and drawings, capped."
       ),
     max_results: maxResults("definitions"),
-    offset: offset("definitions"),
+    offset: offset("definitions", "nextOffset"),
   }),
   run: ({ board, pattern, detail, max_results, offset }, context) =>
     queryFootprint(board, pattern, detail, { maxResults: max_results, offset }, context),
@@ -660,19 +684,19 @@ export const queryBoardFootprintTool = defineTool({
 
 export const getBoardStackupTool = defineTool({
   name: "get_board_stackup",
-  title: "Board layer stackup",
+  title: "Get board stackup",
   description: GET_BOARD_STACKUP_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({ board: BOARD }),
+  inputSchema: toolArguments({ board: BOARD }),
   run: ({ board }, context) => queryStackup(board, context),
 });
 
 export const getBoardRulesTool = defineTool({
   name: "get_board_rules",
-  title: "Board design rules",
+  title: "Get board rules",
   description: GET_BOARD_RULES_DESCRIPTION,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
+  inputSchema: toolArguments({
     board: BOARD,
     section: z
       .string()
@@ -681,7 +705,7 @@ export const getBoardRulesTool = defineTool({
         "The section to return: 'defaults', 'netClasses', 'nets', 'diffPairs', 'matchGroups' or 'netProperties'. Omit for the count of each."
       ),
     max_results: maxResults("section"),
-    offset: offset("section"),
+    offset: offset("section", "nextOffset"),
   }),
   run: ({ board, section, max_results, offset }, context) =>
     queryRules(board, section, { maxResults: max_results, offset }, context),

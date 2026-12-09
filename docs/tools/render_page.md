@@ -14,11 +14,13 @@ Pass `focus` to crop to one part (a refdes) or to everything on one net, with a 
 
 Pages are read from Cadence OrCAD `.DSN` schematics, KiCad designs and Altium projects.
 
+The page is the drawing as saved, the same in every design variant, so the tool takes no `design_variant`.
+
 ## Input Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `design` | string | Yes | - | Path to a `.DSN` design, a KiCad `.kicad_pro` project or an Altium `.PrjPcb` project, as returned by `list_designs` |
+| `schematic` | string | Yes | - | Path to the schematic design, as returned by `list_schematics` |
 | `page` | string | Yes | - | The page as `list_pages` names it |
 | `focus` | string | No | - | A refdes or net name on the page: crop to that part, or to everything on that net. Omit for the whole page |
 | `output` | string | No | `<page>.png` | Command line only: the PNG path to write |
@@ -43,7 +45,7 @@ A whole page renders at about 180 pixels per inch of sheet width; a crop at 1,00
 
 **Error (nothing to focus on):**
 ```json
-{ "error": "'NOPE' is neither a part nor a net on page 'P1: PI'. Use get_page() to see what the page holds." }
+{ "error": "'NOPE' is neither a part nor a net on page 'P1: PI'. Use query_page() to see what the page holds." }
 ```
 
 ## Notes

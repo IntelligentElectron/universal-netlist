@@ -1,9 +1,9 @@
 /**
- * export_design: write one build of a design as Universal Netlist JSON
+ * export_schematic: write one build of a design as Universal Netlist JSON
  * (docs/schemas/universal-netlist.md).
  *
- *   universal-netlist export_design board.DSN --design_variant Fab-A
- *   universal-netlist export_design MyBoard.kicad_pro --output out/board.netlist.json
+ *   universal-netlist export_schematic board.DSN --design_variant Fab-A
+ *   universal-netlist export_schematic MyBoard.kicad_pro --output out/board.netlist.json
  *
  * It is a tool of the command line only. Its definition has a tool's shape, so
  * the command line parses its flags, prints its help and its JSON result, and
@@ -34,7 +34,13 @@ import {
 import { DEFAULT_VARIANT } from "../parsers/variants.js";
 import { resolvePath } from "../paths.js";
 import { loadNetlist } from "../service/load-netlist.js";
-import { DESIGN_VARIANT_ARGUMENT, WRITES_TO_DISK, defineTool } from "../tools/index.js";
+import {
+  DESIGN_VARIANT_ARGUMENT,
+  SCHEMATIC,
+  WRITES_TO_DISK,
+  defineTool,
+  toolArguments,
+} from "../tools/index.js";
 import type { ComponentDetails, ErrorResult, ParsedNetlist, PinEntry } from "../types.js";
 
 export const EXPORT_DESIGN_DESCRIPTION =
@@ -46,7 +52,7 @@ export const EXPORT_DESIGN_DESCRIPTION =
   "build. The written file is itself a design every tool reads. Command line only; the MCP " +
   "server does not offer it.";
 
-/** What export_design returns: the design it read, the build it wrote, and where. */
+/** What export_schematic returns: the design it read, the build it wrote, and where. */
 export interface ExportDesignResult {
   design: string;
   /** The build written: a declared variant's name, or `<Default>`. */
@@ -135,12 +141,12 @@ export const exportRefusal = (netlist: ParsedNetlist): string | undefined => {
 };
 
 export const exportDesignTool = defineTool({
-  name: "export_design",
-  title: "Export design as Universal Netlist JSON",
+  name: "export_schematic",
+  title: "Export schematic as Universal Netlist JSON",
   description: EXPORT_DESIGN_DESCRIPTION,
   annotations: WRITES_TO_DISK,
-  inputSchema: z.strictObject({
-    design: z.string().describe("Path to design file"),
+  inputSchema: toolArguments({
+    schematic: SCHEMATIC,
     output: z
       .string()
       .refine(isUniversalFile, "Universal Netlist output paths must end in .netlist.json")
@@ -151,7 +157,7 @@ export const exportDesignTool = defineTool({
     design_variant: DESIGN_VARIANT_ARGUMENT,
   }),
   run: async (args, context): Promise<ExportDesignResult | ErrorResult> => {
-    const designPath = resolvePath(args.design, context.root);
+    const designPath = resolvePath(args.schematic, context.root);
     const loaded = await loadNetlist(designPath, args.design_variant, context);
     if ("error" in loaded) return loaded;
     // A Universal Netlist keys parts by refdes and gives each pin one net.

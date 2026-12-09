@@ -109,7 +109,7 @@ All registered MCP tools are annotated as read-only and leave source designs unc
 A KiCad query may generate a temporary netlist, which is removed after reading.
 When you set `UNIVERSAL_NETLIST_OTEL_DIR`, telemetry is appended to files in that
 directory, readable only by your account. Commands you run by hand write to disk:
-`export_design` writes a `.netlist.json` file, and `update` replaces the standalone
+`export_schematic` writes a `.netlist.json` file, and `update` replaces the standalone
 binary. `uninstall` removes the standalone binary and the PATH entries in your shell
 profile; in the installer's `universal-netlist/bin/` directory it also removes a
 `telemetry.jsonl` an earlier version left beside `bin/`, and elsewhere it names the

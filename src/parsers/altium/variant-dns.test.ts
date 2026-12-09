@@ -30,7 +30,7 @@ const DNP = ["R23", "R24", "R25", "R26", "R40"];
 describe.skipIf(!hasProject)("Altium project variant DNP", () => {
   it("lists the design variant as the one build, with the vendor's fabrication flag", async () => {
     const listed = (await listDesigns({ searchPath: path.dirname(PROJECT) })) as ListDesignsResult;
-    expect(listed.designs).toEqual([
+    expect(listed.schematics).toEqual([
       {
         name: "BSPD_002",
         path: PROJECT,

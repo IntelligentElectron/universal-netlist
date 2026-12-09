@@ -1,4 +1,4 @@
-# query_xnet_by_pin_name
+# query_xnet_by_pin
 
 Get full XNET connectivity starting from a component pin.
 
@@ -10,11 +10,11 @@ Traces circuit connectivity starting from a specific component pin, traversing t
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `design` | string | Yes | - | Path to design file |
-| `pin_name` | string | Yes | - | Pin spec in `REFDES.PIN` format (e.g., `U2.10`, `U1.A5`) |
-| `skip_types` | string[] | No | `[]` | Component prefixes to exclude |
+| `schematic` | string | Yes | - | Path to the schematic design, as returned by `list_schematics` |
+| `pin` | string | Yes | - | Pin spec in `REFDES.PIN` format (e.g., `U2.10`, `U1.A5`) |
+| `skip_prefixes` | string[] | No | `[]` | Component prefixes to exclude |
 | `include_dns` | boolean | No | `false` | Include DNS components in the traversal; by default a DNS part is treated as absent from the board |
-| `design_variant` | string | Conditional | - | Design variant name from `list_designs`' `design_variants`. Required when the design records named variants, which are its only builds. `<Default>` (alias: `default`) is the one build of a design that records none |
+| `design_variant` | string | Conditional | - | Design variant name from `list_schematics`' `design_variants`. Required when the design records named variants, which are its only builds. `<Default>` (alias: `default`) is the one build of a design that records none |
 | `max_results` | integer | No | 50 | Max `components_by_mpn` entries to return |
 | `offset` | integer | No | 0 | Index of the first `components_by_mpn` entry to return, from `next_offset` |
 
@@ -53,10 +53,10 @@ Returns circuit traversal results starting from a pin. See [`AggregatedComponent
 Call:
 ```json
 {
-  "tool": "query_xnet_by_pin_name",
+  "tool": "query_xnet_by_pin",
   "arguments": {
-    "design": "PowerBoard/PowerBoard.PrjPcb",
-    "pin_name": "U5.PA9"
+    "schematic": "PowerBoard/PowerBoard.PrjPcb",
+    "pin": "U5.PA9"
   }
 }
 ```
@@ -150,7 +150,7 @@ Ground nets return massive results that are not useful, so pins connected to the
 
 ## Pin Name Format
 
-The `pin_name` parameter uses `REFDES.PIN` format:
+The `pin` parameter uses `REFDES.PIN` format:
 
 | Example | Description |
 |---------|-------------|
@@ -159,9 +159,9 @@ The `pin_name` parameter uses `REFDES.PIN` format:
 | `R10.1` | Resistor R10, pin 1 |
 | `J1.3` | Connector J1, pin 3 |
 
-## Comparison with query_xnet_by_net_name
+## Comparison with query_xnet_by_net
 
-| Aspect | query_xnet_by_pin_name | query_xnet_by_net_name |
+| Aspect | query_xnet_by_pin | query_xnet_by_net |
 |--------|------------------------|------------------------|
 | Starting point | Component pin | Net name |
 | Response includes | `net` field with connected net | No `net` field |
@@ -173,7 +173,7 @@ The `pin_name` parameter uses `REFDES.PIN` format:
 - The `net` field shows what net the pin connects to
 - Components without MPN are named once in `component_notes` (see [`ComponentNote`](../schemas/shared-types.md#componentnote))
 - NC (No Connect) pins return an empty circuit with `circuit_hash: "nc-REFDES.PIN"`
-- Same traversal rules as `query_xnet_by_net_name`, including DNS handling: a DNS part is treated as absent from the board unless `include_dns: true`
+- Same traversal rules as `query_xnet_by_net`, including DNS handling: a DNS part is treated as absent from the board unless `include_dns: true`
 - `design_variant` names the assembly the result describes. A design that records named variants requires it on every call; those variants are its only builds and `<Default>` is refused on it. `<Default>` (alias `default`) is the one build of a design that records no variant, the design with every part's own Do Not Stuff state
 - A component group the selected design variant substitutes for the base part carries `alternate_part: true`
 

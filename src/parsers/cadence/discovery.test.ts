@@ -377,7 +377,7 @@ describe("Cadence Discovery - Subtree Scoped Matching", () => {
       expect(a?.error).toBeUndefined();
 
       // findCadenceDatFiles must reach the same conclusion, or the query path
-      // serves a circuit list_designs says the design does not have.
+      // serves a circuit list_schematics says the design does not have.
       const direct = await findCadenceDatFiles(join(projectDir, "BOARD_B.DSN"));
       expect(direct.pstxnet).toBeNull();
     });
@@ -449,7 +449,7 @@ describe("Cadence Discovery - Subtree Scoped Matching", () => {
 
     it("should not hand a design a netlist a design above it claims", async () => {
       // findCadenceDatFiles walks from the design's own directory, so a rival in
-      // an ancestor directory is invisible to it while list_designs, walking from
+      // an ancestor directory is invisible to it while list_schematics, walking from
       // the root it was given, can see it. Answering anyway served INNER's every
       // query from shared.DSN's circuit, with no error.
       await createDesign(join(testDir, "shared.DSN"));
@@ -482,7 +482,7 @@ describe("Cadence Discovery - Subtree Scoped Matching", () => {
     });
 
     it("should resolve a pstxnet.dat path to its own directory", async () => {
-      // list_designs hands out the pstxnet.dat for any design that has one, so
+      // list_schematics hands out the pstxnet.dat for any design that has one, so
       // this is the path queries actually arrive with.
       const projectDir = join(testDir, "project");
       await createDesign(join(projectDir, "BOARD.DSN"));
@@ -527,7 +527,7 @@ describe("Cadence Discovery - Subtree Scoped Matching", () => {
       const live = designs.find((d) => d.format === "cadence-cis");
 
       expect(live?.datFiles?.pstxnet).toContain("BOARD_netlist");
-      // list_designs and findCadenceDatFiles must not disagree for one design.
+      // list_schematics and findCadenceDatFiles must not disagree for one design.
       const direct = await findCadenceDatFiles(join(projectDir, "BOARD.DSN"));
       expect(direct.pstxnet).toBe(live?.datFiles?.pstxnet);
     });

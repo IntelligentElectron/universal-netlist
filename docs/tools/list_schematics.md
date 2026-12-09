@@ -1,4 +1,4 @@
-# list_designs
+# list_schematics
 
 List all design projects in a directory.
 
@@ -21,10 +21,10 @@ Every design reports one path to query. For Cadence, it is the `.DSN` schematic,
 | `path` | string | No | Current working directory | Path to directory to search |
 | `pattern` | string | No | `".*"` | Regex pattern to filter design names |
 | `max_depth` | integer | No | Unlimited | Max directory recursion depth (0 = no recursion) |
-| `max_results` | integer | No | 50 | Max `designs` entries to return |
-| `offset` | integer | No | 0 | Index of the first `designs` entry to return, from `next_offset` |
+| `max_results` | integer | No | 50 | Max `schematics` entries to return |
+| `offset` | integer | No | 0 | Index of the first `schematics` entry to return, from `next_offset` |
 
-`designs` is paged. When a page does not hold every entry, `notes` says which entries it holds, and `next_offset` is the offset of the next page while more remain.
+`schematics` is paged. When a page does not hold every entry, `notes` says which entries it holds, and `next_offset` is the offset of the next page while more remain.
 
 ## Response Schema
 
@@ -39,7 +39,7 @@ Returns the directory searched, the designs found in it, and notes about the sea
       "type": "string",
       "description": "Absolute directory the search ran in"
     },
-    "designs": {
+    "schematics": {
       "type": "array",
       "items": {
         "type": "object",
@@ -92,7 +92,7 @@ Returns the directory searched, the designs found in it, and notes about the sea
       "description": "Present when no directory was named, or when the result is one page of a longer list"
     }
   },
-  "required": ["root", "designs"]
+  "required": ["root", "schematics"]
 }
 ```
 
@@ -105,7 +105,7 @@ Returns the directory searched, the designs found in it, and notes about the sea
 Call:
 ```json
 {
-  "tool": "list_designs",
+  "tool": "list_schematics",
   "arguments": {
     "path": "."
   }
@@ -116,7 +116,7 @@ Response:
 ```json
 {
   "root": "/home/user/designs",
-  "designs": [
+  "schematics": [
     {
       "name": "PowerBoard",
       "path": "PowerBoard/PowerBoard.PrjPcb",
@@ -164,7 +164,7 @@ Response:
 - `path` is always the recommended path to pass to other tools
 - Skip a design marked `unsupported: true`: every query on it returns its `error`, for example `OrCAD design saved in an older Capture format (Library stream version 2.0), which universal-netlist cannot read; it reads version 3 and later. Open the design in a newer OrCAD Capture and save it, then read it again.`
 - Generating a netlist is not a step towards querying a Cadence design. Every tool reads the `.DSN` directly, on every platform
-- Read `design_variants` before querying a design. A design that lists a native variant requires `design_variant` on every query, one of the listed names; `<Default>` is refused on it. A query that omits it returns an error such as `Design 'BSPD_002.PrjPcb' defines design variants ['BSPD-DNP']. Pass design_variant as one of those names; they are the only builds it records. list_designs() reports them under design_variants.`
+- Read `design_variants` before querying a design. A design that lists a native variant requires `design_variant` on every query, one of the listed names; `<Default>` is refused on it. A query that omits it returns an error such as `Design 'BSPD_002.PrjPcb' defines design variants ['BSPD-DNP']. Pass design_variant as one of those names; they are the only builds it records. list_schematics() reports them under design_variants.`
 - `fabrication` is present on native entries where the vendor records a build flag: Altium's `AllowFabrication` per variant, and `true` on every Cadence CIS BOM variant. KiCad entries carry no such flag
 - For KiCad designs, `path` is the `.kicad_pro`. The committed `.net` export is used when present, otherwise `kicad-cli` generates one; a named variant is then applied from KiCad 10's per-instance variant blocks (`dnp` and field overrides) in the schematic, so no manual export step is needed
 - For Universal Netlist designs, `name` is the file basename without `.netlist.json`

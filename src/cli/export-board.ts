@@ -4,7 +4,7 @@
  *   universal-netlist export_board board.brd
  *   universal-netlist export_board MyBoard.kicad_pcb --output out/board.board.json
  *
- * A tool of the command line only, as export_design is: it has a tool's shape, so the
+ * A tool of the command line only, as export_schematic is: it has a tool's shape, so the
  * command line parses its flags, prints its help and its JSON result and sets its exit
  * code as for a registry tool, and the MCP server never offers it.
  *
@@ -19,7 +19,7 @@ import { boardName } from "../boards/discovery.js";
 import { loadBoard } from "../boards/load.js";
 import { isUniversalBoardFile, serializeUniversalBoard } from "../boards/universal-board.js";
 import { resolvePath } from "../paths.js";
-import { WRITES_TO_DISK, defineTool } from "../tools/index.js";
+import { BOARD, WRITES_TO_DISK, defineTool, toolArguments } from "../tools/index.js";
 import type { ErrorResult } from "../types.js";
 
 export const EXPORT_BOARD_DESCRIPTION =
@@ -42,8 +42,8 @@ export const exportBoardTool = defineTool({
   title: "Export board as Universal Board JSON",
   description: EXPORT_BOARD_DESCRIPTION,
   annotations: WRITES_TO_DISK,
-  inputSchema: z.strictObject({
-    board: z.string().describe("Path to the board file"),
+  inputSchema: toolArguments({
+    board: BOARD,
     output: z
       .string()
       .refine(isUniversalBoardFile, "Universal Board output paths must end in .board.json")

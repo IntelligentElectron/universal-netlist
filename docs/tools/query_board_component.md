@@ -12,7 +12,7 @@ Positions are in micrometres. `rotation` is in degrees counterclockwise seen fro
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `board` | string | Yes | - | Path to the board file |
+| `board` | string | Yes | - | Path to the board, as returned by `list_boards` |
 | `refdes` | string | Yes | - | Exact reference designator (e.g. `U5`, `C10`) |
 | `detail` | `"summary"` \| `"full"` | No | `"summary"` | `"full"` adds every pad with its position, capped at 300 |
 

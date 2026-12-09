@@ -10,8 +10,8 @@ Returns all net names defined in the design, sorted alphabetically. Use this to 
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `design` | string | Yes | - | Path to design file |
-| `design_variant` | string | Conditional | - | Design variant name from `list_designs`' `design_variants`. Required when the design records named variants, which are its only builds. `<Default>` (alias: `default`) is the one build of a design that records none |
+| `schematic` | string | Yes | - | Path to the schematic design, as returned by `list_schematics` |
+| `design_variant` | string | Conditional | - | Design variant name from `list_schematics`' `design_variants`. Required when the design records named variants, which are its only builds. `<Default>` (alias: `default`) is the one build of a design that records none |
 | `max_results` | integer | No | 50 | Max `nets` entries to return |
 | `offset` | integer | No | 0 | Index of the first `nets` entry to return, from `next_offset` |
 
@@ -52,7 +52,7 @@ Call:
 {
   "tool": "list_nets",
   "arguments": {
-    "design": "PowerBoard/PowerBoard.PrjPcb"
+    "schematic": "PowerBoard/PowerBoard.PrjPcb"
   }
 }
 ```

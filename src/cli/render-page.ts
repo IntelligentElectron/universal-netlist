@@ -8,7 +8,7 @@ import path from "node:path";
 import { z } from "zod";
 import { RENDER_PAGE_DESCRIPTION } from "../descriptions.js";
 import { renderPage } from "../service/tools/render-page.js";
-import { defineTool, READ_ONLY, RENDER_PAGE_ARGUMENTS } from "../tools/index.js";
+import { defineTool, READ_ONLY, RENDER_PAGE_ARGUMENTS, toolArguments } from "../tools/index.js";
 import { resolvePath } from "../paths.js";
 
 /** A file name from a page name: the characters a file system takes, with `_` for the rest. */
@@ -25,15 +25,15 @@ export const renderPageCliTool = defineTool({
   title: "Render page",
   description: `${RENDER_PAGE_DESCRIPTION} On the command line the PNG is written to --output.`,
   annotations: READ_ONLY,
-  inputSchema: z.strictObject({
+  inputSchema: toolArguments({
     ...RENDER_PAGE_ARGUMENTS,
     output: z
       .string()
       .optional()
       .describe("PNG path to write. Default: <page>.png in the working directory"),
   }),
-  run: async ({ design, page, focus, output }, context) => {
-    const result = await renderPage(design, page, focus, context);
+  run: async ({ schematic, page, focus, output }, context) => {
+    const result = await renderPage(schematic, page, focus, context);
     if ("error" in result) return result;
     const { image, ...rest } = result;
     const file = path.resolve(output ? resolvePath(output, context.root) : fileNameOf(result.page));

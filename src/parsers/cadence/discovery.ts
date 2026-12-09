@@ -603,14 +603,14 @@ export const findCadenceDatFiles = async (designFilePath: string): Promise<Caden
 
   // Run the same assignment discoverCadenceDesigns runs, and read this design's
   // answer out of it. Re-deriving the choice here let the two disagree: this
-  // function once returned a netlist for a design that list_designs had
+  // function once returned a netlist for a design that list_schematics had
   // correctly left unmatched, and every query then answered about that design
   // with a neighbour's circuit.
   //
   // Same scope, same answer. The scopes are not always the same: this walk
-  // starts at the design's directory and is unbounded, while list_designs walks
+  // starts at the design's directory and is unbounded, while list_schematics walks
   // from the root it was given and honours max_depth. Queries arrive with the
-  // path list_designs handed out, which for a design that has a netlist is the
+  // path list_schematics handed out, which for a design that has a netlist is the
   // pstxnet.dat itself and is resolved exactly below, so the two only diverge
   // when a caller names a .cpm directly under a narrowed max_depth.
   const self = findDesignFile(designFiles, normalizedPath);
@@ -631,7 +631,7 @@ export const findCadenceDatFiles = async (designFilePath: string): Promise<Caden
     return outranked ? nothing : filesOf(assigned);
   }
 
-  // The caller named a dat file rather than a design: list_designs hands out
+  // The caller named a dat file rather than a design: list_schematics hands out
   // pstxnet.dat for any design that has one, and that is the path queries then
   // arrive with. Its own directory is the answer, and saying so directly avoids
   // the scoring fallback that used to sit here, which could reach past it to a

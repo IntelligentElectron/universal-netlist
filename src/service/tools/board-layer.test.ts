@@ -91,7 +91,7 @@ describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => 
     expect(r.itemCount).toBe(6454);
     expect(r.items!.length).toBeGreaterThan(0);
     expect(r.items!.length).toBeLessThanOrEqual(50);
-    expect(r.next_offset).toBe(r.items!.length);
+    expect(r.nextOffset).toBe(r.items!.length);
     expect(r.notes).toEqual([
       `items shows entries 1-${r.items!.length} of 6454. Pass offset=${r.items!.length} for the next page.`,
     ]);
@@ -107,7 +107,7 @@ describe.skipIf(!existsSync(BBB))("query_board_layer on an Allegro .brd", () => 
     // all 65 items in one page: a pour with more points than a page holds comes without them
     expect(copper.itemCount).toBe(65);
     expect(copper.items).toHaveLength(65);
-    expect(copper.next_offset).toBeUndefined();
+    expect(copper.nextOffset).toBeUndefined();
     const plane = copper.items!.find((i) => i.kind === "pour" && "pointCount" in i)!;
     expect(plane).toMatchObject({ kind: "pour", truncated: true });
     expect(plane).not.toHaveProperty("points");
@@ -180,7 +180,7 @@ describe.skipIf(!existsSync(LAUNCHXL))("query_board_layer pages", () => {
         offset,
       })) as LayerQueryResult;
       seen.push(...page.items!);
-      offset = page.next_offset;
+      offset = page.nextOffset;
     }
     const whole = (await queryLayer(LAUNCHXL, "^L2$", {
       detail: "full",

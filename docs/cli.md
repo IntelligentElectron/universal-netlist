@@ -1,6 +1,6 @@
 # Command Line
 
-The `universal-netlist` binary is an MCP server: an MCP client runs it with no command and speaks to it over stdio. Run by hand with no command, it prints how to set that up instead of serving. Everything else it can do is a command, and every MCP tool is one too; see [Query tools](#query-tools). One tool, [`export_design`](#export_design), is offered by the command line only. Every command is accepted as a word (`universal-netlist update`) and as a flag (`universal-netlist --update`); the pages below use the word form.
+The `universal-netlist` binary is an MCP server: an MCP client runs it with no command and speaks to it over stdio. Run by hand with no command, it prints how to set that up instead of serving. Everything else it can do is a command, and every MCP tool is one too; see [Query tools](#query-tools). One tool, [`export_schematic`](#export_schematic), is offered by the command line only. Every command is accepted as a word (`universal-netlist update`) and as a flag (`universal-netlist --update`); the pages below use the word form.
 
 ```
 Usage: universal-netlist [options] [command]
@@ -14,7 +14,7 @@ Commands:
   uninstall            Remove the binary and its PATH entries
   <tool> [design or board] --flag value ...
                        Run a tool and print its JSON result: any MCP tool, or
-                       export_design or export_board (command line only)
+                       export_schematic or export_board (command line only)
 ```
 
 ## Query tools
@@ -24,16 +24,16 @@ universal-netlist <tool> [design or board] --flag value ...
 universal-netlist <tool> --help
 ```
 
-Every MCP tool is a command under its own name, for a shell or an agent without MCP: `list_designs`, `search_nets`, `query_xnet_by_net_name` and the rest (`universal-netlist --help` lists them). [`export_design`](#export_design) and [`export_board`](#export_board) are tools of the command line only, and take their flags the same way. Each call is stateless and self-contained: it names the design, and prints one result.
+Every MCP tool is a command under its own name, for a shell or an agent without MCP: `list_schematics`, `search_nets`, `query_xnet_by_net` and the rest (`universal-netlist --help` lists them). [`export_schematic`](#export_schematic) and [`export_board`](#export_board) are tools of the command line only, and take their flags the same way. Each call is stateless and self-contained: it names the design, and prints one result.
 
 The flags are the tool's arguments, built from the same schema the MCP server registers, so the names, defaults and checks are the same:
 
 | Argument kind | Written as |
 |---------------|------------|
-| text or number | `--net_name SPI_CLK` or `--net_name=SPI_CLK`. A value starting with a dash needs `=`: `--net_name=-12V` |
+| text or number | `--net SPI_CLK` or `--net=SPI_CLK`. A value starting with a dash needs `=`: `--net=-12V` |
 | boolean | `--include_dns` alone is true; `--include_dns false` or `--include_dns=false` |
-| list | the flag repeated: `--skip_types C --skip_types L` |
-| `design` | `--design board.DSN`, or the first argument: `universal-netlist search_nets board.DSN --pattern '^V'` |
+| list | the flag repeated: `--skip_prefixes C --skip_prefixes L` |
+| `schematic` | `--schematic board.DSN`, or the first argument: `universal-netlist search_nets board.DSN --pattern '^V'` |
 | `board` | `--board board.brd`, or the first argument: `universal-netlist query_board_net board.brd --pattern '^VCC'` |
 
 The result is the tool's JSON on stdout: indented on a terminal, one compact line otherwise.
@@ -50,22 +50,22 @@ Each call is a new process, so its parse ends with it. `--cache`, `UNIVERSAL_NET
 
 The rules are golden decision tables: [flag parsing](decision-tables/query-cli/flag.rules.md), [the positional design](decision-tables/query-cli/positional.rules.md) and [exit codes](decision-tables/query-cli/exit.rules.md).
 
-## export_design
+## export_schematic
 
 ```bash
-universal-netlist export_design <design> [--output <path>] [--design_variant <name>]
-universal-netlist export_design --help
+universal-netlist export_schematic <design> [--output <path>] [--design_variant <name>]
+universal-netlist export_schematic --help
 ```
 
-Writes one build of a design as a `.netlist.json` file in the [Universal Netlist schema](schemas/universal-netlist.md), for a program that post-processes the whole netlist: a script, a diff between revisions or builds, another tool. To answer a question about a design, use the query tools; they read the design directly and return only what was asked. `export_design` is a tool of the command line only: the MCP server does not offer it.
+Writes one build of a design as a `.netlist.json` file in the [Universal Netlist schema](schemas/universal-netlist.md), for a program that post-processes the whole netlist: a script, a diff between revisions or builds, another tool. To answer a question about a design, use the query tools; they read the design directly and return only what was asked. `export_schematic` is a tool of the command line only: the MCP server does not offer it.
 
 It is a tool like the query tools, so it parses its flags, prints its help and result, and exits by the same rules (see [Query tools](#query-tools)):
 
 | Flag | Meaning |
 |------|---------|
-| `--design` | Any file the server reads: a Cadence `.DSN`, an Altium `.PrjPcb`, a KiCad `.kicad_pro`, or a Universal Netlist `.netlist.json` itself. May be the first argument instead |
+| `--schematic` | Any file the server reads: a Cadence `.DSN`, an Altium `.PrjPcb`, a KiCad `.kicad_pro`, or a Universal Netlist `.netlist.json` itself. May be the first argument instead |
 | `--output` | Where to write. It must end in `.netlist.json`. Default: `<design name>.netlist.json` in the working directory |
-| `--design_variant` | The build to export, by the rule every query applies: required when the design defines named variants, which are the only builds it records, and one of the names `list_designs` reports. `<Default>` is refused on such a design. Optional for a design without variants, whose base build is exported |
+| `--design_variant` | The build to export, by the rule every query applies: required when the design defines named variants, which are the only builds it records, and one of the names `list_schematics` reports. `<Default>` is refused on such a design. Optional for a design without variants, whose base build is exported |
 
 Each part's `dns` flag is its Do Not Stuff state in the exported build, and the variant's substitutions replace the base part's fields. The file records the variant in `metadata.designVariant`; a base build records none. The document also carries `universalNetlistSchemaVersion` (currently `3`), a UTC generation time, a verified SHA-256 over `nets` and `components` together, and native or vendor provenance. Re-exporting a Universal Netlist preserves its origin and its variant.
 
@@ -77,16 +77,16 @@ The result names the design, the build written and the absolute path written:
 
 A design in which one reference designator names several different parts, or one part draws a section more than once, is refused with an error naming each: a Universal Netlist keys parts by reference designator. `run_erc` lists them under `refdes.duplicate` and `refdes.section_repeated`.
 
-The written file is itself a design: `list_designs` finds it, and every tool reads it. A file that records a variant lists that one name under `design_variants`, and queries of it name it with `design_variant`, as queries of its source do.
+The written file is itself a design: `list_schematics` finds it, and every tool reads it. A file that records a variant lists that one name under `design_variants`, and queries of it name it with `design_variant`, as queries of its source do.
 
 ```bash
-universal-netlist export_design MyBoard.kicad_pro                   # writes ./MyBoard.netlist.json
-universal-netlist export_design MyBoard.DSN --design_variant Fab-A --output out/board.netlist.json
+universal-netlist export_schematic MyBoard.kicad_pro                   # writes ./MyBoard.netlist.json
+universal-netlist export_schematic MyBoard.DSN --design_variant Fab-A --output out/board.netlist.json
 ```
 
 A design that does not load, or a missing or unknown variant, exits 1 with the reason in the result's `error`, and nothing is written. An unknown flag, a second path or an output path without `.netlist.json` exits 2. A password-protected OrCAD design reads its password from the environment; see [Password-protected OrCAD designs](password-protected-designs.md).
 
-Through v1.13.2 this was the `export-json` command, which took the output as a second path and ignored `--design_variant`. `export-json` now exits 2 with a message naming `export_design`.
+Through v1.13.2 this was the `export-json` command, which took the output as a second path and ignored `--design_variant`. `export-json` now exits 2 with a message naming `export_schematic`.
 
 ## export_board
 
@@ -97,7 +97,7 @@ universal-netlist export_board --help
 
 Writes a board as a `.board.json` file in the [Universal Board schema](schemas/universal-board.md), for a program that post-processes the whole board: a script, a diff between revisions, a renderer, another tool. To answer a question about a board, use the board tools; they read the board directly and return only what was asked. `export_board` is a tool of the command line only: the MCP server does not offer it.
 
-It takes its flags, prints its help and result, and exits as [`export_design`](#export_design) does:
+It takes its flags, prints its help and result, and exits as [`export_schematic`](#export_schematic) does:
 
 | Flag | Meaning |
 |------|---------|

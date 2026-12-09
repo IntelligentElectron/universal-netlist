@@ -2,7 +2,7 @@
  * End to end: a Universal Netlist JSON file is a design every tool serves.
  *
  * Runs the MCP server in memory and drives it through the client, so the path
- * under test is the one an agent uses: list_designs finds the file, and the
+ * under test is the one an agent uses: list_schematics finds the file, and the
  * query tools and run_erc read it. The golden files are Universal Netlists
  * written by the EDA parsers, so every one of them must load through the
  * handler unchanged, and a KiCad design exported to JSON must answer every
@@ -43,12 +43,12 @@ beforeAll(async () => {
 });
 
 describe("a Universal Netlist file as a design", () => {
-  it("list_designs finds it, reports the broken one with its error, and skips non-netlists", async () => {
-    const result = (await call("list_designs", { path: UNIVERSAL })) as {
-      designs: Array<{ name: string; path: string; error?: string }>;
+  it("list_schematics finds it, reports the broken one with its error, and skips non-netlists", async () => {
+    const result = (await call("list_schematics", { path: UNIVERSAL })) as {
+      schematics: Array<{ name: string; path: string; error?: string }>;
     };
     const coreOnly = [{ name: "<Default>", is_default: true }];
-    expect(result.designs).toEqual([
+    expect(result.schematics).toEqual([
       { name: "demo-board", path: DEMO, design_variants: coreOnly },
       {
         name: "malformed",
@@ -72,8 +72,19 @@ describe("a Universal Netlist file as a design", () => {
     ]);
   });
 
+  it("refuses an argument the tool does not have over MCP, with the arguments it has", async () => {
+    const result = (await client.callTool({
+      name: "list_nets",
+      arguments: { schematic: DEMO, nope: 1 },
+    })) as ToolResult;
+    expect(result.isError).toBe(true);
+    expect(result.content?.[0]?.text).toContain(
+      'Unrecognized key: "nope". The arguments are: schematic (required), design_variant, max_results, offset.'
+    );
+  });
+
   it("run_erc runs every rule on it", async () => {
-    const result = await call("run_erc", { design: DEMO });
+    const result = await call("run_erc", { schematic: DEMO });
     expect(result).toEqual({
       design: DEMO,
       design_variant: "<Default>",
@@ -107,7 +118,7 @@ describe("a Universal Netlist file as a design", () => {
   });
 
   it("run_erc with include_dns counts the do-not-stuff part as present", async () => {
-    const result = (await call("run_erc", { design: DEMO, include_dns: true })) as {
+    const result = (await call("run_erc", { schematic: DEMO, include_dns: true })) as {
       errors?: Record<string, unknown>;
       skipped?: unknown;
     };
@@ -116,7 +127,7 @@ describe("a Universal Netlist file as a design", () => {
   });
 
   it("query_component reads named pins, dns, and the normalized unconnected pin", async () => {
-    const u2 = (await call("query_component", { design: DEMO, refdes: "U2" })) as {
+    const u2 = (await call("query_component", { schematic: DEMO, refdes: "U2" })) as {
       refdes: string;
       mpn?: string;
       pins: Record<string, unknown>;
@@ -126,12 +137,14 @@ describe("a Universal Netlist file as a design", () => {
     expect(u2.pins["1"]).toEqual({ name: "VDD", net: "PP3V3" });
     expect(u2.pins["8"]).toEqual({ name: "PA2", net: "NC" });
 
-    const d1 = (await call("query_component", { design: DEMO, refdes: "D1" })) as { dns?: boolean };
+    const d1 = (await call("query_component", { schematic: DEMO, refdes: "D1" })) as {
+      dns?: boolean;
+    };
     expect(d1.dns).toBe(true);
   });
 
-  it("list_components, search_nets, and query_xnet_by_pin_name read it", async () => {
-    const caps = (await call("list_components", { design: DEMO, type: "C" })) as {
+  it("list_components, search_nets, and query_xnet_by_pin read it", async () => {
+    const caps = (await call("list_components", { schematic: DEMO, prefix: "C" })) as {
       components?: unknown;
       error?: string;
     };
@@ -139,12 +152,12 @@ describe("a Universal Netlist file as a design", () => {
     expect(JSON.stringify(caps)).toContain("C1");
     expect(JSON.stringify(caps)).toContain("C2");
 
-    const rails = (await call("search_nets", { design: DEMO, pattern: "^PP" })) as {
+    const rails = (await call("search_nets", { schematic: DEMO, pattern: "^PP" })) as {
       results: Record<string, string[]>;
     };
     expect([...rails.results["demo-board"]].sort()).toEqual(["PP3V3", "PP5V"]);
 
-    const xnet = (await call("query_xnet_by_pin_name", { design: DEMO, pin_name: "U2.5" })) as {
+    const xnet = (await call("query_xnet_by_pin", { schematic: DEMO, pin: "U2.5" })) as {
       error?: string;
       starting_point?: string;
       net?: string;
@@ -156,7 +169,7 @@ describe("a Universal Netlist file as a design", () => {
 
   it("a tool on a broken file reports the defect", async () => {
     const result = (await call("run_erc", {
-      design: path.join(UNIVERSAL, "broken", "pin-on-other-net.netlist.json"),
+      schematic: path.join(UNIVERSAL, "broken", "pin-on-other-net.netlist.json"),
     })) as { error?: string };
     expect(result.error).toBe(
       "pin-on-other-net.netlist.json: net 'VCC' lists C1.1, but C1.1 is on 'GND'"
@@ -165,21 +178,21 @@ describe("a Universal Netlist file as a design", () => {
 
   it("does not treat an ordinary .json file as a design", async () => {
     const ordinary = (await call("run_erc", {
-      design: path.join(UNIVERSAL, "not-a-netlist.json"),
+      schematic: path.join(UNIVERSAL, "not-a-netlist.json"),
     })) as {
       error?: string;
     };
     expect(ordinary.error).toContain("Unsupported design file format '.json'");
 
     const unsigned = (await call("run_erc", {
-      design: path.join(UNIVERSAL, "unsigned.netlist.json"),
+      schematic: path.join(UNIVERSAL, "unsigned.netlist.json"),
     })) as {
       error?: string;
     };
     expect(unsigned.error).toContain("missing `universalNetlistSchemaVersion`");
 
     const malformed = (await call("run_erc", {
-      design: path.join(UNIVERSAL, "malformed.netlist.json"),
+      schematic: path.join(UNIVERSAL, "malformed.netlist.json"),
     })) as {
       error?: string;
     };
@@ -226,7 +239,7 @@ describe.skipIf(!hasFixtures)("a KiCad design exported to JSON answers like its 
   beforeAll(async () => {
     dir = await mkdtemp(path.join(os.tmpdir(), "universal-roundtrip-"));
     exported = path.join(dir, "OpenMD.netlist.json");
-    // What `export_design` writes: the parsed design in the versioned file envelope.
+    // What `export_schematic` writes: the parsed design in the versioned file envelope.
     await writeFile(exported, serializeUniversalNetlist(await parseDesign(source)));
   });
 
@@ -240,25 +253,25 @@ describe.skipIf(!hasFixtures)("a KiCad design exported to JSON answers like its 
   };
 
   it("run_erc", async () => {
-    expect(strip(await call("run_erc", { design: exported }))).toEqual(
-      strip(await call("run_erc", { design: source }))
+    expect(strip(await call("run_erc", { schematic: exported }))).toEqual(
+      strip(await call("run_erc", { schematic: source }))
     );
   });
 
   it("query_component and list_components", async () => {
-    expect(await call("query_component", { design: exported, refdes: "U1" })).toEqual(
-      await call("query_component", { design: source, refdes: "U1" })
+    expect(await call("query_component", { schematic: exported, refdes: "U1" })).toEqual(
+      await call("query_component", { schematic: source, refdes: "U1" })
     );
-    expect(strip(await call("list_components", { design: exported, type: "C" }))).toEqual(
-      strip(await call("list_components", { design: source, type: "C" }))
+    expect(strip(await call("list_components", { schematic: exported, prefix: "C" }))).toEqual(
+      strip(await call("list_components", { schematic: source, prefix: "C" }))
     );
   });
 
-  it("query_xnet_by_net_name", async () => {
-    const nets = (await call("list_nets", { design: source })) as { nets: string[] };
+  it("query_xnet_by_net", async () => {
+    const nets = (await call("list_nets", { schematic: source })) as { nets: string[] };
     const net = nets.nets.find((n) => !/^(GND|\+|VCC|VDD)/.test(n)) ?? nets.nets[0];
-    expect(
-      strip(await call("query_xnet_by_net_name", { design: exported, net_name: net }))
-    ).toEqual(strip(await call("query_xnet_by_net_name", { design: source, net_name: net })));
+    expect(strip(await call("query_xnet_by_net", { schematic: exported, net }))).toEqual(
+      strip(await call("query_xnet_by_net", { schematic: source, net }))
+    );
   });
 });

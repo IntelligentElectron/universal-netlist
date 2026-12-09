@@ -445,7 +445,7 @@ export const instrumentTool = async <R>(
     ...(request?.id !== undefined ? { "jsonrpc.request.id": request.id } : {}),
     ...(request?.sessionId ? { "mcp.session.id": request.sessionId } : {}),
   };
-  const design = designPathAttribute(args.design, process.env, OTEL_BUILD_DEFAULTS);
+  const design = designPathAttribute(args.schematic, process.env, OTEL_BUILD_DEFAULTS);
   const capture = toolArgsCapture(process.env);
   const tracer = trace.getTracer(INSTRUMENTATION_NAME);
   return tracer.startActiveSpan(

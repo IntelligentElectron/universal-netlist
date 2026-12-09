@@ -21,21 +21,21 @@ Supported formats:
 
 ## Example Workflow
 
-1. \`list_designs\` first: each design's path and \`design_variants\`
+1. \`list_schematics\` first: each design's path and \`design_variants\`
 2. \`search_nets\` and \`search_components_by_*\` to find things by pattern
 3. \`query_component\` and \`query_xnet_*\` for detail and connectivity
 4. \`run_erc\` for electrical rule checks
-5. \`list_pages\` and \`get_page\` to read a page as drawn; \`render_page\` to see it as an image
+5. \`list_pages\` and \`query_page\` to read a page as drawn; \`render_page\` to see it as an image
 
 ## Board Workflow
 
-Board tools take a board file in \`board\`, schematic tools a design in \`design\`. \`list_boards\` finds them; then \`get_board_overview\`, \`get_board_stackup\`, \`get_board_rules\`, \`query_board_*\`. Lengths are in micrometres.
+Board tools take a board in \`board\`, schematic tools a schematic in \`schematic\`. \`list_boards\` finds boards; \`get_board_overview\`, \`get_board_stackup\`, \`get_board_rules\`, \`query_board_*\`. Lengths are in micrometres.
 
 ## Conventions
 
-- Read designs only through these tools. The \`universal-netlist\` binary is this server; its command line is for agents without MCP, so do not run it from a shell
+- Read designs only through these tools. The \`universal-netlist\` binary is this server; its command line is for agents without MCP; do not run it from a shell
 - Pass absolute paths: a relative one resolves against this process's working directory, which a plugin may set to its own folder
-- Every result echoes one \`design_variant\`. A design with named variants requires one of the names \`list_designs\` lists on every query and refuses \`<Default>\`; a design with none has one build, \`<Default>\` (alias \`default\`), with each part's own Do Not Stuff state
+- Every result echoes one \`design_variant\`. A design with named variants requires one of the names \`list_schematics\` lists on every query and refuses \`<Default>\`; a design with none has one build, \`<Default>\` (alias \`default\`), with each part's own Do Not Stuff state
 - DNS (Do Not Stuff) parts are flagged \`dns: true\`: listing and search include them, traversal and ERC only with \`include_dns=true\`
 - A variant's substitute part is flagged \`alternate_part: true\`
 - A result with an \`error\` field failed; its message names the tool that finds what you wanted
@@ -57,7 +57,7 @@ tool instead of searching the filesystem.
 
 \`path\` is optional. Omitted or blank, it searches the server's working directory, so \
 check \`root\` for the directory actually searched. A misspelled argument name is refused \
-with an error naming it. ${paged("designs")}
+with an error naming it. ${paged("schematics")}
 
 \`design_variants\` lists each design's builds: its native variants (Altium, Cadence CIS, \
 KiCad; \`fabrication\` where the vendor marks one a build assembly), or \`<Default>\` alone \
@@ -74,8 +74,8 @@ older Capture format); \`error\` says why and what to do, and every query on it 
 error, so do not query it.`;
 
 export const LIST_COMPONENTS_DESCRIPTION = `\
-List components of a specific type in a design. \
-The type is the refdes prefix, matched whole and case-insensitively: "u" gives U1 and \
+List the components of one refdes prefix in a design. \
+The prefix is matched whole and case-insensitively: "u" gives U1 and \
 U2 but NOT USB1, whose prefix is USB, and "tp" gives the test points. Asking for a \
 partial prefix returns nothing rather than everything starting with it, so if a part you \
 expected is missing, look for it under its own prefix. \
@@ -99,7 +99,7 @@ Each page has its name, schematic, sheet size, title and page number from its ti
 and counts of parts, nets, ports and off-page connectors. \
 A Cadence schematic placed by several hierarchical blocks appears once per placement, \
 named \`<page> (block <path>)\`; a KiCad sheet is named by its sheet path, such as \`Power/LDO\`, \
-and the root sheet by its name. Use get_page for one page's contents.`;
+and the root sheet by its name. Use query_page for one page's contents.`;
 
 export const GET_PAGE_DESCRIPTION = `\
 One schematic page of a Cadence .DSN, KiCad or Altium design as drawn: its parts (refdes, value, symbol, \
@@ -111,7 +111,8 @@ text the designer placed on the page, such as jumper defaults and current rating
 erc_markers (messages Capture's own design rules check left on the page; KiCad and Altium save none). \
 Net names match list_nets. \
 Coordinates are in mils (1/1000 inch), x to the right and y down from the sheet's top-left corner. \
-Name the page as list_pages reports it.`;
+Name the page as list_pages reports it. The page is the drawing as saved, the same in every \
+design variant: a part shows the value drawn on the page and none is marked DNS.`;
 
 export const SEARCH_NOTES_DESCRIPTION = `\
 Search the notes on every schematic page of a Cadence .DSN, KiCad or Altium design: free text the designer \
@@ -125,7 +126,8 @@ Render one schematic page of a Cadence .DSN, KiCad or Altium design as a PNG ima
 files: symbols, pins with their numbers and names, wires, junctions, net labels, ports, \
 power and ground symbols, off-page connectors, text and the title block (Cadence). \
 Pass focus to crop to one part (a refdes) or everything on one net, with a margin. \
-Name the page as list_pages reports it.`;
+Name the page as list_pages reports it. The page is the drawing as saved, the same in every \
+design variant.`;
 
 export const SEARCH_NETS_DESCRIPTION = `\
 Search for nets matching a regex pattern. \
@@ -174,8 +176,8 @@ Traces through series components, so the result is the whole electrical node rat
 than the one net; \`circuit_hash\` identifies unique topologies. Traversal stops at \
 power and ground nets: recognised by name (VCC*, VDD*, 3V3, GND, GND1, VSS, ...), by a \
 supply or ground pin on the net (VDD, AVDD, VBUS, GND, PGND, ...), or by carrying more \
-than 40 pins. \`visited_nets\` names every net the result crossed. \`skip_types\` leaves \
-series passives out; \`skip_types=['C','L','R']\` removes all three from the result. \
+than 40 pins. \`visited_nets\` names every net the result crossed. \`skip_prefixes\` leaves \
+series passives out; \`skip_prefixes=['C','L','R']\` removes all three from the result. \
 Rejects a net named as a ground (GND, GND1, AGND, VSS, ...; not GND_SW) with an error. \
 ${paged("components_by_mpn")} \
 A name that matches no net exactly is matched ignoring leading and trailing whitespace, \
@@ -193,8 +195,8 @@ Get full XNET connectivity starting from a component pin, named REFDES.PIN \
 electrical node; \`circuit_hash\` identifies unique topologies. Traversal stops at power \
 and ground nets, recognised by name (VCC*, VDD*, 3V3, GND, GND1, VSS, ...), by a supply \
 or ground pin on the net, or by carrying more than 40 pins; \`visited_nets\` names every \
-net the result crossed. \`skip_types\` leaves series passives out, for example \
-\`skip_types=['C','L','R']\`. \`components_by_mpn\` is paged like query_xnet_by_net_name's. \
+net the result crossed. \`skip_prefixes\` leaves series passives out, for example \
+\`skip_prefixes=['C','L','R']\`. \`components_by_mpn\` is paged like query_xnet_by_net's. \
 A pin on no net reads as the net \`NC\` and returns an empty result. \
 \`component_notes\` names the parts with no MPN. \
 \`net_properties\` gives the design's own properties of the nets listed, such as \
@@ -254,16 +256,16 @@ export const QUERY_BOARD_COMPONENT_DESCRIPTION =
   "Look up one component by its exact reference designator: its footprint, position, rotation, layer and properties, the name and electrical type of its pins where the board states them, the nets on its pins, its pad count and the padstacks its pads use. detail='full' adds every pad where the component puts it, with its pin, padstack and net. Positions are in micrometres, rotation in degrees counterclockwise seen from the top.";
 
 export const QUERY_BOARD_NET_DESCRIPTION =
-  "Look up nets by a regular expression on their names. Each matching net gives its pins by component, its properties, and its copper per layer: the track count, track length and track widths, the pour count and pour area, then its vias by padstack and its total track length. Lengths are in micrometres. A pattern that matches every net is refused. The nets are paged: max_results of them from offset, with matchCount the true number and next_offset the next page. detail='full' adds the net's copper itself: tracks, vias and pours with their points, up to 1,000 points and 200 vias an answer: a page ends before a net that does not fit, and a net too large for any page is cut and marked truncated. A track or pour with more points than that comes without its points, with pointCount, bounds and, for a pour, areaMm2.";
+  "Look up nets by a regular expression on their names. Each matching net gives its pins by component, its properties, and its copper per layer: the track count, track length and track widths, the pour count and pour area, then its vias by padstack and its total track length. Lengths are in micrometres. A pattern that matches every net is refused. The nets are paged: max_results of them from offset, with matchCount the true number and nextOffset the next page. detail='full' adds the net's copper itself: tracks, vias and pours with their points, up to 1,000 points and 200 vias an answer: a page ends before a net that does not fit, and a net too large for any page is cut and marked truncated. A track or pour with more points than that comes without its points, with pointCount, bounds and, for a pour, areaMm2.";
 
 export const QUERY_BOARD_LAYER_DESCRIPTION =
-  "List what is on the layers whose name matches a regular expression: copper tracks and pours with their net, and drawn lines, areas and texts, a component's own drawings included. Each layer gives its type, a count of each kind and the bounds of what was counted; refdes and within narrow the query. detail='full' adds one page of the items with their points: max_results items from offset, up to 1,000 points a page, with itemCount the true total and next_offset the next page. An item with more points than a page holds comes without them, with pointCount, bounds and, when closed, areaMm2. Lengths are in micrometres.";
+  "List what is on the layers whose name matches a regular expression: copper tracks and pours with their net, and drawn lines, areas and texts, a component's own drawings included. Each layer gives its type, a count of each kind and the bounds of what was counted; refdes and within narrow the query. detail='full' adds one page of the items with their points: max_results items from offset, up to 1,000 points a page, with itemCount the true total and nextOffset the next page. An item with more points than a page holds comes without them, with pointCount, bounds and, when closed, areaMm2. Lengths are in micrometres.";
 
 export const QUERY_BOARD_FOOTPRINT_DESCRIPTION =
-  "Look up footprint and padstack definitions by a regular expression on their names. A footprint gives its pad count, the padstacks its pads use and the components placed with it. A padstack gives its drill and its pad on each layer, the footprints that use it and how many vias use it. The definitions are paged, footprints first: max_results of them from offset, with footprintCount and padstackCount the true numbers and next_offset the next page. detail='full' adds each footprint's pads and drawings in the footprint's own frame; an answer holds a budget of components, pads and drawing points: a page ends before a footprint that does not fit, and a footprint too large for any page is cut and marked truncated, beside the true counts. Lengths are in micrometres.";
+  "Look up footprint and padstack definitions by a regular expression on their names. A footprint gives its pad count, the padstacks its pads use and the components placed with it. A padstack gives its drill and its pad on each layer, the footprints that use it and how many vias use it. The definitions are paged, footprints first: max_results of them from offset, with footprintCount and padstackCount the true numbers and nextOffset the next page. detail='full' adds each footprint's pads and drawings in the footprint's own frame; an answer holds a budget of components, pads and drawing points: a page ends before a footprint that does not fit, and a footprint too large for any page is cut and marked truncated, beside the true counts. Lengths are in micrometres.";
 
 export const GET_BOARD_RULES_DESCRIPTION =
-  "Read a board's design rules. Without a section, returns the sections with the number of entries in each (defaults, netClasses, nets, diffPairs, matchGroups, netProperties) and a note on anything the file holds that the sections do not state. With a section, returns one page of its entries (max_results from offset, with count the true number and next_offset the next page): track widths, clearances, differential pair gaps, impedance and length limits per net class, net, differential pair or match group, and the nets each one lists. Lengths are in micrometres; a rule that differs by layer is a map from layer name to value.";
+  "Read a board's design rules. Without a section, returns the sections with the number of entries in each (defaults, netClasses, nets, diffPairs, matchGroups, netProperties) and a note on anything the file holds that the sections do not state. With a section, returns one page of its entries (max_results from offset, with count the true number and nextOffset the next page): track widths, clearances, differential pair gaps, impedance and length limits per net class, net, differential pair or match group, and the nets each one lists. Lengths are in micrometres; a rule that differs by layer is a map from layer name to value.";
 
 export const LIST_BOARDS_DESCRIPTION = `\
 List the PCB boards in a directory, one path each: a Cadence Allegro .brd, an \
@@ -276,11 +278,11 @@ An ODB++ job in a folder is listed as that folder, and the folders inside it are
 
 \`path\` is optional. Omitted or blank, it searches the server's working directory, so \
 check \`root\` for the directory actually searched. \`pattern\` is a regex on board names. \
-\`boards\` holds \`max_results\` entries (default 50) from \`offset\`; when a page comes back \
-full, ask for the next one with \`offset\` raised by \`max_results\`.
+\`boards\` is paged: \`max_results\` entries (default 50) from \`offset\`, and \
+\`nextOffset\` is set when there are more.
 
 Each board gives its \`name\`, \`path\` and \`format\` (\`Cadence Allegro\`, \`IPC-2581\`, \`Altium Designer\`, \`KiCad\`, \`ODB++\` or \`Universal Board\`). \
-Schematic designs are found by list_designs.`;
+Schematic designs are found by list_schematics.`;
 
 export const GET_BOARD_STACKUP_DESCRIPTION =
   "Get a board's physical layers from top to bottom: each layer's name and type (copper, dielectric, soldermask, paste, silkscreen...), and, where the file states them, its thickness in micrometres, material, dielectric constant and loss tangent, plus the total thickness when every layer states one.";

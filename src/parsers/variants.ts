@@ -7,7 +7,7 @@ import type { DesignVariant } from "../types.js";
  * has only those to build: no vendor's file marks the bare design as an
  * assembly, and in practice its variants carry the parts left off the board
  * while the bare design has everything fitted. Selecting `<Default>` on such a
- * design is refused, and `list_designs` leaves it out.
+ * design is refused, and `list_schematics` leaves it out.
  */
 export const DEFAULT_VARIANT = "<Default>";
 

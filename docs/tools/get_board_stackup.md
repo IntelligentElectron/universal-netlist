@@ -12,7 +12,7 @@ A copper layer names the layer `opposite` it in the stack, and is marked `plane:
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `board` | string | Yes | - | Path to the board file |
+| `board` | string | Yes | - | Path to the board, as returned by `list_boards` |
 
 ## Response Schema
 

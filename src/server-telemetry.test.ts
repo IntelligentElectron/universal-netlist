@@ -39,11 +39,11 @@ const UNIVERSAL = join(import.meta.dirname, "..", "test", "universal");
 /** An argument value each tool accepts, by argument name. */
 const SAMPLES: Record<string, unknown> = {
   path: UNIVERSAL,
-  design: join(UNIVERSAL, "demo-board.netlist.json"),
+  schematic: join(UNIVERSAL, "demo-board.netlist.json"),
   pattern: "U",
-  type: "U",
-  net_name: "PP5V",
-  pin_name: "U1.1",
+  prefix: "U",
+  net: "PP5V",
+  pin: "U1.1",
   refdes: "U1",
   page: "P1: PI",
   board: join(
@@ -85,8 +85,8 @@ const CONSTRAINTS_BOARD = join(
   "gps_interface_boardv49dc_downrev.brd"
 );
 const samplesFor = (tool: string): Record<string, unknown> =>
-  ["list_pages", "get_page", "search_notes", "render_page"].includes(tool)
-    ? { ...SAMPLES, design: DSN_DESIGN }
+  ["list_pages", "query_page", "search_notes", "render_page"].includes(tool)
+    ? { ...SAMPLES, schematic: DSN_DESIGN }
     : tool === "get_board_rules"
       ? { ...SAMPLES, board: CONSTRAINTS_BOARD } // a board whose rules are read
       : SAMPLES;
@@ -236,7 +236,7 @@ describe("tool failure categories", () => {
     vi.stubEnv(DSN_PASSWORD, "");
     vi.stubEnv(DSN_PASSWORD_FILE, "");
     protection.password = "synthetic password";
-    const args = { design: DSN, design_variant: "Standard" };
+    const args = { schematic: DSN, design_variant: "Standard" };
     expect(await categoryOf("list_nets", args)).toBe("permission_denied");
     vi.stubEnv(DSN_PASSWORD, "not the password");
     expect(await categoryOf("list_nets", args)).toBe("permission_denied");
@@ -246,7 +246,7 @@ describe("tool failure categories", () => {
     vi.stubEnv("UNIVERSAL_NETLIST_CAPTURE_ARGS", "true");
     vi.stubEnv(DSN_PASSWORD_FILE, "");
     protection.password = "synthetic password";
-    const args = { design: DSN, design_variant: "Standard" };
+    const args = { schematic: DSN, design_variant: "Standard" };
     for (const password of ["not the password", "synthetic password"]) {
       vi.stubEnv(DSN_PASSWORD, password);
       const { failed, otel } = await call("list_nets", args);
@@ -263,32 +263,32 @@ describe("tool failure categories", () => {
   it.skipIf(!hasFixtures)("refuses a truncated design", async () => {
     const truncated = join(directory, "Truncated.DSN");
     writeFileSync(truncated, readFileSync(DSN).subarray(0, 4096));
-    expect(await categoryOf("list_nets", { design: truncated, design_variant: "default" })).toBe(
+    expect(await categoryOf("list_nets", { schematic: truncated, design_variant: "default" })).toBe(
       "invalid_argument"
     );
   });
 
   it("asks for a design variant the design needs", async () => {
-    expect(await categoryOf("list_nets", { design: project })).toBe("invalid_argument");
+    expect(await categoryOf("list_nets", { schematic: project })).toBe("invalid_argument");
   });
 
   it("finds no design variant the design does not define", async () => {
-    expect(await categoryOf("list_nets", { design: project, design_variant: "Nope" })).toBe(
+    expect(await categoryOf("list_nets", { schematic: project, design_variant: "Nope" })).toBe(
       "not_found"
     );
   });
 
   it("asks for a component prefix", async () => {
-    const args = { design: SAMPLES.design, type: "" };
+    const args = { schematic: SAMPLES.schematic, prefix: "" };
     expect(await categoryOf("list_components", args)).toBe("invalid_argument");
   });
 
   it("finds no design at a missing path", async () => {
-    const args = { design: join(directory, "missing.netlist.json") };
+    const args = { schematic: join(directory, "missing.netlist.json") };
     expect(await categoryOf("list_nets", args)).toBe("not_found");
   });
 
   it("refuses a file that is not a design", async () => {
-    expect(await categoryOf("list_nets", { design: notADesign })).toBe("invalid_argument");
+    expect(await categoryOf("list_nets", { schematic: notADesign })).toBe("invalid_argument");
   });
 });
