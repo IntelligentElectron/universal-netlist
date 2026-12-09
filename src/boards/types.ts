@@ -2,6 +2,8 @@
  * Types the board readers and the board listing share.
  */
 
+import type { BoardFileFormat } from "./discovery.js";
+
 /**
  * A curved vertex within a routing trace (IPC-2581 <PolyStepCurve>). `index` is
  * the position in the trace's `points` array that this arc terminates at; the
@@ -84,7 +86,7 @@ export interface ConstraintObject {
 export interface BoardEntry {
   name: string;
   path: string;
-  format: "IPC-2581" | "Cadence Allegro" | "Altium PcbDoc" | "KiCad";
+  format: BoardFileFormat;
   design?: string;
 }
 

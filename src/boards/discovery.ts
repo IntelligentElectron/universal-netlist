@@ -5,16 +5,18 @@
  * would list files no board tool reads.
  *
  * The rule is the table in docs/decision-tables/board-recognition: an Allegro
- * board by its magic word, an IPC-2581 file by its root element. Directories
+ * board by its magic word, an IPC-2581 file by its root element, an Altium board by the
+ * board stream of its compound file. Directories
  * named `node_modules` or starting with `.` are not walked, as in design
  * discovery.
  */
 
 import path from "node:path";
 import { listDir, readPrefix, type DirEntry, type FileReader } from "../parsers/context.js";
+import { openPcbDoc, pcbDocKindError } from "./altium/pcbdoc.js";
 
 /** A board format as list_boards names it. */
-export type BoardFileFormat = "Cadence Allegro" | "IPC-2581";
+export type BoardFileFormat = "Cadence Allegro" | "IPC-2581" | "Altium Designer";
 
 export interface DiscoveredBoard {
   readonly name: string;
@@ -43,19 +45,32 @@ const isIpc2581 = (bytes: Uint8Array): boolean =>
     .includes("<IPC-2581");
 
 /** The extensions the board tools read, in any case. */
-const candidate = (name: string): "brd" | "xml" | undefined => {
+const candidate = (name: string): "brd" | "xml" | "pcbdoc" | undefined => {
   const ext = path.extname(name).toLowerCase();
-  return ext === ".brd" ? "brd" : ext === ".xml" ? "xml" : undefined;
+  return ext === ".brd" || ext === ".xml" || ext === ".pcbdoc"
+    ? (ext.slice(1) as "brd" | "xml" | "pcbdoc")
+    : undefined;
+};
+
+/** An Altium board: a compound file that holds the board's stream. `bytes` is the whole file. */
+const isAltiumBoard = (name: string, bytes: Uint8Array): boolean => {
+  try {
+    return typeof openPcbDoc(bytes, name) !== "string";
+  } catch {
+    return false; // a compound file cut short or damaged: no tool could read it either
+  }
 };
 
 /**
  * The format of a board file from its name and first bytes, or undefined when
- * no board tool reads it.
+ * no board tool reads it. A `.pcbdoc` is judged from the whole file: the list of
+ * a compound file's streams is not in its first bytes.
  */
 export const recognizeBoard = (name: string, prefix: Uint8Array): BoardFileFormat | undefined => {
   const kind = candidate(name);
   if (kind === "brd") return isAllegroMagic(prefix) ? "Cadence Allegro" : undefined;
   if (kind === "xml") return isIpc2581(prefix) ? "IPC-2581" : undefined;
+  if (kind === "pcbdoc") return isAltiumBoard(name, prefix) ? "Altium Designer" : undefined;
   return undefined;
 };
 
@@ -91,6 +106,10 @@ export const discoverBoards = async (
       let prefix: Uint8Array;
       try {
         prefix = await readPrefix(files, full, PREFIX_BYTES);
+        // shortcut: a compound file named .pcbdoc is read whole to list its streams; read
+        // only its directory sectors if listing a tree of large boards turns out slow.
+        if (candidate(entry.name) === "pcbdoc" && !pcbDocKindError(prefix, entry.name))
+          prefix = await files.readFile(full);
       } catch {
         continue; // unreadable: no tool could read it either
       }

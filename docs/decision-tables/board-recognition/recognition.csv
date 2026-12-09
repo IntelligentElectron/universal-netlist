@@ -5,27 +5,60 @@ brd,eagle_xml,not listed,,decided,76 corpus .brd files are Eagle XML; no board t
 brd,eagle_binary,not listed,,decided,"115 corpus .brd files are Eagle binary (byte 0 is 0x10, byte 2 is 0x45 or more); no board tool reads them"
 brd,kicad_legacy_text,not listed,,decided,1 corpus .brd starts PCBNEW-BOARD (KiCad before 4.0); no board tool reads it
 brd,empty,not listed,,draft,an empty file has no magic and no root element
+brd,altium_board,not listed,,draft,the extension is not .pcbdoc; the board loader picks its reader by extension
+brd,altium_other_compound,not listed,,draft,"the extension is not .pcbdoc, and a compound file has neither an Allegro magic nor an IPC-2581 root"
+brd,altium_ascii,not listed,,draft,"the extension is not .pcbdoc, and the text has neither an Allegro magic nor an IPC-2581 root"
 BRD,allegro_magic,Cadence Allegro,,draft,"src/boards/discovery.ts candidate(): .brd is matched case-insensitively, as the board loader matches it; no real upper-case file seen"
 BRD,ipc2581_root,not listed,,draft,"src/boards/discovery.ts candidate(): .brd is matched case-insensitively, as the board loader matches it; no real upper-case file seen"
 BRD,eagle_xml,not listed,,draft,"src/boards/discovery.ts candidate(): .brd is matched case-insensitively, as the board loader matches it; no real upper-case file seen"
 BRD,eagle_binary,not listed,,draft,"src/boards/discovery.ts candidate(): .brd is matched case-insensitively, as the board loader matches it; no real upper-case file seen"
 BRD,kicad_legacy_text,not listed,,draft,"src/boards/discovery.ts candidate(): .brd is matched case-insensitively, as the board loader matches it; no real upper-case file seen"
 BRD,empty,not listed,,draft,"src/boards/discovery.ts candidate(): .brd is matched case-insensitively, as the board loader matches it; no real upper-case file seen"
+BRD,altium_board,not listed,,draft,the extension is not .pcbdoc; the board loader picks its reader by extension
+BRD,altium_other_compound,not listed,,draft,"the extension is not .pcbdoc, and a compound file has neither an Allegro magic nor an IPC-2581 root"
+BRD,altium_ascii,not listed,,draft,"the extension is not .pcbdoc, and the text has neither an Allegro magic nor an IPC-2581 root"
 xml,allegro_magic,not listed,,draft,an .xml without <IPC-2581 in its first 4096 bytes is not a board file the tools read
 xml,ipc2581_root,IPC-2581,,decided,"13 real IPC-2581 files (11 fixtures, 2 corpus) carry <IPC-2581 in their first 4096 bytes, at byte 40 or 44 on the 12 measured"
 xml,eagle_xml,not listed,,draft,an .xml without <IPC-2581 in its first 4096 bytes is not a board file the tools read
 xml,eagle_binary,not listed,,draft,an .xml without <IPC-2581 in its first 4096 bytes is not a board file the tools read
 xml,kicad_legacy_text,not listed,,draft,an .xml without <IPC-2581 in its first 4096 bytes is not a board file the tools read
 xml,empty,not listed,,draft,an empty file has no magic and no root element
+xml,altium_board,not listed,,draft,the extension is not .pcbdoc; the board loader picks its reader by extension
+xml,altium_other_compound,not listed,,draft,"the extension is not .pcbdoc, and a compound file has neither an Allegro magic nor an IPC-2581 root"
+xml,altium_ascii,not listed,,draft,"the extension is not .pcbdoc, and the text has neither an Allegro magic nor an IPC-2581 root"
 XML,allegro_magic,not listed,,draft,"src/boards/discovery.ts candidate(): .xml is matched in any case, as .brd is and as the board loader matches it; no real upper-case file seen"
 XML,ipc2581_root,IPC-2581,,draft,"src/boards/discovery.ts candidate(): .xml is matched in any case, as .brd is and as the board loader matches it; no real upper-case file seen"
 XML,eagle_xml,not listed,,draft,"src/boards/discovery.ts candidate(): .xml is matched in any case, as .brd is and as the board loader matches it; no real upper-case file seen"
 XML,eagle_binary,not listed,,draft,"src/boards/discovery.ts candidate(): .xml is matched in any case, as .brd is and as the board loader matches it; no real upper-case file seen"
 XML,kicad_legacy_text,not listed,,draft,"src/boards/discovery.ts candidate(): .xml is matched in any case, as .brd is and as the board loader matches it; no real upper-case file seen"
 XML,empty,not listed,,draft,"src/boards/discovery.ts candidate(): .xml is matched in any case, as .brd is and as the board loader matches it; no real upper-case file seen"
+XML,altium_board,not listed,,draft,the extension is not .pcbdoc; the board loader picks its reader by extension
+XML,altium_other_compound,not listed,,draft,"the extension is not .pcbdoc, and a compound file has neither an Allegro magic nor an IPC-2581 root"
+XML,altium_ascii,not listed,,draft,"the extension is not .pcbdoc, and the text has neither an Allegro magic nor an IPC-2581 root"
+pcbdoc,allegro_magic,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
+pcbdoc,ipc2581_root,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
+pcbdoc,eagle_xml,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
+pcbdoc,eagle_binary,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
+pcbdoc,kicad_legacy_text,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
+pcbdoc,empty,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
+pcbdoc,altium_board,Altium Designer,,draft,"src/boards/discovery.ts candidate(): .pcbdoc is matched in any case, as the board loader matches it; no real lower-case file seen"
+pcbdoc,altium_other_compound,not listed,,draft,a compound file with no Board6/Data stream holds no board (src/boards/altium/pcbdoc.ts openPcbDoc); no real .PcbDoc of this kind seen
+pcbdoc,altium_ascii,not listed,,draft,as PcbDoc: an ASCII PCB document is not a compound file
+PcbDoc,allegro_magic,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
+PcbDoc,ipc2581_root,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
+PcbDoc,eagle_xml,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
+PcbDoc,eagle_binary,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
+PcbDoc,kicad_legacy_text,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
+PcbDoc,empty,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
+PcbDoc,altium_board,Altium Designer,,decided,"19 fixture .PcbDoc files are compound files with a Board6/Data stream, and the board reader reads all 19"
+PcbDoc,altium_other_compound,not listed,,draft,a compound file with no Board6/Data stream holds no board (src/boards/altium/pcbdoc.ts openPcbDoc); no real .PcbDoc of this kind seen
+PcbDoc,altium_ascii,not listed,,decided,"2 fixture .PcbDoc files are ASCII (they start |RECORD=Board); the board reader refuses both, so no board tool reads them"
 other,allegro_magic,not listed,,draft,only .brd and .xml are candidates (src/boards/discovery.ts candidate())
 other,ipc2581_root,not listed,,draft,only .brd and .xml are candidates (src/boards/discovery.ts candidate())
 other,eagle_xml,not listed,,draft,only .brd and .xml are candidates (src/boards/discovery.ts candidate())
 other,eagle_binary,not listed,,draft,only .brd and .xml are candidates (src/boards/discovery.ts candidate())
 other,kicad_legacy_text,not listed,,draft,only .brd and .xml are candidates (src/boards/discovery.ts candidate())
 other,empty,not listed,,draft,only .brd and .xml are candidates (src/boards/discovery.ts candidate())
+other,altium_board,not listed,,draft,the extension is not .pcbdoc; the board loader picks its reader by extension
+other,altium_other_compound,not listed,,draft,"the extension is not .pcbdoc, and a compound file has neither an Allegro magic nor an IPC-2581 root"
+other,altium_ascii,not listed,,draft,"the extension is not .pcbdoc, and the text has neither an Allegro magic nor an IPC-2581 root"

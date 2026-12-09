@@ -1,6 +1,6 @@
 ---
 name: "universal-netlist"
-description: "Query EDA netlists and PCB layouts from the shell with the universal-netlist command line: Cadence OrCAD .DSN, Altium .PrjPcb, KiCad .kicad_pro and Universal Netlist .netlist.json schematics, and Cadence Allegro .brd and IPC-2581 .xml boards. Finds designs, searches nets and components, traces connectivity across passives (XNETs), runs electrical rule checks, and reads a board's layers, placement, routing, footprints and DRC markers. Use when reviewing a schematic, circuit or PCB layout and no universal-netlist MCP server is connected, as in a sandbox or container."
+description: "Query EDA netlists and PCB layouts from the shell with the universal-netlist command line: Cadence OrCAD .DSN, Altium .PrjPcb, KiCad .kicad_pro and Universal Netlist .netlist.json schematics, and Cadence Allegro .brd, IPC-2581 .xml and Altium .PcbDoc boards. Finds designs, searches nets and components, traces connectivity across passives (XNETs), runs electrical rule checks, and reads a board's layers, stackup, placement, routing, footprints and design rules. Use when reviewing a schematic, circuit or PCB layout and no universal-netlist MCP server is connected, as in a sandbox or container."
 license: "Apache-2.0"
 compatibility: "Requires a shell and the universal-netlist command line (the standalone binary, or Node.js 22.15+ for npx)."
 ---
@@ -221,11 +221,11 @@ Render one schematic page of a Cadence .DSN, KiCad or Altium design as a PNG ima
 
 ### list_boards
 
-List the PCB board files in a directory, one path each: a Cadence Allegro .brd or an IPC-2581 .xml. That path is what every board tool takes in `board`; use this tool instead of searching the filesystem. A file is recognised by its content as well as its extension, so an Eagle or old KiCad .brd, or an .xml that is not IPC-2581, is not listed.
+List the PCB board files in a directory, one path each: a Cadence Allegro .brd, an IPC-2581 .xml or an Altium .PcbDoc. That path is what every board tool takes in `board`; use this tool instead of searching the filesystem. A file is recognised by its content as well as its extension, so an Eagle or old KiCad .brd, an .xml that is not IPC-2581, or a .PcbDoc that holds no binary board, is not listed.
 
 `path` is optional. Omitted or blank, it searches the server's working directory, so check `root` for the directory actually searched. `pattern` is a regex on board names. `boards` holds `max_results` entries (default 50) from `offset`; when a page comes back full, ask for the next one with `offset` raised by `max_results`.
 
-Each board gives its `name`, `path` and `format` (`Cadence Allegro` or `IPC-2581`). Schematic designs are found by list_designs.
+Each board gives its `name`, `path` and `format` (`Cadence Allegro`, `IPC-2581` or `Altium Designer`). Schematic designs are found by list_designs.
 
 - `--path` (string). Path to directory to search for boards.
 - `--pattern` (string). Regex pattern to filter board names.

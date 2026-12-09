@@ -17,7 +17,7 @@
 | [`get_page`](get_page.md) | Read one schematic page as drawn: parts, wires, labels and connectors with their nets |
 | [`search_notes`](search_notes.md) | Search the text notes on every page of a Cadence `.DSN` design |
 | [`render_page`](render_page.md) | Render a schematic page, or one part or net on it, as a PNG image |
-| [`list_boards`](list_boards.md) | Find the Cadence Allegro `.brd` and IPC-2581 `.xml` board files in a directory, recognised by their content |
+| [`list_boards`](list_boards.md) | Find the Cadence Allegro `.brd`, IPC-2581 `.xml` and Altium `.PcbDoc` board files in a directory, recognised by their content |
 | [`get_board_overview`](get_board_overview.md) | Get an overview of a board: where the file comes from, its size, component and net counts, layers and outline |
 | [`query_board_component`](query_board_component.md) | Look up one component by exact refdes: footprint, position, properties, the nets on its pins and its pads |
 | [`query_board_net`](query_board_net.md) | Look up nets by pattern: pins, copper per layer (track lengths and widths, pour areas), vias, and the copper itself |

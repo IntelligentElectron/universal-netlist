@@ -6,12 +6,13 @@ List the PCB board files in a directory.
 
 Finds the board files under a directory, as [`list_designs`](list_designs.md) finds schematic designs, and returns one path for each. That path is what every board tool takes in its `board` argument.
 
-A file is recognised by its content as well as its extension, because `.brd` is also used by Eagle (as XML and as a binary format) and by KiCad before 4.0, and `.xml` is used by everything:
+A file is recognised by its content as well as its extension, because `.brd` is also used by Eagle (as XML and as a binary format) and by KiCad before 4.0, `.xml` is used by everything, and Altium also saves a `.PcbDoc` as text:
 
 | Extension | Content | Listed as |
 |-----------|---------|-----------|
 | `.brd` (any case) | An Allegro magic word: a 32-bit little-endian word whose top byte is 0 and whose generation byte is `0x01` to `0x16` | `Cadence Allegro` |
 | `.xml` (any case) | An `<IPC-2581` root element in the first 4096 bytes | `IPC-2581` |
+| `.pcbdoc` (any case) | A compound file that holds the board's `Board6/Data` stream | `Altium Designer` |
 | anything else | | not listed |
 
 The rule is the golden table [`board-recognition`](../decision-tables/board-recognition/recognition.rules.md). Directories named `node_modules` or starting with `.` are not searched.
@@ -36,13 +37,13 @@ interface ListBoardsResult {
   boards: Array<{
     name: string;          // the file name without its extension
     path: string;          // absolute path, to pass as `board`
-    format: "Cadence Allegro" | "IPC-2581";
+    format: "Cadence Allegro" | "IPC-2581" | "Altium Designer";
     design?: string;       // the project file that lists the board, when one does
   }>;
 }
 ```
 
-`design` is set for formats a project file lists (an Altium `.PrjPcb`, a KiCad `.kicad_pro`); no project file lists an Allegro or IPC-2581 board, so it is absent for both today.
+`design` is set on no board today: the search reads board files only, so an Altium `.PcbDoc` is listed without the `.PrjPcb` that names it.
 
 ## Example
 
