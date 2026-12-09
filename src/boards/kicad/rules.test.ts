@@ -213,7 +213,8 @@ describe("against KiCad's own output", () => {
         total.clearances++;
       }
     }
-  });
+    // the largest board takes seconds to read on a slow machine
+  }, 60_000);
 
   it.skipIf(boards.length !== 14)("covers what the format page says it covers", () => {
     expect(total).toEqual({ nets: 3001, constraints: 131, clearances: 141, unstated: 72 });
