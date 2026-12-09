@@ -1,6 +1,6 @@
 ---
 name: "universal-netlist"
-description: "Query EDA netlists and PCB layouts from the shell with the universal-netlist command line: Cadence OrCAD .DSN, Altium .PrjPcb, KiCad .kicad_pro and Universal Netlist .netlist.json schematics, and Cadence Allegro .brd, IPC-2581 .xml, Altium .PcbDoc, KiCad .kicad_pcb and Universal Board .board.json boards. Finds designs, searches nets and components, traces connectivity across passives (XNETs), runs electrical rule checks, and reads a board's layers, stackup, placement, routing, footprints and design rules. Use when reviewing a schematic, circuit or PCB layout and no universal-netlist MCP server is connected, as in a sandbox or container."
+description: "Query EDA netlists and PCB layouts from the shell with the universal-netlist command line: Cadence OrCAD .DSN, Altium .PrjPcb, KiCad .kicad_pro and Universal Netlist .netlist.json schematics, and Cadence Allegro .brd, IPC-2581 .xml, Altium .PcbDoc, KiCad .kicad_pcb and Universal Board .board.json boards and ODB++ jobs. Finds designs, searches nets and components, traces connectivity across passives (XNETs), runs electrical rule checks, and reads a board's layers, stackup, placement, routing, footprints and design rules. Use when reviewing a schematic, circuit or PCB layout and no universal-netlist MCP server is connected, as in a sandbox or container."
 license: "Apache-2.0"
 compatibility: "Requires a shell and the universal-netlist command line (the standalone binary, or Node.js 22.15+ for npx)."
 ---

@@ -12,14 +12,15 @@ written by ten tools. Counts marked "fixtures" come from the 13 job copies of 11
 | -------------------------------------------------------- | --------------------------------------------------- |
 | The job as files: folder, archive, compressed files (§2) | Read.                                               |
 | Units (§4)                                               | Read.                                               |
-| Layers, from the matrix (§5)                             | Read. Thickness and material are not read yet.      |
+| Layers, from the matrix (§5)                             | Read, with thickness and material (§16).            |
 | Outline, from the board step's profile (§6)              | Read.                                               |
 | Steps and panels (§7)                                    | The board step is read. A panel is named in a note. |
 | Copper, holes and drawings (the layers' features)        | Read (§9 to §11), each under its net (§13).         |
 | Nets, components, footprints, padstacks across layers    | Read (§13).                                         |
 | Planes on negative layers                                | Read (§13): a pour, antipads and thermals.          |
 | Cuts: slots and cutouts of a rout layer                  | Read (§14).                                         |
-| Texts, attributes                                        | Not read yet.                                       |
+| Texts                                                    | Read as their records; their lines are open (§15).  |
+| Attributes of parts and features                         | Surveyed (§17); `PRP` records are properties (§13). |
 | Rules                                                    | A job holds none (§8).                              |
 
 A board tool says the same in its `notes`, with a count of each kind of feature it left out.
@@ -213,9 +214,16 @@ layers numbered by `ROW` from the top of the board to the bottom.
   yet: a hole is a padstack with no pads until the pads of each layer are joined to it. O
 - A solder mask, a paste or a silkscreen layer above the first copper row is on the top side, and
   one below the last copper row on the bottom. Where a job has one of a kind on each side, each is
-  the other's `opposite`, as are the first and the last copper layer. O
+  the other's `opposite`. Each copper layer's `opposite` is the copper layer as far from the
+  bottom as it is from the top, since a board turned over has its copper layers in the reverse
+  order. R: on the two Altium and the two Allegro pairs the type, the plane and polarity flags and
+  the `opposite` of every copper layer are those of the source board's document, 4, 4, 6 and 14
+  layers, in the same order. The source reader of a KiCad board pairs the two outer layers alone,
+  so the two inner layers of each KiCad pair have an `opposite` from the job and none from the
+  board. With the pairing, a test point on the bottom of the NFC-WISP board has the padstack the
+  `.PcbDoc` gives it: its pad on the plane layer and its antipad on the signal layer.
 - No job has a stackup file (`matrix/stackup.xml`): corpus 0, fixtures 0. Thickness, where a job
-  states it, is in the attributes of each layer, which the reader does not read yet.
+  states it, is in the attributes of each layer (§16).
 
 ### Where the outline goes
 
@@ -301,7 +309,7 @@ feature. A user symbol is the same file under `symbols/<name>/features`.
 | `P x y symbol polarity dcode turn`                          | 587,941             | 75,972                | the symbol placed at a point                       |
 | `A xs ys xe ye xc yc symbol polarity dcode cw`              | 106,569             | 1,008                 | an arc around `xc yc`, clockwise for `Y`           |
 | `S polarity dcode` ... `SE`                                 | 32,280              | 3,188                 | a surface: islands and their holes, as a profile's |
-| `T x y font polarity turn xsize ysize width 'text' version` | 204                 | 0                     | a text; not stated yet                             |
+| `T x y font polarity turn xsize ysize width 'text' version` | 204                 | 0                     | a text (§15)                                       |
 
 - Every record of every layer file is one of these five: no other record occurs. O
 - Coordinates are in the file's units (§4). A symbol's sizes are in mils where the file is in
@@ -433,12 +441,12 @@ outline is the same.
 ## 12. The corpus read end to end
 
 Every read validates against the Universal Board schema. The 83 entries read hold 11,990 nets,
-10,007 components on 1,810 footprints, 3,779 padstacks, 324,298 tracks (229,019 under a net),
-62,262 padstacks placed on their own (43,885 under a net), 19,963 pours (17,488 under a net) and
-2,441,293 drawings, and all 83 read in 7.4 s. 82 entries state components and 81 nets; one job
-holds no net data. Left out, by cause: 204 texts (2 entries), 1,236 features that erase (1), 456
-pads of no size (8), 28 lines drawn with a symbol of a negative size (2), 14 arcs on a drill
-layer (1).
+10,007 components on 1,809 footprints, 3,780 padstacks, 324,298 tracks (229,019 under a net),
+62,262 padstacks placed on their own (43,885 under a net), 19,975 pours (17,503 under a net) and
+2,441,497 drawings, 204 of them texts (2 entries), and all 83 read in 9.5 s. 82 entries state
+components and 81 nets; one job holds no net data. 53 entries state a thickness on 339 layers,
+24 of them on copper (§16). Left out, by cause: 1,236 features that erase (1), 456 pads of no
+size (8), 28 lines drawn with a symbol of a negative size (2), 14 arcs on a drill layer (1).
 
 Every corpus entry was listed and then read. Entries: 90, of which two pairs name the same archive.
 
@@ -549,20 +557,38 @@ than the package's and keep their own.
 
 A negative layer is copper as wide as the board, and the job names its net nowhere: no subnet
 names the plane's surface. The net is the net of the holes that reach the plane, those with a
-thermal on the layer or with nothing removed around them. Where they are of one net, the plane is
-a pour under that net, its outline the profile. Where they are of several, the plane is split and
-the job does not say which area is whose: the pour is under no net, the lines that split it are
-the layer's drawings, and the board's note says so.
+thermal on the layer or with nothing removed around them.
 
-- R: the NFC-WISP job's plane comes out under `GND`, as the `.PcbDoc` states it; so does the
-  first plane of the Infinity ESC job. Its second plane is split: the `.PcbDoc` of a later
-  revision states five pours of five nets there, and the job's is one pour under no net.
-- Corpus: 4 entries have a negative layer; each has a plane under a net, and 3 a split plane.
-- What a job cannot give: the extent of a plane that is smaller than the board (the NFC-WISP
-  board states its `GND` plane as an area of 1,942 mm², and the job's pour is the profile,
-  4,521 mm², with the copper removed around the plane drawn on the layer), the net of each area of a split plane, the clearance around a hole
-  that is connected by a thermal (the `.PcbDoc` states both an antipad and a thermal on such a
-  hole, the job the thermal alone), and the pullback from the edge as a distance (it is drawn).
+A job states a plane by what is removed from it, and the document states a pour by its outline.
+The reader subtracts: the copper of a negative layer is the profile less every line and area the
+layer draws, a line as the area its round pen covers, an arc as chords that lie within 1 µm of
+it. Each piece of copper that is left is one pour, with the holes in it as its voids. The lines
+and areas stay drawn on the layer as well, as the copper removed, which is how a board's own
+reader states a plane. The antipad and the thermal of a hole are on its padstack and are not
+subtracted, on a job and on a board alike.
+
+Where the holes that reach a layer are of one net, each piece is a pour under that net. Where
+they are of several, the plane is split, and a piece is under the net of the holes that lie in
+it: a piece that holes of several nets reach, or none, is under no net, and the board's note
+counts those.
+
+- R: the NFC-WISP job's plane is one pour under `GND` of 1,850.6 mm². The `.PcbDoc` states the
+  plane as a pour of 1,942.1 mm² and draws on the layer a rectangle of removed copper inside it;
+  that pour less what the layer draws is 1,850.3 mm², within 0.3 mm² of the job's. The 91.5 mm²
+  between the two stated areas is the rectangle and the lines around it, which the job's pour has
+  as a void and the board's pour does not.
+- R: the first plane of the Infinity ESC job is one pour under `GND` of 1,791.1 mm²; the
+  `.PcbDoc`, of a later revision, states 1,797.2 mm², and 1,791.0 mm² less what the layer draws.
+  Its second plane is split into five pieces, under `VCC`, `12V`, `VDD`, `NetC43_2` and `5V`:
+  the five nets the `.PcbDoc` states five pours under there.
+- Corpus: 4 entries have a negative layer, 7 layers in all. Every piece of every one is under a
+  net, and no subtraction failed.
+- A hole is taken to reach every negative layer, whatever its span. Of 87 entries, 83 have a
+  drill row and 63 of those state its span; 2 entries, one design, have a drill row that does not
+  run from the first copper layer to the last, and 4 have a negative layer. No entry has both.
+- What a job cannot give: the clearance around a hole that is connected by a thermal (the
+  `.PcbDoc` states both an antipad and a thermal on such a hole, the job the thermal alone), and
+  the pullback from the edge as a distance (it is drawn).
 
 ### Proof against the source boards
 
@@ -596,20 +622,21 @@ The Universal Board is one schema: a fact is under the same key from a job and f
 documents of the six pairs were compared key by key. These differences remain, each with its
 reason:
 
-| Key                       | From the job                                               | Reason                                                                      |
-| ------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `layers`                  | the job's row names; no thickness, no dielectric rows      | the matrix names layers its own way; thickness is in attributes (not read)  |
-| `layers[].opposite`       | absent on a plane                                          | a job pairs sides by the matrix alone                                       |
-| `footprints`              | one for each set of pads, named after the package          | a package's pins are not the board's pads on every tool (above)             |
-| `footprints[].drawings`   | absent; the figures are on the board's layers              | a job draws silkscreen and courtyard on the layer, under no part            |
-| `components[].properties` | `part` and the `PRP` records                               | a job holds no other field of a part                                        |
-| `padstacks`               | one for each distinct set of figures; numbered names       | a job holds no padstack names                                               |
-| `padstacks[].antipads`    | absent on a hole with a thermal                            | the job draws the thermal alone                                             |
-| `copper[net].tracks`      | one track for each line or arc on two tools                | those tools write a path as separate lines (2,421 against 1,062 on one job) |
-| `copper[net].pours`       | a split plane is one pour under no net                     | a job does not name a plane's net                                           |
-| `drawings`                | texts as the lines the job draws, or left out (`T`)        | texts are step 4                                                            |
-| `drawings.outline`        | the profile, which one job draws around the keep-out lines | §6; the note states the difference from the cut path                        |
-| `rules`                   | absent                                                     | a job holds none (§8)                                                       |
+| Key                       | From the job                                                   | Reason                                                                      |
+| ------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `layers`                  | the job's row names; dielectric rows where the matrix has them | the matrix names layers its own way (§16 for thickness)                     |
+| `layers[].thickness`      | absent in a job with no dielectric row or a weight in ounces   | §16                                                                         |
+| `layers[].material`       | absent from Altium and Allegro jobs                            | those tools write no `.material`                                            |
+| `footprints`              | one for each set of pads, named after the package              | a package's pins are not the board's pads on every tool (above)             |
+| `footprints[].drawings`   | absent; the figures are on the board's layers                  | a job draws silkscreen and courtyard on the layer, under no part            |
+| `components[].properties` | `part` and the `PRP` records                                   | a job holds no other field of a part                                        |
+| `padstacks`               | one for each distinct set of figures; numbered names           | a job holds no padstack names                                               |
+| `padstacks[].antipads`    | absent on a hole with a thermal                                | the job draws the thermal alone                                             |
+| `copper[net].tracks`      | one track for each line or arc on two tools                    | those tools write a path as separate lines (2,421 against 1,062 on one job) |
+| `copper[net].pours`       | a plane's pour has the removed areas inside it as voids        | the job states what is removed; the board's pour is the plane's own region  |
+| `drawings`                | a text without `shapes`, `lineWidth` and `justify`             | §15                                                                         |
+| `drawings.outline`        | the profile, which one job draws around the keep-out lines     | §6; the note states the difference from the cut path                        |
+| `rules`                   | absent                                                         | a job holds none (§8)                                                       |
 
 ## 14. A rout layer: slots and cutouts
 
@@ -635,8 +662,104 @@ readers state the same cut:
   profile does not hold. The `.PcbDoc` states the same cutout, as a second area of its outline.
 - Corpus: 306 closed paths inside a board are voids of the profile already, and 1 is not.
 
+## 15. Texts
+
+A `T` record is a text: its place, the name of a font, a turn, an x size and a y size, a width
+factor and the string. The job holds the font as a file, `fonts/<name>`: for each character the
+lines that draw it, in a cell whose sizes the file states (`XSIZE`, `YSIZE`, `OFFSET`).
+
+The document states a text as its record does: `text`, `x`, `y`, `height` (the y size),
+`charWidth` (the x size), `rotation`, `mirrored` and `font`. It does not state `shapes`,
+`lineWidth` or `justify`: what they would say depends on readings no file here proves.
+
+- Corpus: 204 `T` records, in 2 entries that are one design twice, written by one tool, 102 on
+  each: 51 on a silkscreen layer and 51 on a document layer. Fixtures: 0. Every other job draws
+  its texts as lines (§13, the features after `FGR TEXT`). O
+- Every job has `fonts/standard`; 3 entries have a second font. O
+- No film and no source board of the same layout is published with that design, so nothing shows
+  where the lines of a text fall. What the records themselves show, on the 51 silkscreen texts,
+  each the reference designator of a part: 30 have their place at the part's own x in the text's
+  frame, with the part 1.6 y sizes below; the other 21 have the part half a y size above their
+  place, at a distance along the text that varies (0.175 x sizes to the right on 6 of the 9 texts
+  of three characters, 0.325 to the left on 6 of the 12 of two). Half a y size on all 21 fits a
+  place on the text's lower edge and a text one y size high. Nothing here fixes the place along
+  the text. O
+- Open: the point of a text its place names, the advance, the scale from the font's cell to the
+  sizes, and the width of the pen from the width factor.
+
+## 16. Thickness and material
+
+Each layer has a file `attrlist` of `name = value` lines beside its features. Four of its
+attributes describe the layer as built: `.layer_dielectric`, `.copper_weight`,
+`.dielectric_constant` and `.loss_tangent`; one tool adds `.material`. The file's lengths are in
+the unit its own `UNITS` line states, or the job's (`misc/info`) where it has none, or inches.
+
+What the attributes mean differs by the tool that wrote them, so the reader states what the
+fixtures prove and leaves the rest out:
+
+| Layer                                     | Stated                                                          | Proof                                                                                               |
+| ----------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| a dielectric row                          | `thickness` from `.layer_dielectric`; constant, loss, material  | 5 of 5 rows on the PC069C `.brd`, 3 of 3 on AMDS, 3 of 3 on the COB mezzanine to the job's rounding |
+| a solder mask row                         | the same, in a job that has dielectric rows                     | 2 of 2 on AMDS and on the COB mezzanine                                                             |
+| a copper row, millimetres                 | `thickness` from `.copper_weight`, in micrometres, from 5 µm up | 6 of 6 on PC069C, 4 of 4 on the COB mezzanine, 4 of 4 on AMDS to the job's rounding                 |
+| a copper row, inches                      | none: the weight is in ounces                                   | below                                                                                               |
+| any row, no dielectric rows in the matrix | none                                                            | below                                                                                               |
+
+- A value of 0, and a material written `not_specified`, state nothing.
+- KiCad rounds a thickness to a hundredth of a millimetre: the COB mezzanine's prepreg is 196 µm in
+  the `.kicad_pcb` and `0.20` in the job. Altium rounds a copper thickness of 35.0012 µm to
+  `35.001`. The document states what the job holds. R
+- A copper row's `.layer_dielectric` is ignored. Altium writes there the thickness of the
+  dielectric under the layer, the same number as the next dielectric row; KiCad writes the copper's
+  own thickness, rounded (`0.03` beside a weight of `35.0`); Allegro writes 0. O
+- A weight in ounces has no thickness the job holds. Two Altium jobs in inches, beside their
+  `.PcbDoc`: `0.9929078` is 35.56 µm and `1.00496454` is 35.9918 µm, 35.814 µm to the ounce on
+  both. Other tools write weights such as `1.03783` and `0.875563`, and no source board is
+  published with those jobs. Open.
+- A weight under 5 in a file in millimetres is no thickness in micrometres. Two tools write such
+  values: one writes `1.0` beside a `.layer_dielectric` of `0.03` on the same copper row, the
+  other `0.0350012`. They read as ounces and as millimetres, and no source board proves either. O
+- A job with no dielectric row keeps its dielectrics on the copper rows: the two Altium jobs of
+  this kind have, on each copper row, the thickness of the dielectric under it, and on the last
+  the thickness of the bottom solder mask (7 of 7 values and 2 of 2 on the two `.PcbDoc` files).
+  Another tool's jobs of this kind have 1 mil there on both layers of a board 39 mil thick, so the
+  reading does not hold for every job without dielectric rows, and nothing in a job says which
+  kind it is. The document states no thickness for such a job. Open.
+- Corpus: 57 of 83 entries have dielectric rows; 53 state a thickness, on 339 layers, and 24 of
+  them a copper thickness. `.board_thickness`, on the job, is not stated: one of the two Altium
+  jobs counts the solder masks in it and the other does not. O
+
+## 17. Attributes of parts and features
+
+A components file and a features file each declare attribute names (`@0 .comp_mount_type`) and
+text values (`&0 chip`), and a record names them by number after a `;`. An attribute's kind (a
+flag, a number, one of a list of options, a text) is defined by the tool that wrote the job and
+is not in the job: no entry holds an attribute definition file.
+
+The reader uses the feature attributes that decide what a feature is: `.drill` and `.rout_plated`
+(§11, §14). It states a part's `PRP` records as properties (§13). The other attributes of a part
+are not stated:
+
+| Attribute           | Entries (of 100, fixtures included) | Parts  | Values as written                             |
+| ------------------- | ----------------------------------- | ------ | --------------------------------------------- |
+| `.comp_mount_type`  | 85                                  | 11,077 | a whole number: `0`, `1`, `2`                 |
+| `.comp_height`      | 68                                  | 9,047  | a number, in a unit the record does not state |
+| `.comp_type2`       | 7                                   | 1,298  | a whole number                                |
+| `.package_type`     | 7                                   | 1,298  | a whole number                                |
+| `.placement_layer`  | 4                                   | 430    | a whole number                                |
+| `.no_pop`           | 2                                   | 2      | no value: a flag                              |
+| `.comp_height_area` | 1                                   | 28     | a whole number                                |
+
+- Open: what each number names (an option of a list, or a text of the file's `&` table), the
+  unit of `.comp_height`, and whether `.no_pop` is a part left off the board. No fixture pair has
+  been compared on them.
+- The job's and the step's own attributes (`misc/attrlist`, `steps/<step>/attrlist`) are settings
+  of the manufacturing tools: empty or a default in nearly every entry. They are not stated. O
+
 ## Open questions
 
+- A text's lines (§15), a copper weight in ounces and the thickness of a job with no dielectric
+  row (§16), and the attributes of a part (§17).
 - An outline in two parts on the source board and one in the job (§6).
 - The direction of a pad's turn and the axis of its mirror, on a symbol that shows it (§9): no
   fixture pad is turned off the axes with unequal sides and written as a symbol.
@@ -645,7 +768,7 @@ readers state the same cut:
   source board (§10): no fixture pin has a pad of these symbols.
 - The rotation of a bottom part with the mirror flag on a DipTrace job (§13).
 - A routed slot against a source board (§14).
-- The net of each area of a split plane (§13): the job's files do not hold it.
+- A job with a blind or buried drill row beside a negative layer (§13): no published job has both.
 - Arcs on a drill layer (§11).
 - `UNITS=INCH`, `U IN` and `U INCH` against independent output (§4).
 - Panels (§7), and the job with several steps that repeat nothing.

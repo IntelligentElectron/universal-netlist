@@ -251,13 +251,21 @@ describe("a layer's features in the document", () => {
     expect(figures.leftOut).toEqual({
       "pads drawn with a resized symbol": 1,
       "features that erase what is drawn before them": 1,
-      texts: 1,
     });
   });
 
   it("states a layer that is only drawn on as lines and areas, a pad as its outline", () => {
     const drawn = read("drawn").drawings.L;
-    expect(drawn).toHaveLength(8);
+    expect(drawn).toHaveLength(9);
+    // a text as its record states it: the place, the two sizes and the font's name
+    expect(drawn.find((drawing) => "text" in drawing)).toEqual({
+      text: "AB C",
+      x: 1000,
+      y: 1000,
+      height: 2000,
+      charWidth: 1500,
+      font: "standard",
+    });
     // the user symbol's triangle, moved to the pad's place
     expect(drawn[6]).toEqual({
       points: [
@@ -334,7 +342,9 @@ describe("a job's copper, holes and drawings", () => {
     const { board } = await load(path.join(ODB, "altium-nfc-wisp/odb"));
     expect(Object.keys(board.nets)).toHaveLength(114);
     expect(Object.keys(board.components)).toHaveLength(141);
-    expect(Object.keys(board.footprints!)).toHaveLength(39);
+    // a test point on the bottom has its own footprint: turned over, its pad on the plane
+    // layer and its antipad on the signal layer exchange places
+    expect(Object.keys(board.footprints!)).toHaveLength(40);
     // a pin named `C7-1` by its part and number is pin `1`
     expect(board.nets.RX_ENABLE).toEqual({ RX_EN: ["0"], U1: ["5"], C7: ["1"], U32: ["2"] });
     // a part on the bottom: the last copper layer, its footprint as seen mounted on the top

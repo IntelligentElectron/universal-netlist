@@ -20,7 +20,9 @@ import {
   type PlacedStack,
   withoutQuarterTurn,
 } from "./figures.js";
+import { inArea, planeCopper } from "./plane.js";
 import { readRout, type Rout } from "./rout.js";
+import { layerStackup } from "./stackup.js";
 import type { Area } from "./symbols.js";
 import { OdbJobError, type OdbJob } from "./job.js";
 
@@ -36,8 +38,10 @@ export interface OdbDocument {
   readonly leftOut: Readonly<Record<string, number>>;
   /** Whether the step holds net data: without it the document states no net and no component. */
   readonly netData: boolean;
-  /** The negative layers whose holes are of several nets: their pour is under no net. */
-  readonly splitPlanes: readonly string[];
+  /** The split planes with pieces of copper whose net the job does not settle: how many of how many. */
+  readonly splitPlanes: readonly { layer: string; areas: number; unnamed: number }[];
+  /** The negative layers whose copper could not be worked out: their pour is the outline. */
+  readonly wholePlanes: readonly string[];
   /** The rout layers whose path around the board is not the profile, with the difference. */
   readonly cutEdges: readonly ({ layer: string } & NonNullable<Rout["edge"]>)[];
   /** The steps of the job that repeat another step: panels, which are not read. */
@@ -187,7 +191,8 @@ export const layersOf = (matrix: OdbMatrix): BoardLayer[] => {
   };
   if (copper.length) {
     const [first, last] = [copper[0], copper.at(-1)!];
-    pair(layers[first], layers[last]);
+    // turned over, the board's copper layers come in the reverse order
+    copper.forEach((at, i) => pair(layers[at], layers[copper[copper.length - 1 - i]]));
     for (const type of ["soldermask", "paste", "silkscreen"] as const) {
       const above = layers.filter((layer, i) => layer.type === type && i < first);
       const below = layers.filter((layer, i) => layer.type === type && i > last);
@@ -260,6 +265,13 @@ export const readOdbDocument = async (job: OdbJob, name: string): Promise<OdbDoc
     const step = boards[0];
 
     const layers = layersOf(matrix);
+    // each layer's thickness and material, from its attributes (§16)
+    const jobUnit = unitsOf((await job.text("misc/info")) ?? "");
+    const dielectrics = layers.some((layer) => layer.type === "dielectric");
+    for (const layer of layers) {
+      const attrlist = await job.text(`steps/${step}/layers/${layer.name}/attrlist`);
+      if (attrlist) Object.assign(layer, layerStackup(layer.type, attrlist, jobUnit, dielectrics));
+    }
     const profile = await job.text(`steps/${step}/profile`);
     const outline = profile === undefined ? [] : readProfile(profile);
     const drawings: NonNullable<UniversalBoard["drawings"]> = {};
@@ -337,24 +349,44 @@ export const readOdbDocument = async (job: OdbJob, name: string): Promise<OdbDoc
     // area is whose, so the pour is under no net.
     // shortcut: every hole is taken to pass through the plane; a job with blind holes beside a
     // negative layer needs the drill rows' spans here (no corpus job has both)
-    const splitPlanes: string[] = [];
+    const splitPlanes: OdbDocument["splitPlanes"][number][] = [];
+    const wholePlanes: string[] = [];
     if (outline.length)
       for (const row of matrix.rows) {
         if (useOf(row) !== "negative") continue;
-        const reaching = new Set<string>();
+        const reaching: { net: string; x: number; y: number }[] = [];
         for (const { net, group } of [
           ...viaGroups,
           ...[...pinNets].map(([group, net]) => ({ net, group })),
         ])
           if (
             net &&
-            group.holes.length &&
             !group.planes.some((plane) => plane.layer === row.name && plane.key === "antipads")
           )
-            reaching.add(net);
-        if (reaching.size > 1) splitPlanes.push(row.name);
-        const pours = reader.copperOf(reaching.size === 1 ? [...reaching][0] : "").pours;
-        for (const area of outline) pours.push({ layer: row.name, ...area });
+            for (const { x, y } of group.holes) reaching.push({ net, x, y });
+        const whole = new Set(reaching.map((hole) => hole.net));
+        // the copper is the outline less what the layer draws; where the subtraction fails
+        // the pour is the outline, as wide as the board
+        let copper: Area[];
+        try {
+          copper = planeCopper(outline, reader.figures.drawings[row.name] ?? []);
+        } catch {
+          copper = outline;
+          wholePlanes.push(row.name);
+        }
+        let unnamed = 0;
+        for (const area of copper) {
+          // a plane of one net is that net's in every piece; a split one piece by piece
+          const nets =
+            whole.size > 1
+              ? new Set(reaching.filter(({ x, y }) => inArea(area, x, y)).map(({ net }) => net))
+              : whole;
+          if (nets.size !== 1 && whole.size > 1) unnamed++;
+          reader
+            .copperOf(nets.size === 1 ? [...nets][0] : "")
+            .pours.push({ layer: row.name, ...area });
+        }
+        if (unnamed) splitPlanes.push({ layer: row.name, areas: copper.length, unnamed });
       }
 
     // the parts of each side, each with the footprint its pins' features make (§13)
@@ -484,6 +516,7 @@ export const readOdbDocument = async (job: OdbJob, name: string): Promise<OdbDoc
       leftOut,
       netData: eda !== undefined,
       splitPlanes,
+      wholePlanes,
       cutEdges,
       ...(version ? { version } : {}),
       ...(producer ? { producer } : {}),

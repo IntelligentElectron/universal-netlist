@@ -18,6 +18,7 @@ It reads Cadence, Altium, and KiCad design files directly on macOS, Linux, and W
 | IPC-2581 | `.xml` board layout (RevA, RevB, RevC) |
 | Altium Designer | `.PcbDoc` board (binary) |
 | KiCad | `.kicad_pcb` board (KiCad 4 to 10), with the `.kicad_pro` and `.kicad_dru` beside it for its rules |
+| ODB++ | a job, as a folder or as a `.zip`, `.tgz`, `.tar.gz` or `.tar` archive |
 | Universal Board Format | `.board.json` |
 
 ## Install

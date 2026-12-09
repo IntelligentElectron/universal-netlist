@@ -208,15 +208,19 @@ const documentOfOdb = async (job: OdbJob, filePath: string): Promise<LoadedDocum
   const panels = read.panels.map((step) => `'${step}'`);
   const leftOut = Object.entries(read.leftOut).map(([cause, count]) => `${count} ${cause}`);
   const note = [
-    "The job's texts, its attributes and the thickness of its layers are not read yet.",
+    "A text of the job is stated by its place, sizes and font, without the lines that draw it. A layer's thickness is stated where the job's attributes give it in a form this reader reads: in a job with dielectric layers, and for copper in a job in millimetres. A part's attributes other than its properties are not read.",
     !read.netData &&
       "The job holds no net data: the document states no net and no component, all copper is under no net, and each pad and each hole is a padstack placed on its own.",
     ...read.cutEdges.map(
       ({ layer, width, height, outside }) =>
         `The outline is the job's profile, and the profile is not the edge the board is cut along: the path of rout layer '${layer}' closes around ${micrometres(width)} by ${micrometres(height)} µm, and the profile lies ${outside.map(micrometres).join(", ")} µm outside it on the left, the bottom, the right and the top.`
     ),
-    read.splitPlanes.length &&
-      `A job does not name the net of a plane. ${read.splitPlanes.map((layer) => `'${layer}'`).join(", ")} ${read.splitPlanes.length > 1 ? "are planes" : "is a plane"} that holes of several nets reach, so a split plane: its copper is stated as one pour under no net, with the lines that split it drawn on the layer.`,
+    ...read.splitPlanes.map(
+      ({ layer, areas, unnamed }) =>
+        `A job does not name the net of a plane: a piece of a plane's copper is under the net of the holes that reach it. Holes of several nets reach plane '${layer}', and ${unnamed} of its ${areas} ${areas > 1 ? "pieces of copper are" : "piece of copper is"} under no net, since holes of several nets reach ${unnamed > 1 ? "them" : "it"} or none does.`
+    ),
+    read.wholePlanes.length &&
+      `The copper of ${read.wholePlanes.map((layer) => `'${layer}'`).join(", ")} could not be worked out from what the layer removes: the pour is the outline, with the removed copper drawn on the layer.`,
     leftOut.length && `Left out: ${leftOut.join("; ")}.`,
     panels.length &&
       `The document is the job's step '${read.step}'. Its ${panels.length > 1 ? "steps" : "step"} ${panels.join(", ")} ${panels.length > 1 ? "are panels that repeat" : "is a panel that repeats"} a step and ${panels.length > 1 ? "are" : "is"} not read.`,

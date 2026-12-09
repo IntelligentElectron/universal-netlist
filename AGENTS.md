@@ -22,7 +22,8 @@ its outline, from the board step's profile, its nets, components, footprints and
 the net data (`odbpp/eda.ts`), and each layer's copper, holes and drawings under their nets
 (`odbpp/features.ts` reads a features file, `odbpp/symbols.ts` the standard symbols,
 `odbpp/figures.ts` states them in the document, `odbpp/rout.ts` the slots and cutouts of a rout
-layer). Its texts, attributes and layer thickness are not read yet. `odbpp/job.ts` opens a job from a folder or
+layer, `odbpp/plane.ts` the copper a negative layer leaves, `odbpp/stackup.ts` the thickness
+and material a layer's attributes state). `odbpp/job.ts` opens a job from a folder or
 from a `.zip`, `.tgz` or `.tar` archive (`odbpp/archive.ts`), and reads a file stored compressed
 (`odbpp/lzw.ts`). A job is the one board that may be a folder: `load.ts` and `discovery.ts` ask
 `isOdbFolder` for a path that is no file.
