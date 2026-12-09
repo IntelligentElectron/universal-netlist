@@ -176,16 +176,18 @@ describe.skipIf(!hasFixtures)("the service's parse cache", () => {
     const parse = vi.spyOn(parsers, "parseDesign");
     const { files, bytes } = await reader();
     const service = createNetlistService({ files });
-    const first = await service.listNets({ design: "/m/MULTIO.DSN" });
-    expect(await service.searchNets({ design: "/m/MULTIO.DSN", pattern: "^GPIO" })).toMatchObject({
+    const first = await service.listNets({ schematic: "/m/MULTIO.DSN" });
+    expect(
+      await service.searchNets({ schematic: "/m/MULTIO.DSN", pattern: "^GPIO" })
+    ).toMatchObject({
       results: { MULTIO: ["GPIO0/2", "GPIO1/3", "GPIO14"] },
     });
-    expect(await service.listNets({ design: "/m/MULTIO.DSN" })).toEqual(first);
+    expect(await service.listNets({ schematic: "/m/MULTIO.DSN" })).toEqual(first);
     expect(parse).toHaveBeenCalledTimes(1);
 
     bytes.current = new Uint8Array(bytes.current);
     bytes.current[bytes.current.length - 1] ^= 0xff;
-    await service.listNets({ design: "/m/MULTIO.DSN" });
+    await service.listNets({ schematic: "/m/MULTIO.DSN" });
     expect(parse).toHaveBeenCalledTimes(2);
   });
 
@@ -193,8 +195,8 @@ describe.skipIf(!hasFixtures)("the service's parse cache", () => {
     const parse = vi.spyOn(parsers, "parseDesign");
     const { files } = await reader();
     const service = createNetlistService({ files, cache: false });
-    await service.listNets({ design: "/m/MULTIO.DSN" });
-    await service.listNets({ design: "/m/MULTIO.DSN" });
+    await service.listNets({ schematic: "/m/MULTIO.DSN" });
+    await service.listNets({ schematic: "/m/MULTIO.DSN" });
     expect(parse).toHaveBeenCalledTimes(2);
   });
 
@@ -202,11 +204,13 @@ describe.skipIf(!hasFixtures)("the service's parse cache", () => {
     const dir = path.join(scratch, "service-disk");
     const { files } = await reader();
     const first = createNetlistService({ files, cache: { dir } });
-    const parsed = await first.queryComponent({ design: "/m/MULTIO.DSN", refdes: "U1" });
+    const parsed = await first.queryComponent({ schematic: "/m/MULTIO.DSN", refdes: "U1" });
 
     const parse = vi.spyOn(parsers, "parseDesign");
     const second = createNetlistService({ files, cache: { dir } });
-    expect(await second.queryComponent({ design: "/m/MULTIO.DSN", refdes: "U1" })).toEqual(parsed);
+    expect(await second.queryComponent({ schematic: "/m/MULTIO.DSN", refdes: "U1" })).toEqual(
+      parsed
+    );
     expect(parse).not.toHaveBeenCalled();
   });
 
@@ -218,21 +222,21 @@ describe.skipIf(!hasFixtures)("the service's parse cache", () => {
     expect(await loadNetlist(design)).not.toBe(netlist);
   });
 
-  it("does not let list_designs push parses out of the cache", async () => {
+  it("does not let list_schematics push parses out of the cache", async () => {
     const service = createNetlistService({ cache: { maxEntries: 2 } });
     const design = fixturePath("cadence", "multio", "MULTIO.DSN");
-    await service.listNets({ design });
+    await service.listNets({ schematic: design });
     const parse = vi.spyOn(parsers, "parseDesign");
-    await service.listDesigns({ path: fixturePath("kicad") });
-    await service.listNets({ design });
+    await service.listSchematics({ path: fixturePath("kicad") });
+    await service.listNets({ schematic: design });
     expect(parse).not.toHaveBeenCalled();
   });
 
   it("serves an unconnected pin as NC without changing the cached parse", async () => {
     const service = createNetlistService();
     const design = fixturePath("cadence", "multio", "MULTIO.DSN");
-    const nets = await service.listNets({ design });
+    const nets = await service.listNets({ schematic: design });
     expect(nets).toMatchObject({ nets: expect.arrayContaining(["NC"]) });
-    expect(await service.listNets({ design })).toEqual(nets);
+    expect(await service.listNets({ schematic: design })).toEqual(nets);
   });
 });

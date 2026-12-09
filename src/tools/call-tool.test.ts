@@ -11,7 +11,7 @@ const { callTool } = await import("./index.js");
 
 describe("callTool", () => {
   it("reports an exception a tool throws as an error result instead of rejecting", async () => {
-    await expect(callTool("list_nets", { design: "board.DSN" })).resolves.toEqual({
+    await expect(callTool("list_nets", { schematic: "board.DSN" })).resolves.toEqual({
       error: "parser blew up",
     });
   });

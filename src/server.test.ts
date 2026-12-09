@@ -63,7 +63,7 @@ describe("removed Cadence MCP features", () => {
     expect(tools.map((tool) => tool.name)).not.toContain("export_cadence_netlist");
     const result = (await client.callTool({
       name: "export_cadence_netlist",
-      arguments: { design: "/not-opened.DSN" },
+      arguments: { schematic: "/not-opened.DSN" },
     })) as ToolResult;
     expect(result.isError).toBe(true);
     expect(result.content?.[0]?.text).toContain("not found");
@@ -77,7 +77,7 @@ describe("removed Cadence MCP features", () => {
       await expect(cadenceHandler.parse(file)).rejects.toThrow("Query the .DSN schematic");
       const result = (await client.callTool({
         name: "list_nets",
-        arguments: { design: file },
+        arguments: { schematic: file },
       })) as ToolResult;
       const body = JSON.parse(result.content![0].text!);
       expect(body.error).toContain("Unsupported design file format");
@@ -92,12 +92,12 @@ describe("removed Cadence MCP features", () => {
         await writeFile(join(dir, file), "test");
       }
       const result = (await client.callTool({
-        name: "list_designs",
+        name: "list_schematics",
         arguments: { path: dir },
       })) as ToolResult;
       expect(result.isError).not.toBe(true);
       const listed = JSON.parse(result.content![0].text!);
-      expect(listed.designs).toMatchObject([
+      expect(listed.schematics).toMatchObject([
         {
           name: "board",
           path: join(dir, "board.DSN"),
@@ -117,7 +117,7 @@ describe("server instructions", () => {
     const instructions = client.getInstructions();
     expect(instructions).toContain("Read designs only through these tools.");
     expect(instructions).toContain(
-      "its command line is for agents without MCP, so do not run it from a shell"
+      "its command line is for agents without MCP; do not run it from a shell"
     );
   });
 });
@@ -173,8 +173,8 @@ describe("tool annotations", () => {
       "search_components_by_mpn",
       "search_components_by_description",
       "query_component",
-      "query_xnet_by_net_name",
-      "query_xnet_by_pin_name",
+      "query_xnet_by_net",
+      "query_xnet_by_pin",
       "run_erc",
     ];
     for (const name of queries) {
@@ -187,8 +187,7 @@ describe("tool annotations", () => {
   it("includes DNS parts by default when listing and searching, and leaves them out when traversing", () => {
     const defaultOf = (name: string): unknown => {
       const properties = tools.find((tool) => tool.name === name)?.inputSchema?.properties as
-        | Record<string, { default?: unknown }>
-        | undefined;
+        Record<string, { default?: unknown }> | undefined;
       return properties?.include_dns?.default;
     };
     for (const name of [
@@ -199,7 +198,7 @@ describe("tool annotations", () => {
     ]) {
       expect(defaultOf(name), name).toBe(true);
     }
-    for (const name of ["query_xnet_by_net_name", "query_xnet_by_pin_name", "run_erc"]) {
+    for (const name of ["query_xnet_by_net", "query_xnet_by_pin", "run_erc"]) {
       expect(defaultOf(name), name).toBe(false);
     }
   });
@@ -212,7 +211,7 @@ describe("tool annotations", () => {
  * does not recognise, so a misspelled argument arrives as no argument at all.
  * Where the argument was optional that is silent: the default runs and the tool
  * answers a question nobody asked, in a well-formed result with nothing in it to
- * check. `list_designs` searched the server's working directory that way, and
+ * check. `list_schematics` searched the server's working directory that way, and
  * `run_erc` ran every rule that way. Declaring each tool with `z.strictObject`
  * turns both into an error naming the argument.
  */
@@ -235,7 +234,7 @@ describe("unrecognised arguments", () => {
     // The real mistake: `path` is what the tool takes, `searchPath` is what the
     // function behind it takes, and the near-miss used to search the server's
     // working directory without saying so.
-    expect(await refusalFor("list_designs", { search_path: "/tmp" })).toContain(
+    expect(await refusalFor("list_schematics", { search_path: "/tmp" })).toContain(
       'Unrecognized key: "search_path"'
     );
   });
@@ -245,7 +244,7 @@ describe("unrecognised arguments", () => {
     // every rule and reported that as the selection.
     expect(
       await refusalFor("run_erc", {
-        design: "/does/not/matter.kicad_pro",
+        schematic: "/does/not/matter.kicad_pro",
         rules: ["net.single_pin"],
       })
     ).toContain('Unrecognized key: "rules"');
@@ -253,7 +252,7 @@ describe("unrecognised arguments", () => {
 
   it("still accepts the arguments a tool does define", async () => {
     const result = (await client.callTool({
-      name: "list_designs",
+      name: "list_schematics",
       arguments: { path: "/nonexistent-on-purpose", max_results: 1 },
     })) as ToolResult;
     // Reaching the tool at all is the point; the directory is missing, so it

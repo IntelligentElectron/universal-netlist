@@ -559,7 +559,7 @@ describe.skipIf(!existsSync(FULL_CONTAINER_BRD))("a group whose member container
     expect(nets.notes).toEqual([
       "nets shows entries 1-50 of 287. Pass offset=50 for the next page.",
     ]);
-    expect(nets.next_offset).toBe(50);
+    expect(nets.nextOffset).toBe(50);
     // the pages together are the section, each entry once
     const seen = new Set(Object.keys(nets.entries));
     for (let offset = 50; offset < 287; offset += 100) {
@@ -568,7 +568,7 @@ describe.skipIf(!existsSync(FULL_CONTAINER_BRD))("a group whose member container
         offset,
       })) as BoardRulesSection;
       for (const name of Object.keys(page.entries)) seen.add(name);
-      expect(page.next_offset).toBe(offset + 100 < 287 ? offset + 100 : undefined);
+      expect(page.nextOffset).toBe(offset + 100 < 287 ? offset + 100 : undefined);
     }
     expect(seen.size).toBe(287);
     const past = (await queryConstraints(FULL_CONTAINER_BRD, "nets", {

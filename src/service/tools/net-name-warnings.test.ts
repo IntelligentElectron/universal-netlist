@@ -118,7 +118,7 @@ describe.skipIf(!hasMultio)("net names with leading or trailing whitespace", () 
     expect(warningOf(result.net_name_warnings, "SC ")?.sources?.length).toBeGreaterThan(0);
   });
 
-  it("query_xnet_by_net_name finds the net by the name the netlister writes", async () => {
+  it("query_xnet_by_net finds the net by the name the netlister writes", async () => {
     const result = ok(await queryXnetByNetName(design, "SC"));
     // starting_point keeps the name asked for; net names the net it matched.
     expect(result.starting_point).toBe("SC");
@@ -130,7 +130,7 @@ describe.skipIf(!hasMultio)("net names with leading or trailing whitespace", () 
     expect(exact.notes).toBeUndefined();
   });
 
-  it("query_xnet_by_net_name keeps an exact name on its own net", async () => {
+  it("query_xnet_by_net keeps an exact name on its own net", async () => {
     // The traversal itself may reach " SDA": both nets pull up through 2K7
     // resistors to V_POW, which is traversed like a signal. The query starts
     // on SDA, matched exactly.
@@ -140,12 +140,12 @@ describe.skipIf(!hasMultio)("net names with leading or trailing whitespace", () 
     expect(result.notes).toBeUndefined();
   });
 
-  it("query_xnet_by_net_name refuses a name that could mean two nets", async () => {
+  it("query_xnet_by_net refuses a name that could mean two nets", async () => {
     const result = await queryXnetByNetName(design, "SDA ");
     expect(isErrorResult(result) && result.error).toContain('" SDA", "SDA"');
   });
 
-  it("query_xnet_by_pin_name warns on the pin's padded net", async () => {
+  it("query_xnet_by_pin warns on the pin's padded net", async () => {
     const [refdes, pins] = Object.entries(original!.nets["SCL"])[0];
     const result = ok(await queryXnetByPinName(design, `${refdes}.${pins[0]}`));
     expect(result.net).toBe("SC ");

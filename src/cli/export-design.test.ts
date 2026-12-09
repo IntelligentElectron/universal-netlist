@@ -1,6 +1,6 @@
 /**
- * export_design through the command line's own parser and runner, as
- * `universal-netlist export_design ...` runs it.
+ * export_schematic through the command line's own parser and runner, as
+ * `universal-netlist export_schematic ...` runs it.
  */
 import { describe, it, expect, afterEach, beforeEach } from "vitest";
 import { existsSync } from "node:fs";
@@ -39,12 +39,12 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-describe("export_design", () => {
+describe("export_schematic", () => {
   it("is a command-line tool, never offered over MCP", () => {
-    expect(toolNamed("export_design")).toBe(tool);
+    expect(toolNamed("export_schematic")).toBe(tool);
     expect(CLI_ONLY_TOOLS).toContain(tool);
-    expect(findTool("export_design")).toBeUndefined();
-    expect(TOOLS.map((t) => t.name)).not.toContain("export_design");
+    expect(findTool("export_schematic")).toBeUndefined();
+    expect(TOOLS.map((t) => t.name)).not.toContain("export_schematic");
   });
 
   it("prints its own help, steering questions to the query tools", async () => {
@@ -52,7 +52,7 @@ describe("export_design", () => {
     expect(outcome.exitCode).toBe(0);
     expect(outcome.stdout).toBe(toolHelp(tool));
     expect(outcome.stdout).toContain(
-      "Usage: universal-netlist export_design <design> [--output <text>] [--design_variant <text>]"
+      "Usage: universal-netlist export_schematic <schematic> [--output <text>] [--design_variant <text>]"
     );
     expect(outcome.stdout).toContain("use the query tools instead");
     expect(outcome.stdout).toContain("--output <text>");
@@ -80,7 +80,7 @@ describe("export_design", () => {
     expect(netlist.components.D1.dns).toBe(true);
   });
 
-  it("defaults the output to <design>.netlist.json in the working directory", async () => {
+  it("defaults the output to <schematic>.netlist.json in the working directory", async () => {
     const previous = process.cwd();
     process.chdir(dir);
     let outcome: Awaited<ReturnType<typeof exportDesign>>;
@@ -112,7 +112,7 @@ describe("export_design", () => {
   it("refuses, as usage errors writing nothing, a missing design, a bad output path, a second path and an unknown flag", async () => {
     const out = path.join(dir, "x.netlist.json");
     const cases: Array<[string[], string]> = [
-      [[], "--design: required"],
+      [[], "--schematic: required"],
       [[DEMO, "--output", path.join(dir, "x.json")], "must end in .netlist.json"],
       [[DEMO, out], `Unexpected argument '${out}'`],
       [[DEMO, "--output", out, "--bogus-flag"], "Unknown flag '--bogus-flag'"],
@@ -122,7 +122,7 @@ describe("export_design", () => {
       const outcome = await exportDesign(...tokens);
       expect(outcome.exitCode, tokens.join(" ")).toBe(2);
       expect(outcome.stderr).toContain(message);
-      expect(outcome.stderr).toContain("usage: universal-netlist export_design");
+      expect(outcome.stderr).toContain("usage: universal-netlist export_schematic");
     }
     expect(existsSync(out)).toBe(false);
   });
@@ -191,7 +191,7 @@ describe("export_design", () => {
   });
 });
 
-describe("export_design refuses a design the file cannot hold", () => {
+describe("export_schematic refuses a design the file cannot hold", () => {
   // LABCOMM_PROJECTON.DSN: an LM324 whose supply pin 4 is wired to +10V on
   // one section and to another net on the next. The parsed netlist lists the
   // pin under both; exporting it wrote a file the reader then rejected (#327).
@@ -287,7 +287,7 @@ describe("export_design refuses a design the file cannot hold", () => {
   );
 });
 
-describe.skipIf(!hasFixtures)("export_design on a design with named variants", () => {
+describe.skipIf(!hasFixtures)("export_schematic on a design with named variants", () => {
   const source = fixturePath("kicad", "kicad-qa-variants", "variants.kicad_pro");
 
   it("requires one of the variants, as every query does", async () => {
@@ -313,7 +313,7 @@ describe.skipIf(!hasFixtures)("export_design on a design with named variants", (
     const first = await exportDesign(
       "--design_variant",
       "variant 1",
-      "--design",
+      "--schematic",
       source,
       "--output",
       one
@@ -332,14 +332,14 @@ describe.skipIf(!hasFixtures)("export_design on a design with named variants", (
     const one = path.join(dir, "one.netlist.json");
     await exportDesign(source, "--output", one, "--design_variant", "Variant 1");
 
-    const listed = (await callTool("list_designs", { path: dir })) as {
-      designs: Array<{ design_variants: unknown }>;
+    const listed = (await callTool("list_schematics", { path: dir })) as {
+      schematics: Array<{ design_variants: unknown }>;
     };
-    expect(listed.designs[0].design_variants).toEqual([{ name: "Variant 1" }]);
-    expect(await callTool("list_nets", { design: one })).toHaveProperty("error");
-    expect(await callTool("list_nets", { design: one, design_variant: "Variant 1" })).toMatchObject(
-      { design_variant: "Variant 1" }
-    );
+    expect(listed.schematics[0].design_variants).toEqual([{ name: "Variant 1" }]);
+    expect(await callTool("list_nets", { schematic: one })).toHaveProperty("error");
+    expect(
+      await callTool("list_nets", { schematic: one, design_variant: "Variant 1" })
+    ).toMatchObject({ design_variant: "Variant 1" });
 
     const copy = path.join(dir, "copy.netlist.json");
     expect((await exportDesign(one, "--output", copy)).exitCode).toBe(1);

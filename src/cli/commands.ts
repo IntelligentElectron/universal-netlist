@@ -60,10 +60,10 @@ Designer, KiCad, and Universal Netlist JSON) and PCB layouts (Cadence Allegro .b
 IPC-2581 .xml, Altium .PcbDoc, KiCad .kicad_pcb, ODB++ jobs and Universal Board JSON).
 The plugin connects through MCP: an MCP client runs the binary with no command and speaks
 to it over stdio. Every MCP tool is also a command, for a shell or an agent without MCP.
-export_design writes a whole design as Universal Netlist JSON and export_board a whole
+export_schematic writes a whole design as Universal Netlist JSON and export_board a whole
 board as Universal Board JSON, for post-processing:
 
-  ${BINARY_NAME} <tool> [design or board] --flag value ...
+  ${BINARY_NAME} <tool> [schematic or board] --flag value ...
   ${BINARY_NAME} <tool> --help        that tool's description and flags
 
 Tools:
@@ -273,7 +273,7 @@ export const queryContext = async (
 };
 
 /**
- * Run a tool from the command line: `universal-netlist <tool> [design] --flag value`.
+ * Run a tool from the command line: `universal-netlist <tool> [schematic] --flag value`.
  * Prints the result and sets the exit code; see `cli/query.ts`.
  */
 export const handleQueryCommand = async (

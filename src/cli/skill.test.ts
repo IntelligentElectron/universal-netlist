@@ -52,14 +52,14 @@ describe("agent skill", () => {
       // Each description's first sentence, which names no MCP argument syntax.
       expect(skill).toContain(tool.description.split(/[.:]/)[0]);
     }
-    expect(skill).toContain("`--net_name`");
+    expect(skill).toContain("`--net`");
     // The shared flags are described once: every tool but the two listings takes a required
     // design, or a board tool a required board, and a tool without a shared flag is named
     // where the flags are described.
-    const sharedIntro = skill.split("\n").find((line) => line.includes("also takes `--design`"));
-    for (const tool of TOOLS.filter((t) => !["list_designs", "list_boards"].includes(t.name))) {
+    const sharedIntro = skill.split("\n").find((line) => line.includes("also takes `--schematic`"));
+    for (const tool of TOOLS.filter((t) => !["list_schematics", "list_boards"].includes(t.name))) {
       const names = flagsOf(tool).map((flag) => flag.name);
-      const target = names.includes("board") ? "board" : "design";
+      const target = names.includes("board") ? "board" : "schematic";
       expect(flagsOf(tool).find((flag) => flag.name === target)?.required, tool.name).toBe(true);
       for (const shared of SHARED_FLAGS) {
         if (!names.includes(shared)) expect(sharedIntro, tool.name).toContain(`\`${tool.name}\``);

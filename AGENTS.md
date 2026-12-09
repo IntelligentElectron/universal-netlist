@@ -53,6 +53,12 @@ text among the lines the film's file draws, which covers the texts outside the p
 or the Altium reader states about copper, pads and drawings; `docs/cadence-brd-format.md`
 §24.8 and `docs/altium-pcbdoc-format.md` §10 and §14 to §16 have the results and the gaps.
 
+Tool names follow one rule: `list_` everything of a kind, `search_` names by pattern,
+`query_` the detail of what you name, `get_` a whole-file view. Schematic tools take their
+path in `schematic`, board tools in `board`. A call with an argument the tool does not
+take is refused with the arguments it does take (`toolArguments` in `src/tools/index.ts`),
+and an unknown tool on the command line with the list of tools.
+
 No tool returns raw format records. Universal Netlist decodes vendor formats, and a client
 never sees a block key, a type number, a stream name, a hex word or an undecoded field. Raw
 inspection is a developer script, `scripts/board-inspect.ts`, kept out of the tool registry.

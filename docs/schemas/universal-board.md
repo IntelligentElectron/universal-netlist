@@ -25,9 +25,11 @@ complete small board that uses every key.
 3. **Names are the designer's.** A layer, net, footprint or padstack name is the name the
    designer sees in their tool, unchanged. A name a file gives to two things of one kind is
    kept on the first and gets ` (2)`, ` (3)` after it on the later ones, in the file's order.
-4. **A small fixed vocabulary.** Seven layer types, five pad shapes, two line ends,
-   three text justifications, two arc directions and eleven rule names are all the fixed
-   words there are.
+4. **A small fixed vocabulary.** The fixed words are the layer types
+   ([layers](#layers)), the pad shapes ([padstacks](#padstacks)), the line ends and the
+   arc directions ([Geometry](#geometry)), the text justifications
+   ([drawings](#drawings)) and the rule names ([rules](#rules)). Each list is in the
+   section named beside it, and every other name in a document is the designer's.
 
 ## Overview
 
@@ -221,7 +223,7 @@ position.
 
 ### rules
 
-The design rules, in five maps, each optional.
+The design rules, in the maps below, each optional.
 
 | Key | Holds |
 |---|---|

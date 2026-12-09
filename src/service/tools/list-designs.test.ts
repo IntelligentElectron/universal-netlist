@@ -1,5 +1,5 @@
 /**
- * The builds `list_designs` offers for each design.
+ * The builds `list_schematics` offers for each design.
  *
  * The list is what a caller may pass as `design_variant`, so it never names a
  * build the design does not have: a design that declares variants has only
@@ -30,7 +30,7 @@ const mockHandler = (
 
 const variantsOf = async (searchPath: string, endsWith: string) => {
   const result = (await listDesigns({ searchPath })) as ListDesignsResult;
-  const design = result.designs.find((entry) => entry.path.endsWith(endsWith));
+  const design = result.schematics.find((entry) => entry.path.endsWith(endsWith));
   return design?.design_variants;
 };
 
@@ -88,7 +88,7 @@ describe("unsupported designs", () => {
     ]);
 
     const result = (await listDesigns({ searchPath: "/mock" })) as ListDesignsResult;
-    expect(result.designs[0]).toEqual({
+    expect(result.schematics[0]).toEqual({
       name: "old",
       path: "/mock/old.DSN",
       design_variants: [{ name: "<Default>", is_default: true }],
@@ -111,7 +111,7 @@ describe("unsupported designs", () => {
     ]);
 
     const result = (await listDesigns({ searchPath: "/mock" })) as ListDesignsResult;
-    expect(result.designs[0]).toMatchObject({ unsupported: true, error: REASON });
+    expect(result.schematics[0]).toMatchObject({ unsupported: true, error: REASON });
   });
 
   it("marks no design whose variants fail to read for another reason", async () => {
@@ -123,8 +123,8 @@ describe("unsupported designs", () => {
     ]);
 
     const result = (await listDesigns({ searchPath: "/mock" })) as ListDesignsResult;
-    expect(result.designs[0].unsupported).toBeUndefined();
-    expect(result.designs[0].error).toBe("Could not read design variants: disk read failed");
+    expect(result.schematics[0].unsupported).toBeUndefined();
+    expect(result.schematics[0].error).toBe("Could not read design variants: disk read failed");
   });
 });
 
@@ -153,7 +153,7 @@ describe.skipIf(!hasFixtures)("design_variants on real designs", () => {
   it("lists a Cadence design saved at Library stream version 2.0 as unsupported", async () => {
     const dir = fixturePath("cadence", "gprino-lf");
     const result = (await listDesigns({ searchPath: dir })) as ListDesignsResult;
-    const design = result.designs.find((entry) => entry.path.endsWith("GPR_LF.DSN"))!;
+    const design = result.schematics.find((entry) => entry.path.endsWith("GPR_LF.DSN"))!;
     expect(design).toMatchObject({
       name: "GPR_LF",
       design_variants: [{ name: "<Default>", is_default: true }],

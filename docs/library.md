@@ -11,26 +11,26 @@ import { createNetlistService } from "@intelligentelectron/universal-netlist/ser
 
 const netlist = createNetlistService({ root: "/srv/designs" });
 
-const designs = await netlist.listDesigns({ path: "." });
-const power = await netlist.searchNets({ design: "board/board.DSN", pattern: "^VCC" });
-const xnet = await netlist.queryXnetByNetName({
-  design: "board/board.DSN",
-  net_name: "SPI_CLK",
-  skip_types: ["C", "L"],
+const schematics = await netlist.listSchematics({ path: "." });
+const power = await netlist.searchNets({ schematic: "board/board.DSN", pattern: "^VCC" });
+const xnet = await netlist.queryXnetByNet({
+  schematic: "board/board.DSN",
+  net: "SPI_CLK",
+  skip_prefixes: ["C", "L"],
 });
 if ("error" in xnet) throw new Error(xnet.error);
 
 // Or dispatch by the tool's snake_case name, as an MCP client does.
-const same = await netlist.call("query_xnet_by_net_name", {
-  design: "board/board.DSN",
-  net_name: "SPI_CLK",
+const same = await netlist.call("query_xnet_by_net", {
+  schematic: "board/board.DSN",
+  net: "SPI_CLK",
 });
 ```
 
 | Option                 | Default                                            | What it does                                                                                        |
 | ---------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `files`                | the local disk                                     | The `FileReader` every parser reads design files through                                            |
-| `root`                 | the working directory at call time                 | The directory relative `design` and `path` arguments resolve against                                |
+| `root`                 | the working directory at call time                 | The directory relative `schematic` and `path` arguments resolve against                             |
 | `secrets.dsnPasswords` | none                                               | Passwords to try, in order, on a password-protected OrCAD `.DSN`                                    |
 | `kicadCli`             | on with the local disk, off with any other `files` | `{ path, timeoutMs }` for `kicad-cli`, or `false` to never run it                                   |
 | `cache`                | 8 parses in memory                                 | `{ maxEntries, dir, maxBytes }`, or `false` to parse every query; see [Parse cache](parse-cache.md) |
@@ -48,7 +48,7 @@ const files: FileReader = {
   // The whole file. A missing file fails with an error whose `code` is "ENOENT".
   readFile: async (path) => new Uint8Array(await bucket.download(path)),
   exists: async (path) => bucket.exists(path),
-  // Optional: list_designs needs it to walk a directory; every other tool works without it.
+  // Optional: list_schematics needs it to walk a directory; every other tool works without it.
   listDir: async (path) =>
     (await bucket.list(path)).map((item) => ({
       name: item.name,
@@ -82,7 +82,7 @@ for (const tool of TOOLS) {
 }
 
 // Call one on raw arguments. The schema parses them first and applies defaults.
-const result = await callTool("search_nets", { design: "board.DSN", pattern: "^VCC" });
+const result = await callTool("search_nets", { schematic: "board.DSN", pattern: "^VCC" });
 ```
 
 | Export                 | What it is                                                                                           |

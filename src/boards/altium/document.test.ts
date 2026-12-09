@@ -1126,7 +1126,7 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
     expect(JSON.stringify(component)).toContain('"layer":"Top Layer"');
     for (const [tool, args] of [
       ["query_board_net", { pattern: "^GND$" }],
-      ["query_board_layer", { layer: "Top Layer" }],
+      ["query_board_layer", { pattern: "Top Layer" }],
       ["query_board_footprint", { pattern: "." }],
     ] as const)
       expect(await callTool(tool, { board: STM32, ...args }, context), tool).not.toHaveProperty(

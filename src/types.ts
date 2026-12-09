@@ -231,7 +231,7 @@ export interface DesignVariant {
   fabrication?: boolean;
 }
 
-/** One entry of a design's `design_variants` list in list_designs. */
+/** One entry of a design's `design_variants` list in list_schematics. */
 export interface DesignVariantInfo extends DesignVariant {
   is_default?: boolean;
 }
@@ -375,7 +375,7 @@ export type DiscoveredDesign =
   | UniversalDiscoveredDesign;
 
 /**
- * Design info returned from list_designs
+ * Design info returned from list_schematics
  */
 export interface DesignInfo {
   name: string;
@@ -406,7 +406,7 @@ export interface DesignInfo {
  */
 export interface ListDesignsResult {
   root: string;
-  designs: DesignInfo[];
+  schematics: DesignInfo[];
   notes?: string[];
   /** The offset of the next page, when there are more entries. */
   next_offset?: number;

@@ -57,8 +57,8 @@ describe("component tools - one note per result", () => {
       () => searchComponentsByDescription("^Res", DESIGN),
       ["R2", "R10"],
     ],
-    ["query_xnet_by_net_name", () => queryXnetByNetName(DESIGN, "SIG"), ["C1", "R2", "R10"]],
-    ["query_xnet_by_pin_name", () => queryXnetByPinName(DESIGN, "R1.1"), ["C1", "R2", "R10"]],
+    ["query_xnet_by_net", () => queryXnetByNetName(DESIGN, "SIG"), ["C1", "R2", "R10"]],
+    ["query_xnet_by_pin", () => queryXnetByPinName(DESIGN, "R1.1"), ["C1", "R2", "R10"]],
   ];
 
   for (const [tool, run, refdes] of cases) {

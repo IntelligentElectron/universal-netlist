@@ -43,7 +43,7 @@ const BROKEN_DESIGN = join(
 const BROKEN_DESIGN_ERROR =
   "pin-on-other-net.netlist.json: net 'VCC' lists C1.1, but C1.1 is on 'GND'";
 const TEST_TIMEOUT = 30_000;
-const LIST_DESIGNS = "tools/call list_designs";
+const LIST_DESIGNS = "tools/call list_schematics";
 const OPERATION_DURATION = "mcp.server.operation.duration";
 const ARGUMENTS = "gen_ai.tool.call.arguments";
 const SPAN_KIND_SERVER = 2;
@@ -114,7 +114,7 @@ describe("command line telemetry on disk", () => {
     async () => {
       const directory = mkdtempSync(join(tmpdir(), "un-otel-dir-"));
       try {
-        const args = ["list_designs", "--path", tmpdir(), "--max_depth", "0"];
+        const args = ["list_schematics", "--path", tmpdir(), "--max_depth", "0"];
         const plain = await runCli(args, {});
         const run = await runCli(args, { UNIVERSAL_NETLIST_OTEL_DIR: directory });
         expect(run.code).toBe(plain.code);
@@ -126,7 +126,7 @@ describe("command line telemetry on disk", () => {
             .split("\n")
             .map((line) => JSON.parse(line));
         expect(read("traces")[0].resourceSpans[0].scopeSpans[0].spans[0].name).toBe(
-          "universal-netlist list_designs"
+          "universal-netlist list_schematics"
         );
         expect(read("logs")[0]).toHaveProperty("resourceLogs");
         expect(read("metrics")[0]).toHaveProperty("resourceMetrics");
@@ -207,7 +207,7 @@ const closeStdinAfterCall = (
             jsonrpc: "2.0",
             id: 2,
             method: "tools/call",
-            params: { name: "list_nets", arguments: { design } },
+            params: { name: "list_nets", arguments: { schematic: design } },
           });
           if (!awaitReply) closeStdin();
         } else if (id === 2) {
@@ -268,7 +268,7 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
       const before = receiver.traceEnvelopes.length;
       await withServer({}, async (client) => {
         const res: any = await client.callTool({
-          name: "list_designs",
+          name: "list_schematics",
           arguments: { path: tmpdir(), max_depth: 0 },
         });
         expect(res.isError).toBeFalsy();
@@ -285,7 +285,7 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
     async () => {
       await withServer(otelEnv(receiver), async (client) => {
         const res: any = await client.callTool({
-          name: "list_designs",
+          name: "list_schematics",
           arguments: { path: tmpdir(), max_depth: 0 },
         });
         expect(res.isError).toBeFalsy();
@@ -304,7 +304,7 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
       expect(span.attributes).toMatchObject({
         "mcp.method.name": "tools/call",
         "gen_ai.operation.name": "execute_tool",
-        "gen_ai.tool.name": "list_designs",
+        "gen_ai.tool.name": "list_schematics",
         "network.transport": "pipe",
       });
       expect(span.attributes["mcp.protocol.version"]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -316,7 +316,9 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
 
       const duration = receiver.metrics().find((m) => m.name === OPERATION_DURATION)!;
       expect(duration.unit).toBe("s");
-      const point = duration.points.find((p) => p.attributes["gen_ai.tool.name"] === "list_designs")!;
+      const point = duration.points.find(
+        (p) => p.attributes["gen_ai.tool.name"] === "list_schematics"
+      )!;
       expect(point.attributes).toMatchObject({
         "mcp.method.name": "tools/call",
         "gen_ai.operation.name": "execute_tool",
@@ -357,7 +359,7 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
       const parentSpanId = "00f067aa0ba902b7";
       await withServer(otelEnv(receiver), async (client) => {
         await client.callTool({
-          name: "list_designs",
+          name: "list_schematics",
           arguments: { path: tmpdir(), max_depth: 0 },
           _meta: { traceparent: `00-${traceId}-${parentSpanId}-01` },
         });
@@ -375,10 +377,13 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
     "args capture: UNIVERSAL_NETLIST_CAPTURE_ARGS puts JSON on the span and structure on the log",
     async () => {
       const args = { path: tmpdir(), max_depth: 0 };
-      await withServer(otelEnv(receiver, { UNIVERSAL_NETLIST_CAPTURE_ARGS: "true" }), async (client) => {
-        const res: any = await client.callTool({ name: "list_designs", arguments: args });
-        expect(res.isError).toBeFalsy();
-      });
+      await withServer(
+        otelEnv(receiver, { UNIVERSAL_NETLIST_CAPTURE_ARGS: "true" }),
+        async (client) => {
+          const res: any = await client.callTool({ name: "list_schematics", arguments: args });
+          expect(res.isError).toBeFalsy();
+        }
+      );
 
       // Filter on the attribute's presence: earlier tests emitted argless records.
       const got = await waitFor(
@@ -415,7 +420,7 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
       await withServer(otelEnv(receiver), async (client) => {
         const res: any = await client.callTool({
           name: "run_erc",
-          arguments: { design: BROKEN_DESIGN },
+          arguments: { schematic: BROKEN_DESIGN },
         });
         // The call resolves (telemetry did not break it); it reports a failure.
         toolReturned = true;
@@ -426,11 +431,14 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
       const name = "tools/call run_erc";
       const got = await waitFor(
         () =>
-          receiver.spans().some((s) => s.name === name && s.attributes["error.type"] !== undefined) &&
+          receiver
+            .spans()
+            .some((s) => s.name === name && s.attributes["error.type"] !== undefined) &&
           receiver
             .logs()
             .some(
-              (l) => l.body === `${name} failed` && l.attributes["error.message"] === BROKEN_DESIGN_ERROR
+              (l) =>
+                l.body === `${name} failed` && l.attributes["error.message"] === BROKEN_DESIGN_ERROR
             )
       );
       expect(got).toBe(true);
@@ -445,7 +453,8 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
       const log = receiver
         .logs()
         .find(
-          (l) => l.body === `${name} failed` && l.attributes["error.message"] === BROKEN_DESIGN_ERROR
+          (l) =>
+            l.body === `${name} failed` && l.attributes["error.message"] === BROKEN_DESIGN_ERROR
         )!;
       expect(log.attributes["error.type"]).toBe("invalid_argument");
       expect(log.severityText).toBe("ERROR");
@@ -467,7 +476,7 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
     async () => {
       await withServer(otelEnv(receiver), async (client) => {
         const res: any = await client.callTool({
-          name: "list_designs",
+          name: "list_schematics",
           arguments: { search_path: "/tmp" },
         });
         expect(res.isError).toBe(true);
@@ -480,11 +489,13 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
       const got = await waitFor(
         () =>
           receiver.spans().some((s) => s.name === LIST_DESIGNS && isRejection(s.attributes)) &&
-          receiver.logs().some(
-            (l) =>
-              l.body === `${LIST_DESIGNS} failed` &&
-              String(l.attributes["error.message"]).includes("search_path")
-          )
+          receiver
+            .logs()
+            .some(
+              (l) =>
+                l.body === `${LIST_DESIGNS} failed` &&
+                String(l.attributes["error.message"]).includes("search_path")
+            )
       );
       expect(got).toBe(true);
 
@@ -502,7 +513,9 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
 
       expect(
         await waitFor(() =>
-          hasDurationPoint((attrs) => attrs["gen_ai.tool.name"] === "list_designs" && isRejection(attrs))
+          hasDurationPoint(
+            (attrs) => attrs["gen_ai.tool.name"] === "list_schematics" && isRejection(attrs)
+          )
         )
       ).toBe(true);
     },
@@ -521,7 +534,7 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
         },
         async (client) => {
           const res: any = await client.callTool({
-            name: "list_designs",
+            name: "list_schematics",
             arguments: { path: tmpdir(), max_depth: 0 },
           });
           expect(res.isError).toBeFalsy();
@@ -547,7 +560,7 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
         }),
         async (client) => {
           await client.callTool({
-            name: "list_designs",
+            name: "list_schematics",
             arguments: { path: tmpdir(), max_depth: 0 },
           });
         }
@@ -668,12 +681,12 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
       "a success emits a CLI-convention span, a duration metric and a correlated log",
       async () => {
         const run = await runCli(
-          ["list_designs", "--path", tmpdir(), "--max_depth", "0"],
+          ["list_schematics", "--path", tmpdir(), "--max_depth", "0"],
           otelEnv(receiver, { OTEL_SERVICE_NAME: "cli-success" })
         );
         expect(run.code).toBe(0);
 
-        const name = "universal-netlist list_designs";
+        const name = "universal-netlist list_schematics";
         const got = await waitFor(
           () =>
             receiver.spans().some((s) => s.name === name) &&
@@ -686,7 +699,7 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
         expect(span.attributes).toMatchObject({
           "process.executable.name": "universal-netlist",
           "process.exit.code": 0,
-          "universal_netlist.command": "list_designs",
+          "universal_netlist.command": "list_schematics",
         });
         expect(typeof span.attributes["process.pid"]).toBe("number");
         expect(span.attributes["error.type"]).toBeUndefined();
@@ -742,7 +755,7 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
     test(
       "an unreachable exporter changes neither the output nor the exit code",
       async () => {
-        const args = ["list_designs", "--path", tmpdir(), "--max_depth", "0"];
+        const args = ["list_schematics", "--path", tmpdir(), "--max_depth", "0"];
         const plain = await runCli(args, {});
         const run = await runCli(args, {
           OTEL_EXPORTER_OTLP_ENDPOINT: "http://127.0.0.1:1",
@@ -781,7 +794,7 @@ describe.skipIf(!loopbackAvailable)("OpenTelemetry end-to-end", () => {
         });
         await new Promise<void>((resolve) => proxy.listen(0, "127.0.0.1", resolve));
         const port = (proxy.address() as { port: number }).port;
-        const args = ["list_designs", "--path", tmpdir(), "--max_depth", "0"];
+        const args = ["list_schematics", "--path", tmpdir(), "--max_depth", "0"];
         try {
           const proxiedRun = await runCli(
             args,

@@ -3,8 +3,8 @@
   "rules": [
     {
       "when": {
-        "tool_design": [
-          "no_design"
+        "tool_schematic": [
+          "no_schematic"
         ]
       },
       "outcome": "usage: takes only flags",
@@ -16,10 +16,10 @@
         "position": [
           "first"
         ],
-        "tool_design": [
+        "tool_schematic": [
           "takes_board"
         ],
-        "design_flag": [
+        "schematic_flag": [
           "absent"
         ]
       },
@@ -32,10 +32,10 @@
         "position": [
           "first"
         ],
-        "tool_design": [
+        "tool_schematic": [
           "takes_board"
         ],
-        "design_flag": [
+        "schematic_flag": [
           "present"
         ]
       },
@@ -48,14 +48,14 @@
         "position": [
           "first"
         ],
-        "tool_design": [
-          "takes_design"
+        "tool_schematic": [
+          "takes_schematic"
         ],
-        "design_flag": [
+        "schematic_flag": [
           "absent"
         ]
       },
-      "outcome": "design",
+      "outcome": "schematic",
       "next": "",
       "cells": 1
     },
@@ -64,14 +64,14 @@
         "position": [
           "first"
         ],
-        "tool_design": [
-          "takes_design"
+        "tool_schematic": [
+          "takes_schematic"
         ],
-        "design_flag": [
+        "schematic_flag": [
           "present"
         ]
       },
-      "outcome": "usage: design given twice",
+      "outcome": "usage: schematic given twice",
       "next": "",
       "cells": 1
     }

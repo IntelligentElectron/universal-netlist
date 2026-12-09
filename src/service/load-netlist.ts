@@ -76,7 +76,7 @@ const selectDesignVariant = (
       error:
         `Design '${designName}' defines design variants ${quoteVariantNames(variants)}. ` +
         `Pass design_variant as one of those names; they are the only builds it records. ` +
-        `list_designs() reports them under design_variants.`,
+        `list_schematics() reports them under design_variants.`,
     };
   }
   const selection = trimmed
@@ -130,7 +130,7 @@ export const loadNetlist = async (
   if (!handler) {
     const ext = path.extname(normalizedPath);
     return {
-      error: `Unsupported design file format '${ext}'. Use list_designs() first.`,
+      error: `Unsupported design file format '${ext}'. Use list_schematics() first.`,
     };
   }
 

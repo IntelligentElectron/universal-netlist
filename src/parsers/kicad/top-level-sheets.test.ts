@@ -85,12 +85,12 @@ describe.skipIf(!hasFixtures)(
 
     it("reads every page through the service, from the project or its root schematic", async () => {
       const service = createNetlistService();
-      const withExport = await service.listNets({ design: PROJECT });
+      const withExport = await service.listNets({ schematic: PROJECT });
       const dir = copyOf("e-ink-proto-one");
-      expect(await service.listNets({ design: path.join(dir, "proto_one.kicad_pro") })).toEqual(
+      expect(await service.listNets({ schematic: path.join(dir, "proto_one.kicad_pro") })).toEqual(
         withExport
       );
-      expect(await service.listNets({ design: path.join(dir, "proto_one.kicad_sch") })).toEqual(
+      expect(await service.listNets({ schematic: path.join(dir, "proto_one.kicad_sch") })).toEqual(
         withExport
       );
     });

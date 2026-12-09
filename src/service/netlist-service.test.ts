@@ -47,13 +47,11 @@ const memoryReader = (files: Map<string, Uint8Array>, withListDir = true): FileR
         children.set(head, rest.length > 0 || children.get(head) === true);
       }
       if (children.size === 0) throw missing(dir);
-      return [...children].map(
-        ([name, isDir]): DirEntry => ({
-          name,
-          isFile: () => !isDir,
-          isDirectory: () => isDir,
-        })
-      );
+      return [...children].map(([name, isDir]): DirEntry => ({
+        name,
+        isFile: () => !isDir,
+        isDirectory: () => isDir,
+      }));
     };
   }
   return Object.assign(reader, { reads });
@@ -76,27 +74,29 @@ describe.skipIf(!hasFixtures)("createNetlistService with a file reader", () => {
     const inMemory = path.join(MEMORY_ROOT, design.name, design.file);
     const onDisk = fixturePath(...design.dir, design.file);
 
-    const variants = await memory.listDesigns({ path: path.join(MEMORY_ROOT, design.name) });
-    expect(variants).toMatchObject({ designs: [{ path: inMemory }] });
-    const variant = (variants as { designs: { design_variants: { name: string }[] }[] }).designs[0]
-      .design_variants[0].name;
+    const variants = await memory.listSchematics({ path: path.join(MEMORY_ROOT, design.name) });
+    expect(variants).toMatchObject({ schematics: [{ path: inMemory }] });
+    const variant = (variants as { schematics: { design_variants: { name: string }[] }[] })
+      .schematics[0].design_variants[0].name;
 
-    const fromMemory = await memory.listNets({ design: inMemory, design_variant: variant });
+    const fromMemory = await memory.listNets({ schematic: inMemory, design_variant: variant });
     expect(fromMemory).not.toHaveProperty("error");
-    expect(fromMemory).toEqual(await disk.listNets({ design: onDisk, design_variant: variant }));
+    expect(fromMemory).toEqual(await disk.listNets({ schematic: onDisk, design_variant: variant }));
     expect(
-      await memory.listComponents({ design: inMemory, type: "U", design_variant: variant })
-    ).toEqual(await disk.listComponents({ design: onDisk, type: "U", design_variant: variant }));
+      await memory.listComponents({ schematic: inMemory, prefix: "U", design_variant: variant })
+    ).toEqual(
+      await disk.listComponents({ schematic: onDisk, prefix: "U", design_variant: variant })
+    );
   });
 
   it("reads each file once per query, and every sheet of a project", async () => {
     const reader = memoryReader(files) as FileReader & { reads: string[] };
     const memory = createNetlistService({ files: reader });
-    await memory.listNets({ design: path.join(MEMORY_ROOT, "cadence", "MULTIO.DSN") });
+    await memory.listNets({ schematic: path.join(MEMORY_ROOT, "cadence", "MULTIO.DSN") });
     expect(reader.reads).toEqual([path.join(MEMORY_ROOT, "cadence", "MULTIO.DSN")]);
 
     reader.reads.length = 0;
-    await memory.listNets({ design: path.join(MEMORY_ROOT, "altium", "MISKO3.PrjPcb") });
+    await memory.listNets({ schematic: path.join(MEMORY_ROOT, "altium", "MISKO3.PrjPcb") });
     const sheets = [...files.keys()].filter(
       (p) => p.startsWith(path.join(MEMORY_ROOT, "altium")) && p.endsWith(".SchDoc")
     );
@@ -107,7 +107,7 @@ describe.skipIf(!hasFixtures)("createNetlistService with a file reader", () => {
   it("reads a Universal Netlist from memory", async () => {
     const memory = createNetlistService({ files: memoryReader(files) });
     const result = await memory.listNets({
-      design: path.join(MEMORY_ROOT, "universal", "demo-board.netlist.json"),
+      schematic: path.join(MEMORY_ROOT, "universal", "demo-board.netlist.json"),
     });
     expect(result).toMatchObject({ design_variant: "<Default>" });
   });
@@ -115,21 +115,21 @@ describe.skipIf(!hasFixtures)("createNetlistService with a file reader", () => {
   it("resolves a relative design path against root", async () => {
     const memory = createNetlistService({ files: memoryReader(files), root: MEMORY_ROOT });
     const result = await memory.searchNets({
-      design: path.join("cadence", "MULTIO.DSN"),
+      schematic: path.join("cadence", "MULTIO.DSN"),
       pattern: "^GND",
     });
     expect(result).not.toHaveProperty("error");
-    expect(await memory.listDesigns({ path: "kicad" })).toMatchObject({
+    expect(await memory.listSchematics({ path: "kicad" })).toMatchObject({
       root: path.join(MEMORY_ROOT, "kicad"),
     });
   });
 
-  it("answers every tool but list_designs with a reader that cannot list directories", async () => {
+  it("answers every tool but list_schematics with a reader that cannot list directories", async () => {
     const memory = createNetlistService({ files: memoryReader(files, false) });
     expect(
-      await memory.listNets({ design: path.join(MEMORY_ROOT, "cadence", "MULTIO.DSN") })
+      await memory.listNets({ schematic: path.join(MEMORY_ROOT, "cadence", "MULTIO.DSN") })
     ).not.toHaveProperty("error");
-    expect(await memory.listDesigns({ path: MEMORY_ROOT })).toEqual({
+    expect(await memory.listSchematics({ path: MEMORY_ROOT })).toEqual({
       error: expect.stringContaining("cannot list directories"),
     });
   });
@@ -138,12 +138,12 @@ describe.skipIf(!hasFixtures)("createNetlistService with a file reader", () => {
     const only = new Map([...files].filter(([p]) => !p.endsWith(".net")));
     const memory = createNetlistService({ files: memoryReader(only) });
     const fromSchematics = await memory.listNets({
-      design: path.join(MEMORY_ROOT, "kicad", "OpenMD.kicad_pro"),
+      schematic: path.join(MEMORY_ROOT, "kicad", "OpenMD.kicad_pro"),
     });
     expect(fromSchematics).not.toHaveProperty("error");
     expect(fromSchematics).toEqual(
       await createNetlistService().listNets({
-        design: fixturePath("kicad", "openmd-motordriver", "OpenMD.kicad_pro"),
+        schematic: fixturePath("kicad", "openmd-motordriver", "OpenMD.kicad_pro"),
       })
     );
   });
@@ -173,9 +173,9 @@ describe.skipIf(!hasFixtures)("createNetlistService with a file reader", () => {
       } else moved.set(p, data);
     }
     const memory = createNetlistService({ files: memoryReader(moved) });
-    expect(await memory.listNets({ design: path.join(kicad, "OpenMD.kicad_pro") })).toEqual(
+    expect(await memory.listNets({ schematic: path.join(kicad, "OpenMD.kicad_pro") })).toEqual(
       await createNetlistService().listNets({
-        design: fixturePath("kicad", "openmd-motordriver", "OpenMD.kicad_pro"),
+        schematic: fixturePath("kicad", "openmd-motordriver", "OpenMD.kicad_pro"),
       })
     );
   });
@@ -186,7 +186,7 @@ describe.skipIf(!hasFixtures)("createNetlistService with a file reader", () => {
     );
     const memory = createNetlistService({ files: memoryReader(only) });
     expect(
-      await memory.listNets({ design: path.join(MEMORY_ROOT, "kicad", "OpenMD.kicad_pro") })
+      await memory.listNets({ schematic: path.join(MEMORY_ROOT, "kicad", "OpenMD.kicad_pro") })
     ).toEqual({
       error: expect.stringMatching(/Drivers\.kicad_sch.*cannot be read.*kicad-cli is turned off/s),
     });

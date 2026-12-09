@@ -40,7 +40,7 @@ export const loadPages = async (
   if (!lower.endsWith(".dsn") && !kicad && !altium) {
     return {
       error:
-        "Pages are read from Cadence .DSN, KiCad and Altium .PrjPcb designs only. Use list_designs() first.",
+        "Pages are read from Cadence .DSN, KiCad and Altium .PrjPcb designs only. Use list_schematics() first.",
     };
   }
   const parser = { ...context.parser, files: readOnce(context.parser.files) };

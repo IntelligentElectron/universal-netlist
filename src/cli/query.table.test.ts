@@ -20,7 +20,7 @@ const fixture = (run: AnyToolDefinition["run"] = async () => ({ ok: true })): An
     description: "A tool for the tables.",
     annotations: READ_ONLY,
     inputSchema: z.strictObject({
-      design: z.string().describe("Path to design file"),
+      schematic: z.string().describe("Path to design file"),
       text: z.string().optional(),
       count: z.number().int().optional(),
       flagged: z.boolean().optional().default(false),
@@ -103,30 +103,30 @@ describe("golden table: flag", () => {
 });
 
 describe("golden table: positional", () => {
-  const dims = ["position", "tool_design", "design_flag"];
+  const dims = ["position", "tool_schematic", "schematic_flag"];
   for (const row of readTable(TABLES, "positional").filter((r) => r.outcome !== "n/a")) {
     it(cellName(row, dims), () => {
       const target =
-        row.tool_design === "takes_design"
-          ? "design"
-          : row.tool_design === "takes_board"
+        row.tool_schematic === "takes_schematic"
+          ? "schematic"
+          : row.tool_schematic === "takes_board"
             ? "board"
             : undefined;
       const tool =
-        target === "design"
+        target === "schematic"
           ? fixture()
           : target === "board"
             ? findTool("query_board_net")!
-            : findTool("list_designs")!;
-      const flags = row.design_flag === "present" ? [`--${target}`, "other.DSN"] : [];
+            : findTool("list_schematics")!;
+      const flags = row.schematic_flag === "present" ? [`--${target}`, "other.DSN"] : [];
       const filler =
-        target === "design" ? ["--text", "x"] : target ? ["--pattern", "x"] : ["--path", "x"];
+        target === "schematic" ? ["--text", "x"] : target ? ["--pattern", "x"] : ["--path", "x"];
       const tokens =
         row.position === "first"
           ? ["board.DSN", ...flags, ...filler]
           : [...flags, ...filler, "board.DSN"];
       const parsed = parseQueryArgs(tool, tokens);
-      if (row.outcome === "design" || row.outcome === "board") {
+      if (row.outcome === "schematic" || row.outcome === "board") {
         expect(parsed).toMatchObject({ kind: "run", args: { [row.outcome]: "board.DSN" } });
         return;
       }
@@ -134,7 +134,7 @@ describe("golden table: positional", () => {
       const fragment = {
         "usage: takes only flags": "takes only flags",
         "usage: unexpected argument": "Unexpected argument",
-        "usage: design given twice": "design is given twice",
+        "usage: schematic given twice": "schematic is given twice",
         "usage: board given twice": "board is given twice",
       }[row.outcome]!;
       expect(parsed.kind === "usage" && parsed.message).toContain(fragment);

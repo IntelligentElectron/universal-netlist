@@ -80,7 +80,7 @@ export const listDesigns = async (
   }
 
   const filtered = designs.filter((design) => regex.test(design.name));
-  const page = pageEntries(filtered, "designs", maxResults, offset);
+  const page = pageEntries(filtered, "schematics", maxResults, offset);
 
   const notes: string[] = [];
   // A caller who names no directory rarely means "wherever this server happens
@@ -118,7 +118,7 @@ export const listDesigns = async (
 
   return {
     root: resolvedPath,
-    designs: entries,
+    schematics: entries,
     ...(notes.length > 0 ? { notes } : {}),
     ...(page.next_offset !== undefined && { next_offset: page.next_offset }),
   };

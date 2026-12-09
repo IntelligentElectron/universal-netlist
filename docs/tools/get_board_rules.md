@@ -6,8 +6,8 @@ Read a board's design rules: its defaults, net classes, per-net rules, different
 
 The rules come from the `rules` and `netProperties` keys of the board's [Universal Board](../schemas/universal-board.md) document, and have one shape for every board file type. The tool works in two modes:
 
-1. **Overview** (no `section`): the six sections with the number of entries in each, and a sentence in `notes` when the file holds rules the sections do not state, or holds none.
-2. **Section** (with `section`): the entries of that section, as the document states them. The entries are paged: `max_results` of them from `offset`. `count` is the true number, a note in `notes` says which entries the page shows, and `next_offset` is the `offset` of the next page. A section of a board whose rules are not read carries the overview's sentence in `notes`.
+1. **Overview** (no `section`): the sections with the number of entries in each, and a sentence in `notes` when the file holds rules the sections do not state, or holds none.
+2. **Section** (with `section`): the entries of that section, as the document states them. The entries are paged: `max_results` of them from `offset`. `count` is the true number, a note in `notes` says which entries the page shows, and `nextOffset` is the `offset` of the next page. A section of a board whose rules are not read carries the overview's sentence in `notes`.
 
 | Section | Entries |
 |---------|---------|
@@ -26,10 +26,10 @@ A rule set a file applies to several objects is resolved onto each of them, so e
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `board` | string | Yes | - | Path to the board file |
+| `board` | string | Yes | - | Path to the board, as returned by `list_boards` |
 | `section` | string | No | - | `defaults`, `netClasses`, `nets`, `diffPairs`, `matchGroups` or `netProperties`. Omit for the overview. |
 | `max_results` | number | No | 50 | How many entries of a section one page holds |
-| `offset` | number | No | 0 | Index of the first of them, from `next_offset` |
+| `offset` | number | No | 0 | Index of the first of them, from `nextOffset` |
 
 ## Response Schema
 
@@ -44,7 +44,7 @@ interface BoardRulesSection {
   count: number;
   entries: Record<string, unknown>;   // one page of that part of the document
   notes?: string[];
-  next_offset?: number;
+  nextOffset?: number;
 }
 ```
 

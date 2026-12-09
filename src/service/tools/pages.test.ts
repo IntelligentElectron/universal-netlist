@@ -15,21 +15,21 @@ const LAUNCHXL = join(
 
 type Pages = { pages: { page: string; parts: number }[] };
 
-describe("list_pages and get_page", () => {
+describe("list_pages and query_page", () => {
   it("lists every page of a design with its title-block fields", async () => {
-    const result = (await callTool("list_pages", { design: MULTIO })) as Pages;
+    const result = (await callTool("list_pages", { schematic: MULTIO })) as Pages;
     expect(result.pages.map((p) => p.page.trim())).toEqual(["P1: PI", "P2: I/O"]);
     expect(result.pages[0]).toMatchObject({ title: "MULTIO-PI", page_number: 1, parts: 33 });
   }, 60_000);
 
   it("names every pin's net as the netlist does", async () => {
-    const { pages } = (await callTool("list_pages", { design: MULTIO })) as Pages;
+    const { pages } = (await callTool("list_pages", { schematic: MULTIO })) as Pages;
     let checked = 0;
     for (const { page } of pages) {
-      const view = (await callTool("get_page", { design: MULTIO, page })) as PageView;
+      const view = (await callTool("query_page", { schematic: MULTIO, page })) as PageView;
       for (const part of view.parts) {
         const component = (await callTool("query_component", {
-          design: MULTIO,
+          schematic: MULTIO,
           refdes: part.refdes,
           max_results: 10_000,
         })) as { pins: Record<string, string | { net: string }> };
@@ -46,8 +46,8 @@ describe("list_pages and get_page", () => {
   }, 60_000);
 
   it("gives each section of a part on one page only the pins it draws", async () => {
-    const view = (await callTool("get_page", {
-      design: META_CARRIER,
+    const view = (await callTool("query_page", {
+      schematic: META_CARRIER,
       page: "02-META-CONNECTORS",
     })) as PageView;
     const sections = view.parts.filter((part) => part.refdes === "J2");
@@ -57,8 +57,8 @@ describe("list_pages and get_page", () => {
   }, 60_000);
 
   it("shows the pins of parts inside a placed block, ports included", async () => {
-    const view = (await callTool("get_page", {
-      design: META_CARRIER,
+    const view = (await callTool("query_page", {
+      schematic: META_CARRIER,
       page: "LINK4 (block LINK4-W)",
     })) as PageView;
     expect(view.parts.filter((part) => part.pins.length === 0)).toEqual([]);
@@ -71,15 +71,15 @@ describe("list_pages and get_page", () => {
 
   it("reports only nets that list_nets reports, on every page of a hierarchical design", async () => {
     const { nets } = (await callTool("list_nets", {
-      design: META_CARRIER,
+      schematic: META_CARRIER,
       max_results: 100_000,
     })) as { nets: string[] };
     const known = new Set(nets);
-    const { pages } = (await callTool("list_pages", { design: META_CARRIER })) as Pages;
+    const { pages } = (await callTool("list_pages", { schematic: META_CARRIER })) as Pages;
     const unknown: string[] = [];
     let checked = 0;
     for (const { page } of pages) {
-      const view = (await callTool("get_page", { design: META_CARRIER, page })) as PageView;
+      const view = (await callTool("query_page", { schematic: META_CARRIER, page })) as PageView;
       const objects = [
         ...view.wires,
         ...view.ports,
@@ -98,15 +98,18 @@ describe("list_pages and get_page", () => {
   }, 120_000);
 
   it("gives a Global that touches only pins the net of those pins", async () => {
-    const view = (await callTool("get_page", { design: LAUNCHXL, page: "4_XDS110" })) as PageView;
+    const view = (await callTool("query_page", {
+      schematic: LAUNCHXL,
+      page: "4_XDS110",
+    })) as PageView;
     const gnd = view.globals.find((g) => g.x === 7100 && g.y === 2900);
     expect(gnd).toMatchObject({ name: "GND", net: "GND" });
   }, 60_000);
 
   it("joins closely spaced ports to the pins at their connection points", async () => {
     // Each port's box also covers its neighbour's pin; only its connection point is exact.
-    const view = (await callTool("get_page", {
-      design: HB1A,
+    const view = (await callTool("query_page", {
+      schematic: HB1A,
       page: "Link Ports EAST/WEST (block QUAD ANEMONE/DSP LL)",
     })) as PageView;
     const portNet = (name: string) => view.ports.find((p) => p.name === name)?.net;
@@ -118,7 +121,7 @@ describe("list_pages and get_page", () => {
   }, 60_000);
 
   it("refuses a design that is neither a .DSN nor a KiCad design", async () => {
-    const result = (await callTool("list_pages", { design: "board.netlist.json" })) as {
+    const result = (await callTool("list_pages", { schematic: "board.netlist.json" })) as {
       error?: string;
     };
     expect(result.error).toMatch(/Cadence \.DSN, KiCad and Altium \.PrjPcb designs only/);
@@ -130,7 +133,7 @@ describe("KiCad pages", () => {
   const CYNTHION = join(FIXTURES, "../kicad/cynthion-usb-fpga/cynthion.kicad_pro");
 
   it("lists one page per sheet instance, in page-number order", async () => {
-    const { pages } = (await callTool("list_pages", { design: MIXER })) as Pages;
+    const { pages } = (await callTool("list_pages", { schematic: MIXER })) as Pages;
     expect(pages.map((p) => p.page)).toEqual([
       "multichannel_mixer.kicad_sch",
       "CH1",
@@ -141,7 +144,7 @@ describe("KiCad pages", () => {
   }, 60_000);
 
   it("places parts, pins, ports and globals in mils, on the netlist's nets", async () => {
-    const view = (await callTool("get_page", { design: MIXER, page: "CH1" })) as PageView;
+    const view = (await callTool("query_page", { schematic: MIXER, page: "CH1" })) as PageView;
     expect(view.size).toEqual({ name: "A4", width_mil: 11693, height_mil: 8268 });
     expect(view.parts.find((p) => p.refdes === "R8")).toMatchObject({
       x: 6350,
@@ -169,8 +172,8 @@ describe("KiCad pages", () => {
   it("names every pin's net as query_component does when the netlist is a saved export", async () => {
     // yddraig ships yddraig.net, whose names differ from the schematic reader's on this page.
     const YDDRAIG = join(FIXTURES, "../kicad/yddraig-68k/yddraig.kicad_pro");
-    const view = (await callTool("get_page", {
-      design: YDDRAIG,
+    const view = (await callTool("query_page", {
+      schematic: YDDRAIG,
       page: "Decode and Logic",
     })) as PageView;
     const u404 = view.parts.find((p) => p.refdes === "U404");
@@ -180,7 +183,7 @@ describe("KiCad pages", () => {
     let checked = 0;
     for (const part of view.parts) {
       const component = (await callTool("query_component", {
-        design: YDDRAIG,
+        schematic: YDDRAIG,
         refdes: part.refdes,
       })) as {
         pins: Record<string, { net: string }>;
@@ -196,9 +199,9 @@ describe("KiCad pages", () => {
   }, 120_000);
 
   it("names a root titled with an unresolved variable by its file, and searches its notes", async () => {
-    const { pages } = (await callTool("list_pages", { design: CYNTHION })) as Pages;
+    const { pages } = (await callTool("list_pages", { schematic: CYNTHION })) as Pages;
     expect(pages[0]?.page).toBe("cynthion.kicad_sch");
-    const found = (await callTool("search_notes", { design: MIXER, pattern: "demo board" })) as {
+    const found = (await callTool("search_notes", { schematic: MIXER, pattern: "demo board" })) as {
       text_notes: { page: string; x: number; y: number }[];
     };
     expect(found.text_notes).toEqual([
@@ -213,8 +216,8 @@ describe("text notes", () => {
     next_offset?: number;
   };
 
-  it("gives get_page the page's notes, with line breaks as \\n", async () => {
-    const view = (await callTool("get_page", { design: HB1A, page: "AAFM Top" })) as PageView;
+  it("gives query_page the page's notes, with line breaks as \\n", async () => {
+    const view = (await callTool("query_page", { schematic: HB1A, page: "AAFM Top" })) as PageView;
     expect(view.text_notes).toContainEqual({
       text: "FMC_CPLD_[3:0] used as\n4-bit bidir bus",
       x: 3500,
@@ -226,7 +229,10 @@ describe("text notes", () => {
   }, 60_000);
 
   it("finds a note on any page by a case-insensitive pattern, and pages the matches", async () => {
-    const found = (await callTool("search_notes", { design: HB1A, pattern: "BIDIR BUS" })) as Notes;
+    const found = (await callTool("search_notes", {
+      schematic: HB1A,
+      pattern: "BIDIR BUS",
+    })) as Notes;
     expect(found.text_notes.map((note) => note.page)).toEqual([
       "AAFM Top",
       "MAX II CPLD (block CPLD)",
@@ -238,7 +244,7 @@ describe("text notes", () => {
       y: 4900,
     });
     const all = (await callTool("search_notes", {
-      design: HB1A,
+      schematic: HB1A,
       pattern: ".",
       max_results: 10,
     })) as Notes;
@@ -247,10 +253,12 @@ describe("text notes", () => {
   }, 60_000);
 
   it("refuses a bad pattern and a design that is neither a .DSN nor KiCad", async () => {
-    expect(await callTool("search_notes", { design: HB1A, pattern: "(" })).toEqual({
+    expect(await callTool("search_notes", { schematic: HB1A, pattern: "(" })).toEqual({
       error: "Invalid regex pattern '('",
     });
-    expect(await callTool("search_notes", { design: "board.SchLib", pattern: "x" })).toMatchObject({
+    expect(
+      await callTool("search_notes", { schematic: "board.SchLib", pattern: "x" })
+    ).toMatchObject({
       error: expect.stringContaining("Cadence .DSN, KiCad and Altium .PrjPcb designs only"),
     });
   });
@@ -259,9 +267,9 @@ describe("text notes", () => {
 describe("ERC markers and port types", () => {
   const SDR = join(FIXTURES, "opencellular-sdr/OC_CONNECT1_SDR_REV_C_V1P1.DSN");
 
-  it("gives get_page Capture's saved ERC markers and each port's direction", async () => {
-    const page = (await callTool("get_page", {
-      design: SDR,
+  it("gives query_page Capture's saved ERC markers and each port's direction", async () => {
+    const page = (await callTool("query_page", {
+      schematic: SDR,
       page: "PAGE 29 : POWER_SWITCH",
     })) as PageView;
     expect(page.erc_markers).toHaveLength(5);
@@ -272,8 +280,8 @@ describe("ERC markers and port types", () => {
       x: 10250,
       y: 8200,
     });
-    const clock = (await callTool("get_page", {
-      design: HB1A,
+    const clock = (await callTool("query_page", {
+      schematic: HB1A,
       page: "Clock Generator (block CLOCK)",
     })) as PageView;
     expect(clock.ports).toContainEqual({
@@ -287,7 +295,7 @@ describe("ERC markers and port types", () => {
 
   it("reports the markers in run_erc by level, keyed by page", async () => {
     const erc = (await callTool("run_erc", {
-      design: SDR,
+      schematic: SDR,
       include_rules: ["capture.erc_error", "capture.erc_warning"],
     })) as { errors?: Record<string, Record<string, unknown[]>>; warnings?: unknown };
     expect(Object.keys(erc.errors?.["capture.erc_error"] ?? {})).toEqual([
@@ -299,7 +307,7 @@ describe("ERC markers and port types", () => {
 
   it("pages run_erc's markers one by one, trimmed", async () => {
     const erc = (await callTool("run_erc", {
-      design: META_CARRIER,
+      schematic: META_CARRIER,
       include_rules: ["capture.erc_warning"],
       max_results: 2,
     })) as {
@@ -342,22 +350,22 @@ describe("Altium pages", () => {
   const BMS = join(FIXTURES, "../altium/solarcar-bms/bms_mainboard-1_1.PrjPcb");
 
   it("lists one page per sheet, and one per channel of a repeated sheet", async () => {
-    const { pages } = (await callTool("list_pages", { design: BMS })) as Pages;
+    const { pages } = (await callTool("list_pages", { schematic: BMS })) as Pages;
     const names = pages.map((p) => p.page);
     expect(names).toContain("adc_mcp3913.SchDoc");
     expect(names).toContain("analog_sensor_input.SchDoc (sensor0)");
     expect(names).toContain("analog_sensor_input.SchDoc (sensor1)");
     // Each channel page carries that channel's designators and nets.
-    const sensor1 = (await callTool("get_page", {
-      design: BMS,
+    const sensor1 = (await callTool("query_page", {
+      schematic: BMS,
       page: "analog_sensor_input.SchDoc (sensor1)",
     })) as PageView;
     expect(sensor1.parts.find((p) => p.refdes === "C149B")?.pins[0]?.net).toBe("AIN1_1");
   }, 60_000);
 
   it("places parts and pins in mils with y down, on the nets query_component gives", async () => {
-    const view = (await callTool("get_page", {
-      design: BMS,
+    const view = (await callTool("query_page", {
+      schematic: BMS,
       page: "adc_mcp3913.SchDoc",
     })) as PageView;
     expect(view.size).toEqual({ name: "A", width_mil: 9500, height_mil: 7500 });
@@ -366,7 +374,7 @@ describe("Altium pages", () => {
     let checked = 0;
     for (const part of view.parts) {
       const component = (await callTool("query_component", {
-        design: BMS,
+        schematic: BMS,
         refdes: part.refdes,
         design_variant: "0",
       })) as {
@@ -389,7 +397,10 @@ describe("Altium pages", () => {
   }, 120_000);
 
   it("renders an Altium page as a PNG", async () => {
-    const result = (await callTool("render_page", { design: BMS, page: "adc_mcp3913.SchDoc" })) as {
+    const result = (await callTool("render_page", {
+      schematic: BMS,
+      page: "adc_mcp3913.SchDoc",
+    })) as {
       width: number;
       image: { mimeType: string; data: string };
     };

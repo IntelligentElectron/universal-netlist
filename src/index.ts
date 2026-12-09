@@ -12,7 +12,7 @@
  *   update|upgrade     Check for and install updates
  *   uninstall          Remove binary and PATH entries
  *   <tool> [design] --flag value ...         Run a tool, printing its JSON result: any
- *                                            MCP tool, or export_design or export_board (command line only)
+ *                                            MCP tool, or export_schematic or export_board (command line only)
  */
 
 import {
@@ -72,10 +72,10 @@ const main = async (): Promise<void> => {
     return;
   }
 
-  // export-json became the export_design tool. Say so instead of treating it
+  // export-json became the export_schematic tool. Say so instead of treating it
   // as a mistyped word, or as a flag that starts the server.
   if (raw[0] === "export-json" || raw[0] === "--export-json") {
-    await runCommand("export-json", () => handleRenamedCommand(raw[0], "export_design"));
+    await runCommand("export-json", () => handleRenamedCommand(raw[0], "export_schematic"));
     return;
   }
 

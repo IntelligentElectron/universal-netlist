@@ -6,7 +6,7 @@ List what is on the layers of a board whose name matches a regular expression.
 
 A layer holds copper (the tracks and pours of each net) and drawings (lines, areas and texts): silkscreen, assembly, keepouts, the outline. The tool reads both from the board's [Universal Board](../schemas/universal-board.md) document, and puts each component's own footprint drawings where the component is placed. Lengths are in micrometres.
 
-The summary gives, for each matching layer that holds something, its type, the count of each kind of item and the `bounds` of what was counted. `detail: "full"` adds the items, in the document's order, each with its `layer` and `kind`; a track or a pour has its `net`, a drawing that belongs to a component has its `refdes`. The items are paged: `max_results` of them from `offset`, and at most 1,000 points a page, so a page can hold fewer items than asked for. `itemCount` is the true number, a note in `notes` says which items the page shows, and `next_offset` is the `offset` of the next page; following it reaches every item once.
+The summary gives, for each matching layer that holds something, its type, the count of each kind of item and the `bounds` of what was counted. `detail: "full"` adds the items, in the document's order, each with its `layer` and `kind`; a track or a pour has its `net`, a drawing that belongs to a component has its `refdes`. The items are paged: `max_results` of them from `offset`, and at most 1,000 points a page, so a page can hold fewer items than asked for. `itemCount` is the true number, a note in `notes` says which items the page shows, and `nextOffset` is the `offset` of the next page; following it reaches every item once.
 
 An item with more points than one answer holds comes without its `points` and `voids`. It keeps its other keys and adds `pointCount`, `bounds`, `areaMm2` when it is closed (a pour or an area, voids taken out) and `truncated: true`, and the list goes on after it. Its full geometry is in the board's `*.board.json` export.
 
@@ -16,13 +16,13 @@ An item with more points than one answer holds comes without its `points` and `v
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `board` | string | Yes | - | Path to the board file |
-| `layer` | string | Yes | - | Case-insensitive regular expression on layer names |
+| `board` | string | Yes | - | Path to the board, as returned by `list_boards` |
+| `pattern` | string | Yes | - | Case-insensitive regular expression on layer names |
 | `refdes` | string | No | - | Only the drawings of this component's footprint (exact reference designator) |
 | `within` | string | No | - | Only items overlapping this box: `minX,minY,maxX,maxY` in micrometres |
 | `detail` | `"summary"` \| `"full"` | No | `"summary"` | `"full"` adds one page of the items |
 | `max_results` | number | No | 50 | How many items one page holds |
-| `offset` | number | No | 0 | Index of the first of them, from `next_offset` |
+| `offset` | number | No | 0 | Index of the first of them, from `nextOffset` |
 
 [`get_board_overview`](get_board_overview.md) lists a board's layers and how many items each holds.
 
@@ -39,7 +39,7 @@ interface LayerQueryResult {
   itemCount: number;
   items?: LayerItem[];   // detail "full": one page
   notes?: string[];      // which items the page shows
-  next_offset?: number;  // the offset of the next page, when there is one
+  nextOffset?: number;  // the offset of the next page, when there is one
 }
 
 type LayerItem = { layer: string } & (

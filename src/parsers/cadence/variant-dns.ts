@@ -1,7 +1,7 @@
 /**
  * Variant Do Not Stuff for the .dat path
  *
- * `list_designs` hands out `pstxnet.dat` for any design that has one, so that is
+ * `list_schematics` hands out `pstxnet.dat` for any design that has one, so that is
  * the path queries arrive with and the PST triad is what answers them. A variant's
  * unstuffed parts are not written there: they keep an ordinary `VALUE` and both
  * `NODE_NAME`s, and the flag stays behind in the .DSN's `CIS/VariantStore`. This

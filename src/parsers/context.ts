@@ -38,7 +38,7 @@ export interface FileReader {
   /** Whether a readable file exists at the path. */
   exists(path: string): Promise<boolean>;
   /**
-   * A directory's entries, without `.` and `..`. Only `list_designs` walks
+   * A directory's entries, without `.` and `..`. Only `list_schematics` walks
    * directories, so a reader without it can answer every other tool.
    */
   listDir?(path: string): Promise<DirEntry[]>;

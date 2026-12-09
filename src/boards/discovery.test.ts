@@ -62,6 +62,20 @@ describe("list_boards", () => {
       context
     )) as ListBoardsResult;
     expect(second.boards.map((b) => b.format)).toEqual(["Cadence Allegro"]);
+    // a page that leaves boards out says where the next one starts; the last page says nothing
+    const all = ((await list(dir)) as ListBoardsResult).boards;
+    const first = (await listBoards(
+      { searchPath: dir, maxResults: 1 },
+      context
+    )) as ListBoardsResult;
+    expect(first.nextOffset).toBe(1);
+    expect(first.notes?.[0]).toContain(`boards shows entries 1-1 of ${all.length}.`);
+    const last = (await listBoards(
+      { searchPath: dir, maxResults: 1, offset: all.length - 1 },
+      context
+    )) as ListBoardsResult;
+    expect(last.nextOffset).toBeUndefined();
+    expect((await list(dir)) as ListBoardsResult).not.toHaveProperty("notes");
   });
 
   it("finds every Allegro and Altium board among the fixtures", async () => {

@@ -10,9 +10,9 @@ Returns detailed information about a specific component, including MPN, descript
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `design` | string | Yes | - | Path to design file |
+| `schematic` | string | Yes | - | Path to the schematic design, as returned by `list_schematics` |
 | `refdes` | string | Yes | - | Component reference designator (e.g., `U1`, `R10`) |
-| `design_variant` | string | Conditional | - | Design variant name from `list_designs`' `design_variants`. Required when the design records named variants, which are its only builds. `<Default>` (alias: `default`) is the one build of a design that records none |
+| `design_variant` | string | Conditional | - | Design variant name from `list_schematics`' `design_variants`. Required when the design records named variants, which are its only builds. `<Default>` (alias: `default`) is the one build of a design that records none |
 | `max_results` | integer | No | 50 | Max `pins` entries to return |
 | `offset` | integer | No | 0 | Index of the first `pins` entry to return, from `next_offset` |
 
@@ -53,7 +53,7 @@ Call:
 {
   "tool": "query_component",
   "arguments": {
-    "design": "PowerBoard/PowerBoard.PrjPcb",
+    "schematic": "PowerBoard/PowerBoard.PrjPcb",
     "refdes": "U1"
   }
 }
@@ -136,7 +136,7 @@ Call:
 {
   "tool": "query_component",
   "arguments": {
-    "design": "PowerBoard/PowerBoard.PrjPcb",
+    "schematic": "PowerBoard/PowerBoard.PrjPcb",
     "refdes": "R94",
     "design_variant": "Production"
   }
@@ -189,7 +189,7 @@ A part that draws one of its sections more than once, with no pin wired to two d
 **Error (design variant omitted on a design that records named variants):**
 ```json
 {
-  "error": "Design 'BSPD_002.PrjPcb' defines design variants ['BSPD-DNP']. Pass design_variant as one of those names; they are the only builds it records. list_designs() reports them under design_variants."
+  "error": "Design 'BSPD_002.PrjPcb' defines design variants ['BSPD-DNP']. Pass design_variant as one of those names; they are the only builds it records. list_schematics() reports them under design_variants."
 }
 ```
 

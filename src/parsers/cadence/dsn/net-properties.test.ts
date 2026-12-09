@@ -54,18 +54,18 @@ describe("net properties of a Capture design", () => {
     expect(properties.OSC_IN_CLOCK0).toEqual({ DIFFERENTIAL_PAIR: "OSC_IN_CLOCK" });
   }, 60_000);
 
-  it("is returned by search_nets and query_xnet_by_net_name", async () => {
+  it("is returned by search_nets and query_xnet_by_net", async () => {
     const search = (await callTool("search_nets", {
-      design: META_CARRIER,
+      schematic: META_CARRIER,
       pattern: "^EA_LCLK_OUT_.1$",
     })) as { net_properties?: Record<string, Record<string, string>> };
     expect(search.net_properties).toEqual({
       EA_LCLK_OUT_N1: { DIFFERENTIAL_PAIR: "EA LCLK OUT1" },
       EA_LCLK_OUT_P1: { DIFFERENTIAL_PAIR: "EA LCLK OUT1" },
     });
-    const xnet = (await callTool("query_xnet_by_net_name", {
-      design: META_CARRIER,
-      net_name: "OSC_IN_CLOCK0",
+    const xnet = (await callTool("query_xnet_by_net", {
+      schematic: META_CARRIER,
+      net: "OSC_IN_CLOCK0",
     })) as { net_properties?: Record<string, Record<string, string>> };
     expect(xnet.net_properties?.OSC_IN_CLOCK0).toEqual({ DIFFERENTIAL_PAIR: "OSC_IN_CLOCK" });
   }, 60_000);

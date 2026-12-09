@@ -146,7 +146,7 @@ netlist alone cannot report.
 
 ## Selecting a build
 
-Call `list_designs` first. Each `.DSN` lists its `design_variants`, which are the
+Call `list_schematics` first. Each `.DSN` lists its `design_variants`, which are the
 builds it has:
 
 - A design that declares no CIS variant lists `<Default>` alone. That is its one

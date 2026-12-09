@@ -4,7 +4,7 @@ List the PCB boards in a directory.
 
 ## Description
 
-Finds the board files under a directory, as [`list_designs`](list_designs.md) finds schematic designs, and returns one path for each. That path is what every board tool takes in its `board` argument.
+Finds the board files under a directory, as [`list_schematics`](list_schematics.md) finds schematic designs, and returns one path for each. That path is what every board tool takes in its `board` argument.
 
 A file is recognised by its content as well as its extension, because `.brd` is also used by Eagle (as XML and as a binary format) and by KiCad before 4.0, `.xml` is used by everything, and Altium also saves a `.PcbDoc` as text:
 
@@ -33,9 +33,9 @@ The rule is the golden table [`board-recognition`](../decision-tables/board-reco
 | `pattern` | string | No | `".*"` | Regex pattern to filter board names |
 | `max_depth` | integer | No | Unlimited | Max directory recursion depth (0 = no recursion) |
 | `max_results` | integer | No | 50 | Max `boards` entries to return |
-| `offset` | integer | No | 0 | Index of the first `boards` entry to return |
+| `offset` | integer | No | 0 | Index of the first `boards` entry to return, from `nextOffset` |
 
-`boards` is paged: it holds at most `max_results` entries from `offset`. When a page comes back full, ask for the next one with `offset` raised by `max_results`.
+`boards` is paged. When a page does not hold every entry, `notes` says which entries it holds, and `nextOffset` is the offset of the next page while more remain.
 
 ## Response Schema
 
@@ -48,6 +48,8 @@ interface ListBoardsResult {
     format: "Cadence Allegro" | "IPC-2581" | "Altium Designer" | "KiCad" | "ODB++" | "Universal Board";
     design?: string;       // the project file that lists the board, when one does
   }>;
+  notes?: string[];        // which entries the page holds, when it does not hold them all
+  nextOffset?: number;     // the offset of the next page, while more remain
 }
 ```
 

@@ -8,17 +8,17 @@ A **footprint** is the pattern a component is placed with: it gives its pad coun
 
 A **padstack** is the definition of a pad or a via through the layers: its drill or slot, whether the hole is plated, and its pad on each layer. It lists the footprints that use it and how many vias use it.
 
-The board's document states the footprints and padstacks the board uses. Lengths are in micrometres. The definitions are paged, footprints first and then padstacks: `max_results` of them from `offset`. `footprintCount` and `padstackCount` are the true numbers, a note in `notes` says which definitions the page shows, and `next_offset` is the `offset` of the next page. Over all the footprints of one answer at most 500 components, 300 pads and 1,000 drawing points are listed; `componentCount`, `padCount` and `drawingCount` are the true numbers, a page ends before a footprint that does not fit, so it can hold fewer definitions than `max_results`, and `next_offset` starts at that footprint. A footprint too large for any page comes first on its page, cut, and `truncated` marks that answer. A drawing with more points than one answer holds comes without its `points`, with `pointCount`, `bounds`, `areaMm2` when it is an area, and `truncated: true`; its full geometry is in the board's `*.board.json` export.
+The board's document states the footprints and padstacks the board uses. Lengths are in micrometres. The definitions are paged, footprints first and then padstacks: `max_results` of them from `offset`. `footprintCount` and `padstackCount` are the true numbers, a note in `notes` says which definitions the page shows, and `nextOffset` is the `offset` of the next page. Over all the footprints of one answer at most 500 components, 300 pads and 1,000 drawing points are listed; `componentCount`, `padCount` and `drawingCount` are the true numbers, a page ends before a footprint that does not fit, so it can hold fewer definitions than `max_results`, and `nextOffset` starts at that footprint. A footprint too large for any page comes first on its page, cut, and `truncated` marks that answer. A drawing with more points than one answer holds comes without its `points`, with `pointCount`, `bounds`, `areaMm2` when it is an area, and `truncated: true`; its full geometry is in the board's `*.board.json` export.
 
 ## Input Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `board` | string | Yes | - | Path to the board file |
+| `board` | string | Yes | - | Path to the board, as returned by `list_boards` |
 | `pattern` | string | Yes | - | Case-insensitive regular expression on footprint and padstack names |
 | `detail` | `"summary"` \| `"full"` | No | `"summary"` | `"full"` adds each footprint's pads and drawings, capped |
 | `max_results` | number | No | 50 | How many definitions one page holds |
-| `offset` | number | No | 0 | Index of the first of them, from `next_offset` |
+| `offset` | number | No | 0 | Index of the first of them, from `nextOffset` |
 
 ## Response Schema
 
@@ -47,7 +47,7 @@ interface FootprintQueryResult {
   padstackCount: number;
   truncated?: true;      // a footprint's components, pads or drawings were cut
   notes?: string[];      // which definitions the page shows
-  next_offset?: number;  // the offset of the next page, when there is one
+  nextOffset?: number;  // the offset of the next page, when there is one
 }
 
 type Pad =

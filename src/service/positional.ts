@@ -45,7 +45,7 @@ const ALL = Number.MAX_SAFE_INTEGER;
 export const listDesigns = (
   options: ListDesignsOptions = {}
 ): Promise<ListDesignsResult | ErrorResult> =>
-  run("list_designs", {
+  run("list_schematics", {
     path: options.searchPath,
     pattern: options.pattern,
     max_depth: options.maxDepth,
@@ -60,8 +60,8 @@ export const listComponents = (
   designVariant?: string
 ): Promise<ListComponentsResult | ErrorResult> =>
   run("list_components", {
-    design,
-    type,
+    schematic: design,
+    prefix: type,
     include_dns: includeDns,
     design_variant: designVariant,
     max_results: ALL,
@@ -71,14 +71,19 @@ export const listNets = (
   design: string,
   designVariant?: string
 ): Promise<ListNetsResult | ErrorResult> =>
-  run("list_nets", { design, design_variant: designVariant, max_results: ALL });
+  run("list_nets", { schematic: design, design_variant: designVariant, max_results: ALL });
 
 export const searchNets = (
   pattern: string,
   design: string,
   designVariant?: string
 ): Promise<SearchNetsResult | ErrorResult> =>
-  run("search_nets", { pattern, design, design_variant: designVariant, max_results: ALL });
+  run("search_nets", {
+    pattern,
+    schematic: design,
+    design_variant: designVariant,
+    max_results: ALL,
+  });
 
 const searchComponents =
   (name: string) =>
@@ -90,7 +95,7 @@ const searchComponents =
   ): Promise<SearchComponentsResult | ErrorResult> =>
     run(name, {
       pattern,
-      design,
+      schematic: design,
       include_dns: includeDns,
       design_variant: designVariant,
       max_results: ALL,
@@ -105,10 +110,15 @@ export const queryComponent = (
   refdes: string,
   designVariant?: string
 ): Promise<QueryComponentResult | ErrorResult> =>
-  run("query_component", { design, refdes, design_variant: designVariant, max_results: ALL });
+  run("query_component", {
+    schematic: design,
+    refdes,
+    design_variant: designVariant,
+    max_results: ALL,
+  });
 
 const queryXnet =
-  (name: string, key: "net_name" | "pin_name") =>
+  (name: string, key: "net" | "pin") =>
   (
     design: string,
     query: string,
@@ -117,20 +127,20 @@ const queryXnet =
     designVariant?: string
   ): Promise<AggregatedCircuitResult | ErrorResult> =>
     run(name, {
-      design,
+      schematic: design,
       [key]: query,
-      skip_types: skipTypes,
+      skip_prefixes: skipTypes,
       include_dns: includeDns,
       design_variant: designVariant,
       max_results: ALL,
     });
 
-export const queryXnetByNetName = queryXnet("query_xnet_by_net_name", "net_name");
-export const queryXnetByPinName = queryXnet("query_xnet_by_pin_name", "pin_name");
+export const queryXnetByNetName = queryXnet("query_xnet_by_net", "net");
+export const queryXnetByPinName = queryXnet("query_xnet_by_pin", "pin");
 
 export const runErc = (design: string, opts: ErcOptions = {}): Promise<ErcResult | ErrorResult> =>
   run("run_erc", {
-    design,
+    schematic: design,
     include_dns: opts.includeDns,
     include_rules: opts.includeRules,
     exclude_rules: opts.excludeRules,

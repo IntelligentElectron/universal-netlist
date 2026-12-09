@@ -11,9 +11,9 @@ Searches components using a regex pattern against reference designators. Compone
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
 | `pattern` | string | Yes | - | Regex pattern for refdes (case-insensitive) |
-| `design` | string | Yes | - | Path to design file |
+| `schematic` | string | Yes | - | Path to the schematic design, as returned by `list_schematics` |
 | `include_dns` | boolean | No | `true` | Include DNS components, flagged `dns: true`; pass `false` for fitted parts only |
-| `design_variant` | string | Conditional | - | Design variant name from `list_designs`' `design_variants`. Required when the design records named variants, which are its only builds. `<Default>` (alias: `default`) is the one build of a design that records none |
+| `design_variant` | string | Conditional | - | Design variant name from `list_schematics`' `design_variants`. Required when the design records named variants, which are its only builds. `<Default>` (alias: `default`) is the one build of a design that records none |
 | `max_results` | integer | No | 50 | Max `results` entries to return |
 | `offset` | integer | No | 0 | Index of the first `results` entry to return, from `next_offset` |
 
@@ -44,7 +44,7 @@ Call:
   "tool": "search_components_by_refdes",
   "arguments": {
     "pattern": "RS.*",
-    "design": "PowerBoard/PowerBoard.PrjPcb"
+    "schematic": "PowerBoard/PowerBoard.PrjPcb"
   }
 }
 ```

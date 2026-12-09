@@ -94,6 +94,10 @@ export interface BoardEntry {
 export interface ListBoardsResult {
   root: string;
   boards: BoardEntry[];
+  /** Which entries this page shows, when the list is cut. */
+  notes?: string[];
+  /** The offset of the next page, when there is one. */
+  nextOffset?: number;
 }
 
 /**

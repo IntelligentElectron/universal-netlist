@@ -54,7 +54,7 @@ export interface FootprintQueryResult {
   /** Which definitions the page shows. */
   notes?: string[];
   /** The `offset` of the next page, when there is one. */
-  next_offset?: number;
+  nextOffset?: number;
 }
 
 type Drawn = NonNullable<BoardFootprint["drawings"]>[string][number];
@@ -185,6 +185,6 @@ export const queryFootprint = async (
     padstackCount: padstackNames.length,
     ...(truncated ? { truncated: true as const } : {}),
     ...(page.note ? { notes: [page.note] } : {}),
-    ...(page.next_offset !== undefined ? { next_offset: page.next_offset } : {}),
+    ...(page.next_offset !== undefined ? { nextOffset: page.next_offset } : {}),
   };
 };

@@ -3,7 +3,7 @@
  * root and settings the host chooses.
  *
  * Methods take one object whose fields are named as the tool's arguments
- * (`design`, `include_dns`, `design_variant`), are parsed by the tool's schema
+ * (`schematic`, `include_dns`, `design_variant`), are parsed by the tool's schema
  * so its defaults apply, and resolve to the tool's result. A failure is an
  * `{ error }` result, never a rejection.
  */
@@ -95,19 +95,19 @@ type Method<T> = (args: ToolArgs<T>) => Promise<ToolResult<T> | ErrorResult>;
 
 /** Every tool as a method, plus dispatch by tool name. */
 export interface NetlistService {
-  listDesigns(args?: ToolArgs<typeof listDesignsTool>): Promise<ToolResult<typeof listDesignsTool>>;
+  listSchematics(args?: ToolArgs<typeof listDesignsTool>): Promise<ToolResult<typeof listDesignsTool>>;
   listComponents: Method<typeof listComponentsTool>;
   listNets: Method<typeof listNetsTool>;
   searchNets: Method<typeof searchNetsTool>;
   searchComponentsByRefdes: Method<typeof searchComponentsByRefdesTool>;
   searchComponentsByMpn: Method<typeof searchComponentsByMpnTool>;
   searchComponentsByDescription: Method<typeof searchComponentsByDescriptionTool>;
-  queryXnetByNetName: Method<typeof queryXnetByNetNameTool>;
-  queryXnetByPinName: Method<typeof queryXnetByPinNameTool>;
+  queryXnetByNet: Method<typeof queryXnetByNetNameTool>;
+  queryXnetByPin: Method<typeof queryXnetByPinNameTool>;
   queryComponent: Method<typeof queryComponentTool>;
   runErc: Method<typeof runErcTool>;
   listPages: Method<typeof listPagesTool>;
-  getPage: Method<typeof getPageTool>;
+  queryPage: Method<typeof getPageTool>;
   searchNotes: Method<typeof searchNotesTool>;
   renderPage: Method<typeof renderPageTool>;
   /** Call a tool by its snake_case name, as an MCP client would. */
@@ -128,8 +128,8 @@ export const serviceFor = (context: ServiceContext): NetlistService => {
     (args) =>
       call(name, args) as Promise<ToolResult<T> | ErrorResult>;
   return Object.freeze({
-    listDesigns: (args = {}) =>
-      call("list_designs", args) as Promise<ToolResult<typeof listDesignsTool>>,
+    listSchematics: (args = {}) =>
+      call("list_schematics", args) as Promise<ToolResult<typeof listDesignsTool>>,
     listComponents: method<typeof listComponentsTool>("list_components"),
     listNets: method<typeof listNetsTool>("list_nets"),
     searchNets: method<typeof searchNetsTool>("search_nets"),
@@ -140,12 +140,12 @@ export const serviceFor = (context: ServiceContext): NetlistService => {
     searchComponentsByDescription: method<typeof searchComponentsByDescriptionTool>(
       "search_components_by_description"
     ),
-    queryXnetByNetName: method<typeof queryXnetByNetNameTool>("query_xnet_by_net_name"),
-    queryXnetByPinName: method<typeof queryXnetByPinNameTool>("query_xnet_by_pin_name"),
+    queryXnetByNet: method<typeof queryXnetByNetNameTool>("query_xnet_by_net"),
+    queryXnetByPin: method<typeof queryXnetByPinNameTool>("query_xnet_by_pin"),
     queryComponent: method<typeof queryComponentTool>("query_component"),
     runErc: method<typeof runErcTool>("run_erc"),
     listPages: method<typeof listPagesTool>("list_pages"),
-    getPage: method<typeof getPageTool>("get_page"),
+    queryPage: method<typeof getPageTool>("query_page"),
     searchNotes: method<typeof searchNotesTool>("search_notes"),
     renderPage: method<typeof renderPageTool>("render_page"),
     call,

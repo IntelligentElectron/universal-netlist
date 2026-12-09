@@ -392,7 +392,7 @@ type.
 
 - Component properties, net connections, pin names, pin types and hidden power pins come directly from the `.DSN` binary schematic
 - CIS BOM names, exact group membership, and stuffing information come from the schematic's variant store; the store carries stuffing only, so no Cadence part is ever flagged `alternate_part`
-- MCP queries use the `.DSN` path returned by `list_designs`
+- MCP queries use the `.DSN` path returned by `list_schematics`
 
 ### Altium Designer
 
@@ -475,7 +475,7 @@ make the file immutable.
 
 ## Loading a Universal Netlist file
 
-A `.netlist.json` file in this schema is itself a design: `list_designs` discovers it, and every tool accepts its path. `universal-netlist export_design <design> [--output <path>] [--design_variant <name>]` writes this format, so an exported design round-trips. Other `.json` files are ignored.
+A `.netlist.json` file in this schema is itself a design: `list_schematics` discovers it, and every tool accepts its path. `universal-netlist export_schematic <design> [--output <path>] [--design_variant <name>]` writes this format, so an exported design round-trips. Other `.json` files are ignored.
 
 The file is validated on load, because the EDA parsers build a consistent netlist by construction and a file may have been written or edited by anyone. A file is refused, naming the first defect, when:
 

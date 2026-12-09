@@ -1,5 +1,5 @@
 /**
- * list_boards: the board files under a directory, as list_designs finds
+ * list_boards: the board files under a directory, as list_schematics finds
  * schematic designs.
  */
 
@@ -25,7 +25,7 @@ export const listBoards = async (
   context: ServiceContext
 ): Promise<ListBoardsResult | ErrorResult> => {
   const { searchPath, pattern = ".*", maxDepth, maxResults, offset = 0 } = options;
-  // A blank path reaches the working directory, as list_designs treats it.
+  // A blank path reaches the working directory, as list_schematics treats it.
   const resolvedPath = resolvePath(searchPath?.trim() ? searchPath : ".", context.root);
 
   const parsed = parseRegexPattern(pattern);
@@ -44,5 +44,7 @@ export const listBoards = async (
   return {
     root: resolvedPath,
     boards: page.items.map(({ name, path, format }) => ({ name, path, format })),
+    ...(page.note ? { notes: [page.note] } : {}),
+    ...(page.next_offset !== undefined ? { nextOffset: page.next_offset } : {}),
   };
 };

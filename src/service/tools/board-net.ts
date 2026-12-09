@@ -64,7 +64,7 @@ export interface BoardNetsResult {
   /** Which matches the page shows. */
   notes?: string[];
   /** The `offset` of the next page, when there is one. */
-  next_offset?: number;
+  nextOffset?: number;
 }
 
 // `detail: "full"`: what one answer holds of copper, over all its nets
@@ -200,7 +200,7 @@ const queryBrdNet = async (
     matchCount: matched.length,
     matches,
     ...(page.note ? { notes: [page.note] } : {}),
-    ...(page.next_offset !== undefined ? { next_offset: page.next_offset } : {}),
+    ...(page.next_offset !== undefined ? { nextOffset: page.next_offset } : {}),
   };
 };
 

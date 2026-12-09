@@ -1,6 +1,6 @@
 /**
  * Replays the golden decision table docs/decision-tables/dsn-library-version/listing
- * against list_designs on real Cadence fixtures, one test per cell, so the table and
+ * against list_schematics on real Cadence fixtures, one test per cell, so the table and
  * the code cannot drift. Each cell rewrites the fixture's Library version and, for an
  * encrypted Library, protects every stream the way OrCAD stores a password-protected design.
  */
@@ -64,7 +64,7 @@ const withVersion = (library: Buffer, major: number, minor: number): Buffer => {
   return copy;
 };
 
-/** What list_designs reports for the design, as the table's outcome phrase. */
+/** What list_schematics reports for the design, as the table's outcome phrase. */
 const outcome = (design: DesignInfo): string => {
   if (design.unsupported) {
     expect(design.design_variants).toEqual([{ name: "<Default>", is_default: true }]);
@@ -96,7 +96,7 @@ describe.skipIf(!hasFixtures)("golden table: listing", () => {
           : plain;
       };
       const result = (await listDesigns({ searchPath: dir, maxDepth: 0 })) as ListDesignsResult;
-      const design = result.designs.find((entry) => entry.path.endsWith(file));
+      const design = result.schematics.find((entry) => entry.path.endsWith(file));
       expect(design).toBeDefined();
       expect(outcome(design!)).toBe(row.outcome);
     });
@@ -113,7 +113,7 @@ describe.skipIf(!hasFixtures)("a query on a design listed unsupported", () => {
     rewrite.transform = (streamPath, data) =>
       streamPath === "Library" ? VERSIONS.older(data) : data;
     const result = (await listDesigns({ searchPath: dir, maxDepth: 0 })) as ListDesignsResult;
-    const design = result.designs.find((entry) => entry.path.endsWith(file))!;
+    const design = result.schematics.find((entry) => entry.path.endsWith(file))!;
     expect(design.unsupported).toBe(true);
     for (const variant of [undefined, "Standard"]) {
       expect(await loadNetlist(design.path, variant)).toEqual({ error: design.error });

@@ -35,7 +35,7 @@ Bun should match `.bun-version`; the script does not check it.
 - `altium/solarcar-bms/bms_mainboard-1_1.PrjPcb`: a variant named `0`
 - `altium/fmc-dio-32chlvdsa/FMC_DIO_32ch_lvds_a.PrjPcb`: `VHDCI only` (space)
 
-`universal-netlist list_designs --path test/fixtures/<format>` lists each design's variants.
+`universal-netlist list_schematics --path test/fixtures/<format>` lists each design's variants.
 
 ## Gotchas
 

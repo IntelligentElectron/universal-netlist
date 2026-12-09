@@ -3,7 +3,7 @@
  *
  * Reads a design that is already a Universal Netlist JSON file, the format every
  * other parser converts into (docs/schemas/universal-netlist.md). A file written
- * by `export_design`, by another tool, or by hand is validated on load and then
+ * by `export_schematic`, by another tool, or by hand is validated on load and then
  * served by every tool exactly like a design parsed from its EDA source.
  */
 

@@ -72,7 +72,7 @@ describe.skipIf(!hasFixtures)("KiCad no-connect pins (cm5-minima)", () => {
   ])("run_erc reports only the unflagged open pin, %s", async (_source, design) => {
     const service = createNetlistService();
     const erc = await service.runErc({
-      design,
+      schematic: design,
       include_rules: ["net.single_pin"],
       max_results: ALL,
     });
@@ -83,7 +83,7 @@ describe.skipIf(!hasFixtures)("KiCad no-connect pins (cm5-minima)", () => {
       Object.keys((erc as { errors: Record<string, object> }).errors["net.single_pin"])
     ).toEqual(["/CM5/GLOBAL_EN"]);
     expect(
-      await service.queryComponent({ design, refdes: "Module301", max_results: ALL })
+      await service.queryComponent({ schematic: design, refdes: "Module301", max_results: ALL })
     ).toMatchObject({
       pins: {
         "91": { name: "BT_nDisable", net: "NC" },
@@ -91,7 +91,7 @@ describe.skipIf(!hasFixtures)("KiCad no-connect pins (cm5-minima)", () => {
       },
     });
     expect(
-      await service.queryComponent({ design, refdes: "J701", max_results: ALL })
+      await service.queryComponent({ schematic: design, refdes: "J701", max_results: ALL })
     ).toMatchObject({
       pins: { M2: { name: "GND2242", net: "NC" } },
     });
@@ -137,12 +137,12 @@ describe.skipIf(!hasFixtures)("KiCad fixtures: no-connect pins and run_erc", () 
       const { netlistExport } = await resolveKicadArtifacts(project);
       const { open, bare } = lonePins(await readText(nodeFileReader, netlistExport!));
       const service = createNetlistService();
-      const listing = (await service.listDesigns({ path: path.dirname(project) })) as {
-        designs: { design_variants: { name: string }[] }[];
+      const listing = (await service.listSchematics({ path: path.dirname(project) })) as {
+        schematics: { design_variants: { name: string }[] }[];
       };
-      const design_variant = listing.designs[0].design_variants[0].name;
+      const design_variant = listing.schematics[0].design_variants[0].name;
       const erc = (await service.runErc({
-        design: project,
+        schematic: project,
         design_variant,
         include_dns: true,
         include_rules: ["net.single_pin"],

@@ -78,7 +78,7 @@ describe("render_page", () => {
   it("returns a PNG of a page and of one part", async () => {
     for (const focus of [undefined, "Q1"]) {
       const result = (await callTool("render_page", {
-        design: MULTIO,
+        schematic: MULTIO,
         page: "P1: PI",
         ...(focus ? { focus } : {}),
       })) as { width: number; image: { mimeType: string; data: string } };
@@ -91,7 +91,7 @@ describe("render_page", () => {
 
   it("says when the focus is on nothing on the page", async () => {
     const result = (await callTool("render_page", {
-      design: MULTIO,
+      schematic: MULTIO,
       page: "P1: PI",
       focus: "NOPE",
     })) as { error?: string };
@@ -102,7 +102,7 @@ describe("render_page", () => {
 describe("render_page on KiCad", () => {
   const MIXER = join(FIXTURES, "../kicad/multichannel-mixer/multichannel_mixer.kicad_pro");
 
-  it("draws every visible pin from the point get_page gives it", async () => {
+  it("draws every visible pin from the point query_page gives it", async () => {
     const loaded = await loadPages(MIXER, { parser: parserContextFromEnvironment() }, true);
     if ("error" in loaded) throw new Error(loaded.error);
     const i = loaded.pages.findIndex((p) => p.page === "CH1");
@@ -123,7 +123,7 @@ describe("render_page on KiCad", () => {
   it("returns a PNG of a KiCad page and of one part on it", async () => {
     for (const focus of [undefined, "R8"]) {
       const result = (await callTool("render_page", {
-        design: MIXER,
+        schematic: MIXER,
         page: "CH1",
         ...(focus ? { focus } : {}),
       })) as { width: number; image: { mimeType: string; data: string } };

@@ -206,8 +206,9 @@ describe("getDesignName", () => {
  * designs unwraps rather than indexing the result itself.
  */
 const designsOf = (result: unknown): Array<{ name: string; path: string; error?: string }> => {
-  expect(result).toHaveProperty("designs");
-  return (result as { designs: Array<{ name: string; path: string; error?: string }> }).designs;
+  expect(result).toHaveProperty("schematics");
+  return (result as { schematics: Array<{ name: string; path: string; error?: string }> })
+    .schematics;
 };
 
 describe("listDesigns output paths", () => {
@@ -526,7 +527,7 @@ describe("listDesigns truncation notes", () => {
     const result = await listDesigns({ searchPath: "sub", maxResults: 10 });
 
     expect(notesOf(result).join(" ")).toContain(
-      "designs shows entries 1-10 of 100. Pass offset=10"
+      "schematics shows entries 1-10 of 100. Pass offset=10"
     );
   });
 
@@ -535,8 +536,8 @@ describe("listDesigns truncation notes", () => {
 
     const result = await listDesigns({ searchPath: "sub", maxResults: 10, offset: 20 });
 
-    expect((result as { designs: unknown[] }).designs).toHaveLength(5);
-    expect(notesOf(result).join(" ")).toContain("designs shows entries 21-25 of 25.");
+    expect((result as { schematics: unknown[] }).schematics).toHaveLength(5);
+    expect(notesOf(result).join(" ")).toContain("schematics shows entries 21-25 of 25.");
     expect(result).not.toHaveProperty("next_offset");
   });
 
@@ -551,7 +552,7 @@ describe("listDesigns truncation notes", () => {
 
     const result = await listDesigns({ searchPath: "sub", pattern: "^Design", maxResults: 10 });
 
-    expect(notesOf(result).join(" ")).toContain("designs shows entries 1-10 of 40.");
+    expect(notesOf(result).join(" ")).toContain("schematics shows entries 1-10 of 40.");
   });
 
   it("says nothing when every design fits", async () => {
