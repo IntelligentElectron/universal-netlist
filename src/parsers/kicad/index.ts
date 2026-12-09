@@ -68,8 +68,9 @@ export const resolveKicadNetlist = async (sources: KicadNetlistSources): Promise
   const stem = sources.design.replace(/\.[^.]+$/, "");
   if (!sources.raw) {
     throw new Error(
-      `No netlist for ${sources.design}. Expected a committed "${stem}.net" beside the project, ` +
-        `or a root .kicad_sch to read.`
+      `No netlist for ${sources.design}: the project has no schematic. No root sheet ` +
+        `(${stem}.kicad_sch) and no saved netlist (${stem}.net) is beside it. ` +
+        `A board (.kicad_pcb) is read with the board tools.`
     );
   }
   let rawError: unknown;

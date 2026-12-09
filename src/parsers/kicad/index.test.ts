@@ -35,6 +35,14 @@ describe.skipIf(!hasFixtures)("kicadHandler against fixtures", () => {
     }
   });
 
+  it("leaves a project with a board and no schematic out of the designs, and says so when asked for it", async () => {
+    const boards = `${KICAD_FIXTURES}-boards`;
+    expect(await discoverKicadDesigns(boards)).toEqual([]);
+    await expect(
+      parseKicadDesign(`${boards}/leaf-rv1126-custom-rules/leaf.kicad_pro`)
+    ).rejects.toThrow(/the project has no schematic.*read with the board tools/);
+  });
+
   it("parses the flat baseline (DMG-QLA-01) from its committed export", async () => {
     const designs = await discoverKicadDesigns(KICAD_FIXTURES);
     const dmg = designs.find((d) => d.name === "DMG-QLA-01");

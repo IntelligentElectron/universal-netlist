@@ -218,7 +218,10 @@ export const discoverKicadDesigns = async (
     })
   );
 
-  return designs.sort((a, b) => a.name.localeCompare(b.name));
+  // a project with a board and no schematic is no design: it has no netlist to read
+  return designs
+    .filter((d) => d.rootSchematic || d.netlistExport)
+    .sort((a, b) => a.name.localeCompare(b.name));
 };
 
 /** Check if a file path is a KiCad design file the handler can process. */
