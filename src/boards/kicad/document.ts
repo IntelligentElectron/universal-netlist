@@ -11,6 +11,7 @@ import {
   type SExpr,
 } from "../../parsers/kicad/sexpr.js";
 import { uniqueName } from "../naming.js";
+import { ringArea } from "../measure.js";
 import { clean, placer } from "../placement.js";
 import type { BoardDrawings, BoardLayer, BoardPoint, UniversalBoard } from "../universal-board.js";
 
@@ -53,7 +54,7 @@ export const notABoard = (name: string, text: string): string => {
   if (!text.trim()) return `'${name}' is empty.`;
   if (head.startsWith("version https://git-lfs"))
     return `'${name}' is a Git LFS pointer, the placeholder Git leaves for a large file. Run 'git lfs pull' in its repository to get the board.`;
-  if (/^(<<<<<<<|=======|>>>>>>>)/m.test(text.slice(0, 200000)))
+  if (/^(<<<<<<<|>>>>>>>) /m.test(text))
     return `'${name}' holds the markers of an unfinished Git merge, so it is two versions of the board in one file. Resolve the merge and save the board again.`;
   return `'${name}' is not a KiCad board: a board file starts with '(kicad_pcb'.`;
 };
@@ -117,32 +118,42 @@ const readLayers = (root: Node): KicadLayers => {
   const stackup = childByTag(childByTag(root, "setup"), "stackup");
   for (const item of childrenByTag(stackup, "layer")) {
     const id = str(item, 1) ?? "";
-    const thickness = num(childByTag(item, "thickness"));
-    const material = str(childByTag(item, "material"));
-    const physical: Partial<BoardLayer> = {
-      ...(thickness !== undefined ? { thickness: um(thickness) } : {}),
-      ...(material ? { material } : {}),
+    const physical = (part: Node): Partial<BoardLayer> => {
+      const thickness = num(childByTag(part, "thickness"));
+      const material = str(childByTag(part, "material"));
+      return {
+        ...(thickness !== undefined ? { thickness: um(thickness) } : {}),
+        ...(material ? { material } : {}),
+      };
     };
     if (byCanonical.has(id)) {
       if (placed.has(id)) continue;
       placed.add(id);
-      layers.push(entry(id, physical));
+      layers.push(entry(id, physical(item)));
       continue;
     }
     // a dielectric: the file names it `dielectric N` and states core or prepreg as its type
+    if (!id.startsWith("dielectric")) continue;
     const kind = str(childByTag(item, "type"));
-    const er = num(childByTag(item, "epsilon_r"));
-    const loss = num(childByTag(item, "loss_tangent"));
-    const name = uniqueName(id, taken);
-    taken.add(name);
-    layers.push({
-      name,
-      type: "dielectric",
-      ...physical,
-      ...(er !== undefined && er > 0 ? { dielectricConstant: er } : {}),
-      ...(loss !== undefined && loss >= 0 ? { lossTangent: loss } : {}),
-      ...(kind === "core" || kind === "prepreg" ? { dielectricType: kind } : {}),
-    });
+    // a dielectric of several sheets lists each after the word `addsublayer`: one layer per sheet
+    const sheets: Node[] = [["layer"]];
+    for (const child of item.slice(2))
+      if (child === "addsublayer") sheets.push(["layer"]);
+      else sheets.at(-1)!.push(child);
+    for (const sheet of sheets) {
+      const er = num(childByTag(sheet, "epsilon_r"));
+      const loss = num(childByTag(sheet, "loss_tangent"));
+      const name = uniqueName(id, taken);
+      taken.add(name);
+      layers.push({
+        name,
+        type: "dielectric",
+        ...physical(sheet),
+        ...(er !== undefined && er > 0 ? { dielectricConstant: er } : {}),
+        ...(loss !== undefined && loss >= 0 ? { lossTangent: loss } : {}),
+        ...(kind === "core" || kind === "prepreg" ? { dielectricType: kind } : {}),
+      });
+    }
   }
   // without a stackup the copper layers, top to bottom, are all the file says of it
   for (const canonical of [...ordered, ...rows.map((r) => r.canonical)])
@@ -315,7 +326,28 @@ const chain = (segments: Segment[]): { rings: BoardPoint[][]; open: Segment[] } 
   return { rings, open: segments.filter((_, i) => !used.has(i)) };
 };
 
-const inside = (p: BoardPoint, ring: readonly BoardPoint[]): boolean => {
+/** A ring with each arc as 32 chords a turn, for the inside test. */
+const chords = (ring: readonly BoardPoint[]): XY[] => {
+  const out: XY[] = [];
+  ring.forEach((p, i) => {
+    if (p.length === 5) {
+      const from = ring[(i + ring.length - 1) % ring.length];
+      const [cx, cy] = [p[2], p[3]];
+      const r = Math.hypot(p[0] - cx, p[1] - cy);
+      const a = Math.atan2(from[1] - cy, from[0] - cx);
+      let turn = Math.atan2(p[1] - cy, p[0] - cx) - a;
+      if (p[4] === "ccw" && turn <= 1e-12) turn += 2 * Math.PI;
+      if (p[4] === "cw" && turn >= -1e-12) turn -= 2 * Math.PI;
+      const n = Math.ceil((Math.abs(turn) * 16) / Math.PI);
+      for (let k = 1; k < n; k++)
+        out.push([cx + r * Math.cos(a + (turn * k) / n), cy + r * Math.sin(a + (turn * k) / n)]);
+    }
+    out.push([p[0], p[1]]);
+  });
+  return out;
+};
+
+const inside = (p: BoardPoint, ring: readonly XY[]): boolean => {
   let hit = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i];
@@ -325,15 +357,6 @@ const inside = (p: BoardPoint, ring: readonly BoardPoint[]): boolean => {
   return hit;
 };
 
-const chordArea = (ring: readonly BoardPoint[]): number =>
-  Math.abs(
-    ring.reduce(
-      (s, p, i) =>
-        s + p[0] * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * p[1],
-      0
-    )
-  ) / 2;
-
 // ---------------------------------------------------------------------------------------
 // The document
 // ---------------------------------------------------------------------------------------
@@ -342,7 +365,8 @@ const EDGE = "Edge.Cuts";
 const GRAPHICS = /^(gr|fp)_(line|arc|rect|circle|poly|curve)$/;
 
 export const readKicadDocument = (text: string, name: string): KicadDocument | string => {
-  if (!isKicadBoard(text.slice(0, 400))) return notABoard(name, text);
+  // a file with the markers of a merge is two versions of the board, wherever the markers are
+  if (!isKicadBoard(text.slice(0, 400)) || /^<<<<<<< /m.test(text)) return notABoard(name, text);
   let root: Node;
   try {
     root = parseSexpr(text)[0] as Node;
@@ -408,9 +432,17 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
   // the outline: every closed ring an area, a ring inside another its void
   const { rings, open } = chain(outline);
   const areas: { points: BoardPoint[]; voids?: BoardPoint[][] }[] = [];
-  for (const ring of [...outlineRings, ...rings].sort((a, b) => chordArea(b) - chordArea(a))) {
+  const flat = new Map<BoardPoint[], XY[]>();
+  const within = (p: BoardPoint, ring: BoardPoint[]): boolean => {
+    if (!flat.has(ring)) flat.set(ring, chords(ring));
+    return inside(p, flat.get(ring)!);
+  };
+  const bySize = [...outlineRings, ...rings]
+    .map((ring) => ({ ring, area: ringArea(ring) }))
+    .sort((a, b) => b.area - a.area);
+  for (const { ring } of bySize) {
     const holder = areas.find(
-      (a) => inside(ring[0], a.points) && !(a.voids ?? []).some((v) => inside(ring[0], v))
+      (a) => within(ring[0], a.points) && !(a.voids ?? []).some((v) => within(ring[0], v))
     );
     if (holder) (holder.voids ??= []).push(ring);
     else areas.push({ points: ring });

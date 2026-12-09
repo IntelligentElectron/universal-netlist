@@ -49,6 +49,45 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
     expect(stack.every(([, , thickness]) => (thickness as number) > 0)).toBe(true);
   });
 
+  it("states a dielectric of several sheets as one layer a sheet", () => {
+    const sheets = read(MAKE).board.layers.filter((l) => l.name.startsWith("dielectric 3"));
+    expect(sheets).toEqual([
+      {
+        name: "dielectric 3",
+        type: "dielectric",
+        thickness: 120,
+        material: "PR2116",
+        dielectricConstant: 4.39,
+        lossTangent: 0.02,
+        dielectricType: "prepreg",
+      },
+      {
+        name: "dielectric 3 (2)",
+        type: "dielectric",
+        thickness: 120,
+        material: "PR2116",
+        dielectricConstant: 4.39,
+        lossTangent: 0,
+        dielectricType: "prepreg",
+      },
+    ]);
+  });
+
+  it("holds a cutout in a round board", () => {
+    const board = (extra: string) =>
+      `(kicad_pcb (version 20240108) (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (44 "Edge.Cuts" user))
+        (gr_circle (center 100 100) (end 110 100) (layer "Edge.Cuts"))
+        (gr_rect (start 99 99) (end 101 101) (layer "Edge.Cuts")) ${extra})`;
+    const doc = readKicadDocument(board(""), "round.kicad_pcb");
+    if (typeof doc === "string") throw new Error(doc);
+    const areas = doc.board.drawings!["Edge.Cuts"] as { points: unknown[]; voids?: unknown[] }[];
+    expect(areas.map((a) => [a.points.length, a.voids?.length])).toEqual([[3, 1]]);
+    // the same board with the markers of a merge further down is no board
+    expect(
+      readKicadDocument(board("\n<<<<<<< HEAD\n(gr_text a)\n=======\n>>>>>>> b\n"), "m.kicad_pcb")
+    ).toMatch(/unfinished Git merge/);
+  });
+
   it("lists the copper layers top to bottom where the file has no stackup", () => {
     const { layers } = read(KICAD4).board;
     expect(layers.filter((l) => l.type === "copper").map((l) => l.name)).toEqual(["F.Cu", "B.Cu"]);

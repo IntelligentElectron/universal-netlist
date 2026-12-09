@@ -73,7 +73,7 @@ export const recognizeBoard = (name: string, prefix: Uint8Array): BoardFileForma
   if (kind === "xml") return isIpc2581(prefix) ? "IPC-2581" : undefined;
   if (kind === "pcbdoc") return isAltiumBoard(name, prefix) ? "Altium Designer" : undefined;
   if (kind === "kicad_pcb")
-    return isKicadBoard(Buffer.from(prefix.subarray(0, 400)).toString("latin1"))
+    return isKicadBoard(Buffer.from(prefix.subarray(0, 400)).toString("utf-8"))
       ? "KiCad"
       : undefined;
   return undefined;

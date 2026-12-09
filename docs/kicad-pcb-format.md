@@ -37,6 +37,9 @@ drawn from its file, which the syntax pages do not say, and each statement carri
   are 66 Git LFS pointers, 4 empty files and 23 others, among them files with the markers of an unfinished merge and
   placeholder text. None starts `PCBNEW-BOARD` (that older format is named `.brd`). The reader names each of these
   cases in its error. O
+- A file with the markers of an unfinished Git merge is two versions of a board. Corpus: 21 files have a line that
+  starts `<<<<<<< `, some of them after a first line that begins like a board. The reader refuses each, wherever the
+  markers are. O
 - `(version N)` is the format stamp. Corpus: 117 distinct stamps. Release stamps: 3 (91 boards), 4 (956), 20171130
   (2,906, KiCad 5), 20211014 (5,811, KiCad 6), 20221018 (6,568, KiCad 7), 20240108 (7,379, KiCad 8), 20241229 (7,009,
   KiCad 9), 20260206 (663, KiCad 10). About 2,500 boards carry a development stamp between two releases, so the reader
@@ -145,13 +148,21 @@ The exact stamp of each change is to be read off the corpus in the sweep.
   name (`F.Silkscreen`, `overlay`). The document uses the designer's name where there is one. X: kicad-cli names
   its film by the designer's name on 102 of 102 renamed layers that have a film, one of them a free name. Corpus:
   1,025 boards rename a copper layer; no fixture does.
+- The physical layers are the entries of `(setup (stackup ...))`, top to bottom: each layer of the table it names,
+  with its thickness and material, and between the copper layers the dielectrics, named `dielectric N`, with their
+  thickness, material, `epsilon_r`, `loss_tangent` and `core` or `prepreg`. A file without the block states its
+  copper layers only, top to bottom with `B.Cu` last. O
+- A dielectric of several sheets lists each sheet's values after the word `addsublayer`, and the reader states one
+  dielectric layer a sheet, the later ones named `dielectric N (2)` and on. One fixture has two such dielectrics;
+  corpus: 45 boards. O
 - A copper layer's type word is the designer's label: `signal` 62,648, `power` 2,592 (on 1,377 boards), `mixed` 854,
   `jumper` 161 (corpus, lower bounds). A `power` layer is drawn positive like any other, so it is no plane.
 
 ### Outline
 
 - The outline is the graphics on `Edge.Cuts`, the board's and the footprints', chained end to end into closed rings; a
-  ring inside another is its cutout. A rectangle, a circle and a polygon are each a ring of their own. F: on 13
+  ring inside another is its cutout. A rectangle, a circle and a polygon are each a ring of their own. Corpus: over
+  1,000 boards draw a circle on the outline layer. F: on 13
   boards every end point the outline film draws is a vertex of the document's outline and the reverse; 43 arcs have
   the film's centre and direction.
 - A footprint's outline graphics are placed like its pads (Placement and the two sides). F: one fixture's connector
