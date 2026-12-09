@@ -505,8 +505,8 @@ const ringOf = (
 };
 
 /**
- * A line of some width along an arc, round at both ends, as a ring: the outer arc, the end's
- * half circle, the inner arc back and the start's half circle.
+ * A line along an arc, narrower than the arc's diameter and round at both ends, as a ring: the
+ * outer arc, the end's half circle, the inner arc back and the start's half circle.
  */
 const arcBand = (a: XY, b: XY, c: XY, dir: "cw" | "ccw", width: number): BoardPoint[] => {
   const r = Math.hypot(a[0] - c[0], a[1] - c[1]);
@@ -515,13 +515,13 @@ const arcBand = (a: XY, b: XY, c: XY, dir: "cw" | "ccw", width: number): BoardPo
     clean(c[0] + ((p[0] - c[0]) * radius) / r),
     clean(c[1] + ((p[1] - c[1]) * radius) / r),
   ];
-  const [outer, inner] = [r + width / 2, Math.max(r - width / 2, 0)];
+  const [outer, inner] = [r + width / 2, r - width / 2];
   const [ao, bo, bi, ai] = [on(a, outer), on(b, outer), on(b, inner), on(a, inner)];
   return [
     [ao[0], ao[1]],
     [bo[0], bo[1], c[0], c[1], dir],
     [bi[0], bi[1], b[0], b[1], dir],
-    ...(inner > 0 ? [[ai[0], ai[1], c[0], c[1], back] as BoardPoint] : []),
+    [ai[0], ai[1], c[0], c[1], back],
     [ao[0], ao[1], a[0], a[1], dir],
   ];
 };
@@ -1504,14 +1504,31 @@ export const readKicadDocument = (
             };
           }, width);
         // a stroke along an arc, in micrometres
-        const arcStroke = (a: XY, b: XY, c: XY, dir: "cw" | "ccw", width: number): void =>
-          // an arc of no radius is a point
-          a[0] === c[0] && a[1] === c[1]
-            ? stroke([a[0] / 1000, a[1] / 1000], [a[0] / 1000, a[1] / 1000], width)
-            : add((g) => {
-                const t = um(width + 2 * g);
-                return t > 0 ? { shape: "polygon", points: arcBand(a, b, c, dir, t) } : undefined;
-              }, width);
+        const arcStroke = (a: XY, b: XY, c: XY, dir: "cw" | "ccw", width: number): void => {
+          const r = Math.hypot(a[0] - c[0], a[1] - c[1]);
+          const mm = (p: XY): [number, number] => [p[0] / 1000, p[1] / 1000];
+          // a band as wide as its arc's diameter has no inner side: chords of at most 10 degrees
+          if (r <= um(width / 2 + Math.max(0, maskMargin))) {
+            const from = Math.atan2(a[1] - c[1], a[0] - c[0]);
+            let sweep = Math.atan2(b[1] - c[1], b[0] - c[0]) - from;
+            if (dir === "ccw" && sweep <= 0) sweep += 2 * Math.PI;
+            if (dir === "cw" && sweep >= 0) sweep -= 2 * Math.PI;
+            const n = r ? Math.ceil(Math.abs(sweep) / (Math.PI / 18)) : 1;
+            const at = (k: number): XY =>
+              k === n
+                ? b
+                : [
+                    c[0] + r * Math.cos(from + (sweep * k) / n),
+                    c[1] + r * Math.sin(from + (sweep * k) / n),
+                  ];
+            for (let k = 0; k < n; k++) stroke(mm(k ? at(k) : a), mm(at(k + 1)), width);
+            return;
+          }
+          add((g) => {
+            const t = um(width + 2 * g);
+            return t > 0 ? { shape: "polygon", points: arcBand(a, b, c, dir, t) } : undefined;
+          }, width);
+        };
         const inUm = (q: [number, number] | undefined): XY | undefined =>
           q ? [um(q[0]), um(q[1])] : undefined;
         // the edges of a ring in micrometres, each a stroke

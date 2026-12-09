@@ -129,7 +129,9 @@ The exact stamp of each change is to be read off the corpus in the sweep.
   `(fill no)` is its outline alone, a line of the primitive's width; a polygon's side may be an arc. S: a specimen
   of four custom pads (front and back, turned 0, 30 and 120 degrees) with two arcs, a curve, an unfilled circle,
   rectangle and triangle, and two filled polygons with arc sides; the copper, mask and paste pictures equal the six
-  films to the pixel at 5 µm. Open and counted: an unfilled rectangle, circle or polygon of no width. On the film
+  films to the pixel at 5 µm. An arc as wide as its own diameter or wider has no inner side and is stated as
+  chords of at most 10 degrees, each an oval. S: three such arcs and one of 270 degrees on four pads, equal to the
+  six films to the pixel at 5 µm. Open and counted: an unfilled rectangle, circle or polygon of no width. On the film
   it is a line 0.1 mm wide on copper (0.2 mm on a mask with a margin of 0.05 mm); whether that width is the pad's
   copper or the plot's default pen is not settled by a film.
 - A rounded rectangle with chamfered corners has the chamfered corners cut and the others rounded (33 pads). F
@@ -525,7 +527,10 @@ Every file named `.kicad_pcb` of the corpus was read by the reader and its docum
 
 ## Open questions
 
-0. KiCad's chord count for a curve. What KiCad builds from an outline its check calls malformed. Whether an
+0. An arc whose `mid` is on the arc and away from its middle: KiCad draws another arc through the same ends (one
+   specimen arc); KiCad writes the middle itself, and the reader takes the circle through the three points.
+   A custom pad's primitive with no `fill` word in a board older than KiCad 6, and a line of no width in a custom
+   pad under a mask margin: no film. KiCad's chord count for a curve. What KiCad builds from an outline its check calls malformed. Whether an
    unfilled part of a custom pad with no line width is copper.
 
 1. A real board with a hole offset on a pad turned inside its footprint (the rule is specimen-only).
