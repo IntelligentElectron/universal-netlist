@@ -196,7 +196,8 @@ describe("a layer's features in the document", () => {
   const read = (use: Parameters<ReturnType<typeof figureReader>["add"]>[1], text = FILE) => {
     const reader = figureReader((name) => (name === "mark" ? mark : undefined));
     reader.add(readFeatures(text), use, "L");
-    return reader.figures;
+    // with no net data every figure is under no net
+    return { ...reader.figures, ...reader.copperOf("") };
   };
 
   it("states a copper layer as tracks, pours and pads placed on their own", () => {
@@ -232,8 +233,9 @@ describe("a layer's features in the document", () => {
     ]);
     expect(figures.pours).toHaveLength(1);
     expect(figures.pours[0].voids).toHaveLength(1);
-    // a quarter turn clockwise is three quarters counter-clockwise; the symbol is in mils
-    expect(figures.vias[0]).toEqual({ x: 2000, y: 3000, rotation: 270, padstack: "padstack 1" });
+    // a quarter turn clockwise is three quarters counter-clockwise, and a rectangle at three
+    // quarters is the rectangle at one; the symbol is in mils
+    expect(figures.vias[0]).toEqual({ x: 2000, y: 3000, rotation: 90, padstack: "padstack 1" });
     expect(figures.padstacks["padstack 1"]).toEqual({
       pads: { L: { shape: "rectangle", width: 12700, height: 7620 } },
     });
@@ -288,31 +290,88 @@ describe("a layer's features in the document", () => {
 describe("a job's copper, holes and drawings", () => {
   it("states the NFC-WISP job's layers with what each draws", async () => {
     const { board, note } = await load(path.join(ODB, "altium-nfc-wisp/odb"));
-    const copper = board.copper![""];
+    const copper = Object.values(board.copper!);
+    const tracks = copper.flatMap((c) => c.tracks ?? []);
+    const pours = copper.flatMap((c) => c.pours ?? []);
+    const vias = copper.flatMap((c) => c.vias ?? []);
     const on = (layer: string) => ({
-      tracks: copper.tracks!.filter((t) => t.layer === layer).length,
-      pours: copper.pours!.filter((p) => p.layer === layer).length,
+      tracks: tracks.filter((t) => t.layer === layer).length,
+      pours: pours.filter((p) => p.layer === layer).length,
     });
     expect(on("TOP")).toEqual({ tracks: 346, pours: 0 });
     expect(on("BOTTOM")).toEqual({ tracks: 866, pours: 4 });
-    // 153 holes of the drill layer, and a pad for each pad feature of a copper, mask or paste layer
-    const stacks = Object.values(board.padstacks!);
-    expect(copper.vias).toHaveLength(1951);
-    expect(copper.vias!.filter((v) => board.padstacks![v.padstack].drill).length).toBe(153);
+    // the vias of the net data, each one padstack through the board; one pad is no net's
+    expect(vias).toHaveLength(110);
+    expect(vias.filter((v) => board.padstacks![v.padstack].drill).length).toBe(109);
+    expect(board.copper!.GND.vias).toHaveLength(24);
+    expect(board.copper![""].vias).toHaveLength(1);
     // the tool sizes, in micrometres, from symbols sized in mils
-    expect(stacks.flatMap((s) => (s.drill ? [s.drill] : [])).sort((a, b) => a - b)).toEqual([
+    const drills = Object.values(board.padstacks!).flatMap((s) => (s.drill ? [s.drill] : []));
+    expect([...new Set(drills)].sort((a, b) => a - b)).toEqual([
       203.2, 254, 406.4, 508, 599.9988, 635, 711.2, 1016, 1499.99954,
     ]);
-    // a negative plane's figures are drawn on it; a rout layer is a layer of its cuts
+    // a negative plane is a pour under the net of the holes that reach it; what a hole removes
+    // from it is on the hole's padstack, and the rest of its figures are drawn on it
     expect(board.layers.find((l) => l.name === "PLANE1")).toMatchObject({ negative: true });
-    expect(board.drawings!.PLANE1).toHaveLength(293);
-    expect(copper.tracks!.some((t) => t.layer === "PLANE1")).toBe(false);
+    expect(board.copper!.GND.pours!.filter((p) => p.layer === "PLANE1")).toHaveLength(1);
+    expect(board.drawings!.PLANE1).toHaveLength(50);
+    expect(tracks.some((t) => t.layer === "PLANE1")).toBe(false);
+    const relief = Object.values(board.padstacks!).find((s) => s.thermals)!;
+    expect(relief.drill).toBe(254);
+    expect(relief.thermals!.PLANE1).toMatchObject({ shape: "polygon", voids: [expect.any(Array)] });
+    expect(Object.values(board.padstacks!).some((s) => s.antipads?.PLANE1)).toBe(true);
+    // a rout layer: the cutout is a void of the outline, and the path around the board, which
+    // is not the profile, stays drawn on the layer
     expect(board.layers.find((l) => l.name === "rout")).toEqual({ name: "rout", type: "drawing" });
-    expect(board.drawings!.rout).toHaveLength(48);
-    expect(note).toMatch(
-      /^This build states the job's layers, outline, copper, holes and drawings\./
+    expect(board.drawings!.rout).toHaveLength(44);
+    const outline = board.drawings!.outline[0];
+    expect("voids" in outline && outline.voids).toHaveLength(1);
+    expect(note).toMatch(/the profile lies 399, 382, 383, 383 µm outside it/);
+    expect(note).not.toMatch(/Left out|no net data/);
+  });
+
+  it("states the NFC-WISP job's nets, parts and footprints", async () => {
+    const { board } = await load(path.join(ODB, "altium-nfc-wisp/odb"));
+    expect(Object.keys(board.nets)).toHaveLength(114);
+    expect(Object.keys(board.components)).toHaveLength(141);
+    expect(Object.keys(board.footprints!)).toHaveLength(39);
+    // a pin named `C7-1` by its part and number is pin `1`
+    expect(board.nets.RX_ENABLE).toEqual({ RX_EN: ["0"], U1: ["5"], C7: ["1"], U32: ["2"] });
+    // a part on the bottom: the last copper layer, its footprint as seen mounted on the top
+    expect(board.components.C23).toEqual({
+      footprint: "1206",
+      layer: "BOTTOM",
+      x: 78674.99886,
+      y: 31674.99888,
+      rotation: 180,
+      properties: { part: "Cap" },
+    });
+    const pads = board.footprints!["1206"].pads;
+    expect(pads.map(({ pin, x, y }) => [pin, x, y])).toEqual([
+      ["1", -1450, 0],
+      ["2", 1450, 0],
+    ]);
+    expect(Object.keys(board.padstacks![pads[0].padstack].pads)).toEqual([
+      "TOPPASTE",
+      "TOPSOLDER",
+      "TOP",
+    ]);
+    // the same package turned a quarter on the top shares one footprint with the unturned
+    expect(board.components.Q3).toMatchObject({ footprint: "SOT-323_/_SC-70", rotation: 270 });
+  });
+
+  it("turns a bottom part with the mirror flag as its KiCad board does", async () => {
+    const { board } = await load(path.join(ODB, "kicad-ir-thermometer/IR_Thermometer-odb.tgz"));
+    const source = await load(
+      path.resolve(ODB, "../kicad/ir-thermometer-kicad5/IR_Thermometer.kicad_pcb")
     );
-    expect(note).not.toMatch(/Left out/);
+    for (const refdes of ["SW1", "SW2", "LCD1", "R4"]) {
+      expect(board.components[refdes].rotation).toBe(source.board.components[refdes].rotation);
+      // the job writes the layer's name in capitals
+      expect(board.components[refdes].layer).toBe(
+        source.board.components[refdes].layer.toUpperCase()
+      );
+    }
   });
 
   it("keeps a job read from a folder until one of the files it read changes", async () => {

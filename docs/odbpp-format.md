@@ -15,8 +15,10 @@ written by ten tools. Counts marked "fixtures" come from the 13 job copies of 11
 | Layers, from the matrix (§5)                             | Read. Thickness and material are not read yet.      |
 | Outline, from the board step's profile (§6)              | Read.                                               |
 | Steps and panels (§7)                                    | The board step is read. A panel is named in a note. |
-| Copper, holes, cuts and drawings (the layers' features)  | Read (§9 to §11), each under no net.                |
-| Components, nets, footprints, padstacks across layers    | Not read yet.                                       |
+| Copper, holes and drawings (the layers' features)        | Read (§9 to §11), each under its net (§13).         |
+| Nets, components, footprints, padstacks across layers    | Read (§13).                                         |
+| Planes on negative layers                                | Read (§13): a pour, antipads and thermals.          |
+| Cuts: slots and cutouts of a rout layer                  | Read (§14).                                         |
 | Texts, attributes                                        | Not read yet.                                       |
 | Rules                                                    | A job holds none (§8).                              |
 
@@ -194,6 +196,12 @@ layers numbered by `ROW` from the top of the board to the bottom.
 - The copper layers of a job are the copper layers of its source board, in number, in planes and in
   negative layers, on the five fixtures compared: 4 with 2 negative planes, 4 with none, 6 with 2
   planes, 14 with 8 planes, 4 with none. R
+- `POWER_GROUND` is a plane and no designer's label. KiCad labels a copper layer `signal`,
+  `power`, `mixed` or `jumper` and draws all four alike; the fixture board with two inner layers
+  labelled `power`, exported by `kicad-cli pcb export odb` (KiCad 10.0.8), has four rows of type
+  `SIGNAL` and none of type `POWER_GROUND`. So KiCad does not carry its label into the row type,
+  and a `POWER_GROUND` row stays `plane: true`, as the source boards of the fixtures above have
+  it. T (1 board, 4 rows)
 - `POLARITY=NEGATIVE` on a copper row is `negative: true`: the figures on the layer are copper
   removed. Corpus: 7 rows, all `POWER_GROUND`. Fixtures: 7 rows in 4 copies, all written by older
   Altium releases. R (the source `.PcbDoc` states the same planes as negative, 2 fixtures)
@@ -249,7 +257,14 @@ The films confirm both layers: the job's keep-out layer, drawn from the document
 film of the same board with no differing pixel either way (§11). So this job's profile is larger
 than the board by the keep-out margin, and the reader states the profile as the job has it: a
 profile is the outline by the format's definition, and the cut path is in the document as the rout
-layer's lines. One fixture shows this; how many jobs have a profile drawn this way is not counted.
+layer's lines. The board's note says so, with the measured difference: on this job the profile lies
+399, 382, 383 and 383 µm outside the rout path on the left, the bottom, the right and the top.
+
+How often a profile differs from the cut path, across the corpus: 42 of 87 jobs have a rout row,
+and 27 rout rows close a path around the board. On 24 the path's extent is the profile's to the
+micrometre. On 3 it is not: this job (0.4 mm, the keep-out margin) and two copies of one job whose
+profile lies 138 to 152 µm outside the path. One of the 24 also closes a second path 13 µm outside
+the profile. O
 
 **Open: an outline in two parts.** One Allegro fixture's source board states two outline areas (its
 design outline and a cutout), and the job's profile is one island with no hole. The job's rout
@@ -300,7 +315,10 @@ feature. A user symbol is the same file under `symbols/<name>/features`.
   clockwise. Fixtures: 6 designs write `8` or `9`, 5 the single number, and every symbol they turn
   looks the same turned either way (rectangles and ovals by quarter turns, squares by 45
   degrees), so no fixture decides the direction, nor the mirror's axis. Read from the
-  specification; open.
+  specification; open. The pads of the six jobs with a source board beside them were compared pin
+  by pin with that board's document (§13): 5,718 pads, every one the same shape and extent, which
+  proves the quarter turns (width and height exchanged) and leaves the direction open, because
+  the only four pads turned off the axes with unequal sides are written as surfaces by their job.
 - A symbol may be resized (`-1 symbol factor` in place of the symbol's index). No corpus or
   fixture job does it; such a pad is counted as left out.
 - An arc that ends where it begins is a full circle. T (the circles of the NFC-WISP silkscreen
@@ -309,8 +327,11 @@ feature. A user symbol is the same file under `symbols/<name>/features`.
   file's attribute names. One tool separates them with spaces. The attributes are not in the
   document yet, apart from `.drill` (§11).
 - A feature of polarity `N` erases what is drawn before it. Corpus: 3,987 features, all in the
-  one job that is refused for its steps (§7). No job that is read has one, and no fixture. The
-  reader counts such a feature as left out; the Universal Board has no figure that erases.
+  one job that is refused for its steps (§7), and 1,236 surfaces on two copper layers of one job
+  that is read, each a surface record with no island contour. No fixture has one. The reader
+  counts such a feature as left out; the Universal Board has no figure that erases.
+- A surface record with no contour is a feature like any other: the net data names a feature by
+  its place in the file (§13), so the reader keeps its place. Fixtures: 8 such records. O
 
 ## 10. Symbols
 
@@ -348,21 +369,24 @@ A symbol's name states its shape. Every symbol table of every features file, 99 
 ## 11. The layers' features in the document
 
 A job states no net and no component in its layers' features: those are in `eda/data` and the
-component layers, which are not read yet. Until they are, every conductor is under the empty net
-name, and each pad and each hole is a padstack placed on its own.
+component layers (§13), which say whose each feature is. This table is what a feature is where the
+net data names it for no pin and no via; a job with no net data is read by it alone, with every
+conductor under the empty net name and each pad and each hole a padstack placed on its own.
 
-| Layer                               | Lines and arcs        | Surfaces | Pads                                   |
-| ----------------------------------- | --------------------- | -------- | -------------------------------------- |
-| a copper layer                      | tracks                | pours    | a padstack with a pad on that layer    |
-| a negative copper layer             | drawings on the layer | drawings | drawings: the pad's outline            |
-| a solder mask or paste layer        | drawings on the layer | drawings | a padstack with a figure on that layer |
-| a silkscreen, drawing or rout layer | drawings on the layer | drawings | drawings: the pad's outline            |
-| a drill layer                       | a slotted hole        | left out | a hole: a padstack with a `drill`      |
+| Layer                         | Lines and arcs        | Surfaces | Pads                                   |
+| ----------------------------- | --------------------- | -------- | -------------------------------------- |
+| a copper layer                | tracks                | pours    | a padstack with a pad on that layer    |
+| a negative copper layer       | drawings on the layer | drawings | drawings: the pad's outline            |
+| a solder mask or paste layer  | drawings on the layer | drawings | a padstack with a figure on that layer |
+| a silkscreen or drawing layer | drawings on the layer | drawings | drawings: the pad's outline            |
+| a rout layer (§14)            | a slot, a cutout      | drawings | drawings: the pad's outline            |
+| a drill layer                 | a slotted hole        | left out | a hole: a padstack with a `drill`      |
 
 - A line drawn with a circle is a line of that width with round ends, and one drawn with a square
   a line with square ends (144 lines in the corpus). No job draws a line with any other symbol.
 - The figures of a negative layer are copper removed, so they are the layer's drawings, as the
-  schema has them. Its antipads and thermals are placed outlines until the padstacks are joined.
+  schema has them. The figure a pin or a via removes is on its padstack, as an antipad or a
+  thermal (§13).
 - A drill layer's pad is a hole of the symbol's diameter. A line is a slot: its `width` is the
   run plus one tool. Corpus: 58,527 pads, 65 lines and 14 arcs on drill layers; the arcs are
   counted as left out.
@@ -370,10 +394,12 @@ name, and each pad and each hole is a padstack placed on its own.
   specification's order, checked against each layer's `tools` file where a tool of the hole's
   size is in it: `1` with a `NON_PLATED` tool on 793 holes, `2` with a `VIA` tool on 40,071, `0`
   with a `PLATED` tool on 6,605. On 64 holes `0` meets a tool marked `NON_PLATED`; the reader
-  goes by the attribute. A hole with no `.drill` (883) is stated as plated; every tool found for
-  one is `PLATED`.
-- A rout layer's lines are the cuts, each as wide as its tool. Corpus: 10,196 lines, 472 arcs and
-  63 pads on rout layers.
+  goes by the attribute. Seven of them are on a fixture with its `.brd` beside it, the pins of
+  three connectors with a pad on all 16 copper layers, and the `.brd` states all seven plated: the
+  attribute is right and the tools file wrong. R (7 of 7) A hole with no `.drill` (883) is stated
+  as plated; every tool found for one is `PLATED`.
+- A rout layer's lines are the cuts, each as wide as its tool (§14). Corpus: 10,196 lines, 472
+  arcs and 63 pads on rout layers.
 
 ### Proof
 
@@ -391,7 +417,8 @@ The NFC-WISP job against the eleven Gerber films written from the same board (in
 - The inner layer: the film leaves out the pads nothing connects to, and the job states every
   pad. The job's layer and the `.PcbDoc`'s, drawn with all its pads, have no differing pixel.
 - The plane: the film fills the inside of a slot cut through the board (one area, 1.57 by
-  23.5 mm). The job draws the pullback around the slot on the plane and the slot on its rout layer.
+  23.5 mm). The job draws the pullback around the slot on the plane and the slot on its rout
+  layer, where the reader states it as a void of the outline (§14).
 
 One Altium job against the `.PcbDoc` it was written from (millimetres, micrometres), ten layers:
 four copper, two masks, two pastes and two silkscreens have no pixel the board draws and the job
@@ -405,10 +432,13 @@ outline is the same.
 
 ## 12. The corpus read end to end
 
-Every read validates against the Universal Board schema. The 83 entries read hold 324,298 tracks,
-20,248 pours, 522,358 pads and holes and 2,451,710 drawings, and all 83 read in 6.2 s. Left out, by
-cause: 204 texts (2 entries), 456 pads of no size (8), 28 lines drawn with a symbol of a negative
-size (2), 14 arcs on a drill layer (1).
+Every read validates against the Universal Board schema. The 83 entries read hold 11,990 nets,
+10,007 components on 1,810 footprints, 3,779 padstacks, 324,298 tracks (229,019 under a net),
+62,262 padstacks placed on their own (43,885 under a net), 19,963 pours (17,488 under a net) and
+2,441,293 drawings, and all 83 read in 7.4 s. 82 entries state components and 81 nets; one job
+holds no net data. Left out, by cause: 204 texts (2 entries), 1,236 features that erase (1), 456
+pads of no size (8), 28 lines drawn with a symbol of a negative size (2), 14 arcs on a drill
+layer (1).
 
 Every corpus entry was listed and then read. Entries: 90, of which two pairs name the same archive.
 
@@ -422,15 +452,200 @@ Every corpus entry was listed and then read. Entries: 90, of which two pairs nam
 | Refused: three steps that could each be the board (1 job) | 3       |
 | Failed in any other way                                   | 0       |
 
+## 13. Nets, components, footprints and padstacks
+
+`steps/<step>/eda/data` holds the nets and the packages, and each component row's
+`layers/<row>/components` the parts of one side. Corpus: 82 of 87 jobs hold all of them. Fixtures,
+13 job copies: 2,086 nets, 1,451 components, 354 packages; 8,203 pin subnets, 5,397 via subnets,
+14,198 trace subnets and 949 plane subnets.
+
+### The records
+
+| Record                                              | Read as                                                           |
+| --------------------------------------------------- | ----------------------------------------------------------------- |
+| `LYR name ...`                                      | the layer names a feature reference counts into, in lower case    |
+| `NET name`                                          | a net; `$NONE$` is the features of no net                         |
+| `SNT TOP T\|B component pin`                        | a pin of the component at that place in the side's file           |
+| `SNT VIA`, `SNT TRC`, `SNT PLN ...`                 | a via, a run of trace, a plane area of the net                    |
+| `FID C\|L\|H layer feature`                         | a feature of the subnet: the layer, and its place in the file     |
+| `FGR TEXT`                                          | a group of text features; it ends the subnet before it            |
+| `PKG name pitch xmin ymin xmax ymax`, `PIN name...` | a package and its pins                                            |
+| `CMP package x y turn mirror refdes part`           | a part (components file); `PRP name 'value'` a property of it     |
+| `TOP pin x y turn mirror net subnet name`           | a pin of the part: where it is, and the net by its place in `NET` |
+
+- `FID` counts the feature records of the layer's file from 0, each `L`, `P`, `A`, `S` and `T`
+  one, and a surface with no contour one too. Every reference of every fixture job lands on a
+  feature this way. O
+- A net's name is the rest of the line up to `;`: 233 fixture nets carry attributes after it.
+- The features after `FGR TEXT` are the lines of the job's texts. They follow the last subnet of
+  the last net and belong to none.
+- A pin subnet and the `TOP` record of the same pin name the same net on every fixture pin. O
+- Matrix rows are named in either case and `LYR` in lower case: names are compared without case.
+
+### What a feature becomes
+
+The reader goes through each layer's features as §11 states, with the subnet that names the
+feature deciding whose it is:
+
+- A line, an arc or a surface of a trace or plane subnet is a track or a pour under that net.
+- The features of one via subnet are one padstack: its hole, its pad on each layer, and what it
+  removes from each plane. It is placed under the net at the hole's point. Fixtures: 5,359 via
+  subnets hold one hole and pads at one point; 7 hold pads and no hole; 31 hold nothing.
+- The features of one pin are one pad of the part's footprint. Where a pin has two features on a
+  layer, or two holes, each point is a pad of its own under the pin's name (4 fixture pins, one
+  tool). A pin with no feature is a pad with no figure at the pin's point (116 fixture pins).
+- A surface of one area that a pin names is a pad of that outline (128 pin pads of one tool).
+- A pad feature on a negative layer that a pin or a via names is on that padstack: a round
+  thermal (`thr...`) under `thermals`, any other figure under `antipads`. A thermal is stated as
+  the Altium reader states one, so one plane reads alike from a board and from its job: a polygon
+  whose outline is the ring's outer circle and whose void is the copper that stays, the disc
+  inside the ring and the spokes.
+- A feature no subnet names keeps the reading of §11, under no net.
+
+### Footprints
+
+A package's own pin positions are not what the board shows on every tool: on two tools some parts
+that are not turned have pins at other points than their package's (13 and 3 fixture parts). The
+pads on the layers are the board. So a footprint is built from the pads of each part's pins,
+taken back into the part's frame, and two parts of one package share a footprint where their pads come out
+alike. It is named after the package; where one package gives two sets of pads, the second is
+named `name (2)`.
+
+- A pad's point is rounded to a hundredth of a micrometre: two files of a job state one point
+  apart by less.
+- A pad at a quarter turn with every figure around its origin is stated without the turn, with
+  width and height exchanged, so a part turned a quarter shares its footprint with one that is
+  not.
+- Result on the six jobs with a source board: 39 footprints against 47 on one, 12 against 11, 29
+  against 28, 25 against 21, 11 against 11 and 8 against 5. The source counts a footprint for
+  each library name and the job one for each package and set of pads.
+
+### A part's side and turn
+
+- A part is on the first copper layer where its component row is above the first copper row of
+  the matrix, and on the last where it is below.
+- The file's angle is clockwise for a part on the top: 309 turned fixture parts fit it and no
+  other reading. O
+- A part on the bottom whose mirror flag is `N` turns counter-clockwise by the file's angle, seen
+  from the top, with its footprint mirrored left to right. 58 fixture parts fit this alone and
+  470 this and another reading; the parts of four tools.
+- A part on the bottom whose mirror flag is `M` turns by 180 degrees less the file's angle. Two
+  tools write `M`, and only on the bottom: KiCad and DipTrace. R on KiCad: 12 of 12 bottom parts
+  have the rotation of the `.kicad_pcb`, three of them at 0 and 180 degrees, which the other
+  reading puts half a turn off. DipTrace (1 fixture part, 7 corpus parts) is read by the same
+  rule with no source board to prove it: open.
+- The mirror flag is no marker of the side: Altium, Allegro, Fusion and Xpedition write `N` on
+  every bottom part (652 fixture parts).
+
+### A pin's name
+
+`TOP` ends with the pin's name. One tool writes it as the part and the pin, `C23-1`, while its
+package names the pin `1`: the reader takes the package's name there, so a pin is named as its
+source board names it. A pin with no name takes the package's, and with neither its number.
+Fixtures: 1,878 pins of four job copies are written `refdes-pin`; 4 pins of one job carry another name
+than the package's and keep their own.
+
+### Planes
+
+A negative layer is copper as wide as the board, and the job names its net nowhere: no subnet
+names the plane's surface. The net is the net of the holes that reach the plane, those with a
+thermal on the layer or with nothing removed around them. Where they are of one net, the plane is
+a pour under that net, its outline the profile. Where they are of several, the plane is split and
+the job does not say which area is whose: the pour is under no net, the lines that split it are
+the layer's drawings, and the board's note says so.
+
+- R: the NFC-WISP job's plane comes out under `GND`, as the `.PcbDoc` states it; so does the
+  first plane of the Infinity ESC job. Its second plane is split: the `.PcbDoc` of a later
+  revision states five pours of five nets there, and the job's is one pour under no net.
+- Corpus: 4 entries have a negative layer; each has a plane under a net, and 3 a split plane.
+- What a job cannot give: the extent of a plane that is smaller than the board (the NFC-WISP
+  board states its `GND` plane as an area of 1,942 mm², and the job's pour is the profile,
+  4,521 mm², with the copper removed around the plane drawn on the layer), the net of each area of a split plane, the clearance around a hole
+  that is connected by a thermal (the `.PcbDoc` states both an antipad and a thermal on such a
+  hole, the job the thermal alone), and the pullback from the edge as a distance (it is drawn).
+
+### Proof against the source boards
+
+Each job with its source board beside it, both read into the document and compared:
+
+| Job (tool)             | Nets with the same pins | Components: same place, side and rotation | Pins: pad at the same point | Pads: same shape and extent |
+| ---------------------- | ----------------------- | ----------------------------------------- | --------------------------- | --------------------------- |
+| NFC-WISP (Altium)      | 113 of 114              | 141 of 141                                | 461 of 461                  | 457 of 461                  |
+| AMDS (Altium)          | 24 of 24                | 33 of 33                                  | 121 of 121                  | 121 of 121                  |
+| PC069C (Allegro)       | 123 of 123              | 193 of 193                                | 992 of 992                  | 992 of 992                  |
+| Parallella (Allegro)   | 1,222 of 1,222          | 451 of 451                                | 3,889 of 3,889              | 3,889 of 3,889              |
+| IR thermometer (KiCad) | 33 of 33                | 20 of 20 (3 places 5 µm apart)            | 87 of 87                    | 87 of 87                    |
+| COB mezzanine (KiCad)  | 65 of 65                | 10 of 10 (5 places 5 µm apart)            | 168 of 168                  | 168 of 168                  |
+
+- NFC-WISP: the board has one more pin on `GND` and one more part, a part with no pad in the
+  job. Its four pads that differ are rectangles turned 45 degrees on the board and surfaces in
+  the job, the same figure on the films (§11).
+- The Allegro jobs hold parts the boards do not name, 4 and 17, each written `NO_REFDES+n`.
+- KiCad writes a job to 10 µm, which is where the 5 µm come from. The round rectangles of both
+  jobs, 20 pads, have the board's radius.
+- Vias under a net: the same number on all six (109, 31, 549, 2,055, 0 and 98).
+- The flux.ai job against the IPC-D-356 netlist written with it: 24 of 24 nets have the same
+  number of vias, 258 in all. The job puts every pin on `$NONE$` (426 pins), and the netlist
+  writes the same pads as `N/C`: the two agree, and this tool's jobs state no pin of any net.
+- The Infinity ESC job is of another revision than its `.PcbDoc` (116 parts against 122) and is
+  no proof.
+
+### Where a job's document differs in shape from its board's
+
+The Universal Board is one schema: a fact is under the same key from a job and from the board. The
+documents of the six pairs were compared key by key. These differences remain, each with its
+reason:
+
+| Key                       | From the job                                               | Reason                                                                      |
+| ------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `layers`                  | the job's row names; no thickness, no dielectric rows      | the matrix names layers its own way; thickness is in attributes (not read)  |
+| `layers[].opposite`       | absent on a plane                                          | a job pairs sides by the matrix alone                                       |
+| `footprints`              | one for each set of pads, named after the package          | a package's pins are not the board's pads on every tool (above)             |
+| `footprints[].drawings`   | absent; the figures are on the board's layers              | a job draws silkscreen and courtyard on the layer, under no part            |
+| `components[].properties` | `part` and the `PRP` records                               | a job holds no other field of a part                                        |
+| `padstacks`               | one for each distinct set of figures; numbered names       | a job holds no padstack names                                               |
+| `padstacks[].antipads`    | absent on a hole with a thermal                            | the job draws the thermal alone                                             |
+| `copper[net].tracks`      | one track for each line or arc on two tools                | those tools write a path as separate lines (2,421 against 1,062 on one job) |
+| `copper[net].pours`       | a split plane is one pour under no net                     | a job does not name a plane's net                                           |
+| `drawings`                | texts as the lines the job draws, or left out (`T`)        | texts are step 4                                                            |
+| `drawings.outline`        | the profile, which one job draws around the keep-out lines | §6; the note states the difference from the cut path                        |
+| `rules`                   | absent                                                     | a job holds none (§8)                                                       |
+
+## 14. A rout layer: slots and cutouts
+
+A rout layer holds the paths a router's tool runs along, at the tool's centre. The reader joins
+the lines and arcs that meet end to end into paths, and states each path under the key the other
+readers state the same cut:
+
+| Path                                                          | Stated as                                             |
+| ------------------------------------------------------------- | ----------------------------------------------------- |
+| one line on its own                                           | a slot: a padstack with a `slot`, placed under no net |
+| closed, inside the outline, and no void of the profile        | a void of the outline                                 |
+| closed, inside the outline, and a void of the profile already | nothing more: the outline states it                   |
+| closed around the board, its extent the profile's             | nothing more: the outline states it                   |
+| closed around the board, another extent than the profile's    | drawings on the layer, and the difference in the note |
+| anything else (an open path, a pad)                           | drawings on the layer                                 |
+
+- A slot is plated where its line carries `.rout_plated` or a `.drill` that says so, and is not
+  plated otherwise: a rout is a cut through the finished board. Read from the specification;
+  no fixture has a routed slot. Corpus: 54 lines on their own, and 30 padstacks
+  with a slot across the entries read.
+- A path counts as around the board where its extent covers more than half of the profile's.
+- R: the NFC-WISP job's rout layer closes one path inside the board, 2.6 by 24.5 mm, which its
+  profile does not hold. The `.PcbDoc` states the same cutout, as a second area of its outline.
+- Corpus: 306 closed paths inside a board are voids of the profile already, and 1 is not.
+
 ## Open questions
 
-- How many jobs draw their profile around the keep-out lines, as the NFC-WISP job does (§6).
 - An outline in two parts on the source board and one in the job (§6).
-- The direction of a pad's turn and the axis of its mirror, on a symbol that shows it (§9).
-- Features that erase (§9), in the one job that has them.
-- Rounded rectangles, `oct`, `di`, `donut_r`, `donut_rc` and the ends of a thermal's pieces
-  against a film (§10).
-- The 64 holes whose `.drill` says plated and whose tool says not plated (§11).
+- The direction of a pad's turn and the axis of its mirror, on a symbol that shows it (§9): no
+  fixture pad is turned off the axes with unequal sides and written as a symbol.
+- Features that erase (§9), in the two jobs that have them.
+- `oct`, `di`, `donut_r`, `donut_rc` and the ends of a thermal's pieces against a film or a
+  source board (§10): no fixture pin has a pad of these symbols.
+- The rotation of a bottom part with the mirror flag on a DipTrace job (§13).
+- A routed slot against a source board (§14).
+- The net of each area of a split plane (§13): the job's files do not hold it.
 - Arcs on a drill layer (§11).
 - `UNITS=INCH`, `U IN` and `U INCH` against independent output (§4).
 - Panels (§7), and the job with several steps that repeat nothing.

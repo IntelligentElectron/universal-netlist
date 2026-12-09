@@ -146,6 +146,45 @@ const FORMS: [RegExp, (n: number[], written: number[]) => BoardPad | Area[]][] =
   ],
 ];
 
+const THERMAL = form("thr#x#x#x#x#");
+
+/**
+ * A round thermal as a padstack states it: the outer circle of the ring a plane removes, with
+ * the copper that stays, the disc inside the ring and the spokes, as its void. Undefined for a
+ * name that is no round thermal, and for one whose spokes leave no ring.
+ */
+export const thermalRelief = (name: string, unit: number): BoardPad | undefined => {
+  const sizes = THERMAL.exec(name)?.slice(1).map(Number);
+  if (!sizes) return undefined;
+  const [outer, inner, half] = [sizes[0] / 2, sizes[1] / 2, sizes[4] / 2].map(
+    (size) => size * unit
+  );
+  const [angle, count] = [sizes[2], sizes[3]];
+  if (!(count >= 1 && half > 0 && half < inner && outer > inner)) return undefined;
+  const [alongInner, alongOuter] = [
+    Math.sqrt(inner ** 2 - half ** 2),
+    Math.sqrt(outer ** 2 - half ** 2),
+  ];
+  const stays: BoardPoint[] = [];
+  const around: BoardPoint[] = [];
+  for (let k = 0; k < count; k++) {
+    const turn = ((angle + (k * 360) / count) * Math.PI) / 180;
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    const at = (along: number, side: number): [number, number] => [
+      clean(along * cos - side * half * sin) || 0,
+      clean(along * sin + side * half * cos) || 0,
+    ];
+    const [start, out, back] = [at(alongInner, -1), at(alongOuter, -1), at(alongOuter, 1)];
+    // along the inner circle to this spoke, out one side, across its end, back the other
+    stays.push(k ? [...start, 0, 0, "ccw"] : start);
+    stays.push(out, [...back, 0, 0, "ccw"], at(alongInner, 1));
+    around.push(k ? [...out, 0, 0, "ccw"] : out, [...back, 0, 0, "ccw"]);
+  }
+  stays.push([...(stays[0] as [number, number]), 0, 0, "ccw"]);
+  around.push([...(around[0] as [number, number]), 0, 0, "ccw"]);
+  return { shape: "polygon", points: around, voids: [stays] };
+};
+
 /**
  * The shape a standard symbol's name states: a pad, the pieces of a symbol that is several
  * areas, or undefined for a name that is no standard symbol this reader reads. `unit` is

@@ -17,10 +17,12 @@ stackup, outline, components with their pins, nets, footprints, padstacks, coppe
 dimensions and texts, with its rules from `kicad/rules.ts`, which also reads the project file and the
 custom rules file beside the board; `kicad/glyphs.ts` is KiCad's stroke font, measured from kicad-cli's films
 (`docs/kicad-pcb-format.md` section 5).
-`odbpp/document.ts` states an ODB++ job (`docs/odbpp-format.md`): so far its layers, from the
-matrix, its outline, from the board step's profile, and each layer's copper, holes and drawings
-under no net (`odbpp/features.ts` reads a features file, `odbpp/symbols.ts` the standard symbols,
-`odbpp/figures.ts` states them in the document). `odbpp/job.ts` opens a job from a folder or
+`odbpp/document.ts` states an ODB++ job (`docs/odbpp-format.md`): its layers, from the matrix,
+its outline, from the board step's profile, its nets, components, footprints and padstacks, from
+the net data (`odbpp/eda.ts`), and each layer's copper, holes and drawings under their nets
+(`odbpp/features.ts` reads a features file, `odbpp/symbols.ts` the standard symbols,
+`odbpp/figures.ts` states them in the document, `odbpp/rout.ts` the slots and cutouts of a rout
+layer). Its texts, attributes and layer thickness are not read yet. `odbpp/job.ts` opens a job from a folder or
 from a `.zip`, `.tgz` or `.tar` archive (`odbpp/archive.ts`), and reads a file stored compressed
 (`odbpp/lzw.ts`). A job is the one board that may be a folder: `load.ts` and `discovery.ts` ask
 `isOdbFolder` for a path that is no file.

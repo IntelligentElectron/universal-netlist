@@ -941,8 +941,11 @@ describe("ODB++ jobs drawn from the document match the films of the same board",
           );
           const film = drawGerber(readFileSync(path.join(dir, file), "latin1"), gerber);
           expect(film.unsupported, name).toEqual([]);
-          // a negative layer's figures are drawn on it, and the film of a plane is those figures
-          const lists = [`ETCH/${layer}`, `PIN/${layer}`, `VIA CLASS/${layer}`, layer];
+          // the film of a plane is the copper removed: the layer's drawings, and each hole's
+          // antipad or thermal from its padstack, as a board's own plane is drawn
+          const lists = plane
+            ? [`PLANE/${layer}`]
+            : [`ETCH/${layer}`, `PIN/${layer}`, `VIA CLASS/${layer}`, layer];
           drawFilm(board, lists, document, { undefinedLineWidth: 0 });
           const difference = compare(document, gerber, REACH);
           if (process.env.RENDER_REPORT)
