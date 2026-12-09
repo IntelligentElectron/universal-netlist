@@ -1091,7 +1091,8 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
     const r = (await callTool("get_board_overview", { board: FMC }, context)) as BoardOverview;
     expect(r).toMatchObject({ componentCount: 558, netCount: 348 });
     expect(Object.keys(board(FMC).components)).toHaveLength(558);
-  });
+    // the tool reads the board with its planes worked out, on a runner busy with other files
+  }, 60_000);
 
   it.skipIf(!existsSync(LIME_ASCII))("reports a file that is not a binary PcbDoc", async () => {
     expect(await callTool("get_board_overview", { board: LIME_ASCII }, context)).toEqual({

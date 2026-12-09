@@ -485,7 +485,13 @@ export const ipc2581Note = (leftOut: IpcLeftOut): string => {
     (leftOut.specs
       ? ` Of its ${plural(leftOut.specs, "specification entry", "specification entries")}, the layers state the thickness, material and dielectric properties.`
       : "") +
-    (list ? ` The file also holds ${list}, which the document does not state.` : "")
+    (list ? ` The file also holds ${list}, which the document does not state.` : "") +
+    (leftOut.unnamedPlaneAreas
+      ? ` The file does not name the net of a plane drawn in the negative: a piece of its copper is under the net of the holes that reach it, and ${plural(leftOut.unnamedPlaneAreas, "piece is", "pieces are")} under no net, since holes of several nets reach ${leftOut.unnamedPlaneAreas > 1 ? "them" : "it"} or none does.`
+      : "") +
+    (leftOut.wholePlanes
+      ? ` The copper of ${plural(leftOut.wholePlanes, "plane", "planes")} could not be worked out from what the layer removes: the pour is the board's outline.`
+      : "")
   );
 };
 

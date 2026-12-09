@@ -30,7 +30,8 @@ from a `.zip`, `.tgz` or `.tar` archive (`odbpp/archive.ts`), and reads a file s
 `allegro/glyphs.ts` is Allegro's stroke font, the lines that draw a text, measured from the
 films the fixture boards ship with (`docs/cadence-brd-format.md` §7.8); `altium/glyphs.ts` is
 Altium's Default stroke font, measured the same way (`docs/altium-pcbdoc-format.md` §16).
-`plane.ts` is the copper a plane's layer leaves, for the Altium and the ODB++ reader;
+`plane.ts` is the copper a plane's layer leaves, for the Altium, the IPC-2581 and the ODB++
+reader;
 `placement.ts` is the schema's placement rule, `naming.ts` the names a reader gives where a
 file gives none, `measure.ts` and `view.ts` the lengths, areas and placed pads the tools
 compute from a document. `model.ts` is the Allegro reader's own older model, used inside
