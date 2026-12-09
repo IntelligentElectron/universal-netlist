@@ -210,6 +210,18 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
     expect(layers.some((l) => l.type === "dielectric")).toBe(false);
   });
 
+  it("states the word a copper layer is labelled with, where it is not signal", () => {
+    const board = boards.find((b) => b.endsWith("IR_Thermometer.kicad_pcb"))!;
+    const copper = read(board).board.layers.filter((l) => l.type === "copper");
+    // the file: (0 F.Cu signal) (1 3V0.Cu power hide) (2 GND.Cu power hide) (31 B.Cu signal)
+    expect(copper.map((l) => [l.name, l.use])).toEqual([
+      ["F.Cu", undefined],
+      ["3V0.Cu", "power"],
+      ["GND.Cu", "power"],
+      ["B.Cu", undefined],
+    ]);
+  });
+
   it("names a layer as the designer named it, and pairs the two sides", () => {
     const { layers } = read(SYNTH).board;
     expect(layers.find((l) => l.name === "F.Silkscreen")).toEqual({

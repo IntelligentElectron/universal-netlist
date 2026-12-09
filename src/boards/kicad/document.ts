@@ -164,6 +164,7 @@ const readLayers = (root: Node): KicadLayers => {
   const table = (childByTag(root, "layers") ?? []).slice(1).filter(isList);
   const rows = table.map((row) => ({
     canonical: str(row, 1) ?? "",
+    use: str(row, 2),
     user: str(row, 3) === "hide" ? undefined : str(row, 3),
   }));
   const taken = new Set<string>();
@@ -179,9 +180,13 @@ const readLayers = (root: Node): KicadLayers => {
   const byCanonical = new Map(rows.map((r) => [r.canonical, r]));
   const entry = (canonical: string, extra: Partial<BoardLayer> = {}): BoardLayer => {
     const opposite = oppositeOf(canonical);
+    const use = byCanonical.get(canonical)?.use;
     return {
       name: nameOf.get(canonical)!,
       type: layerType(canonical),
+      ...(canonical.endsWith(".Cu") && (use === "power" || use === "mixed" || use === "jumper")
+        ? { use }
+        : {}),
       ...extra,
       ...(opposite && nameOf.has(opposite) ? { opposite: nameOf.get(opposite)! } : {}),
     };

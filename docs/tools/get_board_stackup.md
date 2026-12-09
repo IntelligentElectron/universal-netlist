@@ -22,6 +22,7 @@ interface BoardStackup {
     name: string;
     type: string;               // "copper", "dielectric", "soldermask", "paste", "silkscreen", ...
     plane?: true;               // copper: a plane layer
+    use?: "power" | "mixed" | "jumper";  // copper: the file's label for the layer, where it is not signal
     unconnectedPads?: false;    // copper: drawn without its unconnected pads
     opposite?: string;          // the layer a mirrored footprint lands on
     thickness?: number;         // micrometres

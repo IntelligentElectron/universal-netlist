@@ -87,6 +87,7 @@ place in the stackup, and layers that are only drawn on.
 | `thickness`, `material`, `dielectricConstant`, `lossTangent` | Optional, on physical layers. |
 | `dielectricType` | `core` or `prepreg`, on a dielectric whose file states which it is. |
 | `plane` | `true` on a copper layer that is a solid plane. |
+| `use` | `power`, `mixed` or `jumper` on a copper layer whose file labels it so. It is the designer's label for what the layer carries, and it says nothing of how the layer is drawn: a `power` layer may be routed like any other. Absent on a layer labelled `signal` and where the file has no such label. |
 | `negative` | `true` on a copper layer drawn in the negative: the figures on it are copper removed. |
 | `unconnectedPads` | `false` on a copper layer that is drawn without its unconnected pads, by the test below. Absent on a layer whose file does not say its pads are left out. |
 | `opposite` | The layer's counterpart on the other side of the board, when it has one. |
