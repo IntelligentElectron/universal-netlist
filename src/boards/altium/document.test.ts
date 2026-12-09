@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { serviceContextFromEnvironment } from "../../service/context.js";
 import { callTool } from "../../tools/index.js";
 import { loadBoard, pcbDocNote } from "../load.js";
+import { ringArea } from "../measure.js";
 import { netsByPin, placedPads } from "../view.js";
 import { withFailureCause } from "../../telemetry/failure-cause.js";
 import type { UniversalBoard } from "../universal-board.js";
@@ -470,6 +471,22 @@ describe.skipIf(!existsSync(ESC) || !existsSync(WISP))("internal planes", () => 
     expect(holes.filter((h) => h.net === net && within(h.x, h.y, pour.points))).toHaveLength(30);
   });
 
+  it("states a plane's pour as its region less the copper the plane layer draws as removed", () => {
+    // each board's job, written from the same layout, leaves the same copper on the plane
+    // (docs/odbpp-format.md §13): 1,850.6 mm² and 1,791.1 mm²
+    const area = (file: string, plane: string) =>
+      poursOn(read(file).board, plane).reduce(
+        (sum, { pour }) =>
+          sum + ringArea(pour.points) - (pour.voids ?? []).reduce((v, w) => v + ringArea(w), 0),
+        0
+      ) / 1e6;
+    expect(area(WISP, "Groud Plane")).toBeCloseTo(1850.3, 1);
+    expect(area(ESC, "Ground Plane")).toBeCloseTo(1791.0, 1);
+    // the rectangle drawn inside the plane is a void of its one pour
+    const [{ pour }] = poursOn(read(WISP).board, "Groud Plane");
+    expect(pour.voids!.length).toBeGreaterThan(0);
+  });
+
   it("opens the mask over a via from its hole where the rule over vias says so", () => {
     // the rule gives vias 1 mil from the hole edge: a 10 mil hole in a 20 mil pad opens 12 mil
     const { board } = read(ESC);
@@ -808,6 +825,7 @@ describe("the note of an Altium board", () => {
     unnamedPins: 0,
     maskOpenings: 0,
     textsWithoutShapes: 0,
+    wholePlaneAreas: 0,
     specialStrings: 0,
     rules: 0,
     danglingRules: 0,
