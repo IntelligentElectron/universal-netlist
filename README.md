@@ -1,10 +1,10 @@
-![Universal Netlist: connecting electronic schematics to AI-assisted circuit analysis](https://raw.githubusercontent.com/IntelligentElectron/universal-netlist/main/banner.svg)
+![Universal Netlist 2.0, a plugin for coding agents: it gives AI agents the tools to read your schematics and PCB layouts, and runs on macOS, Linux and Windows](https://raw.githubusercontent.com/IntelligentElectron/universal-netlist/main/banner.svg)
 
-# Universal Netlist MCP Server
+# Universal Netlist
 
-The **Universal Netlist MCP Server** gives AI agents the tools to understand and analyze your electrical schematics and PCB layouts, for powerful and comprehensive design reviews through natural conversations.
+**Universal Netlist** is a plugin for coding agents such as Claude Code and Codex. It gives an agent the tools to understand and analyze your electrical schematics and PCB layouts, for powerful and comprehensive design reviews through natural conversations.
 
-It reads Cadence, Altium, and KiCad design files directly on macOS, Linux, and Windows, with no Cadence or Altium installation and no EDA license required.
+It reads Cadence, Altium, and KiCad design files, and IPC-2581 and ODB++ board data, directly on macOS, Linux, and Windows, with no Cadence or Altium installation and no EDA license required.
 
 ## Supported Formats
 
@@ -188,7 +188,7 @@ The server runs on your machine and sends the author nothing, and keeps no recor
 
 This project is hosted on GitHub under the [IntelligentElectron](https://github.com/IntelligentElectron) organization.
 
-Universal Netlist MCP Server and the universal netlist open standard are original works by [Valentino Zegna](https://www.linkedin.com/in/valentinozegna).
+Universal Netlist and the universal netlist open standard are original works by [Valentino Zegna](https://www.linkedin.com/in/valentinozegna).
 
 ## Acknowledgments
 

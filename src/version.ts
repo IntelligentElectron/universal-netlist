@@ -1,5 +1,5 @@
 /**
- * Version information for the Universal Netlist MCP Server.
+ * Version information for Universal Netlist.
  */
 
 import { createRequire } from "node:module";

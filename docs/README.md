@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Universal Netlist MCP Server provides tools for querying electronic design netlists and PCB layouts through any MCP-compatible AI assistant. Once configured, you can ask your AI assistant to analyze your circuit designs, find components, trace signal paths, and more.
+Universal Netlist is a plugin for coding agents such as Claude Code and Codex. It provides tools for querying electronic design netlists and PCB layouts; the plugin connects them to the agent through an MCP server, so any MCP-compatible AI assistant can use them. Once configured, you can ask your AI assistant to analyze your circuit designs, find components, trace signal paths, and more.
 
 ## Supported Formats
 
@@ -21,8 +21,10 @@ The Universal Netlist MCP Server provides tools for querying electronic design n
 | Altium Designer | `.PcbDoc` board | Reads the binary PCB document directly, with no Altium install: layer stackup, placement, pads, routing, vias, copper pours, drawn layers and texts, footprint and padstack definitions, and the net classes, differential pairs and design rules stored in the board |
 | KiCad | `.kicad_pcb` board | Reads the board file directly (KiCad 4 to 10), with no KiCad install: layer stackup, placement, pads, routing, vias, zone fills, drawn layers, dimensions and texts, footprint and padstack definitions, and the net classes, constraints and custom rules of the board, its `.kicad_pro` and its `.kicad_dru` |
 | IPC-2581 | `.xml` board layout | RevA, RevB and RevC files exported from any compliant EDA tool: layer stackup, placement, BOM properties, pads, routing, vias, copper pours, drawn layers, and footprint and padstack definitions |
+| ODB++ | a job, as a folder or as a `.zip`, `.tgz`, `.tar.gz` or `.tar` archive | Reads the job's files directly, also where they are stored compressed: layers and their thickness and material, the outline, placement, nets, footprint and padstack definitions, copper, holes, cuts and drawings under their nets, plane copper, and texts |
+| Universal Board | `.board.json` | A versioned file in the [Universal Board schema](schemas/universal-board.md), as `export_board` writes it. Every board tool answers from it as from the board it was written from |
 
-Board tools take the board file's path in `board`, where schematic tools take a design path in `design`.
+Board tools take the path of the board file, or of the ODB++ job, in `board`, where schematic tools take a design path in `design`.
 
 ## Format Specifications
 
@@ -37,6 +39,7 @@ The project's own specifications of the vendor formats it reads. Each fact carri
 | [altium-pcbdoc-format.md](altium-pcbdoc-format.md) | Altium Designer `.PcbDoc` PCB documents |
 | [kicad-pcb-format.md](kicad-pcb-format.md) | KiCad `.kicad_pcb` boards, with the rules of the files beside them |
 | [ipc2581-format.md](ipc2581-format.md) | How the board reader maps IPC-2581 `.xml` files |
+| [odbpp-format.md](odbpp-format.md) | How the board reader maps ODB++ jobs |
 | [kicad-schematic-reader.md](kicad-schematic-reader.md) | How the KiCad schematic reader maps KiCad's openly specified format |
 
 ## Supported Platforms
@@ -89,7 +92,7 @@ The schema captures identification (MPN, description) but not electrical specifi
 
 | Tool | Description |
 |------|-------------|
-| [`list_boards`](tools/list_boards.md) | Find the Cadence Allegro `.brd`, IPC-2581 `.xml`, Altium `.PcbDoc` and KiCad `.kicad_pcb` board files in a directory, recognised by their content |
+| [`list_boards`](tools/list_boards.md) | Find the Cadence Allegro `.brd`, IPC-2581 `.xml`, Altium `.PcbDoc`, KiCad `.kicad_pcb` and Universal Board `.board.json` board files and the ODB++ jobs (folders and archives) in a directory, recognised by their content |
 | [`get_board_overview`](tools/get_board_overview.md) | Get an overview of a board: where the file comes from, its size, component and net counts, layers and outline |
 | [`query_board_component`](tools/query_board_component.md) | Look up one component by exact refdes: footprint, position, properties, the nets on its pins and its pads |
 | [`query_board_net`](tools/query_board_net.md) | Look up nets by pattern: pins, copper per layer (track lengths and widths, pour areas), vias, and the copper itself |

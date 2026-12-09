@@ -2,7 +2,7 @@
 
 **Effective date:** 30 October 2026
 
-Universal Netlist MCP Server ("the server") is a local program. It runs on your
+Universal Netlist ("the server") is a local program. It runs on your
 own machine, reads design files from your own disk, and answers questions about
 them through the MCP client you connect it to.
 

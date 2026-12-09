@@ -802,7 +802,7 @@ Altium plots a stroke text as line draws of a round aperture of the stroke width
 
 ## What the reader states
 
-`src/boards/altium/document.ts` writes a board as a Universal Board document (`docs/schemas/universal-board.md`). It states the layers, the outline, the components with their footprints and padstacks, the nets, the copper, the drawings, the mask and paste openings, the internal planes and the texts. Layer thicknesses and design rules are not read yet.
+`src/boards/altium/document.ts` writes a board as a Universal Board document (`docs/schemas/universal-board.md`). It states the layers, the outline, the components with their footprints and padstacks, the nets, the copper, the drawings, the mask and paste openings, the internal planes and the texts. It states each layer's thickness, material and dielectric values where the board gives them (section 6, The stackup), and the board's net classes, differential pairs and its track width, clearance, differential pair, length and matched length rules (section 17). The board's other kinds of rule are not read yet.
 
 | In the document | From the file |
 | --- | --- |

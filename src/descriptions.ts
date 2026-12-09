@@ -8,7 +8,7 @@
 // =============================================================================
 
 export const SERVER_INSTRUCTIONS = `
-# Netlist MCP Server
+# Universal Netlist
 
 Tools to query EDA netlists and PCB layouts for design review.
 

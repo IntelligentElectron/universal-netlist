@@ -1,6 +1,6 @@
 # Shared Response Types
 
-This document defines shared types used across tool responses in the Universal Netlist MCP Server.
+This document defines shared types used across tool responses in Universal Netlist.
 
 For the core netlist data model, see [universal-netlist.md](universal-netlist.md).
 

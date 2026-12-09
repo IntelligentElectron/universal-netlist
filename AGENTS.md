@@ -1,10 +1,13 @@
-# Universal Netlist MCP Server
+# Universal Netlist
 
 ## Overview
 
-MCP server for querying EDA netlists and tracing circuit connectivity, and for reading PCB
-layouts. Schematics: Cadence OrCAD/CIS (.DSN), Altium Designer, KiCad, and Universal Netlist.
-Boards: Cadence Allegro (.brd), IPC-2581 (.xml), Altium Designer (.PcbDoc) and KiCad (.kicad_pcb).
+Universal Netlist is a plugin for coding agents (Claude Code, Codex and the like) for querying
+EDA netlists and tracing circuit connectivity, and for reading PCB layouts. The plugin connects
+to the agent through an MCP server, the `universal-netlist` binary. Schematics: Cadence
+OrCAD/CIS (.DSN), Altium Designer, KiCad, and Universal Netlist. Boards: Cadence Allegro (.brd),
+IPC-2581 (.xml), Altium Designer (.PcbDoc), KiCad (.kicad_pcb), ODB++ jobs and Universal Board
+(.board.json).
 
 Board readers live in `src/boards/`. `universal-board.ts` is the Universal Board, the one
 board document every board file is read into (`docs/schemas/universal-board.md`), and
