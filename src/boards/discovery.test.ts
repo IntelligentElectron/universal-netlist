@@ -93,6 +93,46 @@ describe("list_boards", () => {
     expect(((await list(dir)) as ListBoardsResult).boards.map((b) => b.name)).toEqual(["spaced"]);
   });
 
+  it("lists an ODB++ job once per path: its folder, or its archive, and nothing inside a job", async () => {
+    const odb = path.join(FIXTURES, "odbpp");
+    const result = (await listBoards(
+      { searchPath: odb, maxResults: 500 },
+      context
+    )) as ListBoardsResult;
+    const jobs = result.boards.filter((b) => b.format === "ODB++");
+    expect(jobs.map((b) => path.relative(odb, b.path)).sort()).toEqual([
+      "allegro-parallella-meta-carrier/meta_carrier_odb_rev1.zip",
+      "allegro-pc069c/pc069c_toplevel_25.tgz",
+      "altium-amds-daisy-chain/odb",
+      "altium-infinity-esc/ESC.tgz",
+      "altium-infinity-esc/odb",
+      "altium-infinity-esc/odb.zip",
+      "altium-nfc-wisp/odb",
+      "diptrace-drv2667/drv2667",
+      "flux-derek-cluster-controller/derek-cluster-controller-v2.zip",
+      "fusion-koshiro-esc/esc_v311.zip",
+      "kicad-ir-thermometer/IR_Thermometer-odb.tgz",
+      "kicad-wafer-space-cob-mezzanine/1x1-mezzanine-odb.zip",
+      "xpedition-hw-0004-nixie/HW-0004_B.tgz",
+    ]);
+    // a folder job takes its folder's name, an archive its file's name without the extension
+    expect(jobs.find((b) => b.path.endsWith("drv2667"))?.name).toBe("drv2667");
+    expect(jobs.find((b) => b.path.endsWith("ESC.tgz"))?.name).toBe("ESC");
+    // the board files beside the jobs are listed as before
+    expect(result.boards.filter((b) => b.format !== "ODB++").length).toBe(5);
+
+    // a job passed as the folder to search is that one board
+    const one = (await list(path.join(odb, "altium-nfc-wisp/odb"))) as ListBoardsResult;
+    expect(one.boards.map((b) => [b.name, b.format])).toEqual([["odb", "ODB++"]]);
+
+    // an archive of something else is not listed
+    const zips = (await listBoards(
+      { searchPath: path.join(CADENCE, "LAUNCHXL-CC1310"), maxResults: 500 },
+      context
+    )) as ListBoardsResult;
+    expect(zips.boards.filter((b) => b.format === "ODB++")).toEqual([]);
+  });
+
   it("names a directory it cannot search and an invalid pattern", async () => {
     expect(await list("/no/such/dir")).toEqual({
       error: expect.stringMatching(/^Failed to search '\/no\/such\/dir'/),

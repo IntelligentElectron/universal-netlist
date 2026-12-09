@@ -17,6 +17,11 @@ stackup, outline, components with their pins, nets, footprints, padstacks, coppe
 dimensions and texts, with its rules from `kicad/rules.ts`, which also reads the project file and the
 custom rules file beside the board; `kicad/glyphs.ts` is KiCad's stroke font, measured from kicad-cli's films
 (`docs/kicad-pcb-format.md` section 5).
+`odbpp/document.ts` states an ODB++ job (`docs/odbpp-format.md`): so far its layers, from the
+matrix, and its outline, from the board step's profile. `odbpp/job.ts` opens a job from a folder or
+from a `.zip`, `.tgz` or `.tar` archive (`odbpp/archive.ts`), and reads a file stored compressed
+(`odbpp/lzw.ts`). A job is the one board that may be a folder: `load.ts` and `discovery.ts` ask
+`isOdbFolder` for a path that is no file.
 `allegro/glyphs.ts` is Allegro's stroke font, the lines that draw a text, measured from the
 films the fixture boards ship with (`docs/cadence-brd-format.md` §7.8); `altium/glyphs.ts` is
 Altium's Default stroke font, measured the same way (`docs/altium-pcbdoc-format.md` §16).

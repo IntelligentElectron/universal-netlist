@@ -266,18 +266,20 @@ export const GET_BOARD_RULES_DESCRIPTION =
   "Read a board's design rules. Without a section, returns the sections with the number of entries in each (defaults, netClasses, nets, diffPairs, matchGroups, netProperties) and a note on anything the file holds that the sections do not state. With a section, returns one page of its entries (max_results from offset, with count the true number and next_offset the next page): track widths, clearances, differential pair gaps, impedance and length limits per net class, net, differential pair or match group, and the nets each one lists. Lengths are in micrometres; a rule that differs by layer is a map from layer name to value.";
 
 export const LIST_BOARDS_DESCRIPTION = `\
-List the PCB board files in a directory, one path each: a Cadence Allegro .brd, an \
-IPC-2581 .xml, an Altium .PcbDoc, a KiCad .kicad_pcb or a Universal Board .board.json. That path is what every board tool takes in \`board\`; use this tool instead \
+List the PCB boards in a directory, one path each: a Cadence Allegro .brd, an \
+IPC-2581 .xml, an Altium .PcbDoc, a KiCad .kicad_pcb, a Universal Board .board.json, or an \
+ODB++ job, which is a folder or a .zip, .tgz or .tar archive of one. That path is what every board tool takes in \`board\`; use this tool instead \
 of searching the filesystem. A file is recognised by its content as well as its extension, \
 so an Eagle or old KiCad .brd, an .xml that is not IPC-2581, a .PcbDoc that holds no \
-binary board, or a .kicad_pcb that does not begin as a board, is not listed.
+binary board, a .kicad_pcb that does not begin as a board, or an archive that holds no job, is not listed. \
+An ODB++ job in a folder is listed as that folder, and the folders inside it are not searched.
 
 \`path\` is optional. Omitted or blank, it searches the server's working directory, so \
 check \`root\` for the directory actually searched. \`pattern\` is a regex on board names. \
 \`boards\` holds \`max_results\` entries (default 50) from \`offset\`; when a page comes back \
 full, ask for the next one with \`offset\` raised by \`max_results\`.
 
-Each board gives its \`name\`, \`path\` and \`format\` (\`Cadence Allegro\`, \`IPC-2581\`, \`Altium Designer\`, \`KiCad\` or \`Universal Board\`). \
+Each board gives its \`name\`, \`path\` and \`format\` (\`Cadence Allegro\`, \`IPC-2581\`, \`Altium Designer\`, \`KiCad\`, \`ODB++\` or \`Universal Board\`). \
 Schematic designs are found by list_designs.`;
 
 export const GET_BOARD_STACKUP_DESCRIPTION =

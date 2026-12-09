@@ -10,6 +10,12 @@ brd,altium_other_compound,not listed,,draft,"the extension is not .pcbdoc, and a
 brd,altium_ascii,not listed,,draft,"the extension is not .pcbdoc, and the text has neither an Allegro magic nor an IPC-2581 root"
 brd,kicad_board,not listed,,draft,the extension is not .kicad_pcb; the board loader picks its reader by extension
 brd,git_lfs_pointer,not listed,,draft,a text file has no Allegro magic
+brd,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
+brd,odb_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+brd,odb_tgz,not listed,,draft,"a gzip stream begins 1F 8B 08 00, which has the shape of an Allegro magic (generation byte 0x08); recognizeBoard leaves a gzip stream out. No real .brd is one; derived from the code"
+brd,odb_tar,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+brd,other_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+brd,other_gzip,not listed,,draft,"a gzip stream begins 1F 8B 08 00, which has the shape of an Allegro magic (generation byte 0x08); recognizeBoard leaves a gzip stream out. No real .brd is one; derived from the code"
 BRD,allegro_magic,Cadence Allegro,,draft,"src/boards/discovery.ts candidate(): .brd is matched case-insensitively, as the board loader matches it; no real upper-case file seen"
 BRD,ipc2581_root,not listed,,draft,"src/boards/discovery.ts candidate(): .brd is matched case-insensitively, as the board loader matches it; no real upper-case file seen"
 BRD,eagle_xml,not listed,,draft,"src/boards/discovery.ts candidate(): .brd is matched case-insensitively, as the board loader matches it; no real upper-case file seen"
@@ -21,6 +27,12 @@ BRD,altium_other_compound,not listed,,draft,"the extension is not .pcbdoc, and a
 BRD,altium_ascii,not listed,,draft,"the extension is not .pcbdoc, and the text has neither an Allegro magic nor an IPC-2581 root"
 BRD,kicad_board,not listed,,draft,the extension is not .kicad_pcb; the board loader picks its reader by extension
 BRD,git_lfs_pointer,not listed,,draft,a text file has no Allegro magic
+BRD,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
+BRD,odb_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+BRD,odb_tgz,not listed,,draft,"a gzip stream begins 1F 8B 08 00, which has the shape of an Allegro magic (generation byte 0x08); recognizeBoard leaves a gzip stream out. No real .brd is one; derived from the code"
+BRD,odb_tar,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+BRD,other_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+BRD,other_gzip,not listed,,draft,"a gzip stream begins 1F 8B 08 00, which has the shape of an Allegro magic (generation byte 0x08); recognizeBoard leaves a gzip stream out. No real .brd is one; derived from the code"
 xml,allegro_magic,not listed,,draft,an .xml without <IPC-2581 in its first 4096 bytes is not a board file the tools read
 xml,ipc2581_root,IPC-2581,,decided,"13 real IPC-2581 files (11 fixtures, 2 corpus) carry <IPC-2581 in their first 4096 bytes, at byte 40 or 44 on the 12 measured"
 xml,eagle_xml,not listed,,draft,an .xml without <IPC-2581 in its first 4096 bytes is not a board file the tools read
@@ -32,6 +44,12 @@ xml,altium_other_compound,not listed,,draft,"the extension is not .pcbdoc, and a
 xml,altium_ascii,not listed,,draft,"the extension is not .pcbdoc, and the text has neither an Allegro magic nor an IPC-2581 root"
 xml,kicad_board,not listed,,draft,the extension is not .kicad_pcb; the board loader picks its reader by extension
 xml,git_lfs_pointer,not listed,,draft,no IPC-2581 root element
+xml,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
+xml,odb_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+xml,odb_tgz,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+xml,odb_tar,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+xml,other_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+xml,other_gzip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
 XML,allegro_magic,not listed,,draft,"src/boards/discovery.ts candidate(): .xml is matched in any case, as .brd is and as the board loader matches it; no real upper-case file seen"
 XML,ipc2581_root,IPC-2581,,draft,"src/boards/discovery.ts candidate(): .xml is matched in any case, as .brd is and as the board loader matches it; no real upper-case file seen"
 XML,eagle_xml,not listed,,draft,"src/boards/discovery.ts candidate(): .xml is matched in any case, as .brd is and as the board loader matches it; no real upper-case file seen"
@@ -43,6 +61,12 @@ XML,altium_other_compound,not listed,,draft,"the extension is not .pcbdoc, and a
 XML,altium_ascii,not listed,,draft,"the extension is not .pcbdoc, and the text has neither an Allegro magic nor an IPC-2581 root"
 XML,kicad_board,not listed,,draft,the extension is not .kicad_pcb; the board loader picks its reader by extension
 XML,git_lfs_pointer,not listed,,draft,no IPC-2581 root element
+XML,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
+XML,odb_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+XML,odb_tgz,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+XML,odb_tar,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+XML,other_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+XML,other_gzip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
 pcbdoc,allegro_magic,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
 pcbdoc,ipc2581_root,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
 pcbdoc,eagle_xml,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
@@ -54,6 +78,12 @@ pcbdoc,altium_other_compound,not listed,,draft,a compound file with no Board6/Da
 pcbdoc,altium_ascii,not listed,,draft,as PcbDoc: an ASCII PCB document is not a compound file
 pcbdoc,kicad_board,not listed,,draft,the extension is not .kicad_pcb; the board loader picks its reader by extension
 pcbdoc,git_lfs_pointer,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
+pcbdoc,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
+pcbdoc,odb_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+pcbdoc,odb_tgz,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+pcbdoc,odb_tar,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+pcbdoc,other_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+pcbdoc,other_gzip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
 PcbDoc,allegro_magic,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
 PcbDoc,ipc2581_root,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
 PcbDoc,eagle_xml,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
@@ -65,6 +95,12 @@ PcbDoc,altium_other_compound,not listed,,draft,a compound file with no Board6/Da
 PcbDoc,altium_ascii,not listed,,decided,"2 fixture .PcbDoc files are ASCII (they start |RECORD=Board); the board reader refuses both, so no board tool reads them"
 PcbDoc,kicad_board,not listed,,draft,the extension is not .kicad_pcb; the board loader picks its reader by extension
 PcbDoc,git_lfs_pointer,not listed,,draft,not a compound file: the first eight bytes are not the compound file signature
+PcbDoc,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
+PcbDoc,odb_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+PcbDoc,odb_tgz,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+PcbDoc,odb_tar,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+PcbDoc,other_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+PcbDoc,other_gzip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
 kicad_pcb,allegro_magic,not listed,,draft,a KiCad board begins with the word kicad_pcb in a bracket (src/boards/kicad/document.ts isKicadBoard); no real .kicad_pcb of this kind seen
 kicad_pcb,ipc2581_root,not listed,,draft,a KiCad board begins with the word kicad_pcb in a bracket (src/boards/kicad/document.ts isKicadBoard); no real .kicad_pcb of this kind seen
 kicad_pcb,eagle_xml,not listed,,draft,a KiCad board begins with the word kicad_pcb in a bracket (src/boards/kicad/document.ts isKicadBoard); no real .kicad_pcb of this kind seen
@@ -76,6 +112,12 @@ kicad_pcb,altium_other_compound,not listed,,draft,a KiCad board begins with the 
 kicad_pcb,altium_ascii,not listed,,draft,a KiCad board begins with the word kicad_pcb in a bracket (src/boards/kicad/document.ts isKicadBoard); no real .kicad_pcb of this kind seen
 kicad_pcb,kicad_board,KiCad,,decided,"33,180 corpus .kicad_pcb files and the 14 fixture boards begin with the word kicad_pcb in a bracket, one of them with the word on a line of its own; the board reader reads all 14 fixture boards"
 kicad_pcb,git_lfs_pointer,not listed,,decided,66 corpus .kicad_pcb files are Git LFS pointers (they start 'version https://git-lfs'); the board reader refuses them and says so
+kicad_pcb,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
+kicad_pcb,odb_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+kicad_pcb,odb_tgz,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+kicad_pcb,odb_tar,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+kicad_pcb,other_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+kicad_pcb,other_gzip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
 KICAD_PCB,allegro_magic,not listed,,draft,"src/boards/discovery.ts candidate(): .kicad_pcb is matched in any case, as the board loader matches it; no real upper-case file seen"
 KICAD_PCB,ipc2581_root,not listed,,draft,"src/boards/discovery.ts candidate(): .kicad_pcb is matched in any case, as the board loader matches it; no real upper-case file seen"
 KICAD_PCB,eagle_xml,not listed,,draft,"src/boards/discovery.ts candidate(): .kicad_pcb is matched in any case, as the board loader matches it; no real upper-case file seen"
@@ -87,26 +129,12 @@ KICAD_PCB,altium_other_compound,not listed,,draft,"src/boards/discovery.ts candi
 KICAD_PCB,altium_ascii,not listed,,draft,"src/boards/discovery.ts candidate(): .kicad_pcb is matched in any case, as the board loader matches it; no real upper-case file seen"
 KICAD_PCB,kicad_board,KiCad,,draft,"src/boards/discovery.ts candidate(): .kicad_pcb is matched in any case, as the board loader matches it; no real upper-case file seen"
 KICAD_PCB,git_lfs_pointer,not listed,,draft,"src/boards/discovery.ts candidate(): .kicad_pcb is matched in any case, as the board loader matches it; no real upper-case file seen"
-other,allegro_magic,not listed,,draft,"only .brd, .xml, .pcbdoc and .kicad_pcb are candidates (src/boards/discovery.ts candidate())"
-other,ipc2581_root,not listed,,draft,"only .brd, .xml, .pcbdoc and .kicad_pcb are candidates (src/boards/discovery.ts candidate())"
-other,eagle_xml,not listed,,draft,"only .brd, .xml, .pcbdoc and .kicad_pcb are candidates (src/boards/discovery.ts candidate())"
-other,eagle_binary,not listed,,draft,"only .brd, .xml, .pcbdoc and .kicad_pcb are candidates (src/boards/discovery.ts candidate())"
-other,kicad_legacy_text,not listed,,draft,"only .brd, .xml, .pcbdoc and .kicad_pcb are candidates (src/boards/discovery.ts candidate())"
-other,empty,not listed,,draft,"only .brd, .xml, .pcbdoc and .kicad_pcb are candidates (src/boards/discovery.ts candidate())"
-other,altium_board,not listed,,draft,the extension is not .pcbdoc; the board loader picks its reader by extension
-other,altium_other_compound,not listed,,draft,"the extension is not .pcbdoc, and a compound file has neither an Allegro magic nor an IPC-2581 root"
-other,altium_ascii,not listed,,draft,"the extension is not .pcbdoc, and the text has neither an Allegro magic nor an IPC-2581 root"
-other,kicad_board,not listed,,draft,the extension is not .kicad_pcb; the board loader picks its reader by extension
-other,git_lfs_pointer,not listed,,draft,"only .brd, .xml, .pcbdoc and .kicad_pcb are candidates (src/boards/discovery.ts candidate())"
-brd,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
-BRD,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
-xml,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
-XML,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
-pcbdoc,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
-PcbDoc,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
-kicad_pcb,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
 KICAD_PCB,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
-other,universal_board,not listed,,draft,no board extension
+KICAD_PCB,odb_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+KICAD_PCB,odb_tgz,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+KICAD_PCB,odb_tar,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+KICAD_PCB,other_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+KICAD_PCB,other_gzip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
 board.json,allegro_magic,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
 board.json,ipc2581_root,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
 board.json,eagle_xml,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
@@ -119,6 +147,11 @@ board.json,altium_ascii,not listed,,draft,not a JSON object whose first key is u
 board.json,kicad_board,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
 board.json,git_lfs_pointer,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
 board.json,universal_board,Universal Board,,decided,"the format is this project's own: every file export_board writes begins with this key (src/boards/universal-board.ts write), and the exports of every fixture board are listed and read back"
+board.json,odb_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+board.json,odb_tgz,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+board.json,odb_tar,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+board.json,other_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+board.json,other_gzip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
 BOARD.JSON,allegro_magic,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
 BOARD.JSON,ipc2581_root,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
 BOARD.JSON,eagle_xml,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
@@ -131,3 +164,110 @@ BOARD.JSON,altium_ascii,not listed,,draft,not a JSON object whose first key is u
 BOARD.JSON,kicad_board,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
 BOARD.JSON,git_lfs_pointer,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
 BOARD.JSON,universal_board,Universal Board,,decided,"the extension is compared in lower case, as the others are"
+BOARD.JSON,odb_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+BOARD.JSON,odb_tgz,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+BOARD.JSON,odb_tar,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+BOARD.JSON,other_zip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+BOARD.JSON,other_gzip,not listed,,draft,"an archive under an extension that is not an archive's: read as that extension's format, which its bytes are not; derived from the code"
+zip,allegro_magic,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+zip,ipc2581_root,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+zip,eagle_xml,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+zip,eagle_binary,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+zip,kicad_legacy_text,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+zip,empty,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+zip,altium_board,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+zip,altium_other_compound,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+zip,altium_ascii,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+zip,kicad_board,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+zip,git_lfs_pointer,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+zip,universal_board,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+zip,odb_zip,ODB++,,decided,"28 real zip archives of a job (23 corpus, 5 fixtures), all listed; 2 of the corpus archives hold two jobs each, which the board tools refuse in words"
+zip,odb_tgz,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+zip,odb_tar,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+zip,other_zip,not listed,,decided,5 fixture zip archives hold Gerber and fabrication files and no matrix/matrix; none is listed
+zip,other_gzip,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+ZIP,allegro_magic,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+ZIP,ipc2581_root,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+ZIP,eagle_xml,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+ZIP,eagle_binary,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+ZIP,kicad_legacy_text,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+ZIP,empty,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+ZIP,altium_board,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+ZIP,altium_other_compound,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+ZIP,altium_ascii,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+ZIP,kicad_board,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+ZIP,git_lfs_pointer,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+ZIP,universal_board,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+ZIP,odb_zip,ODB++,,decided,"the extension is compared in lower case; 28 real zip archives of a job (23 corpus, 5 fixtures), all listed; 2 of the corpus archives hold two jobs each, which the board tools refuse in words"
+ZIP,odb_tgz,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+ZIP,odb_tar,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+ZIP,other_zip,not listed,,decided,5 fixture zip archives hold Gerber and fabrication files and no matrix/matrix; none is listed
+ZIP,other_gzip,not listed,,draft,"not a zip archive, or a zip with no matrix/matrix (src/boards/odbpp/job.ts isOdbArchive); derived from the code"
+tgz,allegro_magic,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tgz,ipc2581_root,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tgz,eagle_xml,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tgz,eagle_binary,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tgz,kicad_legacy_text,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tgz,empty,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tgz,altium_board,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tgz,altium_other_compound,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tgz,altium_ascii,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tgz,kicad_board,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tgz,git_lfs_pointer,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tgz,universal_board,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tgz,odb_zip,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tgz,odb_tgz,ODB++,,decided,"31 real tgz archives of a job (27 corpus, 4 fixtures), all listed: 28 known from their first 64 KiB and 3 from their first 1 MiB"
+tgz,odb_tar,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tgz,other_zip,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tgz,other_gzip,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar.gz,allegro_magic,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar.gz,ipc2581_root,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar.gz,eagle_xml,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar.gz,eagle_binary,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar.gz,kicad_legacy_text,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar.gz,empty,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar.gz,altium_board,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar.gz,altium_other_compound,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar.gz,altium_ascii,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar.gz,kicad_board,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar.gz,git_lfs_pointer,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar.gz,universal_board,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar.gz,odb_zip,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar.gz,odb_tgz,ODB++,,decided,"the extension is compared in lower case; 31 real tgz archives of a job (27 corpus, 4 fixtures), all listed: 28 known from their first 64 KiB and 3 from their first 1 MiB"
+tar.gz,odb_tar,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar.gz,other_zip,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar.gz,other_gzip,not listed,,draft,"not a gzip stream, or a gzip stream whose tar holds no matrix/matrix (isOdbArchive); derived from the code"
+tar,allegro_magic,not listed,,draft,"read as a tar stream, no entry is matrix/matrix (isOdbArchive); derived from the code"
+tar,ipc2581_root,not listed,,draft,"read as a tar stream, no entry is matrix/matrix (isOdbArchive); derived from the code"
+tar,eagle_xml,not listed,,draft,"read as a tar stream, no entry is matrix/matrix (isOdbArchive); derived from the code"
+tar,eagle_binary,not listed,,draft,"read as a tar stream, no entry is matrix/matrix (isOdbArchive); derived from the code"
+tar,kicad_legacy_text,not listed,,draft,"read as a tar stream, no entry is matrix/matrix (isOdbArchive); derived from the code"
+tar,empty,not listed,,draft,"read as a tar stream, no entry is matrix/matrix (isOdbArchive); derived from the code"
+tar,altium_board,not listed,,draft,"read as a tar stream, no entry is matrix/matrix (isOdbArchive); derived from the code"
+tar,altium_other_compound,not listed,,draft,"read as a tar stream, no entry is matrix/matrix (isOdbArchive); derived from the code"
+tar,altium_ascii,not listed,,draft,"read as a tar stream, no entry is matrix/matrix (isOdbArchive); derived from the code"
+tar,kicad_board,not listed,,draft,"read as a tar stream, no entry is matrix/matrix (isOdbArchive); derived from the code"
+tar,git_lfs_pointer,not listed,,draft,"read as a tar stream, no entry is matrix/matrix (isOdbArchive); derived from the code"
+tar,universal_board,not listed,,draft,"read as a tar stream, no entry is matrix/matrix (isOdbArchive); derived from the code"
+tar,odb_zip,not listed,,draft,"read as a tar stream, no entry is matrix/matrix (isOdbArchive); derived from the code"
+tar,odb_tgz,not listed,,draft,"read as a tar stream, no entry is matrix/matrix (isOdbArchive); derived from the code"
+tar,odb_tar,ODB++,,decided,"1 corpus tar archive of a job, listed, known from its first 1 MiB; the fixture tgz unpacked is the test content"
+tar,other_zip,not listed,,draft,"read as a tar stream, no entry is matrix/matrix (isOdbArchive); derived from the code"
+tar,other_gzip,not listed,,draft,"read as a tar stream, no entry is matrix/matrix (isOdbArchive); derived from the code"
+other,allegro_magic,not listed,,draft,"only .brd, .xml, .pcbdoc and .kicad_pcb are candidates (src/boards/discovery.ts candidate())"
+other,ipc2581_root,not listed,,draft,"only .brd, .xml, .pcbdoc and .kicad_pcb are candidates (src/boards/discovery.ts candidate())"
+other,eagle_xml,not listed,,draft,"only .brd, .xml, .pcbdoc and .kicad_pcb are candidates (src/boards/discovery.ts candidate())"
+other,eagle_binary,not listed,,draft,"only .brd, .xml, .pcbdoc and .kicad_pcb are candidates (src/boards/discovery.ts candidate())"
+other,kicad_legacy_text,not listed,,draft,"only .brd, .xml, .pcbdoc and .kicad_pcb are candidates (src/boards/discovery.ts candidate())"
+other,empty,not listed,,draft,"only .brd, .xml, .pcbdoc and .kicad_pcb are candidates (src/boards/discovery.ts candidate())"
+other,altium_board,not listed,,draft,the extension is not .pcbdoc; the board loader picks its reader by extension
+other,altium_other_compound,not listed,,draft,"the extension is not .pcbdoc, and a compound file has neither an Allegro magic nor an IPC-2581 root"
+other,altium_ascii,not listed,,draft,"the extension is not .pcbdoc, and the text has neither an Allegro magic nor an IPC-2581 root"
+other,kicad_board,not listed,,draft,the extension is not .kicad_pcb; the board loader picks its reader by extension
+other,git_lfs_pointer,not listed,,draft,"only .brd, .xml, .pcbdoc and .kicad_pcb are candidates (src/boards/discovery.ts candidate())"
+other,universal_board,not listed,,draft,no board extension
+other,odb_zip,not listed,,draft,the extension is none a board or an archive of a job has (src/boards/discovery.ts candidate()); derived from the code
+other,odb_tgz,not listed,,draft,the extension is none a board or an archive of a job has (src/boards/discovery.ts candidate()); derived from the code
+other,odb_tar,not listed,,draft,the extension is none a board or an archive of a job has (src/boards/discovery.ts candidate()); derived from the code
+other,other_zip,not listed,,draft,the extension is none a board or an archive of a job has (src/boards/discovery.ts candidate()); derived from the code
+other,other_gzip,not listed,,draft,the extension is none a board or an archive of a job has (src/boards/discovery.ts candidate()); derived from the code

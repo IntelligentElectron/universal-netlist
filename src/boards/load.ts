@@ -4,7 +4,7 @@
  */
 
 import path from "node:path";
-import type { FileReader } from "../parsers/context.js";
+import { listDir, type FileReader } from "../parsers/context.js";
 import { at, readBrdInfo } from "./allegro/brd.js";
 import { readBrdDocument, type BrdDocument } from "./allegro/document.js";
 import type { BrdRulesLeftOut } from "./allegro/rules.js";
@@ -13,6 +13,14 @@ import { altiumVersion, openPcbDoc, type PcbDoc } from "./altium/pcbdoc.js";
 import { noteFailureCause } from "../telemetry/failure-cause.js";
 import { readIpc2581Document, type IpcLeftOut } from "./ipc2581/document.js";
 import { readKicadDocument, type KicadLeftOut } from "./kicad/document.js";
+import { readOdbDocument } from "./odbpp/document.js";
+import {
+  isOdbFolder,
+  odbArchiveForm,
+  openOdbArchive,
+  openOdbFolder,
+  type OdbJob,
+} from "./odbpp/job.js";
 import type { KicadRules } from "./kicad/rules.js";
 import {
   isUniversalBoardFile,
@@ -23,7 +31,7 @@ import {
   type UniversalBoardOrigin,
 } from "./universal-board.js";
 
-type BoardFormat = "allegro" | "altium" | "ipc2581" | "kicad" | "universal";
+type BoardFormat = "allegro" | "altium" | "ipc2581" | "kicad" | "odbpp" | "universal";
 
 const READERS: Readonly<Record<string, BoardFormat>> = {
   ".brd": "allegro",
@@ -33,9 +41,13 @@ const READERS: Readonly<Record<string, BoardFormat>> = {
 };
 
 const formatOf = (filePath: string): BoardFormat | undefined =>
-  isUniversalBoardFile(filePath) ? "universal" : READERS[path.extname(filePath).toLowerCase()];
+  isUniversalBoardFile(filePath)
+    ? "universal"
+    : odbArchiveForm(filePath)
+      ? "odbpp"
+      : READERS[path.extname(filePath).toLowerCase()];
 
-/** Whether the loader reads this file, by its extension. */
+/** Whether the loader reads this file, by its extension. An ODB++ job may also be a folder. */
 export const isBoardFile = (filePath: string): boolean => formatOf(filePath) !== undefined;
 
 /**
@@ -133,9 +145,14 @@ export const loadBoard = async (
   files: FileReader
 ): Promise<LoadedDocument | string> => {
   const format = formatOf(filePath);
-  if (!format) return `'${filePath}' is not a board file this loader reads`;
-  const bytes = await readBoardBytes(files, filePath);
-  if (typeof bytes === "string") return bytes;
+  const bytes = format ? await readBoardBytes(files, filePath) : undefined;
+  if (bytes === undefined || typeof bytes === "string") {
+    // a path that is no board file may be the folder of an ODB++ job
+    if (await isOdbFolder(files, filePath)) return documentOfOdbFolder(files, filePath);
+    if (await isFolder(files, filePath))
+      return `'${filePath}' is a folder that holds no ODB++ job: a job's folder is the one that holds 'matrix/matrix'. Pass that folder, or a board file.`;
+    return bytes ?? `'${filePath}' is not a board file this loader reads`;
+  }
   // a KiCad board is read with its project file and its custom rules file
   const siblings =
     format === "kicad"
@@ -154,19 +171,77 @@ export const loadBoard = async (
   )
     return cachedDocument.result;
   const result =
-    format === "altium"
-      ? documentOfPcbDoc(bytes, filePath)
-      : format === "ipc2581"
-        ? documentOfIpc2581(bytes, filePath)
-        : format === "kicad"
-          ? documentOfKicad(bytes, filePath, siblings[0], siblings[1])
-          : format === "universal"
-            ? documentOfUniversal(bytes, filePath)
-            : documentOfBrd(bytes);
+    format === "odbpp"
+      ? await documentOfOdbArchive(bytes, filePath)
+      : format === "altium"
+        ? documentOfPcbDoc(bytes, filePath)
+        : format === "ipc2581"
+          ? documentOfIpc2581(bytes, filePath)
+          : format === "kicad"
+            ? documentOfKicad(bytes, filePath, siblings[0], siblings[1])
+            : format === "universal"
+              ? documentOfUniversal(bytes, filePath)
+              : documentOfBrd(bytes);
   if (typeof result === "string") return result;
   cachedDocument = { bytes, path: filePath, siblings, result };
   return result;
 };
+
+const isFolder = async (files: FileReader, filePath: string): Promise<boolean> => {
+  try {
+    await listDir(files, filePath);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const ODB_RULES_NOTE =
+  "An ODB++ job describes the board as it is made and holds no design rules; the board's own design file has its spacing, width and net class rules.";
+
+const documentOfOdb = async (job: OdbJob, filePath: string): Promise<LoadedDocument | string> => {
+  const read = await readOdbDocument(job, path.basename(filePath));
+  if (typeof read === "string") return read;
+  const panels = read.panels.map((step) => `'${step}'`);
+  const note = [
+    "This build states the job's layers and its outline; its copper, holes, components, nets and drawings are not read yet.",
+    panels.length &&
+      `The document is the job's step '${read.step}'. Its ${panels.length > 1 ? "steps" : "step"} ${panels.join(", ")} ${panels.length > 1 ? "are panels that repeat" : "is a panel that repeats"} a step and ${panels.length > 1 ? "are" : "is"} not read.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return {
+    board: read.board,
+    origin: {
+      type: "vendor",
+      source: {
+        vendor: "odbpp",
+        ...(job.form === "folder" ? {} : { fileType: job.form }),
+        ...(read.version ? { formatVersion: read.version } : {}),
+        ...(read.producer ? { producer: read.producer } : {}),
+      },
+    },
+    note,
+    rulesNote: ODB_RULES_NOTE,
+  };
+};
+
+const documentOfOdbArchive = (
+  bytes: Uint8Array,
+  filePath: string
+): Promise<LoadedDocument | string> | string => {
+  const job = openOdbArchive(odbArchiveForm(filePath)!, bytes, filePath);
+  return typeof job === "string" ? job : documentOfOdb(job, filePath);
+};
+
+// shortcut: a job in a folder is read anew on every call, since its many files have no one
+// set of bytes to compare; keep the files a read touched and compare those when the later
+// readers of the job (features, nets) make a read slow.
+const documentOfOdbFolder = async (
+  files: FileReader,
+  filePath: string
+): Promise<LoadedDocument | string> =>
+  documentOfOdb(await openOdbFolder(files, filePath), filePath);
 
 /** A `.board.json` file: validated, then read with the origin and the notes it records. */
 const documentOfUniversal = (bytes: Uint8Array, filePath: string): LoadedDocument | string => {
