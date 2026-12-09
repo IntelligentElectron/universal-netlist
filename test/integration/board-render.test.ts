@@ -334,7 +334,7 @@ describe("Allegro boards drawn from the document match their Gerber films", () =
  * lacks pixels the document draws (`extra`).
  *
  * Each line of each text is also looked up among the lines its film's file draws, as on the
- * Allegro boards: 191,732 lines on 34 films of nine boards (`strokes`). A line is found when a
+ * Allegro boards: 191,732 lines on 38 films of nine boards (`strokes`). A line is found when a
  * draw has both its ends and its width within one step of the film's coordinates: 0.1 µm on
  * the four LimeSDR-USB sets, 0.254 µm on three boards, 2.54 µm on two. Every line is a draw of
  * its film but the 13 of that one designator (`moved`).
