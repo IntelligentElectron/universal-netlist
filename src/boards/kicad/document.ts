@@ -1,8 +1,8 @@
 /**
  * A KiCad board (`.kicad_pcb`) as a Universal Board document: its layers, its stackup, its
- * outline, its components with their pins, its nets, footprints and padstacks.
- * docs/kicad-pcb-format.md states each rule here with its evidence. Tracks, vias, zones,
- * drawings and rules are not read yet.
+ * outline, its components with their pins, its nets, footprints and padstacks, its tracks,
+ * vias and zone fills. docs/kicad-pcb-format.md states each rule here with its evidence.
+ * Drawings and rules are not read yet.
  */
 import {
   childByTag,
@@ -19,6 +19,7 @@ import type {
   BoardDrawings,
   BoardFootprint,
   BoardLayer,
+  BoardNetCopper,
   BoardPad,
   BoardPadstack,
   BoardPoint,
@@ -33,8 +34,14 @@ export interface KicadLeftOut {
   outlineCurves: number;
   /** Lines and arcs of the outline layer that close no ring, stated as lines. */
   openOutlines: number;
-  /** Tracks, vias and zones: not read yet. */
-  copper: number;
+  /** Vias whose layers the board does not have. */
+  vias: number;
+  /** Vias with no drill the file states: a micro via, or a net class with none. */
+  viaDrills: number;
+  /** Zone fills on no copper layer, of fewer than three points, or with arcs. */
+  fills: number;
+  /** Zones whose fill is stored as segments. */
+  fillSegments: number;
   /** Primitives of custom pads that are arcs, curves, rings or polygons with arcs. */
   customPads: number;
   /** Mask and paste openings of polygon pads with a margin. */
@@ -445,7 +452,10 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
   const leftOut: KicadLeftOut = {
     outlineCurves: 0,
     openOutlines: 0,
-    copper: 0,
+    vias: 0,
+    viaDrills: 0,
+    fills: 0,
+    fillSegments: 0,
     customPads: 0,
     maskOpenings: 0,
     unnamedPins: 0,
@@ -599,7 +609,19 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
         all
       );
       const onCopper = layers.some((l) => l.endsWith(".Cu"));
-      if (childByTag(pad, "padstack")) leftOut.padstackPads++;
+      // a `padstack` block states another figure for the inner layers, the back, or each layer
+      const perLayer = childByTag(pad, "padstack");
+      const perLayerMode = str(childByTag(perLayer, "mode"));
+      const ownFigure = (canonical: string): Node | undefined =>
+        childrenByTag(perLayer, "layer").find(
+          (l) =>
+            str(l, 1) ===
+            (perLayerMode === "custom" || canonical === "B.Cu"
+              ? canonical
+              : canonical === "F.Cu"
+                ? ""
+                : "Inner")
+        );
 
       const radius =
         shape === "roundrect"
@@ -682,6 +704,30 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
         let [kind, r] = [anchor, radius];
         if (canonical.endsWith(".Cu")) {
           if (noCopper) continue;
+          const own = ownFigure(canonical);
+          if (own) {
+            const word = str(childByTag(own, "shape")) ?? shape;
+            const [ow, oh] = [num(childByTag(own, "size"), 1), num(childByTag(own, "size"), 2)];
+            const shift = childByTag(own, "offset");
+            // shortcut: a trapezoid, chamfered or custom figure of one layer is stated by the pad's
+            // own figure and counted; no fixture pad on film has one that is proven here
+            if (!["circle", "oval", "rect", "roundrect"].includes(word) || ow === undefined) {
+              leftOut.padstackPads++;
+            } else {
+              const f = figure(
+                word,
+                ow,
+                oh ?? ow,
+                word === "roundrect"
+                  ? (num(childByTag(own, "roundrect_rratio")) ?? 0.25) * Math.min(ow, oh ?? ow)
+                  : 0,
+                undefined,
+                shift ? { x: um(num(shift, 1) ?? 0), y: um(flip * (num(shift, 2) ?? 0)) } : {}
+              );
+              if (f) stack.pads[layerName(canonical)] = f;
+              continue;
+            }
+          }
         } else if (canonical.endsWith(".Mask")) {
           // the mask opening is the pad's outline moved out by the margin: corners round by it
           // a pad on no copper layer is opened as drawn
@@ -880,12 +926,189 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
     };
   }
   // a net only tracks, vias or zones are on is a net of the board too
-  for (const tag of ["segment", "arc", "via", "zone"])
-    for (const item of childrenByTag(root, tag)) {
-      leftOut.copper++;
-      const net = netOf(childByTag(item, "net"));
-      if (net) nets[net] ??= {};
+  // -------------------------------------------------------------------------------------
+  // Copper: tracks, vias and zone fills, each under its net ("" for copper on no net)
+  // -------------------------------------------------------------------------------------
+  const copper: NonNullable<UniversalBoard["copper"]> = {};
+  const copperOf = (item: Node): BoardNetCopper => {
+    const net = netOf(childByTag(item, "net")) ?? "";
+    if (net) nets[net] ??= {};
+    return (copper[net] ??= {});
+  };
+  const xy = (node: Node | undefined): [number, number] => [
+    um(num(node, 1) ?? 0),
+    um(-(num(node, 2) ?? 0)),
+  ];
+  const copperNames = new Set(all.copper.map(docName));
+  const copperLayer = (item: Node): string | undefined => {
+    const canonical = str(childByTag(item, "layer"));
+    return canonical && all.nameOf.has(canonical) ? docName(canonical) : undefined;
+  };
+  const fillsDrawn: BoardDrawings = {};
+  // A track names one layer, or its copper layer and the mask layer it opens: the opening is the
+  // track drawn wider by its `solder_mask_margin` on each side.
+  const trackLayer = (item: Node, width: number, points: BoardPoint[]): string | undefined => {
+    const named = (childByTag(item, "layers") ?? []).slice(1).map(String);
+    for (const mask of named.filter((l) => l.endsWith(".Mask") && all.nameOf.has(l)))
+      (fillsDrawn[docName(mask)] ??= []).push({
+        points,
+        width: width + 2 * um(num(childByTag(item, "solder_mask_margin")) ?? 0),
+      });
+    const layer = copperLayer(item) ?? docName(named.find((l) => l.endsWith(".Cu")) ?? "");
+    return copperNames.has(layer) ? layer : undefined;
+  };
+
+  // where a track ends on each layer: a via whose unused pads are removed keeps a pad there
+  const trackEnds = new Map<string, Set<string>>();
+  const spot = (p: XY): string => `${Math.round(p[0])},${Math.round(p[1])}`;
+  const endAt = (layer: string, ...ends: XY[]): void => {
+    if (!trackEnds.has(layer)) trackEnds.set(layer, new Set());
+    for (const p of ends) trackEnds.get(layer)!.add(spot(p));
+  };
+  for (const item of childrenByTag(root, "segment")) {
+    const [a, b] = [xy(childByTag(item, "start")), xy(childByTag(item, "end"))];
+    const width = um(num(childByTag(item, "width")) ?? 0);
+    const layer = trackLayer(item, width, [a, b]);
+    if (!layer) continue;
+    (copperOf(item).tracks ??= []).push({ layer, width, points: [a, b] });
+    endAt(layer, a, b);
+  }
+  for (const item of childrenByTag(root, "arc")) {
+    const [a, m, b] = [
+      xy(childByTag(item, "start")),
+      xy(childByTag(item, "mid")),
+      xy(childByTag(item, "end")),
+    ];
+    const c = circumcentre(a, m, b);
+    const cross = (m[0] - a[0]) * (b[1] - a[1]) - (m[1] - a[1]) * (b[0] - a[0]);
+    const width = um(num(childByTag(item, "width")) ?? 0);
+    const points: BoardPoint[] = [a, c ? [b[0], b[1], c[0], c[1], cross < 0 ? "cw" : "ccw"] : b];
+    const layer = trackLayer(item, width, points);
+    if (!layer) continue;
+    (copperOf(item).tracks ??= []).push({ layer, width, points });
+    endAt(layer, a, b);
+  }
+
+  // A KiCad 4 or 5 via may state no drill: its hole is the `via_drill` of its net's class.
+  const classDrill = new Map<string, number>();
+  let defaultDrill: number | undefined;
+  for (const cls of childrenByTag(root, "net_class")) {
+    const drill = num(childByTag(cls, "via_drill"));
+    if (drill === undefined) continue;
+    if (str(cls, 1) === "Default") defaultDrill = drill;
+    for (const member of childrenByTag(cls, "add_net")) classDrill.set(str(member, 1) ?? "", drill);
+  }
+  // `(tenting front back)` names the tented sides; `(tenting (front yes) (back no))` states each
+  const tented = (node: Node | undefined, side: string): boolean | undefined => {
+    if (!node) return undefined;
+    const stated = str(childByTag(node, side));
+    if (stated === "yes" || stated === "no") return stated === "yes";
+    return node.some(isList) ? undefined : node.includes(side);
+  };
+  // a board that states no tenting is plotted with its vias covered
+  const boardTented = (side: string): boolean => tented(childByTag(setup, "tenting"), side) ?? true;
+  for (const item of childrenByTag(root, "via")) {
+    const kind = item.find((w) => w === "blind" || w === "micro");
+    const named = (childByTag(item, "layers") ?? []).slice(1).filter((l) => typeof l === "string");
+    const [from, to] = [all.copper.indexOf(named[0]), all.copper.indexOf(named[1])];
+    if (from < 0 || to < 0) {
+      leftOut.vias++;
+      continue;
     }
+    const span = all.copper.slice(Math.min(from, to), Math.max(from, to) + 1);
+    const net = netOf(childByTag(item, "net")) ?? "";
+    const at = xy(childByTag(item, "at"));
+    // the size on each layer: the via's own, or the one its `padstack` states for that layer
+    const stated = childByTag(item, "padstack");
+    const mode = str(childByTag(stated, "mode"));
+    const own = num(childByTag(item, "size")) ?? 0;
+    const sizeOn = (canonical: string): number => {
+      const key =
+        mode === "custom"
+          ? canonical
+          : canonical === span.at(-1)
+            ? "B.Cu"
+            : canonical === span[0]
+              ? ""
+              : "Inner";
+      const entry = childrenByTag(stated, "layer").find((l) => str(l, 1) === key);
+      return num(childByTag(entry, "size")) ?? own;
+    };
+    // `remove_unused_layers`: a pad stays where a track ends on the via or a zone connects to it,
+    // and on the two end layers where `keep_end_layers` says so
+    // a via on no net keeps every pad
+    const removes = net !== "" && str(childByTag(item, "remove_unused_layers")) === "yes";
+    const keepsEnds = str(childByTag(item, "keep_end_layers")) === "yes";
+    const zoneLayers = new Set((childByTag(item, "zone_layer_connections") ?? []).slice(1));
+    const pads: BoardPadstack["pads"] = {};
+    span.forEach((canonical, i) => {
+      const layer = docName(canonical);
+      const end = i === 0 || i === span.length - 1;
+      if (
+        removes &&
+        !(end && keepsEnds) &&
+        !zoneLayers.has(canonical) &&
+        !trackEnds.get(layer)?.has(spot(at))
+      )
+        return;
+      const size = sizeOn(canonical);
+      if (size > 0) pads[layer] = { shape: "circle", width: um(size) };
+    });
+    // The mask is open over a via on a side that is not tented: the via's own `tenting` says so,
+    // else the board's. The opening is the via's pad on that side, wider by the board's margin.
+    span.forEach((canonical, i) => {
+      if (i !== 0 && i !== span.length - 1) return;
+      const side =
+        canonical === all.copper[0] ? "front" : canonical === all.copper.at(-1) ? "back" : "";
+      const mask = side === "front" ? "F.Mask" : "B.Mask";
+      if (!side || !all.nameOf.has(mask)) return;
+      if (tented(childByTag(item, "tenting"), side) ?? boardTented(side)) return;
+      const size = sizeOn(canonical) + 2 * board.mask;
+      if (size > 0) pads[docName(mask)] = { shape: "circle", width: um(size) };
+    });
+    const drill =
+      num(childByTag(item, "drill")) ??
+      (kind === "micro" ? undefined : (classDrill.get(net) ?? defaultDrill));
+    if (drill === undefined) leftOut.viaDrills++;
+    if (net) nets[net] ??= {};
+    ((copper[net] ??= {}).vias ??= []).push({
+      x: at[0],
+      y: at[1],
+      padstack: padstackName({ ...(drill ? { drill: um(drill) } : {}), pads }),
+    });
+  }
+
+  // A zone's copper is its stored fill. A board older than KiCad 6 whose zone does not say
+  // `filled_areas_thickness no` stores the fill without the stroke of its outline: the copper is
+  // the polygon plus its outline drawn with a round pen of the zone's minimum width.
+  const stamp = Number(str(childByTag(root, "version")) ?? 0);
+  for (const zone of childrenByTag(root, "zone")) {
+    const conductors = copperOf(zone);
+    const fill = childByTag(zone, "fill");
+    const stroked =
+      stamp < 20211014 && str(childByTag(fill, "filled_areas_thickness")) !== "no"
+        ? um(num(childByTag(zone, "min_thickness")) ?? 0)
+        : 0;
+    if (childByTag(zone, "fill_segments")) leftOut.fillSegments++;
+    for (const filled of childrenByTag(zone, "filled_polygon")) {
+      const layer = copperLayer(filled) ?? copperLayer(zone);
+      const pts = childByTag(filled, "pts");
+      const points = childrenByTag(pts, "xy").map((q): BoardPoint => xy(q));
+      if (!layer || points.length < 3 || childrenByTag(pts, "arc").length) {
+        leftOut.fills++;
+        continue;
+      }
+      // a fill on a mask or paste layer is an opening of that layer, a figure drawn on it
+      if (!copperNames.has(layer)) {
+        (fillsDrawn[layer] ??= []).push({ points });
+        continue;
+      }
+      (conductors.pours ??= []).push({ layer, points });
+      if (stroked > 0)
+        (conductors.tracks ??= []).push({ layer, width: stroked, points: [...points, points[0]] });
+    }
+  }
+  for (const net of Object.keys(copper)) if (!Object.keys(copper[net]).length) delete copper[net];
 
   // the outline: every closed ring an area, a ring inside another its void
   const { rings, open } = chain(outline);
@@ -920,6 +1143,7 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
     })),
   ];
   if (edgeItems.length && all.nameOf.has(EDGE)) drawings[all.nameOf.get(EDGE)!] = edgeItems;
+  for (const [layer, items] of Object.entries(fillsDrawn)) (drawings[layer] ??= []).push(...items);
 
   return {
     board: {
@@ -928,6 +1152,7 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
       components,
       ...(Object.keys(footprints).length ? { footprints } : {}),
       ...(Object.keys(padstacks).length ? { padstacks } : {}),
+      ...(Object.keys(copper).length ? { copper } : {}),
       ...(Object.keys(drawings).length ? { drawings } : {}),
     },
     formatVersion: str(childByTag(root, "version")),

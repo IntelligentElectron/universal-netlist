@@ -132,6 +132,76 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
     expect(pins(board("VDD", "Pin_2"))?.["2"].name).toBe("Pin_2");
   });
 
+  it("states tracks, arcs, vias and zone fills under their nets", () => {
+    const { board } = read(MAKE);
+    const all = Object.values(board.copper ?? {});
+    expect(all.flatMap((n) => n.tracks ?? []).length).toBe(706);
+    expect(all.flatMap((n) => n.vias ?? []).length).toBe(103);
+    expect(all.flatMap((n) => n.pours ?? []).length).toBe(59);
+    // every net with copper is a net of the board
+    for (const net of Object.keys(board.copper ?? {}))
+      if (net) expect(board.nets[net], net).toBeDefined();
+  });
+
+  const tiny = (items: string, version = 20240108) =>
+    `(kicad_pcb (version ${version}) (layers (0 "F.Cu" signal) (1 "In1.Cu" signal) (2 "In2.Cu" signal)
+      (31 "B.Cu" signal) (39 "F.Mask" user) (38 "B.Mask" user))
+      (setup (pad_to_mask_clearance 0.05)) (net 1 "A") (net 2 "B")
+      (net_class Default "" (via_drill 0.4) (add_net "A")) (net_class Power "" (via_drill 0.8) (add_net "B"))
+      ${items})`;
+  const stacks = (text: string) => {
+    const doc = readKicadDocument(text, "t.kicad_pcb");
+    if (typeof doc === "string") throw new Error(doc);
+    const vias = Object.values(doc.board.copper ?? {}).flatMap((n) => n.vias ?? []);
+    return { doc, stacks: vias.map((v) => doc.board.padstacks![v.padstack]) };
+  };
+
+  it("gives a via with no drill the via drill of its net's class", () => {
+    const { stacks: s } = stacks(
+      tiny(`(via (at 1 1) (size 0.8) (layers "F.Cu" "B.Cu") (net 2))
+            (via (at 2 1) (size 0.8) (drill 0.3) (layers "F.Cu" "B.Cu") (net 2))
+            (via micro (at 3 1) (size 0.3) (layers "F.Cu" "In1.Cu") (net 1))`)
+    );
+    expect(s.map((p) => p.drill)).toEqual([800, 300, undefined]);
+    expect(Object.keys(s[2].pads)).toEqual(["F.Cu", "In1.Cu"]);
+  });
+
+  it("removes a via's unused pads only where the via is on a net", () => {
+    const via = (net: number) =>
+      `(via (at 1 1) (size 0.8) (drill 0.3) (layers "F.Cu" "B.Cu") (remove_unused_layers yes)
+        (keep_end_layers yes) (zone_layer_connections "In2.Cu") (net ${net})
+        (padstack (mode front_inner_back) (layer "Inner" (size 0.5)) (layer "B.Cu" (size 1))))`;
+    const { stacks: s } = stacks(tiny(via(1) + via(0)));
+    expect(s[0].pads).toEqual({
+      "F.Cu": { shape: "circle", width: 800 },
+      "In2.Cu": { shape: "circle", width: 500 },
+      "B.Cu": { shape: "circle", width: 1000 },
+    });
+    expect(Object.keys(s[1].pads)).toEqual(["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"]);
+  });
+
+  it("opens the mask over a via on a side that is not tented", () => {
+    const { stacks: s } = stacks(
+      tiny(`(via (at 1 1) (size 0.8) (drill 0.3) (layers "F.Cu" "B.Cu") (net 1) (tenting (front no) (back yes)))
+            (via (at 2 1) (size 0.8) (drill 0.3) (layers "F.Cu" "B.Cu") (net 1))`)
+    );
+    expect(s[0].pads["F.Mask"]).toEqual({ shape: "circle", width: 900 });
+    expect(s[0].pads["B.Mask"]).toBeUndefined();
+    expect(s[1].pads["F.Mask"]).toBeUndefined();
+  });
+
+  it("strokes a stored fill by the zone's minimum width on a board older than KiCad 6", () => {
+    const zone = `(zone (net 1) (net_name "A") (layer "F.Cu") (min_thickness 0.25)
+      (filled_polygon (pts (xy 0 0) (xy 10 0) (xy 10 10))))`;
+    const tracks = (version: number) =>
+      stacks(tiny(zone, version)).doc.board.copper!.A.tracks?.map((t) => [
+        t.width,
+        t.points.length,
+      ]);
+    expect(tracks(20171130)).toEqual([[250, 4]]);
+    expect(tracks(20240108)).toBeUndefined();
+  });
+
   it("lists the copper layers top to bottom where the file has no stackup", () => {
     const { layers } = read(KICAD4).board;
     expect(layers.filter((l) => l.type === "copper").map((l) => l.name)).toEqual(["F.Cu", "B.Cu"]);

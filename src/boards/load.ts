@@ -326,7 +326,12 @@ const KICAD_RULES_NOTE = "The design rules of this board are not read yet.";
 /** What is read of a KiCad board so far, and what this board holds that the document does not state. */
 export const kicadNote = (leftOut: KicadLeftOut): string => {
   const parts = [
-    leftOut.copper && plural(leftOut.copper, "track, via or zone", "tracks, vias and zones"),
+    leftOut.vias && plural(leftOut.vias, "via", "vias") + " between layers the board does not have",
+    leftOut.fills && plural(leftOut.fills, "zone fill", "zone fills") + " this reader cannot state",
+    leftOut.fillSegments &&
+      plural(leftOut.fillSegments, "zone", "zones") + " whose fill is stored as lines",
+    leftOut.viaDrills &&
+      plural(leftOut.viaDrills, "via", "vias") + " whose hole size the file does not state",
     leftOut.outlineCurves &&
       plural(leftOut.outlineCurves, "curve", "curves") + " of the board outline",
     leftOut.customPads &&
@@ -339,8 +344,11 @@ export const kicadNote = (leftOut: KicadLeftOut): string => {
         "mask or paste openings of polygon pads"
       ) + " whose size this reader cannot state",
     leftOut.padstackPads &&
-      plural(leftOut.padstackPads, "pad", "pads") +
-        " with a figure of its own on each layer, stated by its first figure",
+      plural(
+        leftOut.padstackPads,
+        "figure a pad states for one layer",
+        "figures pads state for one layer"
+      ) + " drawn as a trapezoid, chamfered or custom shape, stated by the pad's own figure",
     leftOut.unnamedPins &&
       plural(
         leftOut.unnamedPins,
@@ -349,7 +357,7 @@ export const kicadNote = (leftOut: KicadLeftOut): string => {
       ),
   ].filter(Boolean);
   return (
-    "Read from this board: its layers, stackup and outline, its components with their pins, its nets, footprints and padstacks. Its tracks, vias, zones, drawings and rules are not read yet." +
+    "Read from this board: its layers, stackup and outline, its components with their pins, its nets, footprints and padstacks, its tracks, vias and zone fills. Its drawings and rules are not read yet." +
     (parts.length ? ` Left out of this board: ${parts.join("; ")}.` : "") +
     (leftOut.openOutlines
       ? ` ${plural(leftOut.openOutlines, "line of the outline closes", "lines of the outline close")} no shape and ${leftOut.openOutlines === 1 ? "is" : "are"} stated as drawn.`

@@ -12,7 +12,7 @@ miss the files that write the token alone on a line.
 | Layers and stackup (section 3, Layers)                 | Read.                                                          |
 | Outline (section 3, Outline)                           | Read, except curves and polygons with arcs, which are counted. |
 | Components, nets, footprints and padstacks (section 3) | Read. Pads with a figure per layer are stated by their first.  |
-| Copper: tracks, vias, zones (section 4)                | Measured, not read yet.                                        |
+| Copper: tracks, vias, zones (section 4)                | Read. Graphics drawn on copper layers are not.                 |
 | Mask, paste, drawings and texts (sections 3 and 5)     | Measured, not read yet.                                        |
 | Rules                                                  | Not measured yet.                                              |
 
@@ -123,7 +123,10 @@ The exact stamp of each change is to be read off the corpus in the sweep.
   functions: on 2 boards every pad has the second form (326 pads), and with the number taken off all 294 names the
   netlist has equal the board's; on the other 9 the name alone equals the netlist's on 5,429 of 5,443 pins, the 14
   being one part whose symbol was edited after the board was last updated. The reader takes the number off on a board
-  where every pad's function ends in it. Open: what writes each form.
+  where every pad's function ends in it. kicad-cli 10 writes the second form for every pin of its netlist (7,779 of
+  7,779 pin functions in 19 netlists), so a board carries it once KiCad 10 has updated it from its schematic. The
+  file's version stamp does not tell the two apart: of the three fixture boards with stamp 20260206, two have the
+  second form and one the first. No fact in the file names the form; open: a board updated in part.
 - The reader states a pin's name where it is not the pad's number or `~`, its type, and `noConnect` for the suffix. X:
   the type equals the netlist's on all 10,054 pins the netlist has.
 - A net named in the board with `/` inside a name writes it `{slash}`, as kicad-cli's netlist does (4 fixture boards).
@@ -216,9 +219,32 @@ The exact stamp of each change is to be read off the corpus in the sweep.
   `net_class`. X: on six boards whose classes state different drills, 50 of 50 such vias on a net of another class
   have a hole of that class's drill in kicad-cli's drill file, and 265 of 265 on a Default net the Default class's.
   The board's `setup` `via_drill` equals the Default class's on all of them. A micro via without a drill: open.
-- Four vias of one KiCad 10 fixture have a `padstack` with a size per layer or `remove_unused_layers`: 14 of their
-  flashes have another size and 5 inner layers have none. The rule is to be measured on that board.
-- 12 segments of the same fixture name `layers` and a `solder_mask_margin` (a track with a mask opening): open.
+- A via's `padstack` states a size per layer: in the mode `front_inner_back` the via's own `size` is the front
+  layer's, the entry `Inner` the inner layers' and the entry `B.Cu` the back's; in the mode `custom` each entry names
+  its layer. F: the 3 such vias of one KiCad 10 fixture, on all 8 copper films.
+- A via with `remove_unused_layers yes` has a pad on a layer where a track ends on it or that its
+  `zone_layer_connections` names, and on its two end layers with `keep_end_layers yes`. F: one via on a net, with
+  pads on the front, the back and the one inner layer its zone connection names, and none on the 5 others. A via
+  on no net keeps every pad: one via, 6 inner flashes. Both on one fixture; a pad kept by a track end is unproven.
+- A pad's `padstack` states a figure for the inner layers or the back in the same way. F: one pad whose inner layers
+  are an oval, equal on 6 films. Its back layer states a trapezoid, which the reader counts and states by the pad's
+  own figure (1,177 pixels of that film).
+- A segment or arc may name `layers`, its copper layer and a mask layer, with a `solder_mask_margin`: the mask is
+  open along the track, wider by the margin on each side. F: 12 segments of one fixture, equal on the copper and the
+  mask film.
+- The mask is open over a via on a side that is not tented. The via's own `(tenting (front ..) (back ..))` decides,
+  else the board's in `setup`, written `(tenting front back)` for the tented sides or with `yes` and `no` a side. The
+  opening is the via's pad wider by the board's mask margin. F: 98 vias of one fixture whose board says no on both
+  sides, and one via that says so itself on a tented board; on the other boards, 4 whose setup says tented and 9 that state none, no via has an opening on film. A board that states none is plotted by kicad-cli 10 with its vias
+  covered; what its own era's plot option did is open.
+- Corpus: `(tenting front back)` 5,284 boards, `(tenting none)` 54, one side alone 13, the form with `yes` and `no`
+  495; `remove_unused_layers yes` 263 boards; `filled_areas_thickness no` 14,968 boards. A board older than KiCad 6
+  whose zones say `filled_areas_thickness no` is read with its fills as stored, with no stroke: no fixture has one,
+  open.
+- A zone fill on a mask or paste layer is an opening of that layer (46 fills of one fixture, equal on its paste
+  films). The reader states it as a figure drawn on the layer.
+- Film check of this reader, both ways, 25 µm a pixel: 34,958 segments, 5,935 arcs, 8,242 vias and 2,039 fills on
+  68 copper films. 58 films equal to the pixel; no film lacks a pixel of the document; the 10 others hold graphics drawn on copper (9 films) and the trapezoid above (1), which the reader does not state yet.
 - Teardrops, hatched fills (402 boards) and fills stored as segments (12 boards, no fixture): not measured yet.
 
 ## 5. Text
@@ -260,7 +286,8 @@ KiCad 4 to KiCad 10.
 
 1. A real board with a hole offset on a pad turned inside its footprint (the rule is specimen-only).
 2. A paste ratio stated by a pad or a footprint; mask and paste of polygon pads; a via's mask opening (tenting).
-3. Via padstacks and unused layer removal, as plotted (4 vias on one fixture); a micro via with no `drill`.
+3. A via pad kept by a track end under unused layer removal; a pad's trapezoid, chamfered or custom figure for one
+   layer; a micro via with no `drill`; via openings of a board that states no tenting, as its own era plotted them.
 4. The stamp at which each syntax change of section 2 happened.
 5. Stored zone fill of KiCad 4 and 5 boards, with no film of the era that matches a board.
 6. Text markup, tabs, text boxes, knockout, dimensions, characters past ASCII.
