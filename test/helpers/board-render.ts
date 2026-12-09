@@ -183,6 +183,9 @@ export interface FilmOptions {
   texts?: Raster;
 }
 
+/** A straight line as a film draws it: its two ends and its width, in micrometres. */
+export type Draw = readonly [XY, XY, number];
+
 /**
  * What a film draws, as the Gerber header names it: `ETCH/TOP`, `PIN/TOP`, `VIA CLASS/TOP`,
  * `BOARD GEOMETRY/OUTLINE`. `PLANE/<layer>` is the film of a negative layer.
@@ -192,21 +195,26 @@ export const drawFilm = (
   filmLayers: readonly string[],
   target: Raster,
   options: FilmOptions
-): { texts: number; undrawn: string[] } => {
+): { texts: number; undrawn: string[]; textStrokes: Draw[] } => {
   // what the figures below draw on: the film, or for a while a sheet of its size
   let raster = target;
   const step = raster.pixel / 4;
   const copper = new Set(board.layers.filter((l) => l.type === "copper").map((l) => l.name));
   const opposite = new Map(board.layers.map((l) => [l.name, l.opposite]));
   const undrawn: string[] = [];
+  /** Every line of every text drawn, on the picture or off it. */
+  const textStrokes: Draw[] = [];
   let texts = 0;
 
-  const line = (points: readonly BoardPoint[], width: number) => {
+  const line = (points: readonly BoardPoint[], width: number, into?: Draw[]) => {
     const path = flatten(points, false, step);
     const w = width || options.undefinedLineWidth;
     // a film whose undefined line width is 0 leaves lines of no width out
     if (!w) return;
-    for (let k = 0; k + 1 < path.length; k++) raster.stroke(path[k], path[k + 1], w, 1);
+    for (let k = 0; k + 1 < path.length; k++) {
+      raster.stroke(path[k], path[k + 1], w, 1);
+      into?.push([path[k], path[k + 1], w]);
+    }
     if (path.length === 1) raster.stroke(path[0], path[0], w, 1);
   };
   const area = (points: readonly BoardPoint[], voids: ReadonlyArray<readonly BoardPoint[]> = []) =>
@@ -221,7 +229,7 @@ export const drawFilm = (
       // a text that states its strokes is drawn, and compared like any line
       if (drawn.shapes) {
         for (const shape of drawn.shapes)
-          if ("width" in shape) line(shape.points, shape.width);
+          if ("width" in shape) line(shape.points, shape.width, textStrokes);
           else area(shape.points, shape.voids);
         return;
       }
@@ -464,7 +472,7 @@ export const drawFilm = (
           if (placed.layer === layer) figure(placed.figure);
     }
   }
-  return { texts, undrawn };
+  return { texts, undrawn, textStrokes };
 };
 
 // =============================================================================
@@ -487,6 +495,8 @@ export interface GerberFilm {
   undefinedLineWidth: number;
   /** What the file uses that this reader does not draw. */
   unsupported: string[];
+  /** Every line the file draws with a round aperture, on the picture or off it. */
+  draws: Draw[];
 }
 
 const header = (text: string, key: string) =>
@@ -506,6 +516,7 @@ export const drawGerber = (text: string, raster?: Raster): GerberFilm => {
     // the header states it in mils or millimetres, as the film's unit
     undefinedLineWidth: Number(header(head, "UndefLineWidth")) * (inch ? 25.4 : 1000),
     unsupported: [],
+    draws: [],
   };
   if (!raster) return film;
 
@@ -749,6 +760,7 @@ export const drawGerber = (text: string, raster?: Raster): GerberFilm => {
         let from: XY = [x, y];
         for (const point of points) {
           raster.stroke(from, point, aperture.size[0], dark);
+          if (dark) film.draws.push([from, point, aperture.size[0]]);
           from = point;
         }
       }
@@ -794,4 +806,34 @@ export const compare = (a: Raster, b: Raster, reach: number, ignore?: Raster): D
       if (pb && !near(a.data, i, j)) out.onlySecond++;
     }
   return out;
+};
+
+/**
+ * The lines of `wanted` that are not among `draws`: a line is found when a draw has both its
+ * ends within `reach` micrometres of the line's, either way round, and its width within `reach`.
+ */
+export const missingDraws = (
+  wanted: readonly Draw[],
+  draws: readonly Draw[],
+  reach: number
+): Draw[] => {
+  const cell = (v: number) => Math.round(v / reach);
+  const index = new Map<string, Draw[]>();
+  for (const draw of draws)
+    for (const end of [draw[0], draw[1]]) {
+      const key = `${cell(end[0])},${cell(end[1])}`;
+      if (!index.get(key)?.push(draw)) index.set(key, [draw]);
+    }
+  const close = (p: XY, q: XY) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= reach;
+  return wanted.filter(([a, b, width]) => {
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++)
+        for (const [p, q, w] of index.get(`${cell(a[0]) + dx},${cell(a[1]) + dy}`) ?? [])
+          if (
+            Math.abs(w - width) <= reach &&
+            ((close(a, p) && close(b, q)) || (close(a, q) && close(b, p)))
+          )
+            return false;
+    return true;
+  });
 };

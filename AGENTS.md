@@ -29,7 +29,8 @@ after a vendor or a file format.
 
 `test/integration/board-render.test.ts` draws each film of the fixture boards that ship
 Gerbers from the document and compares it, pixel by pixel, with the Gerber file
-(`test/helpers/board-render.ts`). It is the instrument for any change to what the Allegro
+(`test/helpers/board-render.ts`). On an Allegro board it also looks up each line of each
+text among the lines the film's file draws, which covers the texts outside the picture. It is the instrument for any change to what the Allegro
 or the Altium reader states about copper, pads and drawings; `docs/cadence-brd-format.md`
 §24.8 and `docs/altium-pcbdoc-format.md` §10 and §14 to §16 have the results and the gaps.
 

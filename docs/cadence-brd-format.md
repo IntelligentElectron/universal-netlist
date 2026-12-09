@@ -3548,20 +3548,20 @@ Glyph shapes are not in the board file. Allegro draws every text with one stroke
 
 ### 7.8.3 Evidence
 
-Every text that lies on a layer a film draws was compared with the film, stroke by stroke: each stroke the table gives, placed by the rule above, must have a draw of the film with both ends within 6 µm.
+Every text that lies on a layer a film draws is compared with the film, stroke by stroke: each line the table gives, placed by the rule above, must be a line the film's file draws, both ends within 2 µm and of the same width. `test/integration/board-render.test.ts` does this on every run, for texts on the board and off it, in copper and on drawing layers.
 
-| Board | Allegro | Text-on-film pairs | Strokes expected | Strokes not on the film |
+| Board | Allegro | Text-on-film pairs | Lines expected | Lines not on the film |
 | --- | --- | --- | --- | --- |
-| `BeagleBone-Black` | 17.2 | 804 | 93,431 | 0 |
-| `BeagleBoard-xM` | 16.4 | 1,165 | 62,278 | 0 |
-| `CutiePi` | 16.6 | 515 | 29,812 | 0 |
+| `BeagleBone-Black` | 17.2 | 817 | 94,099 | 0 |
+| `BeagleBoard-xM` | 16.4 | 1,178 | 63,014 | 0 |
+| `CutiePi` | 16.6 | 515 | 29,808 | 0 |
 | `LAUNCHXL-CC1310` | 16.6 | 316 | 15,034 | 0 |
-| CC13xx evaluation module | 16.6 | 79 | 4,811 | 0 |
+| CC13xx evaluation module | 16.6 | 84 | 4,966 | 0 |
 
-- 2,879 pairs, 205,366 strokes, none missing. One more text on a film holds `[` and `]` and is not drawn.
-- The films show 83 characters in 2,731 distinct texts: 44 on all five boards, 73 on two or more. Eight are on one board only: `?`, `=` (`BeagleBone-Black`), `q`, `z` (`CutiePi`), `<`, `>`, `;` (`LAUNCHXL-CC1310`) and `'` (`BeagleBoard-xM`).
+- 2,910 pairs on 42 films, 206,921 lines, none missing. Within 1 µm, 131 of them on three films are not found: a film states its coordinates to its own last digit. One more text on a film holds `[` and `]` and is not drawn.
+- The films show 83 characters in 2,756 texts, a text on several films counted once: 44 on all five boards, 73 on two or more. Eight are on one board only: `?`, `=` (`BeagleBone-Black`), `q`, `z` (`CutiePi`), `<`, `>`, `;` (`LAUNCHXL-CC1310`) and `'` (`BeagleBoard-xM`).
 - The same glyphs serve 16.4, 16.6 and 17.2: no character has a second form on another board or release.
-- `test/integration/board-render.test.ts` draws every text from these strokes and compares the picture with the film (§24.8).
+- The same test draws every text from these strokes and compares the picture with the film (§24.8).
 
 **Open:**
 
@@ -10242,7 +10242,7 @@ How the reader states an Allegro board in the terms of the [Universal Board sche
 
 - A line is a stroked path with the width of its first segment. A solid shape or filled rectangle is an area with its voids. A shape or rectangle that is not solid is a stroked path along its outline.
 - On an `outline` layer every closed figure is an area: a board edge drawn as separate lines is joined end to end first. Pieces that do not close stay lines.
-- A text states its block's character height, width and spacing and its photoplot width as `lineWidth` (§7.7). `shapes` is the lines that draw it, from the stroke font of §7.8, each `lineWidth` wide. A text holding a character the table lacks has no `shapes`, never a part of them. A text of a block whose photoplot width is 0 states `lineWidth` 0 and strokes of width 0, as the file does: the width such a text is plotted with is a setting of each film, not of the board, and only the film comparison of §24.8 takes it, from the film's header (8,908 of the 205,366 strokes compared there).
+- A text states its block's character height, width and spacing and its photoplot width as `lineWidth` (§7.7). `shapes` is the lines that draw it, from the stroke font of §7.8, each `lineWidth` wide. A text holding a character the table lacks has no `shapes`, never a part of them. A text of a block whose photoplot width is 0 states `lineWidth` 0 and strokes of width 0, as the file does: the width such a text is plotted with is a setting of each film, not of the board, and only the film comparison of §24.8 takes it, from the film's header (8,908 of the 206,921 lines compared there).
 
 ## 24.7 Rules
 
@@ -10287,8 +10287,8 @@ Five fixture boards ship the Gerber films Allegro plotted from them: `BeagleBone
 
 **Layers a film lists that the document has no layer for.** The document lists only layers something is drawn on (§24.2). On films that agree: `BOARD GEOMETRY/PLATING_BAR` (`BeagleBone-Black`, `BeagleBoard-xM`), `DRC ERROR CLASS/LYR2-GND`, `LYR3-SIG` and `LYR4-SIG` (`BeagleBoard-xM`), `DEVICE TYPE/SILKSCREEN_TOP` and `DRAWING FORMAT/ANTENNA_GROUND` (`LAUNCHXL-CC1310`), `BOARD GEOMETRY/SOLDERMASK_*` and `PACKAGE GEOMETRY/SOLDERMASK_*` (`CutiePi`). On a drill drawing, where what the layer holds is not told apart from the gap: `MANUFACTURING/NCLEGEND-1-2` (evaluation module).
 
-**Text is drawn.** A text is drawn from its `shapes` (§7.8) and compared like any line. With the texts drawn, the same 63 films have no differing pixel either way, the 16 silkscreen and assembly films included; before, a box around every text was ignored, up to 82% of what such a film draws. Of the pixels the two pictures fill, 2,457,930 lie on a drawn text, and none of them differs. The picture ends 1 mm outside the board outline, so a note beyond it is not in the comparison; the stroke-by-stroke comparison of §7.8.3 covers every text on a film's layers. One text on a film has no `shapes` (`[XX]` on the drill drawing of `CutiePi`), and a box around it is still ignored. Texts per board: `BeagleBoard-xM` 7,394, `BeagleBone-Black` 4,548, `CutiePi` 2,662, `LAUNCHXL-CC1310` 1,763, the evaluation module 457.
+**Text is drawn.** A text is drawn from its `shapes` (§7.8) and compared like any line. With the texts drawn, the same 63 films have no differing pixel either way, the 16 silkscreen and assembly films included; before, a box around every text was ignored, up to 82% of what such a film draws. Of the pixels the two pictures fill, 2,457,930 lie on a drawn text, and none of them differs. The picture ends 1 mm outside the board outline, so a note beyond it is not in the picture. The test therefore also looks up each line of each text among the lines the film's file draws, wherever it lies (§7.8.3): 206,921 lines on 42 films, 141,011 of them with an end off the picture, and every one is a draw of its film, both ends within 2 µm and of the same width. One text on a film has no `shapes` (`[XX]` on the drill drawing of `CutiePi`), and a box around it is still ignored. Texts per board: `BeagleBoard-xM` 7,394, `BeagleBone-Black` 4,548, `CutiePi` 2,662, `LAUNCHXL-CC1310` 1,763, the evaluation module 457.
 
-**Texts of definitions are not stated.** A text record owned by a symbol definition, or by a pad no placement holds, is a template and not an object of the board (§7.5), and no film draws one. Text records per board, all of them and those of placed objects: `BeagleBoard-xM` 9,126 and 7,394, `BeagleBone-Black` 5,510 and 4,548, `CutiePi` 3,560 and 2,662, `LAUNCHXL-CC1310` 2,385 and 1,763, the evaluation module 635 and 457, `reComputer Industrial J201` 8,145 and 6,883, `reComputer J202` 5,959 and 5,014, `reComputer J401` 6,194 and 5,265, `reServer Industrial J401` 10,519 and 9,086, `reServer J2032` 6,086 and 5,126, `dune-gps-interface-board` 6,148 and 5,457. Every stated text on a film's layers has strokes at its place on the film: 2,885 of 2,885. On the drill film of `CutiePi` 171 of the 172 notes of `BOARD GEOMETRY/DIMENSION` are drawn stroke for stroke where the document states them; the last holds `[` and `]`.
+**Texts of definitions are not stated.** A text record owned by a symbol definition, or by a pad no placement holds, is a template and not an object of the board (§7.5), and no film draws one. Text records per board, all of them and those of placed objects: `BeagleBoard-xM` 9,126 and 7,394, `BeagleBone-Black` 5,510 and 4,548, `CutiePi` 3,560 and 2,662, `LAUNCHXL-CC1310` 2,385 and 1,763, the evaluation module 635 and 457, `reComputer Industrial J201` 8,145 and 6,883, `reComputer J202` 5,959 and 5,014, `reComputer J401` 6,194 and 5,265, `reServer Industrial J401` 10,519 and 9,086, `reServer J2032` 6,086 and 5,126, `dune-gps-interface-board` 6,148 and 5,457. Every stated text on a film's layers has strokes at its place on the film: 2,911 of 2,911. On the drill film of `CutiePi` 171 of the 172 notes of `BOARD GEOMETRY/DIMENSION` are drawn stroke for stroke where the document states them; the last holds `[` and `]`.
 
 **Not covered.** The five Jetson carrier boards and `dune-gps-interface-board` ship no films.

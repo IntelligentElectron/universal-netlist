@@ -538,7 +538,7 @@ describe.skipIf(!existsSync(FULL_CONTAINER_BRD))("a group whose member container
       offset: 300,
     })) as BoardRulesSection;
     expect(past).toMatchObject({ count: 287, entries: {} });
-    expect(past.notes).toEqual(["offset 300 is past the last of 287 nets entries."]);
+    expect(past.notes).toEqual(["nets has 287 entries, and offset 300 is past the last."]);
   });
 
   it("reads the member in the container's last slot from the container itself", async () => {

@@ -50,7 +50,9 @@ describe("pageField", () => {
   it("says when the offset is past the end", () => {
     const page = pageField(circuit(10), "components_by_mpn", 50, 60) as AggregatedCircuitResult;
     expect(page.components_by_mpn).toEqual([]);
-    expect(page.notes?.[0]).toContain("past the last of 10");
+    expect(page.notes).toEqual([
+      "components_by_mpn has 10 entries, and offset 60 is past the last.",
+    ]);
   });
 
   it("keeps only the component notes and net name warnings for what is on the page", () => {
