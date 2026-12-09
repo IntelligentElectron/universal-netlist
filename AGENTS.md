@@ -22,7 +22,7 @@ its outline, from the board step's profile, its nets, components, footprints and
 the net data (`odbpp/eda.ts`), and each layer's copper, holes and drawings under their nets
 (`odbpp/features.ts` reads a features file, `odbpp/symbols.ts` the standard symbols,
 `odbpp/figures.ts` states them in the document, `odbpp/rout.ts` the slots and cutouts of a rout
-layer, `odbpp/plane.ts` the copper a negative layer leaves, `odbpp/stackup.ts` the thickness
+layer, `odbpp/stackup.ts` the thickness
 and material a layer's attributes state). `odbpp/job.ts` opens a job from a folder or
 from a `.zip`, `.tgz` or `.tar` archive (`odbpp/archive.ts`), and reads a file stored compressed
 (`odbpp/lzw.ts`). A job is the one board that may be a folder: `load.ts` and `discovery.ts` ask
@@ -30,6 +30,7 @@ from a `.zip`, `.tgz` or `.tar` archive (`odbpp/archive.ts`), and reads a file s
 `allegro/glyphs.ts` is Allegro's stroke font, the lines that draw a text, measured from the
 films the fixture boards ship with (`docs/cadence-brd-format.md` §7.8); `altium/glyphs.ts` is
 Altium's Default stroke font, measured the same way (`docs/altium-pcbdoc-format.md` §16).
+`plane.ts` is the copper a plane's layer leaves, for the Altium and the ODB++ reader;
 `placement.ts` is the schema's placement rule, `naming.ts` the names a reader gives where a
 file gives none, `measure.ts` and `view.ts` the lengths, areas and placed pads the tools
 compute from a document. `model.ts` is the Allegro reader's own older model, used inside

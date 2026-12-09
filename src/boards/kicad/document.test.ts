@@ -222,6 +222,17 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
     ]);
   });
 
+  it("pairs every copper layer with the one that takes its place when the board is turned over", () => {
+    const board = boards.find((b) => b.endsWith("IR_Thermometer.kicad_pcb"))!;
+    const copper = read(board).board.layers.filter((l) => l.type === "copper");
+    expect(copper.map((l) => [l.name, l.opposite])).toEqual([
+      ["F.Cu", "B.Cu"],
+      ["3V0.Cu", "GND.Cu"],
+      ["GND.Cu", "3V0.Cu"],
+      ["B.Cu", "F.Cu"],
+    ]);
+  });
+
   it("names a layer as the designer named it, and pairs the two sides", () => {
     const { layers } = read(SYNTH).board;
     expect(layers.find((l) => l.name === "F.Silkscreen")).toEqual({

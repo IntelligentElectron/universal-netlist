@@ -90,7 +90,7 @@ place in the stackup, and layers that are only drawn on.
 | `use` | `power`, `mixed` or `jumper` on a copper layer whose file labels it so. It is the designer's label for what the layer carries, and it says nothing of how the layer is drawn: a `power` layer may be routed like any other. Absent on a layer labelled `signal` and where the file has no such label. |
 | `negative` | `true` on a copper layer drawn in the negative: the figures on it are copper removed. |
 | `unconnectedPads` | `false` on a copper layer that is drawn without its unconnected pads, by the test below. Absent on a layer whose file does not say its pads are left out. |
-| `opposite` | The layer's counterpart on the other side of the board, when it has one. |
+| `opposite` | The layer's counterpart on the other side of the board, when it has one: the layer that takes its place when the board is turned over. A copper layer's is the copper layer as far from the bottom as it is from the top, so an inner layer has one too; the middle layer of an odd number has none. |
 
 A physical layer that is neither copper nor mask (a flex coverlay, an adhesive, a
 stiffener) is a `dielectric` with its `material`. A drawing layer's purpose (assembly,

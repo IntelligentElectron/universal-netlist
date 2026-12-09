@@ -20,7 +20,7 @@ import {
   type PlacedStack,
   withoutQuarterTurn,
 } from "./figures.js";
-import { inArea, planeCopper } from "./plane.js";
+import { inArea, planeCopper } from "../plane.js";
 import { readRout, type Rout } from "./rout.js";
 import { layerStackup } from "./stackup.js";
 import type { Area } from "./symbols.js";

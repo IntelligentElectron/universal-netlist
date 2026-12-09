@@ -8,7 +8,7 @@ import { nodeFileReader } from "../../parsers/context.js";
 import { loadBoard } from "../load.js";
 import { ringArea } from "../measure.js";
 import type { BoardPoint } from "../universal-board.js";
-import { inArea, planeCopper } from "./plane.js";
+import { inArea, planeCopper } from "../plane.js";
 import { layerStackup } from "./stackup.js";
 
 const ODB = path.resolve(import.meta.dirname, "../../../test/fixtures/odbpp");
@@ -32,6 +32,75 @@ const SQUARE: BoardPoint[] = [
 describe("the copper a negative layer leaves", () => {
   it("is the outline as it is where nothing is drawn", () => {
     expect(planeCopper([{ points: SQUARE }], [])).toEqual([{ points: SQUARE }]);
+  });
+
+  it("takes out what a round pen covers along an arc: the band and the round at each end", () => {
+    // half a turn of radius 2 mm with a 0.5 mm pen: pi x 2 x 0.5 for the band, pi x 0.25² for the ends
+    const [copper] = planeCopper(
+      [{ points: SQUARE }],
+      [
+        {
+          width: 500,
+          points: [
+            [7000, 5000],
+            [3000, 5000, 5000, 5000, "ccw"],
+          ],
+        },
+      ]
+    );
+    expect(100 - area(copper)).toBeCloseTo(Math.PI * 2 * 0.5 + Math.PI * 0.25 ** 2, 2);
+    // a pen wider than the arc covers the arc's centre too: nothing is left inside
+    const [filled] = planeCopper(
+      [{ points: SQUARE }],
+      [
+        {
+          width: 1000,
+          points: [
+            [5100, 5000],
+            [4900, 5000, 5000, 5000, "ccw"],
+          ],
+        },
+      ]
+    );
+    expect(filled.voids).toHaveLength(1);
+    expect(inArea(filled, 5000, 5000)).toBe(false);
+    // a whole circle of radius 2 mm with a 0.5 mm pen leaves the disc inside it as a second piece
+    const pieces = planeCopper(
+      [{ points: SQUARE }],
+      [
+        {
+          width: 500,
+          points: [
+            [7000, 5000],
+            [7000, 5000, 5000, 5000, "ccw"],
+          ],
+        },
+      ]
+    );
+    expect(pieces).toHaveLength(2);
+    expect(100 - pieces.reduce((sum, p) => sum + area(p), 0)).toBeCloseTo(Math.PI * 2 * 2 * 0.5, 2);
+    // a text takes out the lines that draw it
+    const [lettered] = planeCopper(
+      [{ points: SQUARE }],
+      [
+        {
+          text: "I",
+          x: 5000,
+          y: 5000,
+          height: 1000,
+          shapes: [
+            {
+              width: 200,
+              points: [
+                [5000, 4500],
+                [5000, 5500],
+              ],
+            },
+          ],
+        },
+      ]
+    );
+    expect(100 - area(lettered)).toBeCloseTo(0.2 + Math.PI * 0.1 ** 2, 2);
   });
 
   it("is the outline less an area drawn inside it, as a void", () => {

@@ -218,9 +218,8 @@ layers numbered by `ROW` from the top of the board to the bottom.
   bottom as it is from the top, since a board turned over has its copper layers in the reverse
   order. R: on the two Altium and the two Allegro pairs the type, the plane and polarity flags and
   the `opposite` of every copper layer are those of the source board's document, 4, 4, 6 and 14
-  layers, in the same order. The source reader of a KiCad board pairs the two outer layers alone,
-  so the two inner layers of each KiCad pair have an `opposite` from the job and none from the
-  board. With the pairing, a test point on the bottom of the NFC-WISP board has the padstack the
+  layers, in the same order; on the two KiCad pairs the `opposite` of each of the 4 copper layers
+  is the board's too. With the pairing, a test point on the bottom of the NFC-WISP board has the padstack the
   `.PcbDoc` gives it: its pad on the plane layer and its antipad on the signal layer.
 - No job has a stackup file (`matrix/stackup.xml`): corpus 0, fixtures 0. Thickness, where a job
   states it, is in the attributes of each layer (§16).
@@ -572,13 +571,12 @@ they are of several, the plane is split, and a piece is under the net of the hol
 it: a piece that holes of several nets reach, or none, is under no net, and the board's note
 counts those.
 
-- R: the NFC-WISP job's plane is one pour under `GND` of 1,850.6 mm². The `.PcbDoc` states the
-  plane as a pour of 1,942.1 mm² and draws on the layer a rectangle of removed copper inside it;
-  that pour less what the layer draws is 1,850.3 mm², within 0.3 mm² of the job's. The 91.5 mm²
-  between the two stated areas is the rectangle and the lines around it, which the job's pour has
-  as a void and the board's pour does not.
+- R: the NFC-WISP job's plane is one pour under `GND` of 1,850.6 mm². The `.PcbDoc` holds the
+  plane's region, 1,942.1 mm², and draws on the layer a rectangle of removed copper inside it;
+  its reader takes what the layer draws out of the region as this reader takes it out of the
+  profile, and states one pour of 1,850.3 mm², within 0.3 mm² of the job's.
 - R: the first plane of the Infinity ESC job is one pour under `GND` of 1,791.1 mm²; the
-  `.PcbDoc`, of a later revision, states 1,797.2 mm², and 1,791.0 mm² less what the layer draws.
+  `.PcbDoc`, of a later revision, states one pour of 1,791.0 mm².
   Its second plane is split into five pieces, under `VCC`, `12V`, `VDD`, `NetC43_2` and `5V`:
   the five nets the `.PcbDoc` states five pours under there.
 - Corpus: 4 entries have a negative layer, 7 layers in all. Every piece of every one is under a
@@ -633,7 +631,6 @@ reason:
 | `padstacks`               | one for each distinct set of figures; numbered names           | a job holds no padstack names                                               |
 | `padstacks[].antipads`    | absent on a hole with a thermal                                | the job draws the thermal alone                                             |
 | `copper[net].tracks`      | one track for each line or arc on two tools                    | those tools write a path as separate lines (2,421 against 1,062 on one job) |
-| `copper[net].pours`       | a plane's pour has the removed areas inside it as voids        | the job states what is removed; the board's pour is the plane's own region  |
 | `drawings`                | a text without `shapes`, `lineWidth` and `justify`             | §15                                                                         |
 | `drawings.outline`        | the profile, which one job draws around the keep-out lines     | §6; the note states the difference from the cut path                        |
 | `rules`                   | absent                                                         | a job holds none (§8)                                                       |

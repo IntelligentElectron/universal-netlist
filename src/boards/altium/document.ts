@@ -16,6 +16,7 @@ import {
   unnamedPadstackName,
 } from "../naming.js";
 import { clean } from "../placement.js";
+import { planeCopper } from "../plane.js";
 import type { OutlineContour } from "../types.js";
 import type {
   BoardDrawings,
@@ -438,6 +439,8 @@ export interface PcbDocLeftOut {
   maskOpenings: number;
   /** Texts stated without the lines that draw them: a font, a character or a setting this reader has no strokes for. Special strings are counted apart. */
   textsWithoutShapes: number;
+  /** Areas of a plane whose pour is the area as the file states it, the copper its layer removes not taken out: the subtraction failed. */
+  wholePlaneAreas: number;
   /** Texts whose string names a value the board fills in, stated as stored. */
   specialStrings: number;
   /** Enabled width, clearance, differential pair, length and matched length rules the document cannot state. */
@@ -898,6 +901,7 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     unnamedPins: 0,
     maskOpenings: 0,
     textsWithoutShapes: 0,
+    wholePlaneAreas: 0,
     specialStrings: 0,
     rules: 0,
     danglingRules: 0,
@@ -1202,11 +1206,18 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
           inside(a) && !areas.some((b) => inside(b) && b !== a && within(a.points[0], b.points))
       )
       .map((a) => a.points);
-    (copperOf(area.net).pours ??= []).push({
-      layer: layerKey(area.n, false, false),
-      points: area.points,
-      ...(voids.length ? { voids } : {}),
-    });
+    // The file's area is the plane's region. What the plane layer draws inside it is copper
+    // removed, so the pour is the region less those lines and areas: the copper that is there.
+    // Where the subtraction fails the pour is the region as the file states it.
+    const layer = layerKey(area.n, false, false);
+    const region = { points: area.points, ...(voids.length ? { voids } : {}) };
+    let copper = [region];
+    try {
+      copper = planeCopper([region], drawings[layer] ?? []);
+    } catch {
+      leftOut.wholePlaneAreas++;
+    }
+    for (const piece of copper) (copperOf(area.net).pours ??= []).push({ layer, ...piece });
   }
 
   /** What a hole states for the planes it passes, under each plane's name. */

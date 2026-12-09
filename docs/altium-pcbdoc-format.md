@@ -645,6 +645,13 @@ An internal plane (layers 39 to 54, §6) is copper everywhere except where somet
 
 **What is drawn on the layer.** A track, arc, fill or region on a plane layer removes copper: the split lines, the pullback along the board edge, and drawn cutouts. All 1,207 primitives on layers 39 to 54 are of this kind. A region marked as a board cutout (§13) removes copper from every plane.
 
+**The copper of an area.** An area is the plane's region, and what the layer draws inside it is copper removed from it, so the document's pour is the area less every line and area the layer draws: a line as the area its round pen covers, an arc as the band its pen covers. Each piece left is a pour under the area's net, and what was drawn stays on the layer as a drawing. The antipad and the thermal of a hole are on its padstack and are not taken out.
+
+- **NFC-WISP**: the area is 1,942.1 mm² and the layer draws a rectangle and lines inside it; the pour is 1,850.3 mm². The ODB++ job written from the same layout leaves 1,850.6 mm² of copper on that plane (`docs/odbpp-format.md` §13).
+- **Infinity ESC**: the ground plane's area is 1,797.2 mm² and its pour 1,791.0 mm²; the job leaves 1,791.1 mm². The five areas of the split plane are five pours under the same five nets as before, their sizes unchanged.
+- On the 19 boards with planes among the fixtures and the collection, 32 planes, the pours come to 158 and no subtraction failed; the slowest of those boards reads in 0.9 s. A subtraction that fails leaves the area whole, and the board's note counts it.
+- **Open:** 86 of the 158 pours, on 3 boards, are strips and corners less than 5 micrometres wide, 1.46 mm² of 218,465.5 mm² in all: copper left between an area's outline and the edge of a line beside it, or between two lines that almost meet. The file states them, and a film on a grid of 25 micrometres cannot show whether the board has copper there. They are stated as pours under the area's net.
+
 **The plane values of a hole.** A via (`+0x1F`) and a pad (main block, `+0x43`) carry 19 bytes:
 
 | Offset | Size | Field |
@@ -815,7 +822,7 @@ Altium plots a stroke text as line draws of a round aperture of the stroke width
 | `copper` | Under a net: tracks and arcs as `tracks`, fills and regions as `pours`, vias as `vias`. Copper on no net is under the empty name. A pour's region takes its polygon's net (§13). A component's copper on a net is here, and its copper on no net is in the footprint's drawings. |
 | A via | Its position, its span as two layer names, and a padstack of its diameter on each layer of the span, with no figure on a layer its pad is removed from (§11). |
 | A pad of no component | A via with the pad's padstack and rotation. On the bottom side it names the padstack's mirrored entry, `<name> (mirrored)`. |
-| An internal plane (§15) | Each area is a pour on the plane's layer under its net, an area inside it a void of the pour. What is drawn on the layer, and every board cutout, is a drawing on the layer: removed copper. |
+| An internal plane (§15) | Each area, less the copper the layer draws as removed, is a pour or several on the plane's layer under its net, an area inside it a void of the pour. What is drawn on the layer, and every board cutout, is a drawing on the layer: removed copper. |
 | A hole through a plane | The padstack's `antipads` state a circle of the hole plus twice the clearance under the plane's name. Its `thermals` state the relief of a hole with style 1 as a polygon: the outline is the outer circle of the ring, and its one void is the copper that stays, the disc inside the ring and the four spokes. A via states neither for a plane outside its span. A slot, a square hole, a hole on a net with style 0 and a relief of other than four spokes state none and are counted in the board's note. |
 | A via's mask opening from the hole (§14) | A circle of the hole plus twice the expansion on the solder layer. |
 | A keepout (§5) | A drawing on a layer named `<layer> keepout`, of type `drawing`, listed after the file's layers, with the other side's keepout layer as its `opposite`. |

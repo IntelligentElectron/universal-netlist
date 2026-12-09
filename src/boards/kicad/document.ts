@@ -120,12 +120,20 @@ const layerType = (canonical: string): BoardLayer["type"] => {
   return "drawing";
 };
 
-const oppositeOf = (canonical: string): string | undefined =>
-  canonical.startsWith("F.")
+/**
+ * The layer that takes a layer's place when the board is turned over. `copper` is the board's
+ * copper, top to bottom: a copper layer's twin is the one as far from the bottom as it is from
+ * the top, the inner ones too, and the middle one of an odd number has none.
+ */
+const oppositeOf = (canonical: string, copper: readonly string[]): string | undefined => {
+  const at = copper.indexOf(canonical);
+  if (at >= 0) return at === copper.length - 1 - at ? undefined : copper[copper.length - 1 - at];
+  return canonical.startsWith("F.")
     ? `B.${canonical.slice(2)}`
     : canonical.startsWith("B.")
       ? `F.${canonical.slice(2)}`
       : undefined;
+};
 
 /**
  * KiCad 4 and 5 let the designer rename a copper layer, and then write the new name wherever the
@@ -179,7 +187,7 @@ const readLayers = (root: Node): KicadLayers => {
   const ordered = [...copper.filter((c) => c !== "B.Cu"), ...copper.filter((c) => c === "B.Cu")];
   const byCanonical = new Map(rows.map((r) => [r.canonical, r]));
   const entry = (canonical: string, extra: Partial<BoardLayer> = {}): BoardLayer => {
-    const opposite = oppositeOf(canonical);
+    const opposite = oppositeOf(canonical, ordered);
     const use = byCanonical.get(canonical)?.use;
     return {
       name: nameOf.get(canonical)!,
@@ -1211,11 +1219,11 @@ export const readKicadDocument = (
     const flip = bottom ? 1 : -1;
     const rotation = turned(bottom ? rot + 180 : rot);
     const layerName = (canonical: string): string =>
-      docName(bottom ? (oppositeOf(canonical) ?? canonical) : canonical);
+      docName(bottom ? (oppositeOf(canonical, all.copper) ?? canonical) : canonical);
     // The footprint is stated as if mounted on the top, so what a part on the bottom has on a
     // layer is stated on that layer's twin. A board without the layer cannot state it: counted.
     const inFrame = (canonical: string): boolean => {
-      const stated = bottom ? (oppositeOf(canonical) ?? canonical) : canonical;
+      const stated = bottom ? (oppositeOf(canonical, all.copper) ?? canonical) : canonical;
       if (!all.nameOf.has(stated)) leftOut.absentLayer++;
       return all.nameOf.has(stated);
     };

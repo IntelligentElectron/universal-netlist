@@ -397,6 +397,13 @@ export const pcbDocNote = (leftOut: PcbDocLeftOut): string => {
         "texts are stated without the lines that draw them"
       ) +
         ": a TrueType font, a stroke font or a character this reader has not measured, a text set in a frame, or an inverted text",
+    leftOut.wholePlaneAreas &&
+      plural(
+        leftOut.wholePlaneAreas,
+        "area of a plane is stated whole",
+        "areas of a plane are stated whole"
+      ) +
+        ", the copper its layer removes not taken out of the pour, since that could not be worked out",
     leftOut.specialStrings &&
       plural(
         leftOut.specialStrings,

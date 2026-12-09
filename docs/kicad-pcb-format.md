@@ -191,7 +191,11 @@ The exact stamp of each change is to be read off the corpus in the sweep.
   version 3 files); of the rows numbered 31, 3,291 are `B.Cu`; 133 boards place a part on a copper layer named otherwise, and the
   reader states each such layer under the designer's name. O
 - A footprint may draw, or have a pad, on a layer the board's table does not list, and a footprint on the bottom is
-  stated on the twin of each layer it names, which the table may not list either. The reader leaves such a pad
+  stated on the twin of each layer it names, which the table may not list either. A layer's twin is the layer that
+  takes its place when the board is turned over, and it is the layer's `opposite` in the document: `B.` for `F.`,
+  and for a copper layer the copper layer as far from the bottom as it is from the top, the inner ones too, as the
+  other board readers pair them. Fixtures: on the 12 boards with more than two copper layers every inner layer has
+  its `opposite`, and no pad or drawing of a placed part moves to another layer by it. The reader leaves such a pad
   figure or drawing out and counts it. Corpus: 11 boards. O
 - The physical layers are the entries of `(setup (stackup ...))`, top to bottom: each layer of the table it names,
   with its thickness and material, and between the copper layers the dielectrics, named `dielectric N`, with their
