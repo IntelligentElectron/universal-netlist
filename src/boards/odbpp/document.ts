@@ -5,8 +5,10 @@
  */
 
 import { OUTLINE_LAYER, uniqueName } from "../naming.js";
-import { clean } from "../placement.js";
-import type { BoardLayer, BoardPoint, UniversalBoard } from "../universal-board.js";
+import type { BoardLayer, UniversalBoard } from "../universal-board.js";
+import { readFeatures, unitsOf, type Features } from "./features.js";
+import { figureReader, type LayerUse } from "./figures.js";
+import type { Area } from "./symbols.js";
 import { OdbJobError, type OdbJob } from "./job.js";
 
 export interface OdbDocument {
@@ -17,6 +19,8 @@ export interface OdbDocument {
   readonly producer?: string;
   /** The step read, as the matrix names it. */
   readonly step: string;
+  /** Features the document does not state, counted by cause. */
+  readonly leftOut: Readonly<Record<string, number>>;
   /** The steps of the job that repeat another step: panels, which are not read. */
   readonly panels: readonly string[];
 }
@@ -58,14 +62,7 @@ export const blocksOf = (text: string): { kind: string; fields: Fields }[] => {
   return blocks;
 };
 
-/**
- * Micrometres per unit of a file's coordinates (§4): the file's `UNITS=MM` or `UNITS=INCH`
- * line, or its `U MM` or `U IN` line, and inches where the file has neither.
- */
-export const unitsOf = (text: string): number => {
-  const stated = /^\s*(?:UNITS\s*=\s*|U\s+)(MM|INCH|IN)\s*$/im.exec(text)?.[1].toUpperCase();
-  return stated === "MM" ? 1000 : 25400;
-};
+export { unitsOf };
 
 // =============================================================================
 // The matrix (§5)
@@ -124,15 +121,26 @@ const LAYER_TYPE: Readonly<Record<string, BoardLayer["type"]>> = {
   SILK_SCREEN: "silkscreen",
 };
 
-/** The rows that are no layer of the document: it states parts, holes and cuts under its own keys. */
-const NOT_LAYERS = new Set(["COMPONENT", "DRILL", "ROUT"]);
+/** The rows that are no layer of the document: it states parts and holes under its own keys. */
+const NOT_LAYERS = new Set(["COMPONENT", "DRILL"]);
+
+/** How the features of a row are stated (§9). */
+const useOf = (row: MatrixRow): LayerUse | undefined => {
+  if (row.type === "COMPONENT") return undefined;
+  if (row.type === "DRILL") return "drill";
+  const type = row.board ? LAYER_TYPE[row.type] : undefined;
+  // the figures of a negative layer are copper removed: they are drawn on it
+  if (type === "copper") return row.negative ? "drawn" : "copper";
+  return type === "soldermask" || type === "paste" ? "pads" : "drawn";
+};
 
 /**
  * The matrix rows that are layers of the document, in the matrix's order. A component
- * row holds the parts placed on a side, and a drill or rout row the holes and the cuts:
- * the document states those under its own keys, so they are no layers of it. A row
- * outside the board (its context is `MISC`), and a row of any other type (a document, a
- * mask that is no solder mask, a conductive paste), is a layer that is only drawn on.
+ * row holds the parts placed on a side and a drill row the holes: the document states
+ * those under its own keys, so they are no layers of it. A row outside the board (its
+ * context is `MISC`), and a row of any other type (a rout layer, whose lines are the
+ * cuts; a document; a mask that is no solder mask; a conductive paste), is a layer that
+ * is only drawn on.
  */
 export const layersOf = (matrix: OdbMatrix): BoardLayer[] => {
   const layers: BoardLayer[] = [];
@@ -173,52 +181,19 @@ export const layersOf = (matrix: OdbMatrix): BoardLayer[] => {
 // The profile (§6)
 // =============================================================================
 
-interface Area {
-  points: BoardPoint[];
-  voids?: BoardPoint[][];
-}
-
 /**
  * The surfaces of a profile: each island (`OB ... I`) is an area, and each hole
- * (`OB ... H`) a void of the island before it. A contour ends where it began, so its
- * last point is dropped; where the closing step is an arc, the first point carries it.
+ * (`OB ... H`) a void of the island before it. A profile is a features file of one surface.
  */
-export const readProfile = (text: string): Area[] => {
-  const scale = unitsOf(text);
-  const um = (value: string) => clean(Number(value) * scale) || 0;
-  const areas: Area[] = [];
-  let contour: BoardPoint[] | undefined;
-  let hole = false;
-  for (const raw of text.split(/\r?\n/)) {
-    const [kind, ...f] = raw.split(";")[0].trim().split(/\s+/);
-    if (kind === "OB") {
-      contour = [[um(f[0]), um(f[1])]];
-      hole = f[2]?.toUpperCase() === "H";
-    } else if (kind === "OS" && contour) contour.push([um(f[0]), um(f[1])]);
-    else if (kind === "OC" && contour)
-      contour.push([
-        um(f[0]),
-        um(f[1]),
-        um(f[2]),
-        um(f[3]),
-        f[4]?.toUpperCase() === "Y" ? "cw" : "ccw",
-      ]);
-    else if (kind === "OE" && contour) {
-      const [first, last] = [contour[0], contour.at(-1)!];
-      if (contour.length > 1 && first[0] === last[0] && first[1] === last[1]) {
-        contour.pop();
-        if (last.length === 5) contour[0] = last;
-      }
-      if (contour.length >= 2) {
-        const island = areas.at(-1);
-        if (!hole) areas.push({ points: contour });
-        else if (island) (island.voids ??= []).push(contour);
-      }
-      contour = undefined;
-    }
-  }
-  return areas;
-};
+export const readProfile = (text: string): Area[] =>
+  readFeatures(text).features.flatMap((feature) =>
+    feature.kind === "surface"
+      ? feature.islands.map(({ points, holes }) => ({
+          points,
+          ...(holes.length ? { voids: holes } : {}),
+        }))
+      : []
+  );
 
 // =============================================================================
 // The job as a document
@@ -267,6 +242,27 @@ export const readOdbDocument = async (job: OdbJob, name: string): Promise<OdbDoc
       drawings[layer] = outline;
     }
 
+    // the user symbols of the job, each a features file of its own
+    const userSymbols = new Map<string, Features>();
+    for (const file of job.names) {
+      const symbol = /^symbols\/([^/]+)\/features$/.exec(file)?.[1];
+      if (symbol) userSymbols.set(symbol, readFeatures((await job.text(file))!));
+    }
+    const reader = figureReader((symbol) => userSymbols.get(symbol.toLowerCase()));
+    for (const row of matrix.rows) {
+      const use = useOf(row);
+      const text = use && (await job.text(`steps/${step}/layers/${row.name}/features`));
+      if (text) reader.add(readFeatures(text), use, row.name);
+    }
+    const { tracks, pours, vias, padstacks, leftOut } = reader.figures;
+    for (const [layer, drawn] of Object.entries(reader.figures.drawings))
+      drawings[layer] = drawings[layer] ? drawings[layer].concat(drawn) : drawn;
+    const copper = {
+      ...(tracks.length ? { tracks } : {}),
+      ...(vias.length ? { vias } : {}),
+      ...(pours.length ? { pours } : {}),
+    };
+
     const info = fieldsOf((await job.text("misc/info")) ?? "");
     const version =
       info.ODB_VERSION_MAJOR && info.ODB_VERSION_MINOR
@@ -278,8 +274,11 @@ export const readOdbDocument = async (job: OdbJob, name: string): Promise<OdbDoc
         layers,
         nets: {},
         components: {},
-        ...(outline.length ? { drawings } : {}),
+        ...(Object.keys(padstacks).length ? { padstacks } : {}),
+        ...(Object.keys(copper).length ? { copper: { "": copper } } : {}),
+        ...(Object.keys(drawings).length ? { drawings } : {}),
       },
+      leftOut,
       ...(version ? { version } : {}),
       ...(producer ? { producer } : {}),
       step,

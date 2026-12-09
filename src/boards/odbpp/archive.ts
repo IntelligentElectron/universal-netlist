@@ -70,6 +70,36 @@ export const zipEntries = (bytes: Uint8Array): ArchiveEntry[] | string => {
   return entries;
 };
 
+/**
+ * The names of a zip archive's files, read from its last bytes alone: the end record and
+ * the list of files before it. A number is the count of last bytes the list needs, where
+ * the bytes given hold only part of it.
+ */
+export const zipNames = (tail: Uint8Array): string[] | number | string => {
+  const buf = view(tail);
+  let end = -1;
+  for (let p = buf.length - 22; p >= 0 && p >= buf.length - 22 - 0xffff; p--)
+    if (buf.readUInt32LE(p) === 0x06054b50) {
+      end = p;
+      break;
+    }
+  if (end < 0) return "its list of files is missing: the archive is cut short";
+  const count = buf.readUInt16LE(end + 10);
+  const size = buf.readUInt32LE(end + 12);
+  if (count === 0xffff || size === 0xffffffff) return "it is larger than this reader reads";
+  // the list ends where the end record begins, whatever comes before the archive
+  let p = end - size;
+  if (p < 0) return buf.length - p;
+  const names: string[] = [];
+  for (let i = 0; i < count; i++) {
+    if (p + 46 > end || buf.readUInt32LE(p) !== 0x02014b50) return "its list of files is damaged";
+    const nameLength = buf.readUInt16LE(p + 28);
+    names.push(buf.toString("utf8", p + 46, p + 46 + nameLength).replaceAll("\\", "/"));
+    p += 46 + nameLength + buf.readUInt16LE(p + 30) + buf.readUInt16LE(p + 32);
+  }
+  return names;
+};
+
 const octal = (buf: Buffer, from: number, length: number): number =>
   parseInt(
     buf

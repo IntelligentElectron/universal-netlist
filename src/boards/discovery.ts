@@ -12,11 +12,17 @@
  */
 
 import path from "node:path";
-import { listDir, readPrefix, type DirEntry, type FileReader } from "../parsers/context.js";
+import {
+  listDir,
+  readPrefix,
+  readSuffix,
+  type DirEntry,
+  type FileReader,
+} from "../parsers/context.js";
 import { openPcbDoc, pcbDocKindError } from "./altium/pcbdoc.js";
 import { isKicadBoard } from "./kicad/document.js";
-import { isGzip } from "./odbpp/archive.js";
-import { isOdbArchive, isOdbFolder, odbArchiveForm } from "./odbpp/job.js";
+import { isGzip, isZip } from "./odbpp/archive.js";
+import { isOdbArchive, isOdbFolder, isOdbZipTail, odbArchiveForm } from "./odbpp/job.js";
 import { isUniversalBoardFile } from "./universal-board.js";
 
 /** A board format as list_boards names it. */
@@ -106,24 +112,34 @@ export const boardName = (filePath: string): string => {
   return double ? base.slice(0, -double.length) : path.basename(base, path.extname(base));
 };
 
-/** The first bytes of an archive that a listing reads before it reads more. */
+/** The first bytes of a tar stream that a listing reads before it reads more. */
 const ARCHIVE_PREFIX_BYTES = [64 * 1024, 1024 * 1024];
+/** The last bytes of a zip that a listing reads: its end record and, most often, its list of files. */
+const ZIP_TAIL_BYTES = 64 * 1024;
+/** A zip's list of files past this size is no job's: the largest of 863 real zips is 148 KiB. */
+const ZIP_LIST_LIMIT = 16 * 1024 * 1024;
 
 /**
- * Whether an archive holds an ODB++ job, reading as little of it as settles that. A tar
- * stream names its files in order, so its first bytes usually show the job's matrix, or
- * fifty files of something else. A zip lists its files at its end, so it is read whole.
- * shortcut: a FileReader reads a file from its start only; give it a read of a file's
- * end if listing a folder of large zip files turns out slow.
+ * Whether an archive holds an ODB++ job, reading as little of it as settles that. A zip
+ * lists its files at its end, so its first bytes say it is a zip and its last bytes name
+ * its files; the files themselves are never read. A tar stream names its files in order,
+ * so its first bytes usually show the job's matrix, or fifty files of something else.
  */
 const holdsOdbJob = async (files: FileReader, full: string): Promise<boolean> => {
   const form = odbArchiveForm(full)!;
+  if (form === ".zip") {
+    if (!isZip(await readPrefix(files, full, 4))) return false;
+    let found = isOdbZipTail(await readSuffix(files, full, ZIP_TAIL_BYTES));
+    if (typeof found === "number")
+      found = found <= ZIP_LIST_LIMIT && isOdbZipTail(await readSuffix(files, full, found));
+    return found === true;
+  }
   for (const length of ARCHIVE_PREFIX_BYTES) {
     const prefix = await readPrefix(files, full, length);
     const whole = prefix.length < length;
     const found = isOdbArchive(form, prefix, whole);
     if (found !== undefined) return found;
-    if (whole || form === ".zip") break;
+    if (whole) break;
   }
   return isOdbArchive(form, await files.readFile(full), true) === true;
 };

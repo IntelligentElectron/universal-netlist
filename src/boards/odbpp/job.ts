@@ -7,7 +7,15 @@
 
 import path from "node:path";
 import { listDir, type FileReader } from "../../parsers/context.js";
-import { gunzip, isGzip, isZip, tarEntries, zipEntries, type ArchiveEntry } from "./archive.js";
+import {
+  gunzip,
+  isGzip,
+  isZip,
+  tarEntries,
+  zipEntries,
+  zipNames,
+  type ArchiveEntry,
+} from "./archive.js";
 import { isLzw, unlzw } from "./lzw.js";
 
 export interface OdbJob {
@@ -76,6 +84,16 @@ export const isOdbArchive = (
   )
     return false;
   return ended || whole ? false : undefined;
+};
+
+/**
+ * Whether a zip archive holds an ODB++ job, from its last bytes alone. A number is the
+ * count of last bytes that settles it, where the bytes given do not.
+ */
+export const isOdbZipTail = (tail: Uint8Array): boolean | number => {
+  const names = zipNames(tail);
+  if (typeof names === "number") return names;
+  return typeof names !== "string" && names.some((name) => MATRIX.test(name));
 };
 
 /**

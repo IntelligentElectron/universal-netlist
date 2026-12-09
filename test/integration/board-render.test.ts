@@ -847,3 +847,191 @@ describe("KiCad boards drawn from the document match their films", () => {
     );
   }
 });
+
+// =============================================================================
+// ODB++ jobs
+// =============================================================================
+
+/**
+ * ODB++ jobs, checked against the Gerber films written from the same Altium board: the job
+ * and the films are two outputs of one tool for one board, so every figure of a film is
+ * one a layer of the job states. A film is matched to the job's layer by the layer's
+ * place in the matrix, as the Altium boards above match theirs.
+ */
+interface OdbCase {
+  name: string;
+  /** The job, under test/fixtures/odbpp. */
+  job: string;
+  gerbers: string;
+  films: number;
+  /** The job's layer each keep-out or mechanical film draws. */
+  drawn?: Record<string, string>;
+  /** Where the job's origin is on the films, in micrometres. */
+  origin?: [number, number];
+  gaps?: Record<string, [string, number]>;
+  extra?: Record<string, [string, number]>;
+}
+
+const ODB_CASES: OdbCase[] = [
+  {
+    // nine films agree with no differing pixel either way
+    name: "NFC-WISP",
+    job: "altium-nfc-wisp/odb",
+    gerbers: "altium-nfc-wisp/Gerber Files",
+    films: 11,
+    drawn: { GKO: "KEEPOUT" },
+    // the job states every pad of the inner layer, and the film leaves out the unconnected
+    // ones: the job's layer and the board's agree with no differing pixel when the board is
+    // drawn with all its pads
+    extra: { G1: ["pads of an inner layer the film leaves out", 85660] },
+    // the film of the plane fills the inside of a slot cut in the board; the job draws the
+    // pullback around the slot on the plane and the slot itself on its rout layer
+    gaps: { GP1: ["the inside of a board cutout", 57142] },
+  },
+];
+
+describe("ODB++ jobs drawn from the document match the films of the same board", () => {
+  for (const c of ODB_CASES) {
+    const root = path.resolve(import.meta.dirname, "../fixtures/odbpp");
+    const [jobPath, dir] = [path.join(root, c.job), path.join(root, c.gerbers)];
+    it.skipIf(!existsSync(jobPath) || !existsSync(dir))(
+      c.name,
+      async () => {
+        const loaded = await loadBoard(jobPath, nodeFileReader);
+        if (typeof loaded === "string") throw new Error(loaded);
+        const board = loaded.board;
+        const box = outlineBox(board);
+        const copper = board.layers.filter((l) => l.type === "copper");
+        const signal = copper.filter((l) => !l.plane);
+        const planes = copper.filter((l) => l.plane);
+        const sided = (type: string, side: number): string | undefined =>
+          board.layers.filter((l) => l.type === type)[side]?.name;
+        const layerOf = (film: string): string | undefined =>
+          film === "GTL"
+            ? copper[0].name
+            : film === "GBL"
+              ? copper.at(-1)!.name
+              : /^G[TB][SPO]$/.test(film)
+                ? sided(
+                    { S: "soldermask", P: "paste", O: "silkscreen" }[film[2]]!,
+                    film[1] === "T" ? 0 : 1
+                  )
+                : signal[Number(/^G(\d+)$/.exec(film)?.[1])]?.name;
+        const [originX, originY] = c.origin ?? [0, 0];
+        let films = 0;
+        for (const file of readdirSync(dir).sort()) {
+          const name = path.extname(file).slice(1).toUpperCase();
+          const plane = planes[Number(/^GP(\d+)$/.exec(name)?.[1]) - 1]?.name;
+          const layer = plane ?? c.drawn?.[name] ?? layerOf(name);
+          if (!layer) continue;
+          films++;
+          const document = new Raster(
+            box.minX - 1000,
+            box.minY - 1000,
+            box.maxX + 1000,
+            box.maxY + 1000,
+            PIXEL
+          );
+          const gerber = new Raster(
+            document.minX + originX,
+            document.minY + originY,
+            document.minX + originX + document.width * PIXEL,
+            document.minY + originY + document.height * PIXEL,
+            PIXEL
+          );
+          const film = drawGerber(readFileSync(path.join(dir, file), "latin1"), gerber);
+          expect(film.unsupported, name).toEqual([]);
+          // a negative layer's figures are drawn on it, and the film of a plane is those figures
+          const lists = [`ETCH/${layer}`, `PIN/${layer}`, `VIA CLASS/${layer}`, layer];
+          drawFilm(board, lists, document, { undefinedLineWidth: 0 });
+          const difference = compare(document, gerber, REACH);
+          if (process.env.RENDER_REPORT)
+            console.log(
+              `${c.name} | ${name} | ${layer} | filled ${difference.filled} | job only ${difference.onlyFirst} | film only ${difference.onlySecond}`
+            );
+          expect(difference.filled, name).toBeGreaterThan(0);
+          const extra = c.extra?.[name];
+          if (!extra) expect.soft(difference.onlyFirst, `${name}: drawn by the job only`).toBe(0);
+          else {
+            expect
+              .soft(difference.onlyFirst, `${name}: ${extra[0]}`)
+              .toBeGreaterThan(extra[1] * 0.98);
+            expect.soft(difference.onlyFirst, `${name}: ${extra[0]}`).toBeLessThan(extra[1] * 1.02);
+          }
+          const gap = c.gaps?.[name];
+          if (!gap) expect.soft(difference.onlySecond, `${name}: drawn by the film only`).toBe(0);
+          else {
+            expect.soft(difference.onlySecond, `${name}: ${gap[0]}`).toBeGreaterThan(gap[1] * 0.98);
+            expect.soft(difference.onlySecond, `${name}: ${gap[0]}`).toBeLessThan(gap[1] * 1.02);
+          }
+        }
+        expect(films).toBe(c.films);
+      },
+      180_000
+    );
+  }
+});
+
+/**
+ * A job drawn beside the board it was written from, each from its own document: the job's
+ * layers of a type are the board's layers of that type, in order. This is the proof for a
+ * job in millimetres, whose symbols are sized in micrometres: no fixture job in
+ * millimetres has films. The job leaves the unconnected pads off its inner layers, so the
+ * board's inner layers are drawn without theirs.
+ */
+describe("An ODB++ job drawn from the document matches the board it was written from", () => {
+  const root = path.resolve(import.meta.dirname, "../fixtures/odbpp/altium-amds-daisy-chain");
+  it.skipIf(!existsSync(root))(
+    "AMDS daisy chain: copper, mask, paste and silkscreen",
+    async () => {
+      const [job, source] = await Promise.all(
+        ["odb", "pcb-daisy-chain.PcbDoc"].map(async (file) => {
+          const loaded = await loadBoard(path.join(root, file), nodeFileReader);
+          if (typeof loaded === "string") throw new Error(loaded);
+          return loaded.board;
+        })
+      );
+      const box = outlineBox(job);
+      const lists = (layer: string) => [
+        `ETCH/${layer}`,
+        `PIN/${layer}`,
+        `VIA CLASS/${layer}`,
+        layer,
+      ];
+      let compared = 0;
+      for (const type of ["copper", "soldermask", "paste", "silkscreen"] as const) {
+        const [mine, theirs] = [job, source].map((b) => b.layers.filter((l) => l.type === type));
+        expect(mine.length, type).toBe(theirs.length);
+        for (let k = 0; k < mine.length; k++) {
+          const a = new Raster(
+            box.minX - 1000,
+            box.minY - 1000,
+            box.maxX + 1000,
+            box.maxY + 1000,
+            PIXEL
+          );
+          const b = a.like();
+          drawFilm(job, lists(mine[k].name), a, { undefinedLineWidth: 0 });
+          drawFilm(source, lists(theirs[k].name), b, {
+            undefinedLineWidth: 0,
+            suppressUnconnectedPads: type === "copper" && k > 0 && k < mine.length - 1,
+          });
+          const difference = compare(a, b, REACH);
+          if (process.env.RENDER_REPORT)
+            console.log(
+              `AMDS | ${mine[k].name} | filled ${difference.filled} | job only ${difference.onlyFirst} | board only ${difference.onlySecond}`
+            );
+          compared++;
+          expect(difference.filled, mine[k].name).toBeGreaterThan(0);
+          expect.soft(difference.onlySecond, `${mine[k].name}: drawn by the board only`).toBe(0);
+          // the job draws three texts of the top silkscreen as areas; the board's document
+          // states them without the lines that draw them
+          const texts = type === "silkscreen" && k === 0 ? 126839 : 0;
+          expect.soft(difference.onlyFirst, `${mine[k].name}: drawn by the job only`).toBe(texts);
+        }
+      }
+      expect(compared).toBe(10);
+    },
+    180_000
+  );
+});
