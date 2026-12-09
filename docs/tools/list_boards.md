@@ -43,7 +43,7 @@ interface ListBoardsResult {
 }
 ```
 
-`design` is absent on every board today: the search reads board files only, so an Altium `.PcbDoc` is listed without the `.PrjPcb` that names it. [`list_designs`](list_designs.md) finds the project.
+`design` is set on no board today: the search reads board files only, so an Altium `.PcbDoc` is listed without the `.PrjPcb` that names it.
 
 ## Example
 
