@@ -668,6 +668,12 @@ describe.skipIf(!LIME_BOARDS.every((b) => existsSync(b.file) && existsSync(b.rep
           for (const values of held) {
             expect(values?.diffPairGap, line).toBeCloseTo(mm(line, "Prefered", 0), 0);
             expect(values?.diffPairWidth, line).toBeCloseTo(mm(line, "Prefered", 1), 0);
+            expect(values?.minDiffPairGap, line).toBeCloseTo(mm(line, "Min", 0), 0);
+            expect(values?.maxDiffPairGap, line).toBeCloseTo(mm(line, "Max", 0), 0);
+            expect(values?.minDiffPairWidth, line).toBeCloseTo(mm(line, "Min", 1), 0);
+            expect(values?.maxDiffPairWidth, line).toBeCloseTo(mm(line, "Max", 1), 0);
+            // named by the file's own key; no report states it
+            expect(values?.maxUncoupledLength, line).toBeGreaterThan(0);
           }
           checked++;
         } else if (line.startsWith("Matched Lengths") && netClass) {

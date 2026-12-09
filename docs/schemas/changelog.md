@@ -159,3 +159,5 @@ The first version of the [Universal Board schema](universal-board.md): `metadata
 and `netProperties`, with lengths in micrometres and the board seen from the top.
 
 A dielectric layer states `dielectricType`, `core` or `prepreg`, where its file says which it is.
+
+A rule states the limits of a differential pair: `minDiffPairWidth`, `maxDiffPairWidth`, `minDiffPairGap`, `maxDiffPairGap` and `maxUncoupledLength`, the longest stretch a pair may run apart.

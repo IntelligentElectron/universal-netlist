@@ -148,6 +148,11 @@ export const readRules = (
             ? {
                 diffPairWidth: byLayer(rule, "PREFWIDTH"),
                 diffPairGap: byLayer(rule, "PREFGAP", rule.MOSTFREQGAP),
+                minDiffPairWidth: byLayer(rule, "MINWIDTH"),
+                maxDiffPairWidth: byLayer(rule, "MAXWIDTH"),
+                minDiffPairGap: byLayer(rule, "MINGAP", rule.MINLIMIT),
+                maxDiffPairGap: byLayer(rule, "MAXGAP", rule.MAXLIMIT),
+                maxUncoupledLength: length(rule.MAXUNCOUPLEDLENGTH),
               }
             : rule.RULEKIND === "Length"
               ? { minLength: length(rule.MINLIMIT), maxLength: length(rule.MAXLIMIT) }
