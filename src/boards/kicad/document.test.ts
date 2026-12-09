@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { toUniversalBoardDocument } from "../universal-board.js";
-import { readKicadDocument } from "./document.js";
+import { readKicadDocument, type KicadDocument } from "./document.js";
 
 const FIXTURES = path.resolve(import.meta.dirname, "../../../test/fixtures/kicad");
 const boards = existsSync(FIXTURES)
@@ -10,10 +10,15 @@ const boards = existsSync(FIXTURES)
       .filter((f) => f.endsWith(".kicad_pcb"))
       .sort()
   : [];
-const read = (file: string) => {
-  const doc = readKicadDocument(readFileSync(path.join(FIXTURES, file), "utf8"), file);
-  if (typeof doc === "string") throw new Error(doc);
-  return doc;
+// each board is read once: the largest is 66 MB
+const documents = new Map<string, KicadDocument>();
+const read = (file: string): KicadDocument => {
+  if (!documents.has(file)) {
+    const doc = readKicadDocument(readFileSync(path.join(FIXTURES, file), "utf8"), file);
+    if (typeof doc === "string") throw new Error(doc);
+    documents.set(file, doc);
+  }
+  return documents.get(file)!;
 };
 const SYNTH = "modular-synth-vco/main_VCO_board.kicad_pcb";
 const TESTER = "rdimm-ddr4-tester/data-center-rdimm-ddr4-tester.kicad_pcb";
@@ -21,7 +26,7 @@ const KICAD4 = "sensact-inpext-kicad4/sensactInpExt.kicad_pcb";
 const MAKE = "kicad-make-test-project/test_project.kicad_pcb";
 
 describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
-  it("reads the 14 fixture boards, each a valid document", () => {
+  it("reads the 14 fixture boards, each a valid document", { timeout: 120_000 }, () => {
     expect(boards).toHaveLength(14);
     for (const file of boards) {
       const { board } = read(file);
