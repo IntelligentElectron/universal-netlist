@@ -634,10 +634,32 @@ describe("get_board_rules on IPC-2581 files", () => {
 
   it("says what the document leaves out of the file", () => {
     expect(
-      ipc2581Note({ figures: 2, undeclaredLayers: 0, negativeSets: 1, specs: 0, slots: 1 })
+      ipc2581Note({
+        figures: 2,
+        undeclaredLayers: 0,
+        negativeSets: 1,
+        specs: 0,
+        slots: 1,
+        wholePlanes: 0,
+        unnamedPlaneAreas: 0,
+      })
     ).toBe(
       "The file describes the board as it is made and holds no design rule sets; the board's own design file has its spacing, width and net class rules. The file also holds 1 set of features drawn in the negative on a positive layer, 2 pads of a figure this tool does not state and 1 slot that no padstack states, which the document does not state."
     );
+  });
+
+  it("says how many pieces of a negative plane are under no net", () => {
+    const note = ipc2581Note({
+      figures: 0,
+      undeclaredLayers: 0,
+      negativeSets: 0,
+      specs: 0,
+      slots: 0,
+      wholePlanes: 1,
+      unnamedPlaneAreas: 1,
+    });
+    expect(note).toContain("1 piece is under no net, since holes of several nets reach it");
+    expect(note).toContain("The copper of 1 plane could not be worked out");
   });
 
   it("refuses an XML file that is not IPC-2581", async () => {

@@ -12,6 +12,8 @@ import type { NetConnections } from "../../types.js";
 import { mirroredPadstackName, OUTLINE_LAYER, uniqueName, unnamedPadstackName } from "../naming.js";
 import { boundsOf } from "../measure.js";
 import { clean, placePoints } from "../placement.js";
+import { inArea, planeCopper } from "../plane.js";
+import { netsByPin, placedPads } from "../view.js";
 import { ipc2581Stackup } from "../stackup.js";
 import type {
   BoardDrawings,
@@ -37,6 +39,10 @@ export interface IpcLeftOut {
   specs: number;
   /** Slots that lie on no pin, or that the uses of one padstack do not share. */
   slots: number;
+  /** Negative layers whose copper could not be worked out: the pour is the profile. */
+  wholePlanes: number;
+  /** Pieces of a plane's copper under no net: holes of several nets reach them, or none does. */
+  unnamedPlaneAreas: number;
 }
 
 export interface IpcDocument {
@@ -175,6 +181,8 @@ export const readIpc2581Document = (text: string): IpcDocument | string => {
     negativeSets: 0,
     specs: 0,
     slots: 0,
+    wholePlanes: 0,
+    unnamedPlaneAreas: 0,
   };
   let f = 1;
   const num = (el: XmlElement | undefined, name: string, factor = f): number => {
@@ -1398,6 +1406,64 @@ export const readIpc2581Document = (text: string): IpcDocument | string => {
   }
   for (const net of Object.keys(boardCopper)) if (net) nets[net] ??= {};
   leftOut.slots += slots.length - slotsStated;
+
+  // A negative layer with no copper stated on it is a plane as wide as the board: its copper
+  // is the profile less what the layer draws, and each piece is under the net of the holes
+  // that reach it (docs/ipc2581-format.md §3.10). A hole reaches a plane it passes through
+  // where its padstack states nothing on the layer, or a thermal and no antipad.
+  // the copper layers alone say how far a hole runs: a mask is no layer below a plane
+  const order = new Map(
+    layers.filter((layer) => layer.type === "copper").map((layer, at) => [layer.name, at])
+  );
+  // the drilled pins and vias on a net, placed: worked out for the first such plane only
+  let found: { net: string; x: number; y: number; padstack: string }[] | undefined;
+  const holesOnNets = () => {
+    if (found) return found;
+    const view = { layers, nets, components, footprints, padstacks } as UniversalBoard;
+    const pinNets = netsByPin(view);
+    return (found = [
+      ...Object.entries(boardCopper).flatMap(([net, c]) =>
+        (c.vias ?? []).map((via) => ({ net, x: via.x, y: via.y, padstack: via.padstack }))
+      ),
+      ...Object.keys(components).flatMap((refdes) =>
+        placedPads(view, refdes, pinNets).map((p) => ({ ...p, net: p.net ?? "" }))
+      ),
+    ].filter((hole) => hole.net && padstacks[hole.padstack]?.drill));
+  };
+  if (outline && "points" in outline && !("width" in outline))
+    for (const { name } of layers) {
+      if (!negativeLayers.has(name) || !isCopper(name)) continue;
+      if (Object.values(boardCopper).some((c) => c.pours?.some((pour) => pour.layer === name)))
+        continue;
+      const at = order.get(name)!;
+      const reaching = holesOnNets().filter(({ padstack }) => {
+        const stack = padstacks[padstack];
+        if (stack.pads[name] || stack.antipads?.[name]) return false;
+        const span = [stack.pads, stack.antipads ?? {}, stack.thermals ?? {}]
+          .flatMap((byLayer) => Object.keys(byLayer))
+          .map((layer) => order.get(layer) ?? at);
+        return Math.min(...span) < at && Math.max(...span) > at;
+      });
+      let copper = [{ points: outline.points, ...(outline.voids ? { voids: outline.voids } : {}) }];
+      try {
+        copper = planeCopper(copper, drawings[name] ?? []);
+      } catch {
+        leftOut.wholePlanes++;
+      }
+      const whole = new Set(reaching.map(({ net }) => net));
+      for (const area of copper) {
+        // a plane of one net is that net's in every piece; a split one piece by piece
+        const inside =
+          whole.size === 1
+            ? whole
+            : new Set(reaching.filter(({ x, y }) => inArea(area, x, y)).map(({ net }) => net));
+        if (inside.size !== 1) leftOut.unnamedPlaneAreas++;
+        ((boardCopper[inside.size === 1 ? [...inside][0] : ""] ??= {}).pours ??= []).push({
+          layer: name,
+          ...area,
+        });
+      }
+    }
 
   return {
     board: {

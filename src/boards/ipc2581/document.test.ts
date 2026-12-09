@@ -73,6 +73,8 @@ describe("an IPC-2581 file read as a board document", () => {
       negativeSets: 0,
       specs: 1,
       slots: 0,
+      wholePlanes: 0,
+      unnamedPlaneAreas: 0,
     });
   });
 
@@ -316,7 +318,12 @@ const BOARDS: Array<[string, string | undefined, number[], Record<string, number
   ],
   ["BeagleBone_Black_RevB6.xml", "B", [6, 391, 43, 329, 484, 2343, 854, 1334], { specs: 11 }],
   ["parallella-RevB.xml", "B", [12, 552, 42, 66, 638, 2763, 1846, 81], { figures: 107, specs: 23 }],
-  ["testcase1-RevC.xml", "C", [12, 1656, 105, 90, 2436, 9972, 5800, 379], { specs: 23 }],
+  [
+    "testcase1-RevC.xml",
+    "C",
+    [12, 1656, 105, 90, 2436, 9972, 5800, 394],
+    { specs: 23, unnamedPlaneAreas: 15 },
+  ],
   ["testcase3-RevA.xml", "A", [6, 42, 8, 9, 262, 295, 111, 294], {}],
   ["testcase3-RevB.xml", "B", [6, 42, 8, 9, 261, 295, 111, 294], { specs: 22 }],
   ["testcase3-RevC.xml", "C", [6, 42, 8, 9, 261, 295, 111, 294], { specs: 11 }],
@@ -326,7 +333,7 @@ const BOARDS: Array<[string, string | undefined, number[], Record<string, number
     [8, 720, 28, 66, 1549, 2925, 3916, 5373],
     { negativeSets: 328 },
   ],
-  ["testcase5-RevA.xml", "A", [13, 927, 63, 82, 1078, 4488, 2839, 144], {}],
+  ["testcase5-RevA.xml", "A", [13, 927, 63, 82, 1078, 4488, 2839, 172], {}],
   ["testcase6-RevA.xml", undefined, [9, 1267, 58, 67, 956, 5078, 2334, 116], {}],
   ["testcase9-RevC.xml", "C", [6, 60, 15, 29, 79, 286, 151, 9], { specs: 15 }],
 ];
@@ -365,6 +372,94 @@ describe.skipIf(!PRESENT.length)("the downloaded IPC-2581 boards", () => {
     },
     60_000
   );
+});
+
+describe("a plane drawn in the negative", () => {
+  // the sample with a plane between its two layers, cut in two by a line from edge to edge;
+  // the sample's via, on net A at (8, 4.2), states nothing on the plane and so reaches it
+  const withPlane = (features: string, padOnPlane = "", more = "") =>
+    ipc2581Sample(`<LayerFeature layerRef="PLANE"><Set>${features}</Set></LayerFeature>${more}`)
+      .replace(
+        '<Layer name="BOTTOM"',
+        '<Layer name="PLANE" layerFunction="PLANE" side="INTERNAL" polarity="NEGATIVE"/>\n<Layer name="BOTTOM"'
+      )
+      .replace(
+        '<PadstackPadDef layerRef="BOTTOM" padUse="REGULAR"><Location x="0" y="0"/><StandardPrimitiveRef id="VIAPAD"/>',
+        `${padOnPlane}<PadstackPadDef layerRef="BOTTOM" padUse="REGULAR"><Location x="0" y="0"/><StandardPrimitiveRef id="VIAPAD"/>`
+      );
+  const cut =
+    '<Features><Polyline><PolyBegin x="12" y="-1"/><PolyStepSegment x="12" y="11"/>' +
+    '<LineDescRef id="W02"/></Polyline></Features>';
+  const pours = (text: string) => {
+    const { board, leftOut } = read(text);
+    expect(valid(board)).toBeTruthy();
+    const on = Object.entries(board.copper ?? {}).flatMap(([net, copper]) =>
+      (copper.pours ?? []).filter((pour) => pour.layer === "PLANE").map((pour) => ({ net, pour }))
+    );
+    return { on, leftOut, board };
+  };
+
+  // a second via, on net B at (16, 4.2), on the other side of the cut
+  const viaB = ["TOP", "BOTTOM"]
+    .map(
+      (layer) =>
+        `<LayerFeature layerRef="${layer}"><Set net="B" padUsage="VIA"><Pad padstackDefRef="VIA">` +
+        `<Location x="16" y="4.2"/><StandardPrimitiveRef id="VIAPAD"/></Pad></Set></LayerFeature>`
+    )
+    .join("");
+
+  it("states each piece of the profile the layer leaves, under the net of the hole in it", () => {
+    const { on, leftOut, board } = pours(withPlane(cut, "", viaB));
+    expect(board.layers.find((layer) => layer.name === "PLANE")).toMatchObject({ negative: true });
+    // the board is 20 by 10 mm and the line 0.2 mm wide at x = 12: 11.9 by 10 and 7.9 by 10
+    const piece = (net: string) => on.find((p) => p.net === net)!.pour.points.map(([x]) => x);
+    expect(on.map((p) => p.net).sort()).toEqual(["A", "B"]);
+    expect([Math.min(...piece("A")), Math.max(...piece("A"))]).toEqual([0, 11900]);
+    expect([Math.min(...piece("B")), Math.max(...piece("B"))]).toEqual([12100, 20000]);
+    // the line stays drawn on the layer
+    expect(board.drawings?.PLANE).toHaveLength(1);
+    expect(leftOut.unnamedPlaneAreas).toBe(0);
+  });
+
+  it("states a plane that holes of one net reach under that net in every piece", () => {
+    const { on, leftOut } = pours(withPlane(cut));
+    expect(on.map((p) => p.net)).toEqual(["A", "A"]);
+    expect(leftOut.unnamedPlaneAreas).toBe(0);
+  });
+
+  it("takes a hole with a pad on the plane's layer as cut off from the plane", () => {
+    const { on, leftOut } = pours(
+      withPlane(
+        cut,
+        '<PadstackPadDef layerRef="PLANE" padUse="REGULAR"><Location x="0" y="0"/><StandardPrimitiveRef id="VIAPAD"/></PadstackPadDef>'
+      )
+    );
+    expect(on.map((p) => p.net)).toEqual(["", ""]);
+    expect(leftOut.unnamedPlaneAreas).toBe(2);
+  });
+});
+
+// A plane drawn in the negative: the file draws what is removed and names no net for the
+// copper, so each piece of copper left is under the net of the holes that reach it (§3.10).
+const SPLIT = path.join(IPC, "testcase5-RevA.xml");
+describe.skipIf(!existsSync(SPLIT))("the planes of a file that draws them in the negative", () => {
+  it("states each piece of a plane's copper under the net of the holes that reach it", () => {
+    const document = read(readFileSync(SPLIT, "utf8"));
+    const on = (layer: string) =>
+      Object.entries(document.board.copper ?? {})
+        .flatMap(([net, copper]) =>
+          (copper.pours ?? []).filter((pour) => pour.layer === layer).map(() => net)
+        )
+        .sort();
+    expect(on("GND2")).toEqual(
+      ["DGND_PLANE", "FG1", "GND", "GNDEARTH", "GNDEARTH", "N48V", "NEG48A_S", "NEG48_RTN_S"].sort()
+    );
+    expect(on("VCC2")).toEqual(
+      ["3.3V_PLANE", "FG1", "GNDEARTH", "GNDEARTH", "P3P3V", "UNNAMED_13_CCAP_I227_B"].sort()
+    );
+    expect(document.leftOut.unnamedPlaneAreas).toBe(0);
+    expect(document.leftOut.wholePlanes).toBe(0);
+  }, 60_000);
 });
 
 // One board in two formats: the BeagleBone Black as its design tool saved it, and as the

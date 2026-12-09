@@ -42,6 +42,7 @@ Only the first `Step` of a file is read. Every sample file has one.
 | `padstacks` | `PadStackDef`: one pad per layer, the hole from `PadstackHoleDef` |
 | `nets` | `LogicalNet` and its `PinRef` entries; a net with no pins is stated with none |
 | `copper` tracks and pours | `Polyline`, `Line`, `Arc` and `Contour` features on copper layers, under the net of their `Set` |
+| `copper` pours of a plane drawn in the negative | the `Profile` less what the layer draws, where the file states no copper on the layer (§3.10) |
 | `copper` vias | every pad a layer shows that belongs to no component pin, as its padstack placed on its own, with or without a hole |
 | `drawings` | the features of every other layer, and the `Profile` as the board outline, on a layer of type `outline` named `outline` |
 
@@ -132,6 +133,47 @@ Black RevC states 1193.8 µm over rows that add up to 1168.4, and the Zuken file
 1620 µm over rows that are copper only and add up to 144. The document states each layer's
 thickness and no total. `get_board_stackup` gives the sum of the rows, and only when every
 layer has a thickness and the stack has a dielectric.
+
+### 3.10 A plane drawn in the negative
+
+A copper layer the file declares with negative polarity is a plane of copper as wide as the
+board, and its features are the copper removed. 3 of the 10 sample files have such layers,
+14 in all, and they state a plane's copper in two ways.
+
+**The file states the copper too.** parallella has, on each of its 6 negative layers, the
+plane's areas as `Contour` features under their nets, and the reader states them as pours as
+it does on any layer. They are the pours of the board's own design file, checked on a copy of
+it kept outside the fixtures: the same nets on the same layers, one pour each, the same area
+to 0.1 mm², on all 16 net and layer pairs.
+
+**The file states the removed copper alone.** testcase1 and testcase5, 4 negative layers
+each, state no copper on them. The reader works the copper out as it does for an ODB++ job
+and for an Altium plane: the `Profile` less every line and area the layer draws, each piece
+that is left a pour, with the lines and areas kept as drawings of the layer. The antipad and
+the thermal of a hole are on its padstack and are not taken out.
+
+The file names no net for a piece. A piece is under the net of the holes that reach it: the
+drilled pins and vias on a net whose padstack has a figure on a layer above the plane and on
+one below it, and states on the plane's own layer neither a pad nor an antipad. Only copper
+layers count as above and below. Where all the holes that reach a plane are of one net, every
+piece is under that net, as in the ODB++ reader; no sample file has such a plane. Otherwise a
+piece that holes of several nets reach, or none, is under no net, and the note counts those.
+
+- testcase5: its padstacks state a pad on a plane layer where the hole is isolated from the
+  plane and nothing where it connects. The 4 planes come to 28 pieces, and every one has the
+  holes of exactly one net reaching it. Checked the other way round, all 2,395 holes that lie
+  in a piece and are on the piece's net reach it, and none of the 8,475 holes of other nets
+  that lie in a piece does. The planes have 8, 6, 7 and 7 pieces.
+- testcase1: every padstack states a pad, an antipad and a thermal on each plane layer, the
+  whole definition of its design tool, so the file does not say which holes connect. Its 15
+  pieces are under no net. **Open:** the same 4 layers draw 6,732 lines of no width (2,658,
+  1,200, 216 and 2,658), which the reader keeps as drawings and takes nothing out for. Whether
+  they bound the areas of a split plane is not known from the file, and no sample file with a
+  source board decides it.
+- A hole that ends above or below a plane does not reach it. All 2,395 holes of testcase5 that
+  state nothing on a plane pass through it, and no sample file has one that ends short, so
+  that part of the rule is not exercised.
+- Reading testcase1 takes 4.5 s with its planes worked out, against 0.7 s without.
 
 ## 4. What the document does not state
 
