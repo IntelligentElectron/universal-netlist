@@ -84,16 +84,21 @@ describe.skipIf(!existsSync(STM32))("the copper stack of an Altium board", () =>
 
   it("lists the other layers in use after the stack, each with its type and its counterpart", () => {
     const layers = board(MISKO).layers;
-    expect(layers.slice(6, 12)).toEqual([
-      { name: "Top Overlay", type: "silkscreen", opposite: "Bottom Overlay" },
-      { name: "Bottom Overlay", type: "silkscreen", opposite: "Top Overlay" },
-      { name: "Top Paste", type: "paste", opposite: "Bottom Paste" },
-      { name: "Bottom Paste", type: "paste", opposite: "Top Paste" },
-      { name: "Top Mask", type: "soldermask", opposite: "Bottom Mask" },
-      { name: "Bottom Mask", type: "soldermask", opposite: "Top Mask" },
+    // the board's stack places the paste, overlay and mask of each side around its copper
+    expect(layers.slice(0, 3).map((l) => [l.name, l.type, l.opposite])).toEqual([
+      ["Top Paste", "paste", "Bottom Paste"],
+      ["Top Overlay", "silkscreen", "Bottom Overlay"],
+      ["Top Mask", "soldermask", "Bottom Mask"],
     ]);
-    expect(layers[0]).toEqual({ name: "Top (LS)", type: "copper", opposite: "Bottom (HS)" });
-    expect(layers[1]).toEqual({ name: "Mid 1 (LS)", type: "copper", opposite: "Mid 4 (GND)" });
+    expect(layers.slice(14, 18).map((l) => l.name)).toEqual([
+      "Bottom Mask",
+      "Bottom Overlay",
+      "Bottom Paste",
+      "Drill Guide",
+    ]);
+    const copper = layers.filter((l) => l.type === "copper");
+    expect(copper[0]).toMatchObject({ name: "Top (LS)", opposite: "Bottom (HS)" });
+    expect(copper[1]).toMatchObject({ name: "Mid 1 (LS)", opposite: "Mid 4 (GND)" });
     // Mechanical 5 is in use and Mechanical 8 is switched off; both are named "Bottom Assembly"
     const names = layers.map((l) => l.name);
     expect(names.filter((n) => n.startsWith("Bottom Assembly"))).toEqual(["Bottom Assembly"]);
@@ -484,6 +489,93 @@ describe.skipIf(!existsSync(ESC) || !existsSync(WISP))("internal planes", () => 
   });
 });
 
+const DAISY = fixture("odbpp/altium-amds-daisy-chain/pcb-daisy-chain.PcbDoc");
+
+/** An attribute of a layer of the ODB++ job Altium exported beside a board. */
+const odbAttribute = (boardFile: string, layer: string, attribute: string): number => {
+  const file = path.join(path.dirname(boardFile), "odb/steps/pcb/layers", layer, "attrlist");
+  return Number(
+    new RegExp(`^\\.${attribute} *= *(\\S+)`, "m").exec(readFileSync(file, "utf8"))?.[1]
+  );
+};
+
+describe.skipIf(!existsSync(DAISY) || !existsSync(ESC) || !existsSync(FMC))("the stackup", () => {
+  const physical = (file: string) =>
+    board(file).layers.filter((l) => ["copper", "dielectric", "soldermask"].includes(l.type));
+
+  it("states the stack in the order and with the values of the board's ODB++ job", () => {
+    const rows = [
+      "top_solder",
+      "top_layer",
+      "dielectric_2",
+      "layer_1",
+      "dielectric_1",
+      "layer_2",
+      "dielectric_3",
+      "bottom_layer",
+      "bottom_solder",
+    ];
+    const layers = physical(DAISY);
+    expect(layers.map((l) => l.name.toLowerCase().replace(/ /g, "_"))).toEqual(rows);
+    layers.forEach((layer, k) => {
+      // the job states a copper layer's thickness as its weight and any other layer's as its height
+      const key = layer.type === "copper" ? "copper_weight" : "layer_dielectric";
+      const stated = odbAttribute(DAISY, rows[k], key) * (layer.type === "copper" ? 1 : 1000);
+      expect(layer.thickness, layer.name).toBeCloseTo(stated, 2);
+      if (layer.type === "copper") return;
+      expect(layer.dielectricConstant).toBe(odbAttribute(DAISY, rows[k], "dielectric_constant"));
+      expect(layer.lossTangent ?? 0).toBe(odbAttribute(DAISY, rows[k], "loss_tangent"));
+    });
+    // the job's matrix names the material of each dielectric row
+    expect(layers.filter((l) => l.type === "dielectric").map((l) => l.material)).toEqual([
+      "PP-006",
+      "FR-4",
+      "PP-006",
+    ]);
+  });
+
+  it("states each dielectric with the height the job gives under the copper above it", () => {
+    const layers = physical(ESC);
+    // an older job, in inches: the dielectric under a copper layer is that layer's height
+    for (const [copper, under] of [
+      ["top", "Dielectric 1"],
+      ["plane1", "Dielectric 3"],
+      ["plane2", "Dielectric 4"],
+      ["bottom", "Bottom Solder"],
+    ])
+      expect(layers.find((l) => l.name === under)?.thickness, under).toBeCloseTo(
+        odbAttribute(ESC, copper, "layer_dielectric") * 25400,
+        2
+      );
+  });
+
+  it("reads an older board's stack from its copper layers: the dielectric under each, and its masks", () => {
+    expect(
+      physical(FMC).map((l) => [l.name, l.type, Math.round(l.thickness!), l.material])
+    ).toEqual([
+      ["Top Solder", "soldermask", 10, "Solder Resist"],
+      ["Top Layer", "copper", 56, undefined],
+      ["dielectric 1", "dielectric", 110, "FR-4"],
+      ["G", "copper", 18, undefined],
+      ["dielectric 2", "dielectric", 1080, "FR-4"],
+      ["SUP", "copper", 18, undefined],
+      ["dielectric 3", "dielectric", 110, "FR-4"],
+      ["Bottom Layer", "copper", 56, undefined],
+      ["Bottom Solder", "soldermask", 10, "Solder Resist"],
+    ]);
+  });
+
+  it("answers get_board_stackup", async () => {
+    const context = serviceContextFromEnvironment();
+    const result = (await callTool("get_board_stackup", { board: DAISY }, context)) as Record<
+      string,
+      unknown
+    >;
+    expect(result).not.toHaveProperty("error");
+    expect(JSON.stringify(result)).toContain("PP-006");
+  });
+});
+
 describe.skipIf(!existsSync(NRF))("mechanical layers past 16", () => {
   it("names them from the board record, with the layer each is paired with", () => {
     const layers = board(NRF).layers;
@@ -590,7 +682,7 @@ describe("the note of an Altium board", () => {
   };
   it("says what is not read yet, and adds what this board holds that cannot be stated", () => {
     expect(pcbDocNote({ ...none, cutouts: 4 })).toBe(
-      "Not read from this file yet: its layer thicknesses and its design rules."
+      "Not read from this file yet: its design rules."
     );
     expect(pcbDocNote({ ...none, planeHoles: 16, planeConnections: 1 })).toMatch(
       /: 16 holes through a plane state no antipad: a slot or a square hole; 1 hole on a net whose way of meeting its plane this reader cannot state\.$/
@@ -843,7 +935,7 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
     expect(r.outlineCount).toBeGreaterThan(0);
     expect(r.layers.find((l) => l.name === "Top Layer")!.items).toBeGreaterThan(0);
     expect(r.notes).toEqual([
-      expect.stringContaining("Not read from this file yet: its layer thicknesses"),
+      expect.stringContaining("Not read from this file yet: its design rules"),
     ]);
   });
 
@@ -893,13 +985,10 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
       );
   });
 
-  // Each of these is read in a later phase of the Altium reader.
-  it.each([
-    ["get_board_stackup", {}, "Layer stack properties"],
-    ["get_board_rules", {}, "Design rules"],
-  ])("%s says its part is not yet read", async (tool, args, part) => {
-    expect(await callTool(tool, { board: STM32, ...args }, context)).toEqual({
-      error: `${part} are not yet read for Altium PcbDoc`,
+  // The rules are read in a later phase of the Altium reader.
+  it("get_board_rules says its part is not yet read", async () => {
+    expect(await callTool("get_board_rules", { board: STM32 }, context)).toEqual({
+      error: "Design rules are not yet read for Altium PcbDoc",
     });
   });
 });

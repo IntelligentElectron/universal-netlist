@@ -6,7 +6,7 @@
 import { readOnce } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
-import { loadBoard, pcbDocNotYetRead } from "../../boards/load.js";
+import { loadBoard } from "../../boards/load.js";
 import { clean } from "../../boards/placement.js";
 import type { BoardLayer, UniversalBoard } from "../../boards/universal-board.js";
 import type { ServiceContext } from "../context.js";
@@ -41,8 +41,6 @@ export const queryStackup = async (
   context: ServiceContext
 ): Promise<BoardStackup | ErrorResult> => {
   const filePath = resolvePath(board, context.root);
-  const pending = pcbDocNotYetRead(filePath, "Layer stack properties");
-  if (pending) return pending;
   const loaded = await loadBoard(filePath, readOnce(context.parser.files));
   return typeof loaded === "string" ? { error: loaded } : stackupOf(loaded.board);
 };

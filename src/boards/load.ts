@@ -173,7 +173,7 @@ const documentOfBrd = (bytes: Uint8Array): LoadedDocument | string => {
   };
 };
 
-const PCBDOC_NOTE = "Not read from this file yet: its layer thicknesses and its design rules.";
+const PCBDOC_NOTE = "Not read from this file yet: its design rules.";
 
 /** The note of an Altium board: what is not read yet, and what this board holds that the document cannot state. */
 export const pcbDocNote = (leftOut: PcbDocLeftOut): string => {

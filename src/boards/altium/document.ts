@@ -12,6 +12,7 @@ import {
   mirroredPadstackName,
   OUTLINE_LAYER,
   uniqueName,
+  dielectricName,
   unnamedPadstackName,
 } from "../naming.js";
 import { clean } from "../placement.js";
@@ -77,7 +78,8 @@ export const LAYER = {
 
 export const isPlaneLayer = (n: number): boolean => n >= LAYER.firstPlane && n <= LAYER.lastPlane;
 const isMechanical = (n: number): boolean =>
-  (n >= LAYER.firstMechanical && n <= LAYER.lastMechanical) || n > laterMechanical(16);
+  (n >= LAYER.firstMechanical && n <= LAYER.lastMechanical) ||
+  (n > laterMechanical(16) && !isDielectric(n));
 
 /** Altium's own English name of a layer number, for a layer the board record does not name. */
 const standardLayerName = (n: number): string | undefined => {
@@ -85,6 +87,7 @@ const standardLayerName = (n: number): string | undefined => {
   if (n === LAYER.bottom) return "Bottom Layer";
   if (n > LAYER.top && n < LAYER.bottom) return `Mid-Layer ${n - 1}`;
   if (isPlaneLayer(n)) return `Internal Plane ${n - LAYER.firstPlane + 1}`;
+  if (isDielectric(n)) return undefined;
   if (n > laterMechanical(16)) return `Mechanical ${n - laterMechanical(0)}`;
   if (isMechanical(n)) return `Mechanical ${n - LAYER.firstMechanical + 1}`;
   return (
@@ -116,9 +119,51 @@ export interface PcbDocLayers {
   readonly named: ReadonlyArray<readonly [number, string]>;
   /** The name of every layer the board record names, in use or not. */
   readonly names: readonly string[];
+  /** Thickness, material and dielectric values of the layers the board states them for. */
+  readonly physical: ReadonlyMap<number, Physical>;
   /** The mechanical layers the board pairs, each with its counterpart on the other side. */
   readonly pairs: ReadonlyMap<number, number>;
 }
+
+type Physical = Pick<BoardLayer, "thickness" | "material" | "dielectricConstant" | "lossTangent">;
+
+/** The number this reader gives the k-th dielectric of the stack, which has no layer number. */
+const dielectricLayer = (k: number): number => 2000 + k;
+const isDielectric = (n: number): boolean => n >= dielectricLayer(0);
+
+/**
+ * The layer a stack entry's id names: `0x0100` a signal layer (`0xFFFF` the bottom), `0x0101`
+ * an internal plane, `0x0103` an overlay (6, 7), paste (8, 9) or solder layer (10, 11).
+ */
+const layerOfId = (id: number): number | undefined => {
+  const [kind, n] = [id >>> 16, id & 0xffff];
+  if (kind === 0x0100) return n === 0xffff ? LAYER.bottom : n;
+  if (kind === 0x0101) return LAYER.firstPlane + n - 1;
+  if (kind === 0x0103 && n >= 6 && n <= 11) return LAYER.topOverlay + n - 6;
+  return undefined;
+};
+
+/** The thickness of a copper layer under a key prefix. */
+const copperOf = (board: TextRecord, prefix: string): Physical => {
+  const thickness = clean(milText(board[`${prefix}COPTHICK`]));
+  return thickness >= 0 ? { thickness } : {};
+};
+
+/** The values of a dielectric or a mask under a key prefix. */
+const dielectricOf = (board: TextRecord, prefix: string, word = "DIEL"): Physical => {
+  const thickness = clean(milText(board[`${prefix}${word}HEIGHT`]));
+  const [constant, loss] = [
+    textNumber(board[`${prefix}${word}CONST`]),
+    textNumber(board[`${prefix}DIELLOSSTANGENT`]),
+  ];
+  const material = board[`${prefix}${word}MATERIAL`]?.trim();
+  return {
+    ...(thickness >= 0 ? { thickness } : {}),
+    ...(material ? { material } : {}),
+    ...(constant > 0 ? { dielectricConstant: constant } : {}),
+    ...(loss >= 0 ? { lossTangent: loss } : {}),
+  };
+};
 
 /**
  * The layer a text record names by a token (`TOP`, `MID3`, `MECHANICAL13`), as a
@@ -177,12 +222,59 @@ export const readLayers = (board: TextRecord): PcbDocLayers => {
     if (!isPlaneLayer(n)) others.push(n);
   }
   const enabled = (n: number) => !isMechanical(n) || board[key(n, "MECHENABLED")] === "TRUE";
+  // The board's stackup, top to bottom, with the values of each layer.
+  const physical = new Map<number, Physical>();
+  const dielectrics = new Map<number, string>();
+  const placed: number[] = [];
+  if (board.V9_STACK_LAYER0_LAYERID !== undefined) {
+    // `V9_STACK_LAYERk` lists every layer of the stack in order: masks, copper and dielectrics.
+    for (let k = 0; board[`V9_STACK_LAYER${k}_LAYERID`] !== undefined; k++) {
+      const prefix = `V9_STACK_LAYER${k}_`;
+      const id = Number(board[`${prefix}LAYERID`]);
+      const n = id >>> 16 === 0x0104 ? dielectricLayer(dielectrics.size + 1) : layerOfId(id);
+      if (
+        n === undefined ||
+        placed.includes(n) ||
+        (layerType(n) === "copper" && !stack.includes(n))
+      )
+        continue;
+      if (isDielectric(n)) dielectrics.set(n, board[`${prefix}NAME`] ?? "");
+      placed.push(n);
+      physical.set(n, { ...copperOf(board, prefix), ...dielectricOf(board, prefix) });
+    }
+  } else {
+    // An older board states, with each copper layer, the dielectric under it, and the two masks.
+    stack.forEach((n, i) => {
+      placed.push(n);
+      physical.set(n, copperOf(board, `LAYER${n}`));
+      if (i === stack.length - 1) return;
+      const under = dielectricLayer(i + 1);
+      dielectrics.set(under, "");
+      placed.push(under);
+      physical.set(under, dielectricOf(board, `LAYER${n}`));
+    });
+    // a mask the board states (type 3) lies outside the copper of its side
+    if (board.TOPTYPE === "3") {
+      placed.unshift(LAYER.topSolder);
+      physical.set(LAYER.topSolder, dielectricOf(board, "TOP", ""));
+    }
+    if (board.BOTTOMTYPE === "3") {
+      placed.push(LAYER.bottomSolder);
+      physical.set(LAYER.bottomSolder, dielectricOf(board, "BOTTOM", ""));
+    }
+  }
+  // every copper layer of the chain is in the stackup, whatever the list says
+  const stacked = stack.every((n) => placed.includes(n)) ? placed : stack;
+  const rest = others.filter((n) => !stacked.includes(n));
   // A mechanical layer that is switched off is named last, so a name it shares stays with the layer in use.
-  const order = [...stack, ...others.filter(enabled), ...others.filter((n) => !enabled(n))];
+  const order = [...stacked, ...rest.filter(enabled), ...rest.filter((n) => !enabled(n))];
   const names = new Map<number, string>();
   const taken = new Set<string>();
   for (const n of order) {
-    const name = uniqueName(board[key(n, "NAME")] || standardLayerName(n) || `Layer ${n}`, taken);
+    const stated = isDielectric(n)
+      ? dielectrics.get(n) || dielectricName(n - dielectricLayer(0))
+      : board[key(n, "NAME")];
+    const name = uniqueName(stated || standardLayerName(n) || `Layer ${n}`, taken);
     names.set(n, name);
     taken.add(name);
   }
@@ -199,6 +291,7 @@ export const readLayers = (board: TextRecord): PcbDocLayers => {
   return {
     stack,
     pairs,
+    physical,
     name: (layer) => names.get(layer) ?? standardLayerName(layer) ?? `Layer ${layer}`,
     named: order.filter(enabled).map((n) => [n, names.get(n)!] as const),
     names: [...names.values()],
@@ -210,6 +303,7 @@ const layerType = (n: number): BoardLayer["type"] => {
   if (n === LAYER.topOverlay || n === LAYER.bottomOverlay) return "silkscreen";
   if (n === LAYER.topPaste || n === LAYER.bottomPaste) return "paste";
   if (n === LAYER.topSolder || n === LAYER.bottomSolder) return "soldermask";
+  if (isDielectric(n)) return "dielectric";
   return "drawing";
 };
 
@@ -236,6 +330,7 @@ const documentLayers = (layers: PcbDocLayers, held: ReadonlySet<number>): BoardL
     return {
       name: layers.name(n),
       type: layerType(n),
+      ...layers.physical.get(n),
       // a plane is drawn in the negative: what is drawn on it is copper removed
       ...(isPlaneLayer(n) ? { plane: true as const, negative: true as const } : {}),
       ...(other !== undefined && other !== n ? { opposite: layers.name(other) } : {}),
