@@ -189,7 +189,8 @@ layers numbered by `ROW` from the top of the board to the bottom.
 
 - A layer's name is the row's `NAME`, as the matrix writes it. O
 - The specification also defines the type `MIXED`, a copper layer of signals and planes. No corpus
-  or fixture job has one; the reader states it as `copper`, from the specification alone.
+  or fixture job has one; the reader states it as `copper` with `use: "mixed"`, from the
+  specification alone.
 - The copper layers of a job are the copper layers of its source board, in number, in planes and in
   negative layers, on the five fixtures compared: 4 with 2 negative planes, 4 with none, 6 with 2
   planes, 14 with 8 planes, 4 with none. R

@@ -168,4 +168,6 @@ A rule states the limits of a differential pair: `minDiffPairWidth`, `maxDiffPai
 
 A rule states where a line may narrow: `minNeckWidth`, the least width of the narrow stretch; `maxNeckLength`, the longest such stretch; and `diffPairNeckGap`, the gap of a differential pair along it.
 
+A copper layer states `use`, the word its file labels it with: `power`, `mixed` or `jumper`. A layer labelled `signal` states none.
+
 `metadata.origin.source` states `producer`, the tool that wrote the file, where the file names it; and its `fileType` is absent where the board is a folder of files, as an ODB++ job kept unpacked is.

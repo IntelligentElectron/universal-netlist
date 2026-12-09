@@ -100,6 +100,8 @@ const layer = z.strictObject({
   // On a dielectric: a cured core or a prepreg that bonds two of them.
   dielectricType: z.enum(["core", "prepreg"]).optional(),
   plane: z.literal(true).optional(),
+  // On a copper layer: the word its file labels it with, where that is not `signal`.
+  use: z.enum(["power", "mixed", "jumper"]).optional(),
   // The figures on a negative layer are copper removed.
   negative: z.literal(true).optional(),
   // On a copper layer: a pad of a pin or via that nothing of its net touches is not drawn.

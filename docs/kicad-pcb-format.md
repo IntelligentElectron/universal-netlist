@@ -201,7 +201,8 @@ The exact stamp of each change is to be read off the corpus in the sweep.
   dielectric layer a sheet, the later ones named `dielectric N (2)` and on. One fixture has two such dielectrics;
   corpus: 45 boards. O
 - A copper layer's type word is the designer's label: `signal` 62,648, `power` 2,592 (on 1,377 boards), `mixed` 854,
-  `jumper` 161 (corpus, lower bounds). A `power` layer is drawn positive like any other, so it is no plane.
+  `jumper` 161 (corpus, lower bounds). A `power` layer is drawn positive like any other, so it is no plane. The
+  document states the word as the layer's `use` where it is not `signal`. O
 
 ### Outline
 

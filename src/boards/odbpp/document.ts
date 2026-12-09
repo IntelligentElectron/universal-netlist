@@ -154,6 +154,7 @@ export const layersOf = (matrix: OdbMatrix): BoardLayer[] => {
         ? { dielectricType: row.dielectricType }
         : {}),
       ...(type === "copper" && row.type === "POWER_GROUND" ? { plane: true as const } : {}),
+      ...(type === "copper" && row.type === "MIXED" ? { use: "mixed" as const } : {}),
       ...(type === "copper" && row.negative ? { negative: true as const } : {}),
     });
   }
