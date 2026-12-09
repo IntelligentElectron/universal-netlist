@@ -22,6 +22,7 @@ import { renderPageCliTool } from "./render-page.js";
 import { z } from "zod";
 import { BINARY_NAME } from "../version.js";
 import { TOOLS, findTool, type AnyToolDefinition } from "../tools/index.js";
+import { exportBoardTool } from "./export-board.js";
 import { exportDesignTool } from "./export-design.js";
 import type { ServiceContext } from "../service/context.js";
 import { isErrorResult } from "../types.js";
@@ -251,6 +252,7 @@ export const toolHelp = (tool: AnyToolDefinition): string => {
  */
 export const CLI_ONLY_TOOLS: readonly AnyToolDefinition[] = Object.freeze([
   exportDesignTool as unknown as AnyToolDefinition,
+  exportBoardTool as unknown as AnyToolDefinition,
 ]);
 
 const listTools = (tools: readonly AnyToolDefinition[]): string =>

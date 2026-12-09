@@ -14,7 +14,7 @@ Commands:
   uninstall            Remove the binary and its PATH entries
   <tool> [design or board] --flag value ...
                        Run a tool and print its JSON result: any MCP tool, or
-                       export_design (command line only)
+                       export_design or export_board (command line only)
 ```
 
 ## Query tools
@@ -24,7 +24,7 @@ universal-netlist <tool> [design or board] --flag value ...
 universal-netlist <tool> --help
 ```
 
-Every MCP tool is a command under its own name, for a shell or an agent without MCP: `list_designs`, `search_nets`, `query_xnet_by_net_name` and the rest (`universal-netlist --help` lists them). [`export_design`](#export_design) is a tool of the command line only, and takes its flags the same way. Each call is stateless and self-contained: it names the design, and prints one result.
+Every MCP tool is a command under its own name, for a shell or an agent without MCP: `list_designs`, `search_nets`, `query_xnet_by_net_name` and the rest (`universal-netlist --help` lists them). [`export_design`](#export_design) and [`export_board`](#export_board) are tools of the command line only, and take their flags the same way. Each call is stateless and self-contained: it names the design, and prints one result.
 
 The flags are the tool's arguments, built from the same schema the MCP server registers, so the names, defaults and checks are the same:
 
@@ -87,6 +87,39 @@ universal-netlist export_design MyBoard.DSN --design_variant Fab-A --output out/
 A design that does not load, or a missing or unknown variant, exits 1 with the reason in the result's `error`, and nothing is written. An unknown flag, a second path or an output path without `.netlist.json` exits 2. A password-protected OrCAD design reads its password from the environment; see [Password-protected OrCAD designs](password-protected-designs.md).
 
 Through v1.13.2 this was the `export-json` command, which took the output as a second path and ignored `--design_variant`. `export-json` now exits 2 with a message naming `export_design`.
+
+## export_board
+
+```bash
+universal-netlist export_board <board> [--output <path>]
+universal-netlist export_board --help
+```
+
+Writes a board as a `.board.json` file in the [Universal Board schema](schemas/universal-board.md), for a program that post-processes the whole board: a script, a diff between revisions, a renderer, another tool. To answer a question about a board, use the board tools; they read the board directly and return only what was asked. `export_board` is a tool of the command line only: the MCP server does not offer it.
+
+It takes its flags, prints its help and result, and exits as [`export_design`](#export_design) does:
+
+| Flag | Meaning |
+|------|---------|
+| `--board` | Any board file the server reads: a Cadence Allegro `.brd`, an IPC-2581 `.xml`, an Altium `.PcbDoc`, a KiCad `.kicad_pcb`, or a Universal Board `.board.json` itself. May be the first argument instead |
+| `--output` | Where to write. It must end in `.board.json`. Default: `<board name>.board.json` in the working directory. A file already there is overwritten |
+
+The document holds the layers, nets, components, footprints, padstacks, copper, drawings and rules, with lengths in micrometres and the board seen from the top. Its `metadata` carries a UTC generation time, a verified SHA-256 over the content, the origin (the source tool, file type and format version), and `notes`: what the source file holds that the document does not state. Re-exporting a Universal Board preserves its origin and its notes.
+
+The result names the board read and the absolute path written:
+
+```json
+{"board":"/work/MyBoard.brd","output":"/work/MyBoard.board.json"}
+```
+
+The written file is itself a board: `list_boards` finds it, with the format `Universal Board`, and every board tool reads it and gives the answers it gives for the source file. A file is checked when it is read, against its schema version and the [validation rules](schemas/universal-board.md#validation-on-load) of the schema; one that fails is refused with an error that names the defect.
+
+```bash
+universal-netlist export_board MyBoard.brd                          # writes ./MyBoard.board.json
+universal-netlist export_board MyBoard.kicad_pcb --output out/board.board.json
+```
+
+A board that does not load exits 1 with the reason in the result's `error`, and nothing is written. An unknown flag, a second path or an output path without `.board.json` exits 2.
 
 ## update
 

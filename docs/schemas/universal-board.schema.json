@@ -70,6 +70,18 @@
               "additionalProperties": false
             }
           ]
+        },
+        "notes": {
+          "type": "object",
+          "properties": {
+            "board": {
+              "type": "string"
+            },
+            "rules": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [

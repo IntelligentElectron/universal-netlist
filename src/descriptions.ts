@@ -17,7 +17,7 @@ Supported formats:
 - **Altium Designer**: .PrjPcb projects and their .SchDoc schematics.
 - **KiCad**: .kicad_pro projects or a root .kicad_sch.
 - **Universal Netlist**: .netlist.json.
-- **Boards**: Allegro .brd, IPC-2581 .xml, Altium .PcbDoc, KiCad .kicad_pcb.
+- **Boards**: Allegro .brd, IPC-2581 .xml, Altium .PcbDoc, KiCad .kicad_pcb, Universal Board .board.json.
 
 ## Example Workflow
 
@@ -267,7 +267,7 @@ export const GET_BOARD_RULES_DESCRIPTION =
 
 export const LIST_BOARDS_DESCRIPTION = `\
 List the PCB board files in a directory, one path each: a Cadence Allegro .brd, an \
-IPC-2581 .xml, an Altium .PcbDoc or a KiCad .kicad_pcb. That path is what every board tool takes in \`board\`; use this tool instead \
+IPC-2581 .xml, an Altium .PcbDoc, a KiCad .kicad_pcb or a Universal Board .board.json. That path is what every board tool takes in \`board\`; use this tool instead \
 of searching the filesystem. A file is recognised by its content as well as its extension, \
 so an Eagle or old KiCad .brd, an .xml that is not IPC-2581, a .PcbDoc that holds no \
 binary board, or a .kicad_pcb that does not begin as a board, is not listed.
@@ -277,7 +277,7 @@ check \`root\` for the directory actually searched. \`pattern\` is a regex on bo
 \`boards\` holds \`max_results\` entries (default 50) from \`offset\`; when a page comes back \
 full, ask for the next one with \`offset\` raised by \`max_results\`.
 
-Each board gives its \`name\`, \`path\` and \`format\` (\`Cadence Allegro\`, \`IPC-2581\`, \`Altium Designer\` or \`KiCad\`). \
+Each board gives its \`name\`, \`path\` and \`format\` (\`Cadence Allegro\`, \`IPC-2581\`, \`Altium Designer\`, \`KiCad\` or \`Universal Board\`). \
 Schematic designs are found by list_designs.`;
 
 export const GET_BOARD_STACKUP_DESCRIPTION =

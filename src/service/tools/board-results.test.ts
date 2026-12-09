@@ -4,7 +4,7 @@
  * adds does not take the name of a document key of another shape.
  */
 
-import { existsSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ipc2581Sample } from "../../../test/helpers/ipc2581-sample.js";
@@ -13,6 +13,8 @@ import { loadBoard } from "../../boards/load.js";
 import { NUMERIC_RULES } from "../../boards/universal-board.js";
 import { nodeFileReader } from "../../parsers/context.js";
 import { callTool } from "../../tools/index.js";
+import { exportBoardTool } from "../../cli/export-board.js";
+import { serviceContextFromEnvironment } from "../context.js";
 import { RULE_SECTIONS } from "./board-rules.js";
 
 const FIXTURES = path.resolve(import.meta.dirname, "../../../test/fixtures");
@@ -125,6 +127,33 @@ describe("board tool results on every fixture board", () => {
       }
     },
     120_000
+  );
+
+  // The export's round trip: the written file answers every tool as its source does.
+  const exports = mkdtempSync(path.join(tmpdir(), "round-trip-"));
+  it.each(boards.map((b, i) => [path.basename(b), b, i] as const))(
+    "%s: exported and read back, every tool answers byte for byte the same",
+    async (_, board, i) => {
+      const output = path.join(exports, `${i}.board.json`);
+      const written = await exportBoardTool.run({ board, output }, serviceContextFromEnvironment());
+      // a file the loader refuses is not exported
+      if ("error" in written) {
+        expect(typeof (await loadBoard(board, nodeFileReader))).toBe("string");
+        return;
+      }
+      /** A result as its JSON text, with the board's own path set aside. */
+      const answer = async (file: string, tool: string, args: Record<string, string>) =>
+        JSON.stringify(await callTool(tool, { board: file, ...args }))
+          .split(JSON.stringify(file).slice(1, -1))
+          .join("<board>");
+      for (const [tool, args] of await calls(board)) {
+        const fromSource = await answer(board, tool, args);
+        const fromExport = await answer(output, tool, args);
+        expect(fromExport === fromSource, `${tool} ${JSON.stringify(args)}`).toBe(true);
+      }
+      rmSync(output);
+    },
+    300_000
   );
 
   it.each(boards.filter(read).map((b) => [path.basename(b), b]))(

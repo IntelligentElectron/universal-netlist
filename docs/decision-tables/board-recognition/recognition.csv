@@ -98,3 +98,36 @@ other,altium_other_compound,not listed,,draft,"the extension is not .pcbdoc, and
 other,altium_ascii,not listed,,draft,"the extension is not .pcbdoc, and the text has neither an Allegro magic nor an IPC-2581 root"
 other,kicad_board,not listed,,draft,the extension is not .kicad_pcb; the board loader picks its reader by extension
 other,git_lfs_pointer,not listed,,draft,"only .brd, .xml, .pcbdoc and .kicad_pcb are candidates (src/boards/discovery.ts candidate())"
+brd,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
+BRD,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
+xml,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
+XML,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
+pcbdoc,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
+PcbDoc,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
+kicad_pcb,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
+KICAD_PCB,universal_board,not listed,,draft,a JSON object is none of the content tests of this extension (src/boards/discovery.ts recognizeBoard); no real file of this kind has this content
+other,universal_board,not listed,,draft,no board extension
+board.json,allegro_magic,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+board.json,ipc2581_root,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+board.json,eagle_xml,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+board.json,eagle_binary,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+board.json,kicad_legacy_text,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+board.json,empty,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+board.json,altium_board,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+board.json,altium_other_compound,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+board.json,altium_ascii,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+board.json,kicad_board,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+board.json,git_lfs_pointer,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+board.json,universal_board,Universal Board,,decided,"the format is this project's own: every file export_board writes begins with this key (src/boards/universal-board.ts write), and the exports of every fixture board are listed and read back"
+BOARD.JSON,allegro_magic,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+BOARD.JSON,ipc2581_root,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+BOARD.JSON,eagle_xml,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+BOARD.JSON,eagle_binary,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+BOARD.JSON,kicad_legacy_text,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+BOARD.JSON,empty,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+BOARD.JSON,altium_board,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+BOARD.JSON,altium_other_compound,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+BOARD.JSON,altium_ascii,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+BOARD.JSON,kicad_board,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+BOARD.JSON,git_lfs_pointer,not listed,,draft,not a JSON object whose first key is universalBoardSchemaVersion (src/boards/discovery.ts recognizeBoard)
+BOARD.JSON,universal_board,Universal Board,,decided,"the extension is compared in lower case, as the others are"

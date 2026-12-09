@@ -12,7 +12,7 @@
  *   update|upgrade     Check for and install updates
  *   uninstall          Remove binary and PATH entries
  *   <tool> [design] --flag value ...         Run a tool, printing its JSON result: any
- *                                            MCP tool, or export_design (command line only)
+ *                                            MCP tool, or export_design or export_board (command line only)
  */
 
 import {

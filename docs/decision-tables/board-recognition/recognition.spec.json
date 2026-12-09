@@ -14,6 +14,8 @@
       "PcbDoc",
       "kicad_pcb",
       "KICAD_PCB",
+      "board.json",
+      "BOARD.JSON",
       "other"
     ],
     "content": [
@@ -27,7 +29,8 @@
       "altium_other_compound",
       "altium_ascii",
       "kicad_board",
-      "git_lfs_pointer"
+      "git_lfs_pointer",
+      "universal_board"
     ]
   }
 }

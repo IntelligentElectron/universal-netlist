@@ -27,7 +27,7 @@ const GENERATED =
 const SKILL_DESCRIPTION =
   "Query EDA netlists and PCB layouts from the shell with the universal-netlist command line: " +
   "Cadence OrCAD .DSN, Altium .PrjPcb, KiCad .kicad_pro and Universal Netlist .netlist.json " +
-  "schematics, and Cadence Allegro .brd, IPC-2581 .xml, Altium .PcbDoc and KiCad .kicad_pcb boards. Finds designs, searches nets and " +
+  "schematics, and Cadence Allegro .brd, IPC-2581 .xml, Altium .PcbDoc, KiCad .kicad_pcb and Universal Board .board.json boards. Finds designs, searches nets and " +
   "components, traces connectivity across passives (XNETs), runs electrical rule checks, and reads " +
   "a board's layers, stackup, placement, routing, footprints and design rules. Use when reviewing a schematic, " +
   "circuit or PCB layout and no universal-netlist MCP server is connected, as in a sandbox or container.";
@@ -177,7 +177,7 @@ export const renderSkill = (): string => {
     "5. `list_pages` and `get_page` read a Cadence `.DSN` page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).",
     "6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, then `query_board_component`, `query_board_net`, `query_board_layer` and `query_board_footprint` look things up by name, and `get_board_rules` reads its design rules.",
     "",
-    "Answer questions about a design with these query tools. `export_design` writes a whole design as a `.netlist.json` file, and is only for a program that post-processes the netlist in that format; see [Command-line-only tools](#command-line-only-tools).",
+    "Answer questions about a design with these query tools. `export_design` writes a whole design as a `.netlist.json` file and `export_board` a whole board as a `.board.json` file; each is only for a program that post-processes the file in that format; see [Command-line-only tools](#command-line-only-tools).",
     "",
     "```bash",
     "universal-netlist list_designs --path ./hardware",
@@ -211,7 +211,7 @@ export const renderSkill = (): string => {
     "",
     "These tools are not offered by the MCP server. Each takes the shared flags above as well as its own, and prints its result as the query tools do.",
     "",
-    "To answer a question about a design, run a query tool: it reads the design directly and returns only what was asked, at a fraction of the cost of reading a whole-netlist file. Export a design only when the netlist itself must be post-processed in Universal Netlist format, by a script or another program, or kept as a snapshot of one build."
+    "To answer a question about a design, run a query tool: it reads the design directly and returns only what was asked, at a fraction of the cost of reading a whole-netlist file. Export a design only when the netlist itself must be post-processed in Universal Netlist format, by a script or another program, or kept as a snapshot of one build. The same holds for a board and `export_board`."
   );
   for (const tool of CLI_ONLY_TOOLS) {
     lines.push("", `### ${tool.name}`, "", asFlags(tool.description));

@@ -14,6 +14,7 @@ A file is recognised by its content as well as its extension, because `.brd` is 
 | `.xml` (any case) | An `<IPC-2581` root element in the first 4096 bytes | `IPC-2581` |
 | `.pcbdoc` (any case) | A compound file that holds the board's `Board6/Data` stream | `Altium Designer` |
 | `.kicad_pcb` (any case) | The word `kicad_pcb` after the opening bracket | `KiCad` |
+| `.board.json` (any case) | A JSON object whose first key is `universalBoardSchemaVersion` | `Universal Board` |
 | anything else | | not listed |
 
 The rule is the golden table [`board-recognition`](../decision-tables/board-recognition/recognition.rules.md). Directories named `node_modules` or starting with `.` are not searched.
@@ -36,9 +37,9 @@ The rule is the golden table [`board-recognition`](../decision-tables/board-reco
 interface ListBoardsResult {
   root: string;            // absolute directory the search ran in
   boards: Array<{
-    name: string;          // the file name without its extension
+    name: string;          // the file name without its extension (`.board.json` is one extension)
     path: string;          // absolute path, to pass as `board`
-    format: "Cadence Allegro" | "IPC-2581" | "Altium Designer" | "KiCad";
+    format: "Cadence Allegro" | "IPC-2581" | "Altium Designer" | "KiCad" | "Universal Board";
     design?: string;       // the project file that lists the board, when one does
   }>;
 }
