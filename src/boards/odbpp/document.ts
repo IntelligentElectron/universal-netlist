@@ -369,6 +369,7 @@ export const readOdbDocument = async (job: OdbJob, name: string): Promise<OdbDoc
     const ranks = new Map(layers.map((layer, index) => [layer.name, index]));
     const rank = (layer: string) => ranks.get(layer) ?? layers.length;
     const placedPins = new Set<string>();
+    const named = new Set<string>();
     for (const row of copperRows.length ? matrix.rows : []) {
       if (row.type !== "COMPONENT") continue;
       const text = await job.text(`steps/${step}/layers/${row.name}/components`);
@@ -382,10 +383,8 @@ export const readOdbDocument = async (job: OdbJob, name: string): Promise<OdbDoc
           !bottom ? part.rotation : part.mirrored ? 180 + part.rotation : -part.rotation
         );
         const back = placer({ x: 0, y: 0, rotation: -rotation }, false);
-        const refdes = uniqueName(
-          part.refdes || componentName(Object.keys(components).length + 1),
-          new Set(Object.keys(components))
-        );
+        const refdes = uniqueName(part.refdes || componentName(named.size + 1), named);
+        named.add(refdes);
         const pads = part.pins.flatMap((pin) => {
           const key = `${bottom ? "B" : "T"} ${index} ${pin.pin}`;
           placedPins.add(key);

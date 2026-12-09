@@ -138,7 +138,7 @@ export const readComponents = (text: string): PlacedComponent[] => {
         y: um(t[3]),
         // the file turns clockwise
         rotation: -Number(t[4]),
-        mirrored: t[5] === "M" || t[5] === "Y",
+        mirrored: t[5] === "M",
         refdes: t[6] ?? "",
         part: t.slice(7).join(" "),
         properties: {},
