@@ -70,8 +70,14 @@ const origin = z.union([
     type: z.literal("vendor"),
     source: z.strictObject({
       vendor: name,
-      fileType: z.string().regex(/^\.[a-z0-9][a-z0-9_+-]*$/),
+      // Absent where the board is a folder of files, which has no extension.
+      fileType: z
+        .string()
+        .regex(/^\.[a-z0-9][a-z0-9_+-]*$/)
+        .optional(),
       formatVersion: name.optional(),
+      // The tool that wrote the file, where the file names it.
+      producer: name.optional(),
     }),
   }),
 ]);

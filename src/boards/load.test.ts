@@ -59,7 +59,8 @@ describe("loadBoard", () => {
     expect(await loadBoard("/no/such/board.brd", nodeFileReader)).toMatch(/File not found/);
     const dir = path.join(mkdtempSync(path.join(tmpdir(), "board-")), "dir.brd");
     mkdirSync(dir);
-    expect(await loadBoard(dir, nodeFileReader)).toMatch(/is not a file/);
+    // a folder is no file: the loader says what kind of folder a board may be
+    expect(await loadBoard(dir, nodeFileReader)).toMatch(/is a folder that holds no ODB\+\+ job/);
   });
 });
 

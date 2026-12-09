@@ -101,7 +101,7 @@ It takes its flags, prints its help and result, and exits as [`export_design`](#
 
 | Flag | Meaning |
 |------|---------|
-| `--board` | Any board file the server reads: a Cadence Allegro `.brd`, an IPC-2581 `.xml`, an Altium `.PcbDoc`, a KiCad `.kicad_pcb`, or a Universal Board `.board.json` itself. May be the first argument instead |
+| `--board` | Any board file the server reads: a Cadence Allegro `.brd`, an IPC-2581 `.xml`, an Altium `.PcbDoc`, a KiCad `.kicad_pcb`, an ODB++ job (its folder or its archive), or a Universal Board `.board.json` itself. May be the first argument instead |
 | `--output` | Where to write. It must end in `.board.json`. Default: `<board name>.board.json` in the working directory. A file already there is overwritten |
 
 The document holds the layers, nets, components, footprints, padstacks, copper, drawings and rules, with lengths in micrometres and the board seen from the top. Its `metadata` carries a UTC generation time, a verified SHA-256 over the content, the origin (the source tool, file type and format version), and `notes`: what the source file holds that the document does not state. Re-exporting a Universal Board preserves its origin and its notes.

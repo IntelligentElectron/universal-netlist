@@ -54,11 +54,14 @@
                     "formatVersion": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "producer": {
+                      "type": "string",
+                      "minLength": 1
                     }
                   },
                   "required": [
-                    "vendor",
-                    "fileType"
+                    "vendor"
                   ],
                   "additionalProperties": false
                 }

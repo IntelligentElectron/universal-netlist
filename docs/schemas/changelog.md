@@ -167,3 +167,5 @@ A rule states the limits of a differential pair: `minDiffPairWidth`, `maxDiffPai
 `metadata` states `notes`: `board` and `rules`, each a sentence on what the source file holds that the document does not state.
 
 A rule states where a line may narrow: `minNeckWidth`, the least width of the narrow stretch; `maxNeckLength`, the longest such stretch; and `diffPairNeckGap`, the gap of a differential pair along it.
+
+`metadata.origin.source` states `producer`, the tool that wrote the file, where the file names it; and its `fileType` is absent where the board is a folder of files, as an ODB++ job kept unpacked is.

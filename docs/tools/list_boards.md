@@ -1,6 +1,6 @@
 # list_boards
 
-List the PCB board files in a directory.
+List the PCB boards in a directory.
 
 ## Description
 
@@ -15,7 +15,13 @@ A file is recognised by its content as well as its extension, because `.brd` is 
 | `.pcbdoc` (any case) | A compound file that holds the board's `Board6/Data` stream | `Altium Designer` |
 | `.kicad_pcb` (any case) | The word `kicad_pcb` after the opening bracket | `KiCad` |
 | `.board.json` (any case) | A JSON object whose first key is `universalBoardSchemaVersion` | `Universal Board` |
+| `.zip`, `.tgz`, `.tar.gz`, `.tar` (any case) | An archive that holds a file `matrix/matrix`, at its top or inside its folders | `ODB++` |
+| a folder | It holds `matrix/matrix` | `ODB++` |
 | anything else | | not listed |
+
+An ODB++ job is a tree of files, published as a folder or as an archive of one. Each is listed once, by its own path: a job kept as a folder, a `.zip` and a `.tgz` side by side is three boards, since each is a path a board tool takes. A job's folder is one board, and the folders inside it are not searched. A file of the job stored compressed (`.Z`) counts as the file.
+
+Telling whether an archive holds a job costs a read of it. A `.tgz` or `.tar` names its files in order, so its first bytes usually settle it: of 31 real `.tgz` archives of a job, 28 were known from their first 64 KiB and the other 3 from their first 1 MiB. An archive whose first fifty files are under none of a job's folders (`matrix`, `steps`, `misc`, `fonts`, `symbols`) is taken for something else, so a job packed after fifty other files is not listed; a board tool still reads it when its path is passed. An archive still unsettled after 1 MiB is read whole. A `.zip` lists its files at its end, so it is read whole. A directory of many large `.zip` files therefore lists slowly; `max_depth` and a narrower `path` keep the search away from them.
 
 The rule is the golden table [`board-recognition`](../decision-tables/board-recognition/recognition.rules.md). Directories named `node_modules` or starting with `.` are not searched.
 
@@ -37,9 +43,9 @@ The rule is the golden table [`board-recognition`](../decision-tables/board-reco
 interface ListBoardsResult {
   root: string;            // absolute directory the search ran in
   boards: Array<{
-    name: string;          // the file name without its extension (`.board.json` is one extension)
+    name: string;          // the file name without its extension (`.board.json` and `.tar.gz` are each one), or a job folder's name
     path: string;          // absolute path, to pass as `board`
-    format: "Cadence Allegro" | "IPC-2581" | "Altium Designer" | "KiCad" | "Universal Board";
+    format: "Cadence Allegro" | "IPC-2581" | "Altium Designer" | "KiCad" | "ODB++" | "Universal Board";
     design?: string;       // the project file that lists the board, when one does
   }>;
 }

@@ -70,6 +70,47 @@
       "outcome": "IPC-2581",
       "next": "",
       "cells": 2
+    },
+    {
+      "when": {
+        "extension": [
+          "zip",
+          "ZIP"
+        ],
+        "content": [
+          "odb_zip"
+        ]
+      },
+      "outcome": "ODB++",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
+        "extension": [
+          "tgz",
+          "tar.gz"
+        ],
+        "content": [
+          "odb_tgz"
+        ]
+      },
+      "outcome": "ODB++",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
+        "extension": [
+          "tar"
+        ],
+        "content": [
+          "odb_tar"
+        ]
+      },
+      "outcome": "ODB++",
+      "next": "",
+      "cells": 1
     }
   ],
   "default": {

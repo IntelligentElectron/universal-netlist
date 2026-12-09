@@ -36,6 +36,14 @@ const boards = [
 ];
 /** The formats every tool answers for in full. */
 const read = (board: string) => /\.(brd|xml)$/.test(board);
+// ODB++ jobs, the archives and the jobs kept as folders. Their reader states layers and the
+// outline so far, so they take the round trip only; they join `boards` with their footprints.
+const jobs = [
+  ...under("odbpp", /\.(zip|tgz)$/),
+  ...["altium-nfc-wisp/odb", "altium-amds-daisy-chain/odb", "diptrace-drv2667/drv2667"]
+    .map((job) => path.join(FIXTURES, "odbpp", job))
+    .filter((job) => existsSync(job)),
+];
 
 /** Keys whose object value is keyed by a name the file gives: a net, a layer, a property. */
 const NAMED = new Set<string>([
@@ -131,7 +139,7 @@ describe("board tool results on every fixture board", () => {
 
   // The export's round trip: the written file answers every tool as its source does.
   const exports = mkdtempSync(path.join(tmpdir(), "round-trip-"));
-  it.each(boards.map((b, i) => [path.basename(b), b, i] as const))(
+  it.each([...boards, ...jobs].map((b, i) => [path.basename(b), b, i] as const))(
     "%s: exported and read back, every tool answers byte for byte the same",
     async (_, board, i) => {
       const output = path.join(exports, `${i}.board.json`);

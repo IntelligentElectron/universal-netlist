@@ -9,6 +9,7 @@ import { readOnce, type FileReader } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
 import { isBoardFile, loadBoard, readBoardBytes } from "../../boards/load.js";
+import { isOdbFolder } from "../../boards/odbpp/job.js";
 import type { ServiceContext } from "../context.js";
 import { pageEntries } from "../pagination.js";
 
@@ -26,8 +27,14 @@ const validateBoard = async (files: FileReader, filePath: string): Promise<Error
       error: `'${path.basename(filePath)}' is a rules file exported from a board; exported rules files are not read. Pass the board the rules came from.`,
     };
   }
+  // an ODB++ job may be a folder: the loader says what a folder is
+  if (await isOdbFolder(files, filePath)) return null;
   const bytes = await readBoardBytes(files, filePath);
-  if (typeof bytes === "string") return { error: bytes };
+  if (typeof bytes === "string") {
+    // a folder that is no job: the loader says which folder a job's is
+    const loaded = bytes.endsWith("is not a file") ? await loadBoard(filePath, files) : bytes;
+    return { error: typeof loaded === "string" ? loaded : bytes };
+  }
   if (!isBoardFile(filePath)) {
     return {
       error: `'${path.basename(filePath)}' is not a board file this tool reads`,

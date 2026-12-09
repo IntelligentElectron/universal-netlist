@@ -22,7 +22,7 @@ Use this first on a board. The result is read from the board's [Universal Board]
 interface BoardOverview {
   origin: {                    // the document's metadata.origin
     type: "vendor";
-    source: { vendor: string; fileType: string; formatVersion?: string };
+    source: { vendor: string; fileType?: string; formatVersion?: string; producer?: string };
   };
   size?: { width: number; height: number; minX: number; minY: number; maxX: number; maxY: number };
   componentCount: number;

@@ -4,6 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { cellName, readTable } from "../../test/helpers/decision-table.js";
 import { recognizeBoard } from "./discovery.js";
@@ -21,10 +22,19 @@ const NAMES: Record<string, string> = {
   KICAD_PCB: "BOARD.KICAD_PCB",
   "board.json": "board.board.json",
   "BOARD.JSON": "BOARD.BOARD.JSON",
+  zip: "board.zip",
+  ZIP: "BOARD.ZIP",
+  tgz: "board.tgz",
+  "tar.gz": "board.tar.gz",
+  tar: "board.tar",
   other: "board.txt",
 };
 
-const ALTIUM = path.resolve(import.meta.dirname, "../../test/fixtures/altium");
+const FIXTURES = path.resolve(import.meta.dirname, "../../test/fixtures");
+const ALTIUM = path.join(FIXTURES, "altium");
+const JOB_TGZ = readFileSync(
+  path.join(FIXTURES, "odbpp/kicad-ir-thermometer/IR_Thermometer-odb.tgz")
+);
 
 /** First bytes of each kind, as real files begin; an Altium file whole, as it is judged. */
 const CONTENT: Record<string, Buffer> = {
@@ -43,6 +53,17 @@ const CONTENT: Record<string, Buffer> = {
   universal_board: readFileSync(
     path.resolve(import.meta.dirname, "../../test/universal/demo-board.board.json")
   ).subarray(0, 4096),
+  // archives whole, as they are judged
+  odb_zip: readFileSync(path.join(FIXTURES, "odbpp/fusion-koshiro-esc/esc_v311.zip")),
+  odb_tgz: JOB_TGZ,
+  odb_tar: gunzipSync(JOB_TGZ),
+  other_zip: readFileSync(
+    path.join(
+      FIXTURES,
+      "cadence/LAUNCHXL-CC1310/hardware/devices/temperatureSensor/temperatureSensor/temperatureSensor_order_elecrow_5-3-2017.zip"
+    )
+  ),
+  other_gzip: gzipSync(Buffer.from("a file that is no archive of a job")),
   altium_board: readFileSync(path.join(ALTIUM, "Altium-STM32-PCB/STM32_PCB_Design.PcbDoc")),
   altium_other_compound: readFileSync(
     path.join(ALTIUM, "Altium-STM32-PCB/STM32_PCB_Design.SchDoc")
