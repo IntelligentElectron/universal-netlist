@@ -29,13 +29,23 @@ const MILLIMETRES = /^-?\d+\.\d{4}(:-?\d+\.\d{4})*$/;
 
 const LENGTH_RULES: Record<
   string,
-  "minTrackWidth" | "maxTrackWidth" | "diffPairGap" | "minDiffPairGap" | "maxUncoupledLength"
+  | "minTrackWidth"
+  | "maxTrackWidth"
+  | "diffPairGap"
+  | "minDiffPairGap"
+  | "maxUncoupledLength"
+  | "minNeckWidth"
+  | "maxNeckLength"
+  | "diffPairNeckGap"
 > = {
   MIN_LINE_WIDTH: "minTrackWidth",
   MAX_LINE_WIDTH: "maxTrackWidth",
   DIFFP_PRIMARY_GAP: "diffPairGap",
   DIFFP_MIN_SPACE: "minDiffPairGap",
   DIFFP_UNCOUPLED_LENGTH: "maxUncoupledLength",
+  MIN_NECK_WIDTH: "minNeckWidth",
+  MAXIMUM_NECK_LENGTH: "maxNeckLength",
+  DIFFP_NECK_GAP: "diffPairNeckGap",
 };
 
 export const brdRules = (

@@ -26,7 +26,7 @@ complete small board that uses every key.
    designer sees in their tool, unchanged. A name a file gives to two things of one kind is
    kept on the first and gets ` (2)`, ` (3)` after it on the later ones, in the file's order.
 4. **A small fixed vocabulary.** Seven layer types, five pad shapes, two line ends,
-   three text justifications, two arc directions and eleven rule names are all the fixed
+   three text justifications, two arc directions and nineteen rule names are all the fixed
    words there are.
 
 ## Overview
@@ -232,8 +232,11 @@ Rule values:
 
 | Name | Value |
 |---|---|
-| `trackWidth`, `minTrackWidth`, `maxTrackWidth`, `clearance`, `diffPairWidth`, `diffPairGap`, `minDiffPairWidth`, `maxDiffPairWidth`, `minDiffPairGap`, `maxDiffPairGap`, `maxUncoupledLength`, `minLength`, `maxLength`, `tolerance` | A number of micrometres, or a map of layer name to number where the value differs by layer. |
+| `trackWidth`, `minTrackWidth`, `maxTrackWidth`, `clearance`, `diffPairWidth`, `diffPairGap`, `minDiffPairWidth`, `maxDiffPairWidth`, `minDiffPairGap`, `maxDiffPairGap`, `maxUncoupledLength`, `minNeckWidth`, `maxNeckLength`, `diffPairNeckGap`, `minLength`, `maxLength`, `tolerance` | A number of micrometres, or a map of layer name to number where the value differs by layer. |
 | `impedance` | Ohms, as a number or a map of layer name to number. |
+
+`minNeckWidth` is the width a line may narrow to where it has no room for its full width, `maxNeckLength` the longest stretch it may stay narrowed, and `diffPairNeckGap` the gap between the two lines of a differential pair where they are narrowed.
+
 | `viaPadstacks` | A list of padstack names. |
 | `properties` | A map of name to text: the rules a tool defines that the names above do not cover, under the names its rule editor shows, with the text it shows. A rule given in time or percent is kept here. |
 

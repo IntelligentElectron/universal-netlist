@@ -411,6 +411,56 @@ describe.skipIf(!existsSync(PUBLIC_BRD))("a public Allegro 17.4 board", () => {
     expect(def.attributes.MIN_BVIA_STAGGER.value).toBe("0.1270");
   });
 
+  it("decodes the neck width, neck length and neck gap as the embedded archives state them", async () => {
+    const fixtures = path.resolve(import.meta.dirname, "../../../test/fixtures");
+    const jetson = "cadence/OSHW-Jetson-Series";
+    const boards = [
+      "cadence/BeagleBone-Black/ALLEGRO/BeagleBone Black_PCB_RevC_No Logo_210401.brd",
+      `${jetson}/reComputer Jetson carrier board/reComputer Industrial J201/Layout/reComputer Industrial J201_V1.2.brd`,
+      `${jetson}/reComputer Jetson carrier board/reComputer J202/Layout/reComputer J202_V1.0.brd`,
+      `${jetson}/reComputer Jetson carrier board/reComputer J401/Layout/reComputer J401_V1.0.brd`,
+      `${jetson}/reServer Jetson carrier board/reServer Industrial J401/Layout/reServer industrial J401 Carrier Board v11.brd`,
+      `${jetson}/reServer Jetson carrier board/reServer J2032/Layout/reServer J2032_V1.brd`,
+      "cadence/dune-gps-interface-board/gps_interface_boardv49dc_downrev.brd",
+      "odbpp/allegro-pc069c/pc069c_toplevel_25.brd",
+    ];
+    // An archive prints mils with two decimals and millimetres with four; the board
+    // reader prints millimetres. An archive gives one value per kind of layer and the
+    // board one per layer, so the values an object holds are compared as sets.
+    const millimetres = (text: string) =>
+      new Set(
+        text.split(":").map((v) => (/\.\d{4}$/.test(v) ? v : (Number(v) * 0.0254).toFixed(4)))
+      );
+    const tally = (key: string) => ({ key, compared: 0, set: 0, differ: [] as string[] });
+    const tallies = ["MIN_NECK_WIDTH", "MAXIMUM_NECK_LENGTH", "DIFFP_NECK_GAP"].map(tally);
+    for (const board of boards) {
+      const buf = await readFile(path.join(fixtures, board));
+      const binary = binarySections(buf);
+      for (const archive of groupCmArchives(scanZipMembers(buf))) {
+        for (const section of ["PhysicalCSet", "ElectricalCSet"]) {
+          const raw = archive.objects.get(section);
+          for (const object of raw ? parseCmObjects(raw) : []) {
+            const decoded = binary[`Brd${section}`]?.find((o) => o.name === object.name);
+            for (const t of tallies) {
+              const stated = object.attributes[t.key]?.value;
+              const read = decoded?.attributes[t.key]?.value;
+              if (stated === undefined || read === undefined) continue;
+              t.compared++;
+              if ([...millimetres(read)].some((v) => Number(v) !== 0)) t.set++;
+              if ([...millimetres(stated)].sort().join() !== [...millimetres(read)].sort().join())
+                t.differ.push(`${board} ${object.name}: ${stated} against ${read}`);
+            }
+          }
+        }
+      }
+    }
+    expect(tallies).toEqual([
+      { key: "MIN_NECK_WIDTH", compared: 35, set: 35, differ: [] },
+      { key: "MAXIMUM_NECK_LENGTH", compared: 34, set: 16, differ: [] },
+      { key: "DIFFP_NECK_GAP", compared: 34, set: 11, differ: [] },
+    ]);
+  });
+
   it("decodes a pair's minimum spacing as the embedded archive states it", async () => {
     const dune = path.resolve(
       import.meta.dirname,
@@ -434,7 +484,7 @@ describe.skipIf(!existsSync(PUBLIC_BRD))("a public Allegro 17.4 board", () => {
   it("get_board_rules counts the sections and says what they leave out", async () => {
     expect(await queryConstraints(PUBLIC_BRD)).toEqual({
       sections: [
-        { name: "defaults", count: 3 },
+        { name: "defaults", count: 4 },
         { name: "netClasses", count: 1 },
         { name: "nets", count: 6 },
         { name: "diffPairs", count: 101 },
@@ -451,8 +501,8 @@ describe.skipIf(!existsSync(PUBLIC_BRD))("a public Allegro 17.4 board", () => {
     const defaults = (await queryConstraints(PUBLIC_BRD, "defaults")) as BoardRulesSection;
     expect(defaults).toMatchObject({
       section: "defaults",
-      count: 3,
-      entries: { minTrackWidth: 127, viaPadstacks: ["VIA16D8"] },
+      count: 4,
+      entries: { minTrackWidth: 127, minNeckWidth: 127, viaPadstacks: ["VIA16D8"] },
     });
     const classes = (await queryConstraints(PUBLIC_BRD, "netClasses")) as BoardRulesSection;
     expect(classes.entries).toEqual({

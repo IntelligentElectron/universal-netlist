@@ -31,8 +31,12 @@ describe("the rules of an Allegro board", () => {
         BOTTOM: 120.6,
       },
       viaPadstacks: ["18RD8-1"],
-      properties: { MIN_NECK_WIDTH: "0.1206 mm" },
+      // 4.75 mil, and 200 mil: the same on every layer
+      minNeckWidth: 120.6,
+      maxNeckLength: 5080,
     });
+    // the DEFAULT set's neck gap is 0
+    expect(bbb.rules!.defaults).not.toHaveProperty("diffPairNeckGap");
     // a value of zero is a rule not set
     expect(bbb.rules!.defaults).not.toHaveProperty("maxTrackWidth");
   });
@@ -95,6 +99,34 @@ describe("the rules of an Allegro board", () => {
       LYR2_GND: 165.1,
       LYR5_GND: 165.1,
     });
+  });
+
+  it("states where a line may narrow, by layer where the layers differ", () => {
+    expect(dune.rules!.defaults).toMatchObject({
+      minNeckWidth: 165.1,
+      maxNeckLength: 10000,
+      diffPairNeckGap: 180.1,
+    });
+    const board = read(
+      "OSHW-Jetson-Series/reServer Jetson carrier board/reServer J2032/Layout/reServer J2032_V1.brd"
+    );
+    // the set gives 20000 mil on the signal layers and 6.50 mil on the two planes
+    const pair = board.rules!.diffPairs!.HUB_T_USB3_RX;
+    expect(pair.minNeckWidth).toBe(76.2);
+    expect(pair.maxNeckLength).toEqual({
+      TOP: 508000,
+      LYR2_GND: 165.1,
+      LYR3: 508000,
+      LYR4_PWR: 508000,
+      LYR5_GND: 165.1,
+      BOTTOM: 508000,
+    });
+    expect(pair.diffPairNeckGap).toEqual({ LYR2_GND: 165.1, LYR5_GND: 165.1 });
+    // a value stated under its key is not repeated as a property
+    for (const rules of [dune.rules, board.rules])
+      expect(JSON.stringify(rules)).not.toMatch(
+        /MIN_NECK_WIDTH|MAXIMUM_NECK_LENGTH|DIFFP_NECK_GAP/
+      );
   });
 
   it("lists an Xnet side of a pair as its nets", () => {
