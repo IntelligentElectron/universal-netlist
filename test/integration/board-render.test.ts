@@ -601,3 +601,151 @@ describe("Altium boards drawn from the document match their copper, plane, mask,
     );
   }
 });
+
+// =============================================================================
+// KiCad boards
+// =============================================================================
+
+/**
+ * KiCad boards, checked against the films KiCad's own plotter writes for them
+ * (`kicad-cli pcb export gerbers`, kept beside each fixture board in `plots/`). A film is
+ * named after its layer, with `.` and space as `_`.
+ *
+ * The outline film draws the line around the board with the width each line has in the file;
+ * the document states the board as an area, drawn here as the line around it at `edgeWidth`.
+ */
+interface KicadCase {
+  name: string;
+  /** The board, under test/fixtures/kicad. */
+  board: string;
+  /** The width of the outline's lines on the film, in micrometres. */
+  edgeWidth: number;
+  /** Films with a gap: what the film holds that the document does not state, and its pixels. */
+  gaps?: Record<string, [string, number]>;
+  /** Films the document draws more on: why, and the pixels. */
+  extra?: Record<string, [string, number]>;
+  /** The board has no outline: its film is empty and the document states none. */
+  noOutline?: true;
+}
+
+const KICAD_CASES: KicadCase[] = [
+  { name: "cm5-minima", board: "cm5-minima/CM5_MINIMA_3.kicad_pcb", edgeWidth: 50 },
+  { name: "cynthion-usb-fpga", board: "cynthion-usb-fpga/cynthion.kicad_pcb", edgeWidth: 150 },
+  {
+    name: "easyduino-rp2040",
+    board: "easyduino-rp2040/Easyduino_RP2040.kicad_pcb",
+    edgeWidth: 100,
+  },
+  { name: "ingame-hid-kicad5", board: "ingame-hid-kicad5/board.kicad_pcb", edgeWidth: 50 },
+  {
+    name: "ir-thermometer-kicad5",
+    board: "ir-thermometer-kicad5/IR_Thermometer.kicad_pcb",
+    edgeWidth: 50,
+    noOutline: true,
+  },
+  {
+    name: "kicad-make-test-project",
+    board: "kicad-make-test-project/test_project.kicad_pcb",
+    edgeWidth: 50,
+    // five Bezier curves on the outline layer, which the document does not state yet
+    gaps: { "Edge.Cuts": ["curves", 1171] },
+  },
+  {
+    name: "leftymobo-ham-trx",
+    board: "leftymobo-ham-trx/trx_mobo_concept_2.kicad_pcb",
+    edgeWidth: 50,
+  },
+  {
+    name: "modular-synth-vco",
+    board: "modular-synth-vco/main_VCO_board.kicad_pcb",
+    edgeWidth: 100,
+  },
+  { name: "openmd-motordriver", board: "openmd-motordriver/OpenMD.kicad_pcb", edgeWidth: 50 },
+  {
+    name: "rdimm-ddr4-tester",
+    board: "rdimm-ddr4-tester/data-center-rdimm-ddr4-tester.kicad_pcb",
+    edgeWidth: 120,
+    // six lines of the outline come from a footprint and are 10 µm wide on the film
+    extra: { "Edge.Cuts": ["thinner lines on the film", 216] },
+  },
+  {
+    name: "sensact-inpext-kicad4",
+    board: "sensact-inpext-kicad4/sensactInpExt.kicad_pcb",
+    edgeWidth: 150,
+  },
+  {
+    name: "usb-switch-hatch-microvia",
+    board: "usb-switch-hatch-microvia/USB Switch.kicad_pcb",
+    edgeWidth: 200,
+  },
+  {
+    name: "wafer-space-cob-mezzanine",
+    board: "wafer-space-cob-mezzanine/1x1-mezzanine.kicad_pcb",
+    edgeWidth: 50,
+  },
+  { name: "yddraig-68k", board: "yddraig-68k/yddraig.kicad_pcb", edgeWidth: 50 },
+];
+
+describe("KiCad boards drawn from the document match their films", () => {
+  for (const c of KICAD_CASES) {
+    const root = path.resolve(import.meta.dirname, "../fixtures/kicad");
+    const boardPath = path.join(root, c.board);
+    const dir = path.join(path.dirname(boardPath), "plots");
+    it.skipIf(!existsSync(boardPath) || !existsSync(dir))(
+      c.name,
+      async () => {
+        const loaded = await loadBoard(boardPath, nodeFileReader);
+        if (typeof loaded === "string") throw new Error(loaded);
+        const board = loaded.board;
+        // a board with no outline is compared on a sheet of no size: its film must draw nothing
+        const box = (outlineBox(board) as Bounds | undefined) ?? {
+          minX: 0,
+          minY: 0,
+          maxX: 0,
+          maxY: 0,
+        };
+        const stem = path.basename(boardPath, ".kicad_pcb");
+        let films = 0;
+        for (const layer of board.layers.filter((l) => l.type === "outline")) {
+          const file = path.join(dir, `${stem}-${layer.name.replace(/[. ]/g, "_")}.gbr`);
+          if (!existsSync(file)) continue;
+          films++;
+          const document = new Raster(
+            box.minX - 1000,
+            box.minY - 1000,
+            box.maxX + 1000,
+            box.maxY + 1000,
+            PIXEL
+          );
+          if (c.noOutline) {
+            expect(board.drawings?.[layer.name]).toBeUndefined();
+            expect(drawGerber(readFileSync(file, "latin1"), document).draws).toEqual([]);
+            continue;
+          }
+          const gerber = document.like();
+          const film = drawGerber(readFileSync(file, "latin1"), gerber);
+          expect(film.unsupported, layer.name).toEqual([]);
+          drawFilm(board, [layer.name], document, { undefinedLineWidth: c.edgeWidth });
+          const difference = compare(document, gerber, REACH);
+          if (process.env.RENDER_REPORT)
+            console.log(
+              `${c.name} | ${layer.name} | ${difference.filled} | ${difference.onlyFirst} | ${difference.onlySecond}`
+            );
+          expect(difference.filled, layer.name).toBeGreaterThan(0);
+          expect
+            .soft(
+              difference.onlyFirst,
+              `${layer.name}: ${c.extra?.[layer.name]?.[0] ?? "drawn by the document only"}`
+            )
+            .toBe(c.extra?.[layer.name]?.[1] ?? 0);
+          const gap = c.gaps?.[layer.name];
+          if (!gap)
+            expect.soft(difference.onlySecond, `${layer.name}: drawn by the film only`).toBe(0);
+          else expect.soft(difference.onlySecond, `${layer.name}: ${gap[0]}`).toBe(gap[1]);
+        }
+        expect(films).toBe(1);
+      },
+      180_000
+    );
+  }
+});

@@ -1,0 +1,1693 @@
+{
+  "universalNetlistSchemaVersion": 4,
+  "metadata": {
+    "generatedAt": "2026-12-09T08:39:37.764Z",
+    "netlistHash": "sha256:88551d0407922d21bf59548eade6e64c935cdd3acca40ab872045bc9f25b8335",
+    "origin": {
+      "type": "vendor",
+      "source": {
+        "vendor": "KiCad",
+        "fileType": ".kicad_pro"
+      }
+    }
+  },
+  "nets": {
+    "+3V3": {
+      "C4": [
+        "1"
+      ],
+      "J2": [
+        "4"
+      ],
+      "J3": [
+        "2"
+      ],
+      "JP2": [
+        "1"
+      ],
+      "R10": [
+        "1"
+      ],
+      "R9": [
+        "1"
+      ],
+      "U1": [
+        "2"
+      ]
+    },
+    "+5V": {
+      "C3": [
+        "1"
+      ],
+      "C7": [
+        "1"
+      ],
+      "DS1": [
+        "2"
+      ],
+      "J1": [
+        "A4",
+        "A9",
+        "B4",
+        "B9"
+      ],
+      "JP1": [
+        "1"
+      ],
+      "R1": [
+        "1"
+      ],
+      "R2": [
+        "1"
+      ],
+      "R3": [
+        "1"
+      ],
+      "R7": [
+        "1"
+      ],
+      "U1": [
+        "3"
+      ],
+      "U2": [
+        "7"
+      ]
+    },
+    "/BTN-NEXT": {
+      "R3": [
+        "2"
+      ],
+      "SW2": [
+        "1"
+      ],
+      "U2": [
+        "28"
+      ]
+    },
+    "/BTN-OK": {
+      "R7": [
+        "2"
+      ],
+      "SW3": [
+        "1"
+      ],
+      "U2": [
+        "29"
+      ]
+    },
+    "/D+": {
+      "R5": [
+        "1"
+      ],
+      "U2": [
+        "4"
+      ]
+    },
+    "/D-": {
+      "R4": [
+        "1"
+      ],
+      "U2": [
+        "3"
+      ]
+    },
+    "/EN": {
+      "R10": [
+        "2"
+      ],
+      "SW5": [
+        "1"
+      ],
+      "U3": [
+        "3"
+      ]
+    },
+    "/IO0": {
+      "R9": [
+        "2"
+      ],
+      "SW4": [
+        "1"
+      ],
+      "U3": [
+        "25"
+      ]
+    },
+    "/IO2": {
+      "R12": [
+        "1"
+      ],
+      "U3": [
+        "24"
+      ]
+    },
+    "/IO15": {
+      "J4": [
+        "6"
+      ],
+      "U3": [
+        "23"
+      ]
+    },
+    "/IO16": {
+      "J4": [
+        "5"
+      ],
+      "U3": [
+        "27"
+      ]
+    },
+    "/IO17": {
+      "J4": [
+        "4"
+      ],
+      "U3": [
+        "28"
+      ]
+    },
+    "/LED-C": {
+      "R8": [
+        "1"
+      ],
+      "U3": [
+        "13"
+      ]
+    },
+    "/LED-K": {
+      "R6": [
+        "1"
+      ],
+      "U2": [
+        "27"
+      ]
+    },
+    "/LED-P": {
+      "R11": [
+        "1"
+      ],
+      "U3": [
+        "14"
+      ]
+    },
+    "/MISO": {
+      "J3": [
+        "1"
+      ],
+      "U2": [
+        "11"
+      ]
+    },
+    "/MOSI": {
+      "J3": [
+        "4"
+      ],
+      "U2": [
+        "10"
+      ]
+    },
+    "/PF5": {
+      "J4": [
+        "3"
+      ],
+      "U2": [
+        "38"
+      ]
+    },
+    "/PF6": {
+      "J4": [
+        "2"
+      ],
+      "U2": [
+        "37"
+      ]
+    },
+    "/PF7": {
+      "J4": [
+        "1"
+      ],
+      "U2": [
+        "36"
+      ]
+    },
+    "/RESET": {
+      "J3": [
+        "5"
+      ],
+      "R2": [
+        "2"
+      ],
+      "SW1": [
+        "1"
+      ],
+      "U2": [
+        "13"
+      ]
+    },
+    "/RX": {
+      "J2": [
+        "3"
+      ],
+      "U2": [
+        "21"
+      ],
+      "U3": [
+        "34"
+      ]
+    },
+    "/SCK": {
+      "J3": [
+        "3"
+      ],
+      "U2": [
+        "9"
+      ]
+    },
+    "/SCL": {
+      "DS1": [
+        "3"
+      ],
+      "U2": [
+        "18"
+      ]
+    },
+    "/SDA": {
+      "DS1": [
+        "4"
+      ],
+      "U2": [
+        "19"
+      ]
+    },
+    "/TX": {
+      "J2": [
+        "2"
+      ],
+      "U2": [
+        "20"
+      ],
+      "U3": [
+        "35"
+      ]
+    },
+    "/XTAL1": {
+      "C1": [
+        "1"
+      ],
+      "U2": [
+        "17"
+      ],
+      "Y1": [
+        "1"
+      ]
+    },
+    "/XTAL2": {
+      "C2": [
+        "1"
+      ],
+      "U2": [
+        "16"
+      ],
+      "Y1": [
+        "2"
+      ]
+    },
+    "/_D+": {
+      "J1": [
+        "A6",
+        "B6"
+      ],
+      "R5": [
+        "2"
+      ]
+    },
+    "/_D-": {
+      "J1": [
+        "A7",
+        "B7"
+      ],
+      "R4": [
+        "2"
+      ]
+    },
+    "GND": {
+      "C1": [
+        "2"
+      ],
+      "C2": [
+        "2"
+      ],
+      "C3": [
+        "2"
+      ],
+      "C4": [
+        "2"
+      ],
+      "C5": [
+        "2"
+      ],
+      "C6": [
+        "2"
+      ],
+      "C7": [
+        "2"
+      ],
+      "D1": [
+        "1"
+      ],
+      "D2": [
+        "1"
+      ],
+      "D3": [
+        "1"
+      ],
+      "D4": [
+        "1"
+      ],
+      "DS1": [
+        "1"
+      ],
+      "J1": [
+        "A1",
+        "A12",
+        "B1",
+        "B12",
+        "S1"
+      ],
+      "J2": [
+        "6"
+      ],
+      "J3": [
+        "6"
+      ],
+      "R12": [
+        "2"
+      ],
+      "R13": [
+        "1"
+      ],
+      "R14": [
+        "1"
+      ],
+      "SW1": [
+        "2"
+      ],
+      "SW2": [
+        "2"
+      ],
+      "SW3": [
+        "2"
+      ],
+      "SW4": [
+        "2"
+      ],
+      "SW5": [
+        "2"
+      ],
+      "U1": [
+        "1"
+      ],
+      "U2": [
+        "15",
+        "23",
+        "33",
+        "35",
+        "43",
+        "5"
+      ],
+      "U3": [
+        "1",
+        "15",
+        "38",
+        "39"
+      ]
+    },
+    "Net-(D1-A)": {
+      "D1": [
+        "2"
+      ],
+      "R1": [
+        "2"
+      ]
+    },
+    "Net-(D2-A)": {
+      "D2": [
+        "2"
+      ],
+      "R6": [
+        "2"
+      ]
+    },
+    "Net-(D3-A)": {
+      "D3": [
+        "2"
+      ],
+      "R8": [
+        "2"
+      ]
+    },
+    "Net-(D4-A)": {
+      "D4": [
+        "2"
+      ],
+      "R11": [
+        "2"
+      ]
+    },
+    "Net-(J1-CC1)": {
+      "J1": [
+        "A5"
+      ],
+      "R13": [
+        "2"
+      ]
+    },
+    "Net-(J1-CC2)": {
+      "J1": [
+        "B5"
+      ],
+      "R14": [
+        "2"
+      ]
+    },
+    "Net-(U2-AREF)": {
+      "C6": [
+        "1"
+      ],
+      "U2": [
+        "42"
+      ]
+    },
+    "Net-(U2-UCAP)": {
+      "C5": [
+        "1"
+      ],
+      "U2": [
+        "6"
+      ]
+    },
+    "Net-(U2-UVCC)": {
+      "JP1": [
+        "2"
+      ],
+      "U2": [
+        "14",
+        "2",
+        "24",
+        "34",
+        "44"
+      ]
+    },
+    "Net-(U3-VDD)": {
+      "JP2": [
+        "2"
+      ],
+      "U3": [
+        "2"
+      ]
+    }
+  },
+  "components": {
+    "C1": {
+      "pins": {
+        "1": {
+          "net": "/XTAL1",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "22pF",
+      "description": "Unpolarized capacitor, small symbol"
+    },
+    "C2": {
+      "pins": {
+        "1": {
+          "net": "/XTAL2",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "22pF",
+      "description": "Unpolarized capacitor, small symbol"
+    },
+    "C3": {
+      "pins": {
+        "1": {
+          "net": "+5V",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "10uF"
+    },
+    "C4": {
+      "pins": {
+        "1": {
+          "net": "+3V3",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "22uF"
+    },
+    "C5": {
+      "pins": {
+        "1": {
+          "net": "Net-(U2-UCAP)",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "1uF",
+      "description": "Unpolarized capacitor, small symbol"
+    },
+    "C6": {
+      "pins": {
+        "1": {
+          "net": "Net-(U2-AREF)",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "0.1uF",
+      "description": "Unpolarized capacitor, small symbol"
+    },
+    "C7": {
+      "pins": {
+        "1": {
+          "net": "+5V",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "1uF",
+      "description": "Unpolarized capacitor, small symbol"
+    },
+    "D1": {
+      "pins": {
+        "1": {
+          "name": "K",
+          "net": "GND",
+          "type": "passive"
+        },
+        "2": {
+          "name": "A",
+          "net": "Net-(D1-A)",
+          "type": "passive"
+        }
+      },
+      "value": "LED",
+      "description": "Light emitting diode"
+    },
+    "D2": {
+      "pins": {
+        "1": {
+          "name": "K",
+          "net": "GND",
+          "type": "passive"
+        },
+        "2": {
+          "name": "A",
+          "net": "Net-(D2-A)",
+          "type": "passive"
+        }
+      },
+      "value": "LED",
+      "description": "Light emitting diode"
+    },
+    "D3": {
+      "pins": {
+        "1": {
+          "name": "K",
+          "net": "GND",
+          "type": "passive"
+        },
+        "2": {
+          "name": "A",
+          "net": "Net-(D3-A)",
+          "type": "passive"
+        }
+      },
+      "value": "LED",
+      "description": "Light emitting diode"
+    },
+    "D4": {
+      "pins": {
+        "1": {
+          "name": "K",
+          "net": "GND",
+          "type": "passive"
+        },
+        "2": {
+          "name": "A",
+          "net": "Net-(D4-A)",
+          "type": "passive"
+        }
+      },
+      "value": "LED",
+      "description": "Light emitting diode"
+    },
+    "DS1": {
+      "pins": {
+        "1": {
+          "name": "GND",
+          "net": "GND",
+          "type": "input"
+        },
+        "2": {
+          "name": "VCC",
+          "net": "+5V",
+          "type": "input"
+        },
+        "3": {
+          "name": "SCL",
+          "net": "/SCL",
+          "type": "input"
+        },
+        "4": {
+          "name": "SDA",
+          "net": "/SDA",
+          "type": "input"
+        }
+      },
+      "value": "SSD1306"
+    },
+    "H1": {
+      "pins": {},
+      "value": "MountingHole",
+      "description": "Mounting Hole without connection"
+    },
+    "H2": {
+      "pins": {},
+      "value": "MountingHole",
+      "description": "Mounting Hole without connection"
+    },
+    "H3": {
+      "pins": {},
+      "value": "MountingHole",
+      "description": "Mounting Hole without connection"
+    },
+    "H4": {
+      "pins": {},
+      "value": "MountingHole",
+      "description": "Mounting Hole without connection"
+    },
+    "J1": {
+      "pins": {
+        "A4": {
+          "name": "VBUS",
+          "net": "+5V",
+          "type": "passive"
+        },
+        "A9": {
+          "name": "VBUS",
+          "net": "+5V",
+          "type": "passive",
+          "hidden": true
+        },
+        "B4": {
+          "name": "VBUS",
+          "net": "+5V",
+          "type": "passive",
+          "hidden": true
+        },
+        "B9": {
+          "name": "VBUS",
+          "net": "+5V",
+          "type": "passive",
+          "hidden": true
+        },
+        "A6": {
+          "name": "D+",
+          "net": "/_D+",
+          "type": "bidirectional"
+        },
+        "B6": {
+          "name": "D+",
+          "net": "/_D+",
+          "type": "bidirectional"
+        },
+        "A7": {
+          "name": "D-",
+          "net": "/_D-",
+          "type": "bidirectional"
+        },
+        "B7": {
+          "name": "D-",
+          "net": "/_D-",
+          "type": "bidirectional"
+        },
+        "A1": {
+          "name": "GND",
+          "net": "GND",
+          "type": "passive"
+        },
+        "A12": {
+          "name": "GND",
+          "net": "GND",
+          "type": "passive",
+          "hidden": true
+        },
+        "B1": {
+          "name": "GND",
+          "net": "GND",
+          "type": "passive",
+          "hidden": true
+        },
+        "B12": {
+          "name": "GND",
+          "net": "GND",
+          "type": "passive",
+          "hidden": true
+        },
+        "S1": {
+          "name": "SHIELD",
+          "net": "GND",
+          "type": "passive"
+        },
+        "A5": {
+          "name": "CC1",
+          "net": "Net-(J1-CC1)",
+          "type": "bidirectional"
+        },
+        "B5": {
+          "name": "CC2",
+          "net": "Net-(J1-CC2)",
+          "type": "bidirectional"
+        },
+        "A8": {
+          "name": "SBU1",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "B8": {
+          "name": "SBU2",
+          "net": "",
+          "type": "bidirectional"
+        }
+      },
+      "value": "USB_C_Receptacle_USB2.0"
+    },
+    "J2": {
+      "pins": {
+        "1": {
+          "name": "Pin_1",
+          "net": "",
+          "type": "passive"
+        },
+        "2": {
+          "name": "Pin_2",
+          "net": "/TX",
+          "type": "passive"
+        },
+        "3": {
+          "name": "Pin_3",
+          "net": "/RX",
+          "type": "passive"
+        },
+        "4": {
+          "name": "Pin_4",
+          "net": "+3V3",
+          "type": "passive"
+        },
+        "5": {
+          "name": "Pin_5",
+          "net": "",
+          "type": "passive"
+        },
+        "6": {
+          "name": "Pin_6",
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "Conn_01x06_Female"
+    },
+    "J3": {
+      "pins": {
+        "1": {
+          "name": "Pin_1",
+          "net": "/MISO",
+          "type": "passive"
+        },
+        "2": {
+          "name": "Pin_2",
+          "net": "+3V3",
+          "type": "passive"
+        },
+        "3": {
+          "name": "Pin_3",
+          "net": "/SCK",
+          "type": "passive"
+        },
+        "4": {
+          "name": "Pin_4",
+          "net": "/MOSI",
+          "type": "passive"
+        },
+        "5": {
+          "name": "Pin_5",
+          "net": "/RESET",
+          "type": "passive"
+        },
+        "6": {
+          "name": "Pin_6",
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "Conn_01x06_Female"
+    },
+    "J4": {
+      "pins": {
+        "1": {
+          "name": "Pin_1",
+          "net": "/PF7",
+          "type": "passive"
+        },
+        "2": {
+          "name": "Pin_2",
+          "net": "/PF6",
+          "type": "passive"
+        },
+        "3": {
+          "name": "Pin_3",
+          "net": "/PF5",
+          "type": "passive"
+        },
+        "4": {
+          "name": "Pin_4",
+          "net": "/IO17",
+          "type": "passive"
+        },
+        "5": {
+          "name": "Pin_5",
+          "net": "/IO16",
+          "type": "passive"
+        },
+        "6": {
+          "name": "Pin_6",
+          "net": "/IO15",
+          "type": "passive"
+        }
+      },
+      "value": "Conn_01x06_Female"
+    },
+    "JP1": {
+      "pins": {
+        "1": {
+          "net": "+5V",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(U2-UVCC)",
+          "type": "passive"
+        }
+      },
+      "value": "Jumper_NO_Small"
+    },
+    "JP2": {
+      "pins": {
+        "1": {
+          "net": "+3V3",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(U3-VDD)",
+          "type": "passive"
+        }
+      },
+      "value": "Jumper_NO_Small"
+    },
+    "R1": {
+      "pins": {
+        "1": {
+          "net": "+5V",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(D1-A)",
+          "type": "passive"
+        }
+      },
+      "value": "10k",
+      "description": "Resistor, small US symbol"
+    },
+    "R2": {
+      "pins": {
+        "1": {
+          "net": "+5V",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/RESET",
+          "type": "passive"
+        }
+      },
+      "value": "10k",
+      "description": "Resistor, small US symbol"
+    },
+    "R3": {
+      "pins": {
+        "1": {
+          "net": "+5V",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/BTN-NEXT",
+          "type": "passive"
+        }
+      },
+      "value": "10k",
+      "description": "Resistor, small US symbol"
+    },
+    "R4": {
+      "pins": {
+        "1": {
+          "net": "/D-",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/_D-",
+          "type": "passive"
+        }
+      },
+      "value": "22R",
+      "description": "Resistor, small US symbol"
+    },
+    "R5": {
+      "pins": {
+        "1": {
+          "net": "/D+",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/_D+",
+          "type": "passive"
+        }
+      },
+      "value": "22R",
+      "description": "Resistor, small US symbol"
+    },
+    "R6": {
+      "pins": {
+        "1": {
+          "net": "/LED-K",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(D2-A)",
+          "type": "passive"
+        }
+      },
+      "value": "10k",
+      "description": "Resistor, small US symbol"
+    },
+    "R7": {
+      "pins": {
+        "1": {
+          "net": "+5V",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/BTN-OK",
+          "type": "passive"
+        }
+      },
+      "value": "10k",
+      "description": "Resistor, small US symbol"
+    },
+    "R8": {
+      "pins": {
+        "1": {
+          "net": "/LED-C",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(D3-A)",
+          "type": "passive"
+        }
+      },
+      "value": "10k",
+      "description": "Resistor, small US symbol"
+    },
+    "R9": {
+      "pins": {
+        "1": {
+          "net": "+3V3",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/IO0",
+          "type": "passive"
+        }
+      },
+      "value": "5k",
+      "description": "Resistor, small US symbol"
+    },
+    "R10": {
+      "pins": {
+        "1": {
+          "net": "+3V3",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/EN",
+          "type": "passive"
+        }
+      },
+      "value": "5k",
+      "description": "Resistor, small US symbol"
+    },
+    "R11": {
+      "pins": {
+        "1": {
+          "net": "/LED-P",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(D4-A)",
+          "type": "passive"
+        }
+      },
+      "value": "10k",
+      "description": "Resistor, small US symbol"
+    },
+    "R12": {
+      "pins": {
+        "1": {
+          "net": "/IO2",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "5k",
+      "description": "Resistor, small US symbol"
+    },
+    "R13": {
+      "pins": {
+        "1": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(J1-CC1)",
+          "type": "passive"
+        }
+      },
+      "value": "5k1",
+      "description": "Resistor, small US symbol"
+    },
+    "R14": {
+      "pins": {
+        "1": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(J1-CC2)",
+          "type": "passive"
+        }
+      },
+      "value": "5k1",
+      "description": "Resistor, small US symbol"
+    },
+    "SW1": {
+      "pins": {
+        "1": {
+          "net": "/RESET",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "SW_Push",
+      "description": "Push button switch, generic, two pins"
+    },
+    "SW2": {
+      "pins": {
+        "1": {
+          "net": "/BTN-NEXT",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "SW_Push",
+      "description": "Push button switch, generic, two pins"
+    },
+    "SW3": {
+      "pins": {
+        "1": {
+          "net": "/BTN-OK",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "SW_Push",
+      "description": "Push button switch, generic, two pins"
+    },
+    "SW4": {
+      "pins": {
+        "1": {
+          "net": "/IO0",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "SW_Push",
+      "description": "Push button switch, generic, two pins"
+    },
+    "SW5": {
+      "pins": {
+        "1": {
+          "net": "/EN",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "SW_Push",
+      "description": "Push button switch, generic, two pins"
+    },
+    "U1": {
+      "pins": {
+        "1": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "2": {
+          "name": "VO",
+          "net": "+3V3",
+          "type": "power_out"
+        },
+        "3": {
+          "name": "VI",
+          "net": "+5V",
+          "type": "power_in"
+        }
+      },
+      "value": "AMS1117-3.3",
+      "description": "1A Low Dropout regulator, positive, 3.3V fixed output, SOT-223"
+    },
+    "U2": {
+      "pins": {
+        "1": {
+          "name": "PE6",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "2": {
+          "name": "UVCC",
+          "net": "Net-(U2-UVCC)",
+          "type": "power_in"
+        },
+        "3": {
+          "name": "D-",
+          "net": "/D-",
+          "type": "bidirectional"
+        },
+        "4": {
+          "name": "D+",
+          "net": "/D+",
+          "type": "bidirectional"
+        },
+        "5": {
+          "name": "UGND",
+          "net": "GND",
+          "type": "passive"
+        },
+        "6": {
+          "name": "UCAP",
+          "net": "Net-(U2-UCAP)",
+          "type": "passive"
+        },
+        "7": {
+          "name": "VBUS",
+          "net": "+5V",
+          "type": "input"
+        },
+        "8": {
+          "name": "PB0",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "9": {
+          "name": "PB1",
+          "net": "/SCK",
+          "type": "bidirectional"
+        },
+        "10": {
+          "name": "PB2",
+          "net": "/MOSI",
+          "type": "bidirectional"
+        },
+        "11": {
+          "name": "PB3",
+          "net": "/MISO",
+          "type": "bidirectional"
+        },
+        "12": {
+          "name": "PB7",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "13": {
+          "name": "~{RESET}",
+          "net": "/RESET",
+          "type": "input"
+        },
+        "14": {
+          "name": "VCC",
+          "net": "Net-(U2-UVCC)",
+          "type": "power_in"
+        },
+        "15": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "16": {
+          "name": "XTAL2",
+          "net": "/XTAL2",
+          "type": "output"
+        },
+        "17": {
+          "name": "XTAL1",
+          "net": "/XTAL1",
+          "type": "input"
+        },
+        "18": {
+          "name": "PD0",
+          "net": "/SCL",
+          "type": "bidirectional"
+        },
+        "19": {
+          "name": "PD1",
+          "net": "/SDA",
+          "type": "bidirectional"
+        },
+        "20": {
+          "name": "PD2",
+          "net": "/TX",
+          "type": "bidirectional"
+        },
+        "21": {
+          "name": "PD3",
+          "net": "/RX",
+          "type": "bidirectional"
+        },
+        "22": {
+          "name": "PD5",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "23": {
+          "name": "GND",
+          "net": "GND",
+          "type": "passive",
+          "hidden": true
+        },
+        "24": {
+          "name": "AVCC",
+          "net": "Net-(U2-UVCC)",
+          "type": "power_in"
+        },
+        "25": {
+          "name": "PD4",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "26": {
+          "name": "PD6",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "27": {
+          "name": "PD7",
+          "net": "/LED-K",
+          "type": "bidirectional"
+        },
+        "28": {
+          "name": "PB4",
+          "net": "/BTN-NEXT",
+          "type": "bidirectional"
+        },
+        "29": {
+          "name": "PB5",
+          "net": "/BTN-OK",
+          "type": "bidirectional"
+        },
+        "30": {
+          "name": "PB6",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "31": {
+          "name": "PC6",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "32": {
+          "name": "PC7",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "33": {
+          "name": "~{HWB}/PE2",
+          "net": "GND",
+          "type": "bidirectional"
+        },
+        "34": {
+          "name": "VCC",
+          "net": "Net-(U2-UVCC)",
+          "type": "passive",
+          "hidden": true
+        },
+        "35": {
+          "name": "GND",
+          "net": "GND",
+          "type": "passive",
+          "hidden": true
+        },
+        "36": {
+          "name": "PF7",
+          "net": "/PF7",
+          "type": "bidirectional"
+        },
+        "37": {
+          "name": "PF6",
+          "net": "/PF6",
+          "type": "bidirectional"
+        },
+        "38": {
+          "name": "PF5",
+          "net": "/PF5",
+          "type": "bidirectional"
+        },
+        "39": {
+          "name": "PF4",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "40": {
+          "name": "PF1",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "41": {
+          "name": "PF0",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "42": {
+          "name": "AREF",
+          "net": "Net-(U2-AREF)",
+          "type": "passive"
+        },
+        "43": {
+          "name": "GND",
+          "net": "GND",
+          "type": "passive",
+          "hidden": true
+        },
+        "44": {
+          "name": "AVCC",
+          "net": "Net-(U2-UVCC)",
+          "type": "passive",
+          "hidden": true
+        }
+      },
+      "value": "ATmega32U4-AU"
+    },
+    "U3": {
+      "pins": {
+        "1": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "2": {
+          "name": "VDD",
+          "net": "Net-(U3-VDD)",
+          "type": "power_in"
+        },
+        "3": {
+          "name": "EN",
+          "net": "/EN",
+          "type": "input"
+        },
+        "4": {
+          "name": "SENSOR_VP",
+          "net": "",
+          "type": "input"
+        },
+        "5": {
+          "name": "SENSOR_VN",
+          "net": "",
+          "type": "input"
+        },
+        "6": {
+          "name": "IO34",
+          "net": "",
+          "type": "input"
+        },
+        "7": {
+          "name": "IO35",
+          "net": "",
+          "type": "input"
+        },
+        "8": {
+          "name": "IO32",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "9": {
+          "name": "IO33",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "10": {
+          "name": "IO25",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "11": {
+          "name": "IO26",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "12": {
+          "name": "IO27",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "13": {
+          "name": "IO14",
+          "net": "/LED-C",
+          "type": "bidirectional"
+        },
+        "14": {
+          "name": "IO12",
+          "net": "/LED-P",
+          "type": "bidirectional"
+        },
+        "15": {
+          "name": "GND",
+          "net": "GND",
+          "type": "passive",
+          "hidden": true
+        },
+        "16": {
+          "name": "IO13",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "17": {
+          "name": "SHD/SD2",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "18": {
+          "name": "SWP/SD3",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "19": {
+          "name": "SCS/CMD",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "20": {
+          "name": "SCK/CLK",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "21": {
+          "name": "SDO/SD0",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "22": {
+          "name": "SDI/SD1",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "23": {
+          "name": "IO15",
+          "net": "/IO15",
+          "type": "bidirectional"
+        },
+        "24": {
+          "name": "IO2",
+          "net": "/IO2",
+          "type": "bidirectional"
+        },
+        "25": {
+          "name": "IO0",
+          "net": "/IO0",
+          "type": "bidirectional"
+        },
+        "26": {
+          "name": "IO4",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "27": {
+          "name": "IO16",
+          "net": "/IO16",
+          "type": "bidirectional"
+        },
+        "28": {
+          "name": "IO17",
+          "net": "/IO17",
+          "type": "bidirectional"
+        },
+        "29": {
+          "name": "IO5",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "30": {
+          "name": "IO18",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "31": {
+          "name": "IO19",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "32": {
+          "name": "NC",
+          "net": "",
+          "type": "no_connect",
+          "hidden": true
+        },
+        "33": {
+          "name": "IO21",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "34": {
+          "name": "RXD0/IO3",
+          "net": "/RX",
+          "type": "bidirectional"
+        },
+        "35": {
+          "name": "TXD0/IO1",
+          "net": "/TX",
+          "type": "bidirectional"
+        },
+        "36": {
+          "name": "IO22",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "37": {
+          "name": "IO23",
+          "net": "",
+          "type": "bidirectional"
+        },
+        "38": {
+          "name": "GND",
+          "net": "GND",
+          "type": "passive",
+          "hidden": true
+        },
+        "39": {
+          "name": "GND",
+          "net": "GND",
+          "type": "passive",
+          "hidden": true
+        }
+      },
+      "value": "ESP32-WROOM-32D",
+      "description": "RF Module, ESP32-D0WD SoC, Wi-Fi 802.11b/g/n, Bluetooth, BLE, 32-bit, 2.7-3.6V, onboard antenna, SMD"
+    },
+    "Y1": {
+      "pins": {
+        "1": {
+          "net": "/XTAL1",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/XTAL2",
+          "type": "passive"
+        }
+      },
+      "value": "16MHz",
+      "description": "Two pin crystal, small symbol"
+    }
+  },
+  "netProperties": {
+    "/D+": {
+      "DIFFERENTIAL_PAIR": "/D"
+    },
+    "/D-": {
+      "DIFFERENTIAL_PAIR": "/D"
+    },
+    "/_D+": {
+      "DIFFERENTIAL_PAIR": "/_D"
+    },
+    "/_D-": {
+      "DIFFERENTIAL_PAIR": "/_D"
+    }
+  }
+}

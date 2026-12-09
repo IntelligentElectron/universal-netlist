@@ -17,6 +17,8 @@ const NAMES: Record<string, string> = {
   XML: "BOARD.XML",
   pcbdoc: "board.pcbdoc",
   PcbDoc: "board.PcbDoc",
+  kicad_pcb: "board.kicad_pcb",
+  KICAD_PCB: "BOARD.KICAD_PCB",
   other: "board.txt",
 };
 
@@ -32,6 +34,10 @@ const CONTENT: Record<string, Buffer> = {
   eagle_binary: Buffer.from([0x10, 0x80, 0x6d, 0x00, 0xb0, 0x58, 0x00, 0x00]),
   kicad_legacy_text: Buffer.from("PCBNEW-BOARD Version 1 date 01/01/2010"),
   empty: Buffer.alloc(0),
+  kicad_board: Buffer.from('(kicad_pcb\n\t(version 20241229)\n\t(generator "pcbnew")'),
+  git_lfs_pointer: Buffer.from(
+    "version https://git-lfs.github.com/spec/v1\noid sha256:0000\nsize 1\n"
+  ),
   altium_board: readFileSync(path.join(ALTIUM, "Altium-STM32-PCB/STM32_PCB_Design.PcbDoc")),
   altium_other_compound: readFileSync(
     path.join(ALTIUM, "Altium-STM32-PCB/STM32_PCB_Design.SchDoc")

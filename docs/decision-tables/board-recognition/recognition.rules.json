@@ -3,13 +3,8 @@
   "rules": [
     {
       "when": {
-        "extension": [
-          "brd",
-          "BRD"
-        ],
-        "content": [
-          "allegro_magic"
-        ]
+        "extension": ["brd", "BRD"],
+        "content": ["allegro_magic"]
       },
       "outcome": "Cadence Allegro",
       "next": "",
@@ -17,13 +12,17 @@
     },
     {
       "when": {
-        "extension": [
-          "pcbdoc",
-          "PcbDoc"
-        ],
-        "content": [
-          "altium_board"
-        ]
+        "extension": ["kicad_pcb", "KICAD_PCB"],
+        "content": ["kicad_board"]
+      },
+      "outcome": "KiCad",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
+        "extension": ["pcbdoc", "PcbDoc"],
+        "content": ["altium_board"]
       },
       "outcome": "Altium Designer",
       "next": "",
@@ -31,13 +30,8 @@
     },
     {
       "when": {
-        "extension": [
-          "xml",
-          "XML"
-        ],
-        "content": [
-          "ipc2581_root"
-        ]
+        "extension": ["xml", "XML"],
+        "content": ["ipc2581_root"]
       },
       "outcome": "IPC-2581",
       "next": "",

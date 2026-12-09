@@ -29,6 +29,7 @@ const boards = [
   ...under("cadence", /\.(brd|pcbdoc)$/i),
   ...under("altium", /\.(brd|pcbdoc)$/i),
   ...under("ipc2581", /\.xml$/),
+  ...under("kicad", /\.kicad_pcb$/),
   sample,
 ];
 /** The formats every tool answers for in full. */

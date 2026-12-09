@@ -76,6 +76,23 @@ describe("list_boards", () => {
     expect(all.filter((f) => f === "Altium Designer")).toHaveLength(19);
   });
 
+  it("finds every KiCad board among the fixtures, and leaves out a file that is not a board", async () => {
+    const kicad = path.join(FIXTURES, "kicad");
+    const result = (await listBoards(
+      { searchPath: kicad, maxResults: 500 },
+      context
+    )) as ListBoardsResult;
+    expect(result.boards.map((b) => b.format)).toEqual(Array(14).fill("KiCad"));
+
+    const dir = mkdtempSync(path.join(tmpdir(), "boards-"));
+    writeFileSync(
+      path.join(dir, "pointer.kicad_pcb"),
+      "version https://git-lfs.github.com/spec/v1\n"
+    );
+    writeFileSync(path.join(dir, "spaced.kicad_pcb"), "(\r\n  kicad_pcb\r\n  (version 4))");
+    expect(((await list(dir)) as ListBoardsResult).boards.map((b) => b.name)).toEqual(["spaced"]);
+  });
+
   it("names a directory it cannot search and an invalid pattern", async () => {
     expect(await list("/no/such/dir")).toEqual({
       error: expect.stringMatching(/^Failed to search '\/no\/such\/dir'/),

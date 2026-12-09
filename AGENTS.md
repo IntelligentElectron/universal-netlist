@@ -4,7 +4,7 @@
 
 MCP server for querying EDA netlists and tracing circuit connectivity, and for reading PCB
 layouts. Schematics: Cadence OrCAD/CIS (.DSN), Altium Designer, KiCad, and Universal Netlist.
-Boards: Cadence Allegro (.brd), IPC-2581 (.xml) and Altium Designer (.PcbDoc).
+Boards: Cadence Allegro (.brd), IPC-2581 (.xml), Altium Designer (.PcbDoc) and KiCad (.kicad_pcb, in progress).
 
 Board readers live in `src/boards/`. `universal-board.ts` is the Universal Board, the one
 board document every board file is read into (`docs/schemas/universal-board.md`), and
@@ -12,7 +12,8 @@ board document every board file is read into (`docs/schemas/universal-board.md`)
 states an Allegro board as one, `ipc2581/document.ts` an IPC-2581 file
 (`docs/ipc2581-format.md`), `altium/document.ts` an Altium board
 (`docs/altium-pcbdoc-format.md`) from the records `altium/primitives.ts` decodes, with its rules from
-`altium/rules.ts`.
+`altium/rules.ts`. `kicad/document.ts` states a KiCad board (`docs/kicad-pcb-format.md`): its layers,
+stackup and outline so far.
 `allegro/glyphs.ts` is Allegro's stroke font, the lines that draw a text, measured from the
 films the fixture boards ship with (`docs/cadence-brd-format.md` §7.8); `altium/glyphs.ts` is
 Altium's Default stroke font, measured the same way (`docs/altium-pcbdoc-format.md` §16).

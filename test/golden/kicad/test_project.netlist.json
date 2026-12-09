@@ -1,0 +1,2851 @@
+{
+  "universalNetlistSchemaVersion": 4,
+  "metadata": {
+    "generatedAt": "2026-12-09T08:39:38.042Z",
+    "netlistHash": "sha256:2399cd9ed7ba07bf19cc5ab0a7f7948aed5d944109dbfa365c02614cd0a8a7e8",
+    "origin": {
+      "type": "vendor",
+      "source": {
+        "vendor": "KiCad",
+        "fileType": ".kicad_pro"
+      }
+    }
+  },
+  "nets": {
+    "+1V8": {
+      "C14": [
+        "1"
+      ],
+      "C15": [
+        "1"
+      ],
+      "C16": [
+        "1"
+      ],
+      "C17": [
+        "1"
+      ],
+      "C18": [
+        "1"
+      ],
+      "C19": [
+        "1"
+      ],
+      "C2": [
+        "2"
+      ],
+      "C20": [
+        "1"
+      ],
+      "C21": [
+        "1"
+      ],
+      "C22": [
+        "1"
+      ],
+      "C23": [
+        "1"
+      ],
+      "C24": [
+        "1"
+      ],
+      "C25": [
+        "1"
+      ],
+      "C26": [
+        "1"
+      ],
+      "C27": [
+        "1"
+      ],
+      "D2": [
+        "2"
+      ],
+      "FB1": [
+        "2"
+      ],
+      "TP1": [
+        "1"
+      ],
+      "U1": [
+        "4"
+      ],
+      "U2": [
+        "14",
+        "2",
+        "24",
+        "40",
+        "52",
+        "57",
+        "60"
+      ]
+    },
+    "+3.3VA": {
+      "C28": [
+        "1"
+      ],
+      "C29": [
+        "1"
+      ],
+      "C30": [
+        "1"
+      ],
+      "C31": [
+        "1"
+      ],
+      "C32": [
+        "1"
+      ],
+      "C33": [
+        "1"
+      ],
+      "C34": [
+        "1"
+      ],
+      "C35": [
+        "1"
+      ],
+      "C36": [
+        "1"
+      ],
+      "C37": [
+        "1"
+      ],
+      "C38": [
+        "1"
+      ],
+      "C39": [
+        "1"
+      ],
+      "D1": [
+        "2"
+      ],
+      "FB2": [
+        "2"
+      ],
+      "R1": [
+        "1"
+      ],
+      "R2": [
+        "1"
+      ],
+      "R3": [
+        "1"
+      ],
+      "TP3": [
+        "1"
+      ],
+      "U2": [
+        "11",
+        "23",
+        "34",
+        "44",
+        "5",
+        "8"
+      ]
+    },
+    "+3V3": {
+      "C11": [
+        "1"
+      ],
+      "C12": [
+        "2"
+      ],
+      "C13": [
+        "2"
+      ],
+      "C40": [
+        "2"
+      ],
+      "J3": [
+        "1"
+      ],
+      "J4": [
+        "34"
+      ],
+      "R13": [
+        "2"
+      ],
+      "R18": [
+        "2"
+      ],
+      "R9": [
+        "1"
+      ],
+      "TP2": [
+        "1"
+      ],
+      "U3": [
+        "1",
+        "3"
+      ],
+      "U4": [
+        "1"
+      ],
+      "U6": [
+        "5"
+      ]
+    },
+    "+5V": {
+      "C1": [
+        "1"
+      ],
+      "J1": [
+        "18"
+      ],
+      "R10": [
+        "1"
+      ],
+      "R11": [
+        "1"
+      ],
+      "TP4": [
+        "1"
+      ]
+    },
+    "/Connectors/AP": {
+      "J2": [
+        "1"
+      ],
+      "U2": [
+        "48"
+      ]
+    },
+    "/Connectors/DE": {
+      "J4": [
+        "28"
+      ],
+      "U2": [
+        "45"
+      ]
+    },
+    "/Connectors/HS": {
+      "J4": [
+        "29"
+      ],
+      "U2": [
+        "46"
+      ]
+    },
+    "/Connectors/INT1": {
+      "J4": [
+        "32"
+      ],
+      "U2": [
+        "55"
+      ]
+    },
+    "/Connectors/INT2": {
+      "J4": [
+        "33"
+      ],
+      "U2": [
+        "51"
+      ]
+    },
+    "/Connectors/LLC": {
+      "J4": [
+        "31"
+      ],
+      "U2": [
+        "25"
+      ]
+    },
+    "/Connectors/P0": {
+      "J4": [
+        "1"
+      ],
+      "U2": [
+        "43"
+      ]
+    },
+    "/Connectors/P1": {
+      "J4": [
+        "2"
+      ],
+      "U2": [
+        "42"
+      ]
+    },
+    "/Connectors/P2": {
+      "J4": [
+        "3"
+      ],
+      "U2": [
+        "41"
+      ]
+    },
+    "/Connectors/P3": {
+      "J4": [
+        "4"
+      ],
+      "U2": [
+        "39"
+      ]
+    },
+    "/Connectors/P4": {
+      "J4": [
+        "5"
+      ],
+      "U2": [
+        "38"
+      ]
+    },
+    "/Connectors/P5": {
+      "J4": [
+        "6"
+      ],
+      "U2": [
+        "37"
+      ]
+    },
+    "/Connectors/P6": {
+      "J4": [
+        "7"
+      ],
+      "U2": [
+        "36"
+      ]
+    },
+    "/Connectors/P7": {
+      "J4": [
+        "8"
+      ],
+      "U2": [
+        "35"
+      ]
+    },
+    "/Connectors/P8": {
+      "J4": [
+        "9"
+      ],
+      "U2": [
+        "33"
+      ]
+    },
+    "/Connectors/P9": {
+      "J4": [
+        "10"
+      ],
+      "U2": [
+        "32"
+      ]
+    },
+    "/Connectors/P10": {
+      "J4": [
+        "11"
+      ],
+      "U2": [
+        "31"
+      ]
+    },
+    "/Connectors/P11": {
+      "J4": [
+        "12"
+      ],
+      "U2": [
+        "30"
+      ]
+    },
+    "/Connectors/P12": {
+      "J4": [
+        "13"
+      ],
+      "U2": [
+        "29"
+      ]
+    },
+    "/Connectors/P13": {
+      "J4": [
+        "14"
+      ],
+      "U2": [
+        "28"
+      ]
+    },
+    "/Connectors/P14": {
+      "J4": [
+        "15"
+      ],
+      "U2": [
+        "27"
+      ]
+    },
+    "/Connectors/P15": {
+      "J4": [
+        "16"
+      ],
+      "U2": [
+        "26"
+      ]
+    },
+    "/Connectors/P16": {
+      "J4": [
+        "17"
+      ],
+      "U2": [
+        "22"
+      ]
+    },
+    "/Connectors/P17": {
+      "J4": [
+        "18"
+      ],
+      "U2": [
+        "21"
+      ]
+    },
+    "/Connectors/P18": {
+      "J4": [
+        "19"
+      ],
+      "U2": [
+        "20"
+      ]
+    },
+    "/Connectors/P19": {
+      "J4": [
+        "20"
+      ],
+      "U2": [
+        "19"
+      ]
+    },
+    "/Connectors/P20": {
+      "J4": [
+        "21"
+      ],
+      "U2": [
+        "18"
+      ]
+    },
+    "/Connectors/P21": {
+      "J4": [
+        "22"
+      ],
+      "U2": [
+        "17"
+      ]
+    },
+    "/Connectors/P22": {
+      "J4": [
+        "23"
+      ],
+      "U2": [
+        "16"
+      ]
+    },
+    "/Connectors/P23": {
+      "J4": [
+        "24"
+      ],
+      "U2": [
+        "15"
+      ]
+    },
+    "/Connectors/SCL": {
+      "J4": [
+        "25"
+      ],
+      "R1": [
+        "2"
+      ],
+      "R6": [
+        "1"
+      ]
+    },
+    "/Connectors/SCLK": {
+      "J2": [
+        "2"
+      ],
+      "U2": [
+        "49"
+      ]
+    },
+    "/Connectors/SDA": {
+      "J4": [
+        "26"
+      ],
+      "R2": [
+        "2"
+      ],
+      "R7": [
+        "1"
+      ]
+    },
+    "/Connectors/VS": {
+      "J4": [
+        "30"
+      ],
+      "U2": [
+        "47"
+      ]
+    },
+    "/Connectors/hdmi_in.CEC": {
+      "D3": [
+        "1"
+      ],
+      "J1": [
+        "13"
+      ],
+      "U2": [
+        "61"
+      ]
+    },
+    "/Connectors/hdmi_in.CK+": {
+      "C9": [
+        "1"
+      ],
+      "J1": [
+        "10"
+      ]
+    },
+    "/Connectors/hdmi_in.CK-": {
+      "C10": [
+        "1"
+      ],
+      "J1": [
+        "12"
+      ]
+    },
+    "/Connectors/hdmi_in.D0+": {
+      "C7": [
+        "1"
+      ],
+      "J1": [
+        "7"
+      ]
+    },
+    "/Connectors/hdmi_in.D0-": {
+      "C8": [
+        "1"
+      ],
+      "J1": [
+        "9"
+      ]
+    },
+    "/Connectors/hdmi_in.D1+": {
+      "C5": [
+        "1"
+      ],
+      "J1": [
+        "4"
+      ]
+    },
+    "/Connectors/hdmi_in.D1-": {
+      "C6": [
+        "1"
+      ],
+      "J1": [
+        "6"
+      ]
+    },
+    "/Connectors/hdmi_in.D2+": {
+      "C3": [
+        "1"
+      ],
+      "J1": [
+        "1"
+      ]
+    },
+    "/Connectors/hdmi_in.D2-": {
+      "C4": [
+        "1"
+      ],
+      "J1": [
+        "3"
+      ]
+    },
+    "/Connectors/hdmi_in.HPD": {
+      "D3": [
+        "5"
+      ],
+      "J1": [
+        "19"
+      ],
+      "R11": [
+        "2"
+      ],
+      "U2": [
+        "1"
+      ]
+    },
+    "/Connectors/hdmi_in.SCL": {
+      "D3": [
+        "3"
+      ],
+      "J1": [
+        "15"
+      ],
+      "U2": [
+        "62"
+      ]
+    },
+    "/Connectors/hdmi_in.SDA": {
+      "D3": [
+        "4"
+      ],
+      "J1": [
+        "16"
+      ],
+      "U2": [
+        "63"
+      ]
+    },
+    "/Connectors/~{RESET}": {
+      "J4": [
+        "27"
+      ],
+      "R3": [
+        "2"
+      ],
+      "U2": [
+        "56"
+      ]
+    },
+    "/Receiver/ADV7611_CK_N": {
+      "C10": [
+        "2"
+      ],
+      "U2": [
+        "3"
+      ]
+    },
+    "/Receiver/ADV7611_CK_P": {
+      "C9": [
+        "2"
+      ],
+      "U2": [
+        "4"
+      ]
+    },
+    "/Receiver/ADV7611_D0_N": {
+      "C8": [
+        "2"
+      ],
+      "U2": [
+        "6"
+      ]
+    },
+    "/Receiver/ADV7611_D0_P": {
+      "C7": [
+        "2"
+      ],
+      "U2": [
+        "7"
+      ]
+    },
+    "/Receiver/ADV7611_D1_N": {
+      "C6": [
+        "2"
+      ],
+      "U2": [
+        "9"
+      ]
+    },
+    "/Receiver/ADV7611_D1_P": {
+      "C5": [
+        "2"
+      ],
+      "U2": [
+        "10"
+      ]
+    },
+    "/Receiver/ADV7611_D2_N": {
+      "C4": [
+        "2"
+      ],
+      "U2": [
+        "12"
+      ]
+    },
+    "/Receiver/ADV7611_D2_P": {
+      "C3": [
+        "2"
+      ],
+      "U2": [
+        "13"
+      ]
+    },
+    "/Receiver/xtal_p": {
+      "U1": [
+        "3"
+      ],
+      "U2": [
+        "58"
+      ]
+    },
+    "GND": {
+      "C1": [
+        "2"
+      ],
+      "C11": [
+        "2"
+      ],
+      "C12": [
+        "1"
+      ],
+      "C13": [
+        "1"
+      ],
+      "C14": [
+        "2"
+      ],
+      "C15": [
+        "2"
+      ],
+      "C16": [
+        "2"
+      ],
+      "C17": [
+        "2"
+      ],
+      "C18": [
+        "2"
+      ],
+      "C19": [
+        "2"
+      ],
+      "C2": [
+        "1"
+      ],
+      "C20": [
+        "2"
+      ],
+      "C21": [
+        "2"
+      ],
+      "C22": [
+        "2"
+      ],
+      "C23": [
+        "2"
+      ],
+      "C24": [
+        "2"
+      ],
+      "C25": [
+        "2"
+      ],
+      "C26": [
+        "2"
+      ],
+      "C27": [
+        "2"
+      ],
+      "C28": [
+        "2"
+      ],
+      "C29": [
+        "2"
+      ],
+      "C30": [
+        "2"
+      ],
+      "C31": [
+        "2"
+      ],
+      "C32": [
+        "2"
+      ],
+      "C33": [
+        "2"
+      ],
+      "C34": [
+        "2"
+      ],
+      "C35": [
+        "2"
+      ],
+      "C36": [
+        "2"
+      ],
+      "C37": [
+        "2"
+      ],
+      "C38": [
+        "2"
+      ],
+      "C39": [
+        "2"
+      ],
+      "C40": [
+        "1"
+      ],
+      "D3": [
+        "2"
+      ],
+      "H1": [
+        "1"
+      ],
+      "H2": [
+        "1"
+      ],
+      "H3": [
+        "1"
+      ],
+      "J1": [
+        "17",
+        "SH"
+      ],
+      "J3": [
+        "2",
+        "MP"
+      ],
+      "J4": [
+        "35"
+      ],
+      "R14": [
+        "1"
+      ],
+      "R19": [
+        "1"
+      ],
+      "R4": [
+        "2"
+      ],
+      "R5": [
+        "2"
+      ],
+      "U1": [
+        "1",
+        "2"
+      ],
+      "U2": [
+        "65"
+      ],
+      "U3": [
+        "2"
+      ],
+      "U4": [
+        "2"
+      ],
+      "U6": [
+        "2"
+      ]
+    },
+    "Net-(D1-K)": {
+      "D1": [
+        "1"
+      ],
+      "R4": [
+        "1"
+      ]
+    },
+    "Net-(D2-K)": {
+      "D2": [
+        "1"
+      ],
+      "R5": [
+        "1"
+      ]
+    },
+    "Net-(R13-Pad1)": {
+      "R13": [
+        "1"
+      ],
+      "R14": [
+        "2"
+      ],
+      "R15": [
+        "2"
+      ],
+      "R16": [
+        "1"
+      ]
+    },
+    "Net-(R15-Pad1)": {
+      "R15": [
+        "1"
+      ],
+      "TP5": [
+        "1"
+      ]
+    },
+    "Net-(R16-Pad2)": {
+      "R16": [
+        "2"
+      ],
+      "TP6": [
+        "1"
+      ]
+    },
+    "Net-(R17-Pad1)": {
+      "R17": [
+        "1"
+      ],
+      "R18": [
+        "1"
+      ],
+      "R19": [
+        "2"
+      ],
+      "R20": [
+        "2"
+      ]
+    },
+    "Net-(R17-Pad2)": {
+      "R17": [
+        "2"
+      ],
+      "TP7": [
+        "1"
+      ]
+    },
+    "Net-(R20-Pad1)": {
+      "R20": [
+        "1"
+      ],
+      "TP8": [
+        "1"
+      ]
+    },
+    "Net-(U2-RXA_5V)": {
+      "R10": [
+        "2"
+      ],
+      "U2": [
+        "64"
+      ]
+    },
+    "Net-(U2-SCL)": {
+      "R6": [
+        "2"
+      ],
+      "U2": [
+        "53"
+      ]
+    },
+    "Net-(U2-SDA)": {
+      "R7": [
+        "2"
+      ],
+      "U2": [
+        "54"
+      ]
+    },
+    "Net-(U3-FLAG1)": {
+      "U3": [
+        "6"
+      ],
+      "U6": [
+        "4"
+      ]
+    },
+    "Net-(U3-FLAG3)": {
+      "U3": [
+        "4"
+      ],
+      "U4": [
+        "3"
+      ]
+    },
+    "Net-(U4-VOUT)": {
+      "FB1": [
+        "1"
+      ],
+      "U4": [
+        "5"
+      ]
+    },
+    "Net-(U6-VOUT)": {
+      "FB2": [
+        "1"
+      ],
+      "U6": [
+        "1"
+      ]
+    },
+    "Net-(U6-~{FLG})": {
+      "R9": [
+        "2"
+      ],
+      "U6": [
+        "3"
+      ]
+    }
+  },
+  "components": {
+    "H1": {
+      "pins": {
+        "1": {
+          "net": "GND",
+          "type": "input"
+        }
+      },
+      "value": "MountingHole_Pad",
+      "description": "Mounting Hole with connection"
+    },
+    "H2": {
+      "pins": {
+        "1": {
+          "net": "GND",
+          "type": "input"
+        }
+      },
+      "value": "MountingHole_Pad",
+      "description": "Mounting Hole with connection"
+    },
+    "H3": {
+      "pins": {
+        "1": {
+          "net": "GND",
+          "type": "input"
+        }
+      },
+      "value": "MountingHole_Pad",
+      "description": "Mounting Hole with connection"
+    },
+    "C1": {
+      "pins": {
+        "1": {
+          "net": "+5V",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "D3": {
+      "pins": {
+        "1": {
+          "name": "K1",
+          "net": "/Connectors/hdmi_in.CEC",
+          "type": "passive"
+        },
+        "2": {
+          "name": "A",
+          "net": "GND",
+          "type": "passive"
+        },
+        "3": {
+          "name": "K2",
+          "net": "/Connectors/hdmi_in.SCL",
+          "type": "passive"
+        },
+        "4": {
+          "name": "K3",
+          "net": "/Connectors/hdmi_in.SDA",
+          "type": "passive"
+        },
+        "5": {
+          "name": "K4",
+          "net": "/Connectors/hdmi_in.HPD",
+          "type": "passive"
+        }
+      },
+      "value": "PESD3V3L4UG",
+      "description": "Low capacitance unidirectional quadruple ESD protection diode array, 3.3V, Common Anode, SOT-353",
+      "dns": true
+    },
+    "J1": {
+      "pins": {
+        "1": {
+          "name": "D2+",
+          "net": "/Connectors/hdmi_in.D2+",
+          "type": "passive"
+        },
+        "2": {
+          "name": "D2S",
+          "net": "",
+          "type": "power_in"
+        },
+        "3": {
+          "name": "D2-",
+          "net": "/Connectors/hdmi_in.D2-",
+          "type": "passive"
+        },
+        "4": {
+          "name": "D1+",
+          "net": "/Connectors/hdmi_in.D1+",
+          "type": "passive"
+        },
+        "5": {
+          "name": "D1S",
+          "net": "",
+          "type": "power_in"
+        },
+        "6": {
+          "name": "D1-",
+          "net": "/Connectors/hdmi_in.D1-",
+          "type": "passive"
+        },
+        "7": {
+          "name": "D0+",
+          "net": "/Connectors/hdmi_in.D0+",
+          "type": "passive"
+        },
+        "8": {
+          "name": "D0S",
+          "net": "",
+          "type": "power_in"
+        },
+        "9": {
+          "name": "D0-",
+          "net": "/Connectors/hdmi_in.D0-",
+          "type": "passive"
+        },
+        "10": {
+          "name": "CK+",
+          "net": "/Connectors/hdmi_in.CK+",
+          "type": "passive"
+        },
+        "11": {
+          "name": "CKS",
+          "net": "",
+          "type": "power_in"
+        },
+        "12": {
+          "name": "CK-",
+          "net": "/Connectors/hdmi_in.CK-",
+          "type": "passive"
+        },
+        "13": {
+          "name": "CEC",
+          "net": "/Connectors/hdmi_in.CEC",
+          "type": "bidirectional"
+        },
+        "14": {
+          "name": "UTILITY",
+          "net": "",
+          "type": "passive"
+        },
+        "15": {
+          "name": "SCL",
+          "net": "/Connectors/hdmi_in.SCL",
+          "type": "passive"
+        },
+        "16": {
+          "name": "SDA",
+          "net": "/Connectors/hdmi_in.SDA",
+          "type": "bidirectional"
+        },
+        "17": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "18": {
+          "name": "+5V",
+          "net": "+5V",
+          "type": "power_in"
+        },
+        "19": {
+          "name": "HPD",
+          "net": "/Connectors/hdmi_in.HPD",
+          "type": "passive"
+        },
+        "SH": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "HDMI_A",
+      "description": "HDMI type A connector"
+    },
+    "J2": {
+      "pins": {
+        "1": {
+          "name": "Pin_1",
+          "net": "/Connectors/AP",
+          "type": "passive"
+        },
+        "2": {
+          "name": "Pin_2",
+          "net": "/Connectors/SCLK",
+          "type": "passive"
+        }
+      },
+      "value": "Conn_01x02_Pin",
+      "description": "Generic connector, single row, 01x02, script generated"
+    },
+    "J4": {
+      "pins": {
+        "1": {
+          "name": "Pin_1",
+          "net": "/Connectors/P0",
+          "type": "passive"
+        },
+        "2": {
+          "name": "Pin_2",
+          "net": "/Connectors/P1",
+          "type": "passive"
+        },
+        "3": {
+          "name": "Pin_3",
+          "net": "/Connectors/P2",
+          "type": "passive"
+        },
+        "4": {
+          "name": "Pin_4",
+          "net": "/Connectors/P3",
+          "type": "passive"
+        },
+        "5": {
+          "name": "Pin_5",
+          "net": "/Connectors/P4",
+          "type": "passive"
+        },
+        "6": {
+          "name": "Pin_6",
+          "net": "/Connectors/P5",
+          "type": "passive"
+        },
+        "7": {
+          "name": "Pin_7",
+          "net": "/Connectors/P6",
+          "type": "passive"
+        },
+        "8": {
+          "name": "Pin_8",
+          "net": "/Connectors/P7",
+          "type": "passive"
+        },
+        "9": {
+          "name": "Pin_9",
+          "net": "/Connectors/P8",
+          "type": "passive"
+        },
+        "10": {
+          "name": "Pin_10",
+          "net": "/Connectors/P9",
+          "type": "passive"
+        },
+        "11": {
+          "name": "Pin_11",
+          "net": "/Connectors/P10",
+          "type": "passive"
+        },
+        "12": {
+          "name": "Pin_12",
+          "net": "/Connectors/P11",
+          "type": "passive"
+        },
+        "13": {
+          "name": "Pin_13",
+          "net": "/Connectors/P12",
+          "type": "passive"
+        },
+        "14": {
+          "name": "Pin_14",
+          "net": "/Connectors/P13",
+          "type": "passive"
+        },
+        "15": {
+          "name": "Pin_15",
+          "net": "/Connectors/P14",
+          "type": "passive"
+        },
+        "16": {
+          "name": "Pin_16",
+          "net": "/Connectors/P15",
+          "type": "passive"
+        },
+        "17": {
+          "name": "Pin_17",
+          "net": "/Connectors/P16",
+          "type": "passive"
+        },
+        "18": {
+          "name": "Pin_18",
+          "net": "/Connectors/P17",
+          "type": "passive"
+        },
+        "19": {
+          "name": "Pin_19",
+          "net": "/Connectors/P18",
+          "type": "passive"
+        },
+        "20": {
+          "name": "Pin_20",
+          "net": "/Connectors/P19",
+          "type": "passive"
+        },
+        "21": {
+          "name": "Pin_21",
+          "net": "/Connectors/P20",
+          "type": "passive"
+        },
+        "22": {
+          "name": "Pin_22",
+          "net": "/Connectors/P21",
+          "type": "passive"
+        },
+        "23": {
+          "name": "Pin_23",
+          "net": "/Connectors/P22",
+          "type": "passive"
+        },
+        "24": {
+          "name": "Pin_24",
+          "net": "/Connectors/P23",
+          "type": "passive"
+        },
+        "25": {
+          "name": "Pin_25",
+          "net": "/Connectors/SCL",
+          "type": "passive"
+        },
+        "26": {
+          "name": "Pin_26",
+          "net": "/Connectors/SDA",
+          "type": "passive"
+        },
+        "27": {
+          "name": "Pin_27",
+          "net": "/Connectors/~{RESET}",
+          "type": "passive"
+        },
+        "28": {
+          "name": "Pin_28",
+          "net": "/Connectors/DE",
+          "type": "passive"
+        },
+        "29": {
+          "name": "Pin_29",
+          "net": "/Connectors/HS",
+          "type": "passive"
+        },
+        "30": {
+          "name": "Pin_30",
+          "net": "/Connectors/VS",
+          "type": "passive"
+        },
+        "31": {
+          "name": "Pin_31",
+          "net": "/Connectors/LLC",
+          "type": "passive"
+        },
+        "32": {
+          "name": "Pin_32",
+          "net": "/Connectors/INT1",
+          "type": "passive"
+        },
+        "33": {
+          "name": "Pin_33",
+          "net": "/Connectors/INT2",
+          "type": "passive"
+        },
+        "34": {
+          "name": "Pin_34",
+          "net": "+3V3",
+          "type": "passive"
+        },
+        "35": {
+          "name": "Pin_35",
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "Conn_01x35_Pin",
+      "description": "Generic connector, single row, 01x35, script generated"
+    },
+    "R11": {
+      "pins": {
+        "1": {
+          "net": "+5V",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/Connectors/hdmi_in.HPD",
+          "type": "passive"
+        }
+      },
+      "value": "100k",
+      "description": "Resistor",
+      "dns": true
+    },
+    "C2": {
+      "pins": {
+        "1": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "2": {
+          "net": "+1V8",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C3": {
+      "pins": {
+        "1": {
+          "net": "/Connectors/hdmi_in.D2+",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/Receiver/ADV7611_D2_P",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C4": {
+      "pins": {
+        "1": {
+          "net": "/Connectors/hdmi_in.D2-",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/Receiver/ADV7611_D2_N",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C5": {
+      "pins": {
+        "1": {
+          "net": "/Connectors/hdmi_in.D1+",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/Receiver/ADV7611_D1_P",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C6": {
+      "pins": {
+        "1": {
+          "net": "/Connectors/hdmi_in.D1-",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/Receiver/ADV7611_D1_N",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C7": {
+      "pins": {
+        "1": {
+          "net": "/Connectors/hdmi_in.D0+",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/Receiver/ADV7611_D0_P",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C8": {
+      "pins": {
+        "1": {
+          "net": "/Connectors/hdmi_in.D0-",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/Receiver/ADV7611_D0_N",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C9": {
+      "pins": {
+        "1": {
+          "net": "/Connectors/hdmi_in.CK+",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/Receiver/ADV7611_CK_P",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C10": {
+      "pins": {
+        "1": {
+          "net": "/Connectors/hdmi_in.CK-",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/Receiver/ADV7611_CK_N",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C14": {
+      "pins": {
+        "1": {
+          "net": "+1V8",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C15": {
+      "pins": {
+        "1": {
+          "net": "+1V8",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "10u",
+      "description": "Unpolarized capacitor"
+    },
+    "C16": {
+      "pins": {
+        "1": {
+          "net": "+1V8",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C17": {
+      "pins": {
+        "1": {
+          "net": "+1V8",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "10u",
+      "description": "Unpolarized capacitor"
+    },
+    "C18": {
+      "pins": {
+        "1": {
+          "net": "+1V8",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C19": {
+      "pins": {
+        "1": {
+          "net": "+1V8",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "10u",
+      "description": "Unpolarized capacitor"
+    },
+    "C20": {
+      "pins": {
+        "1": {
+          "net": "+1V8",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C21": {
+      "pins": {
+        "1": {
+          "net": "+1V8",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "10u",
+      "description": "Unpolarized capacitor"
+    },
+    "C22": {
+      "pins": {
+        "1": {
+          "net": "+1V8",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C23": {
+      "pins": {
+        "1": {
+          "net": "+1V8",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "10u",
+      "description": "Unpolarized capacitor"
+    },
+    "C24": {
+      "pins": {
+        "1": {
+          "net": "+1V8",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C25": {
+      "pins": {
+        "1": {
+          "net": "+1V8",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "10u",
+      "description": "Unpolarized capacitor"
+    },
+    "C26": {
+      "pins": {
+        "1": {
+          "net": "+1V8",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C27": {
+      "pins": {
+        "1": {
+          "net": "+1V8",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "10u",
+      "description": "Unpolarized capacitor"
+    },
+    "C28": {
+      "pins": {
+        "1": {
+          "net": "+3.3VA",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "10u",
+      "description": "Unpolarized capacitor"
+    },
+    "C29": {
+      "pins": {
+        "1": {
+          "net": "+3.3VA",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C30": {
+      "pins": {
+        "1": {
+          "net": "+3.3VA",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "10u",
+      "description": "Unpolarized capacitor"
+    },
+    "C31": {
+      "pins": {
+        "1": {
+          "net": "+3.3VA",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C32": {
+      "pins": {
+        "1": {
+          "net": "+3.3VA",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "10u",
+      "description": "Unpolarized capacitor"
+    },
+    "C33": {
+      "pins": {
+        "1": {
+          "net": "+3.3VA",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "10u",
+      "description": "Unpolarized capacitor"
+    },
+    "C34": {
+      "pins": {
+        "1": {
+          "net": "+3.3VA",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C35": {
+      "pins": {
+        "1": {
+          "net": "+3.3VA",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "10u",
+      "description": "Unpolarized capacitor"
+    },
+    "C36": {
+      "pins": {
+        "1": {
+          "net": "+3.3VA",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C37": {
+      "pins": {
+        "1": {
+          "net": "+3.3VA",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "10u",
+      "description": "Unpolarized capacitor"
+    },
+    "C38": {
+      "pins": {
+        "1": {
+          "net": "+3.3VA",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C39": {
+      "pins": {
+        "1": {
+          "net": "+3.3VA",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "R1": {
+      "pins": {
+        "1": {
+          "net": "+3.3VA",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/Connectors/SCL",
+          "type": "passive"
+        }
+      },
+      "value": "10k",
+      "description": "Resistor",
+      "dns": true
+    },
+    "R2": {
+      "pins": {
+        "1": {
+          "net": "+3.3VA",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/Connectors/SDA",
+          "type": "passive"
+        }
+      },
+      "value": "10k",
+      "description": "Resistor",
+      "dns": true
+    },
+    "R3": {
+      "pins": {
+        "1": {
+          "net": "+3.3VA",
+          "type": "passive"
+        },
+        "2": {
+          "net": "/Connectors/~{RESET}",
+          "type": "passive"
+        }
+      },
+      "value": "10k",
+      "description": "Resistor",
+      "dns": true
+    },
+    "R6": {
+      "pins": {
+        "1": {
+          "net": "/Connectors/SCL",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(U2-SCL)",
+          "type": "passive"
+        }
+      },
+      "value": "0R",
+      "description": "Resistor"
+    },
+    "R7": {
+      "pins": {
+        "1": {
+          "net": "/Connectors/SDA",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(U2-SDA)",
+          "type": "passive"
+        }
+      },
+      "value": "0R",
+      "description": "Resistor"
+    },
+    "R10": {
+      "pins": {
+        "1": {
+          "net": "+5V",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(U2-RXA_5V)",
+          "type": "passive"
+        }
+      },
+      "value": "0R",
+      "description": "Resistor"
+    },
+    "U1": {
+      "pins": {
+        "1": {
+          "name": "Standby",
+          "net": "GND",
+          "type": "input"
+        },
+        "2": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "3": {
+          "name": "Out",
+          "net": "/Receiver/xtal_p",
+          "type": "output"
+        },
+        "4": {
+          "name": "VDD",
+          "net": "+1V8",
+          "type": "power_in"
+        }
+      },
+      "value": "ASDMB-xxxMHz",
+      "description": "1.8-3.3V SMD Ultra Miniature Crystal Clock Oscillator, Abracon",
+      "mpn": "ASDMB-28.6363MHz-XY"
+    },
+    "U2": {
+      "pins": {
+        "1": {
+          "name": "HPA_A/INT2",
+          "net": "/Connectors/hdmi_in.HPD",
+          "type": "bidirectional"
+        },
+        "2": {
+          "name": "CVDD",
+          "net": "+1V8",
+          "type": "power_in"
+        },
+        "3": {
+          "name": "RXA_C-",
+          "net": "/Receiver/ADV7611_CK_N",
+          "type": "input"
+        },
+        "4": {
+          "name": "RXA_C+",
+          "net": "/Receiver/ADV7611_CK_P",
+          "type": "input"
+        },
+        "5": {
+          "name": "TVDD",
+          "net": "+3.3VA",
+          "type": "power_in"
+        },
+        "6": {
+          "name": "RXA_0-",
+          "net": "/Receiver/ADV7611_D0_N",
+          "type": "input"
+        },
+        "7": {
+          "name": "RXA_0+",
+          "net": "/Receiver/ADV7611_D0_P",
+          "type": "input"
+        },
+        "8": {
+          "name": "TVDD",
+          "net": "+3.3VA",
+          "type": "power_in"
+        },
+        "9": {
+          "name": "RXA_1-",
+          "net": "/Receiver/ADV7611_D1_N",
+          "type": "input"
+        },
+        "10": {
+          "name": "RXA_1+",
+          "net": "/Receiver/ADV7611_D1_P",
+          "type": "input"
+        },
+        "11": {
+          "name": "TVDD",
+          "net": "+3.3VA",
+          "type": "power_in"
+        },
+        "12": {
+          "name": "RXA_2-",
+          "net": "/Receiver/ADV7611_D2_N",
+          "type": "input"
+        },
+        "13": {
+          "name": "RXA_2+",
+          "net": "/Receiver/ADV7611_D2_P",
+          "type": "input"
+        },
+        "14": {
+          "name": "CVDD",
+          "net": "+1V8",
+          "type": "power_in"
+        },
+        "15": {
+          "name": "P23",
+          "net": "/Connectors/P23",
+          "type": "output"
+        },
+        "16": {
+          "name": "P22",
+          "net": "/Connectors/P22",
+          "type": "output"
+        },
+        "17": {
+          "name": "P21",
+          "net": "/Connectors/P21",
+          "type": "output"
+        },
+        "18": {
+          "name": "P20",
+          "net": "/Connectors/P20",
+          "type": "output"
+        },
+        "19": {
+          "name": "P19",
+          "net": "/Connectors/P19",
+          "type": "output"
+        },
+        "20": {
+          "name": "P18",
+          "net": "/Connectors/P18",
+          "type": "output"
+        },
+        "21": {
+          "name": "P17",
+          "net": "/Connectors/P17",
+          "type": "output"
+        },
+        "22": {
+          "name": "P16",
+          "net": "/Connectors/P16",
+          "type": "output"
+        },
+        "23": {
+          "name": "DVDDIO",
+          "net": "+3.3VA",
+          "type": "power_in"
+        },
+        "24": {
+          "name": "DVDD",
+          "net": "+1V8",
+          "type": "power_in"
+        },
+        "25": {
+          "name": "LLC",
+          "net": "/Connectors/LLC",
+          "type": "output"
+        },
+        "26": {
+          "name": "P15",
+          "net": "/Connectors/P15",
+          "type": "output"
+        },
+        "27": {
+          "name": "P14",
+          "net": "/Connectors/P14",
+          "type": "output"
+        },
+        "28": {
+          "name": "P13",
+          "net": "/Connectors/P13",
+          "type": "output"
+        },
+        "29": {
+          "name": "P12",
+          "net": "/Connectors/P12",
+          "type": "output"
+        },
+        "30": {
+          "name": "P11",
+          "net": "/Connectors/P11",
+          "type": "output"
+        },
+        "31": {
+          "name": "P10",
+          "net": "/Connectors/P10",
+          "type": "output"
+        },
+        "32": {
+          "name": "P9",
+          "net": "/Connectors/P9",
+          "type": "output"
+        },
+        "33": {
+          "name": "P8",
+          "net": "/Connectors/P8",
+          "type": "output"
+        },
+        "34": {
+          "name": "DVDDIO",
+          "net": "+3.3VA",
+          "type": "power_in"
+        },
+        "35": {
+          "name": "P7",
+          "net": "/Connectors/P7",
+          "type": "output"
+        },
+        "36": {
+          "name": "P6",
+          "net": "/Connectors/P6",
+          "type": "output"
+        },
+        "37": {
+          "name": "P5",
+          "net": "/Connectors/P5",
+          "type": "output"
+        },
+        "38": {
+          "name": "P4",
+          "net": "/Connectors/P4",
+          "type": "output"
+        },
+        "39": {
+          "name": "P3",
+          "net": "/Connectors/P3",
+          "type": "output"
+        },
+        "40": {
+          "name": "DVDD",
+          "net": "+1V8",
+          "type": "power_in"
+        },
+        "41": {
+          "name": "P2",
+          "net": "/Connectors/P2",
+          "type": "output"
+        },
+        "42": {
+          "name": "P1",
+          "net": "/Connectors/P1",
+          "type": "output"
+        },
+        "43": {
+          "name": "P0",
+          "net": "/Connectors/P0",
+          "type": "output"
+        },
+        "44": {
+          "name": "DVDDIO",
+          "net": "+3.3VA",
+          "type": "power_in"
+        },
+        "45": {
+          "name": "DE",
+          "net": "/Connectors/DE",
+          "type": "output"
+        },
+        "46": {
+          "name": "HS",
+          "net": "/Connectors/HS",
+          "type": "output"
+        },
+        "47": {
+          "name": "VS/FIELD/ALSB",
+          "net": "/Connectors/VS",
+          "type": "bidirectional"
+        },
+        "48": {
+          "name": "AP",
+          "net": "/Connectors/AP",
+          "type": "output"
+        },
+        "49": {
+          "name": "SCLK/INT2",
+          "net": "/Connectors/SCLK",
+          "type": "output"
+        },
+        "50": {
+          "name": "LRCLK",
+          "net": "",
+          "type": "output"
+        },
+        "51": {
+          "name": "INT2",
+          "net": "/Connectors/INT2",
+          "type": "output"
+        },
+        "52": {
+          "name": "DVDD",
+          "net": "+1V8",
+          "type": "power_in"
+        },
+        "53": {
+          "name": "SCL",
+          "net": "Net-(U2-SCL)",
+          "type": "input"
+        },
+        "54": {
+          "name": "SDA",
+          "net": "Net-(U2-SDA)",
+          "type": "bidirectional"
+        },
+        "55": {
+          "name": "INT1",
+          "net": "/Connectors/INT1",
+          "type": "output"
+        },
+        "56": {
+          "name": "~{RESET}",
+          "net": "/Connectors/~{RESET}",
+          "type": "input"
+        },
+        "57": {
+          "name": "PVDD",
+          "net": "+1V8",
+          "type": "power_in"
+        },
+        "58": {
+          "name": "XTALP",
+          "net": "/Receiver/xtal_p",
+          "type": "input"
+        },
+        "59": {
+          "name": "XTALN",
+          "net": "",
+          "type": "input"
+        },
+        "60": {
+          "name": "DVDD",
+          "net": "+1V8",
+          "type": "power_in"
+        },
+        "61": {
+          "name": "CEC",
+          "net": "/Connectors/hdmi_in.CEC",
+          "type": "bidirectional"
+        },
+        "62": {
+          "name": "DDCA_SCL",
+          "net": "/Connectors/hdmi_in.SCL",
+          "type": "input"
+        },
+        "63": {
+          "name": "DDCA_SDA",
+          "net": "/Connectors/hdmi_in.SDA",
+          "type": "bidirectional"
+        },
+        "64": {
+          "name": "RXA_5V",
+          "net": "Net-(U2-RXA_5V)",
+          "type": "input"
+        },
+        "65": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        }
+      },
+      "value": "ADV7611",
+      "description": "Low Power 165MHz HDMI Receiver, LQFP-64"
+    },
+    "C11": {
+      "pins": {
+        "1": {
+          "net": "+3V3",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C12": {
+      "pins": {
+        "1": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "2": {
+          "net": "+3V3",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C13": {
+      "pins": {
+        "1": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "2": {
+          "net": "+3V3",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "C40": {
+      "pins": {
+        "1": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "2": {
+          "net": "+3V3",
+          "type": "passive"
+        }
+      },
+      "value": "100n",
+      "description": "Unpolarized capacitor"
+    },
+    "D1": {
+      "pins": {
+        "1": {
+          "name": "K",
+          "net": "Net-(D1-K)",
+          "type": "passive"
+        },
+        "2": {
+          "name": "A",
+          "net": "+3.3VA",
+          "type": "passive"
+        }
+      },
+      "value": "LED",
+      "description": "Light emitting diode"
+    },
+    "D2": {
+      "pins": {
+        "1": {
+          "name": "K",
+          "net": "Net-(D2-K)",
+          "type": "passive"
+        },
+        "2": {
+          "name": "A",
+          "net": "+1V8",
+          "type": "passive"
+        }
+      },
+      "value": "LED",
+      "description": "Light emitting diode"
+    },
+    "FB1": {
+      "pins": {
+        "1": {
+          "net": "Net-(U4-VOUT)",
+          "type": "passive"
+        },
+        "2": {
+          "net": "+1V8",
+          "type": "passive"
+        }
+      },
+      "value": "120Z/1.2A",
+      "description": "Ferrite bead"
+    },
+    "FB2": {
+      "pins": {
+        "1": {
+          "net": "Net-(U6-VOUT)",
+          "type": "passive"
+        },
+        "2": {
+          "net": "+3.3VA",
+          "type": "passive"
+        }
+      },
+      "value": "120Z/1.2A",
+      "description": "Ferrite bead"
+    },
+    "J3": {
+      "pins": {
+        "1": {
+          "net": "+3V3",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "MP": {
+          "name": "MountPin",
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "Barrel_Jack_MountingPin",
+      "description": "DC Barrel Jack with a mounting pin"
+    },
+    "R4": {
+      "pins": {
+        "1": {
+          "net": "Net-(D1-K)",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "330",
+      "description": "Resistor"
+    },
+    "R5": {
+      "pins": {
+        "1": {
+          "net": "Net-(D2-K)",
+          "type": "passive"
+        },
+        "2": {
+          "net": "GND",
+          "type": "passive"
+        }
+      },
+      "value": "220",
+      "description": "Resistor"
+    },
+    "R8": {
+      "pins": {
+        "1": {
+          "net": "",
+          "type": "passive"
+        },
+        "2": {
+          "net": "",
+          "type": "passive"
+        }
+      },
+      "value": "220",
+      "description": "Resistor"
+    },
+    "R9": {
+      "pins": {
+        "1": {
+          "net": "+3V3",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(U6-~{FLG})",
+          "type": "passive"
+        }
+      },
+      "value": "100k",
+      "description": "Resistor",
+      "dns": true
+    },
+    "R12": {
+      "pins": {
+        "1": {
+          "net": "",
+          "type": "passive"
+        },
+        "2": {
+          "net": "",
+          "type": "passive"
+        }
+      },
+      "value": "220",
+      "description": "Resistor"
+    },
+    "TP1": {
+      "pins": {
+        "1": {
+          "net": "+1V8",
+          "type": "passive"
+        }
+      },
+      "value": "TestPoint",
+      "description": "test point"
+    },
+    "TP2": {
+      "pins": {
+        "1": {
+          "net": "+3V3",
+          "type": "passive"
+        }
+      },
+      "value": "TestPoint",
+      "description": "test point"
+    },
+    "TP3": {
+      "pins": {
+        "1": {
+          "net": "+3.3VA",
+          "type": "passive"
+        }
+      },
+      "value": "TestPoint",
+      "description": "test point"
+    },
+    "TP4": {
+      "pins": {
+        "1": {
+          "net": "+5V",
+          "type": "passive"
+        }
+      },
+      "value": "TestPoint",
+      "description": "test point"
+    },
+    "U3": {
+      "pins": {
+        "1": {
+          "name": "VCC",
+          "net": "+3V3",
+          "type": "power_in"
+        },
+        "2": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "3": {
+          "name": "EN",
+          "net": "+3V3",
+          "type": "input"
+        },
+        "4": {
+          "name": "FLAG3",
+          "net": "Net-(U3-FLAG3)",
+          "type": "open_collector"
+        },
+        "5": {
+          "name": "FLAG2",
+          "net": "",
+          "type": "open_collector"
+        },
+        "6": {
+          "name": "FLAG1",
+          "net": "Net-(U3-FLAG1)",
+          "type": "open_collector"
+        }
+      },
+      "value": "LM3880",
+      "description": "Simple Power Sequencer, SOT-23-6"
+    },
+    "U4": {
+      "pins": {
+        "1": {
+          "name": "VIN",
+          "net": "+3V3",
+          "type": "power_in"
+        },
+        "2": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "3": {
+          "name": "EN",
+          "net": "Net-(U3-FLAG3)",
+          "type": "input"
+        },
+        "4": {
+          "name": "NC",
+          "net": "",
+          "type": "no_connect",
+          "hidden": true
+        },
+        "5": {
+          "name": "VOUT",
+          "net": "Net-(U4-VOUT)",
+          "type": "power_out"
+        }
+      },
+      "value": "AP2112K-1.8",
+      "description": "600mA low dropout linear regulator, with enable pin, 2.5V-6V input voltage range, 1.8V fixed positive output, SOT-23-5"
+    },
+    "U6": {
+      "pins": {
+        "1": {
+          "name": "VOUT",
+          "net": "Net-(U6-VOUT)",
+          "type": "power_out"
+        },
+        "2": {
+          "name": "GND",
+          "net": "GND",
+          "type": "power_in"
+        },
+        "3": {
+          "name": "~{FLG}",
+          "net": "Net-(U6-~{FLG})",
+          "type": "open_collector"
+        },
+        "4": {
+          "name": "EN",
+          "net": "Net-(U3-FLAG1)",
+          "type": "input"
+        },
+        "5": {
+          "name": "VIN",
+          "net": "+3V3",
+          "type": "power_in"
+        }
+      },
+      "value": "RT9742AGJ5F",
+      "description": "3A, Discharge, Active High EN, TSOT-23-5"
+    },
+    "R13": {
+      "pins": {
+        "1": {
+          "net": "Net-(R13-Pad1)",
+          "type": "passive"
+        },
+        "2": {
+          "net": "+3V3",
+          "type": "passive"
+        }
+      },
+      "value": "100k",
+      "description": "Resistor"
+    },
+    "R14": {
+      "pins": {
+        "1": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(R13-Pad1)",
+          "type": "passive"
+        }
+      },
+      "value": "100k",
+      "description": "Resistor"
+    },
+    "R15": {
+      "pins": {
+        "1": {
+          "net": "Net-(R15-Pad1)",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(R13-Pad1)",
+          "type": "passive"
+        }
+      },
+      "value": "100k",
+      "description": "Resistor"
+    },
+    "R16": {
+      "pins": {
+        "1": {
+          "net": "Net-(R13-Pad1)",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(R16-Pad2)",
+          "type": "passive"
+        }
+      },
+      "value": "100k",
+      "description": "Resistor"
+    },
+    "TP5": {
+      "pins": {
+        "1": {
+          "net": "Net-(R15-Pad1)",
+          "type": "passive"
+        }
+      },
+      "value": "TestPoint",
+      "description": "test point"
+    },
+    "TP6": {
+      "pins": {
+        "1": {
+          "net": "Net-(R16-Pad2)",
+          "type": "passive"
+        }
+      },
+      "value": "TestPoint",
+      "description": "test point"
+    },
+    "R17": {
+      "pins": {
+        "1": {
+          "net": "Net-(R17-Pad1)",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(R17-Pad2)",
+          "type": "passive"
+        }
+      },
+      "value": "100k",
+      "description": "Resistor",
+      "dns": true
+    },
+    "R18": {
+      "pins": {
+        "1": {
+          "net": "Net-(R17-Pad1)",
+          "type": "passive"
+        },
+        "2": {
+          "net": "+3V3",
+          "type": "passive"
+        }
+      },
+      "value": "100k",
+      "description": "Resistor",
+      "dns": true
+    },
+    "R19": {
+      "pins": {
+        "1": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(R17-Pad1)",
+          "type": "passive"
+        }
+      },
+      "value": "100k",
+      "description": "Resistor",
+      "dns": true
+    },
+    "R20": {
+      "pins": {
+        "1": {
+          "net": "Net-(R20-Pad1)",
+          "type": "passive"
+        },
+        "2": {
+          "net": "Net-(R17-Pad1)",
+          "type": "passive"
+        }
+      },
+      "value": "100k",
+      "description": "Resistor",
+      "dns": true
+    },
+    "TP7": {
+      "pins": {
+        "1": {
+          "net": "Net-(R17-Pad2)",
+          "type": "passive"
+        }
+      },
+      "value": "TestPoint",
+      "description": "test point",
+      "dns": true
+    },
+    "TP8": {
+      "pins": {
+        "1": {
+          "net": "Net-(R20-Pad1)",
+          "type": "passive"
+        }
+      },
+      "value": "TestPoint",
+      "description": "test point",
+      "dns": true
+    }
+  },
+  "netProperties": {
+    "/Connectors/hdmi_in.CK+": {
+      "DIFFERENTIAL_PAIR": "/Connectors/hdmi_in.CK"
+    },
+    "/Connectors/hdmi_in.CK-": {
+      "DIFFERENTIAL_PAIR": "/Connectors/hdmi_in.CK"
+    },
+    "/Connectors/hdmi_in.D0+": {
+      "DIFFERENTIAL_PAIR": "/Connectors/hdmi_in.D0"
+    },
+    "/Connectors/hdmi_in.D0-": {
+      "DIFFERENTIAL_PAIR": "/Connectors/hdmi_in.D0"
+    },
+    "/Connectors/hdmi_in.D1+": {
+      "DIFFERENTIAL_PAIR": "/Connectors/hdmi_in.D1"
+    },
+    "/Connectors/hdmi_in.D1-": {
+      "DIFFERENTIAL_PAIR": "/Connectors/hdmi_in.D1"
+    },
+    "/Connectors/hdmi_in.D2+": {
+      "DIFFERENTIAL_PAIR": "/Connectors/hdmi_in.D2"
+    },
+    "/Connectors/hdmi_in.D2-": {
+      "DIFFERENTIAL_PAIR": "/Connectors/hdmi_in.D2"
+    },
+    "/Receiver/ADV7611_CK_P": {
+      "DIFFERENTIAL_PAIR": "/Receiver/ADV7611_CK"
+    },
+    "/Receiver/ADV7611_CK_N": {
+      "DIFFERENTIAL_PAIR": "/Receiver/ADV7611_CK"
+    },
+    "/Receiver/ADV7611_D0_P": {
+      "DIFFERENTIAL_PAIR": "/Receiver/ADV7611_D0"
+    },
+    "/Receiver/ADV7611_D0_N": {
+      "DIFFERENTIAL_PAIR": "/Receiver/ADV7611_D0"
+    },
+    "/Receiver/ADV7611_D1_P": {
+      "DIFFERENTIAL_PAIR": "/Receiver/ADV7611_D1"
+    },
+    "/Receiver/ADV7611_D1_N": {
+      "DIFFERENTIAL_PAIR": "/Receiver/ADV7611_D1"
+    },
+    "/Receiver/ADV7611_D2_P": {
+      "DIFFERENTIAL_PAIR": "/Receiver/ADV7611_D2"
+    },
+    "/Receiver/ADV7611_D2_N": {
+      "DIFFERENTIAL_PAIR": "/Receiver/ADV7611_D2"
+    }
+  }
+}

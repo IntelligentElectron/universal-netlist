@@ -267,17 +267,17 @@ export const GET_BOARD_RULES_DESCRIPTION =
 
 export const LIST_BOARDS_DESCRIPTION = `\
 List the PCB board files in a directory, one path each: a Cadence Allegro .brd, an \
-IPC-2581 .xml or an Altium .PcbDoc. That path is what every board tool takes in \`board\`; use this tool instead \
+IPC-2581 .xml, an Altium .PcbDoc or a KiCad .kicad_pcb. That path is what every board tool takes in \`board\`; use this tool instead \
 of searching the filesystem. A file is recognised by its content as well as its extension, \
-so an Eagle or old KiCad .brd, an .xml that is not IPC-2581, or a .PcbDoc that holds no \
-binary board, is not listed.
+so an Eagle or old KiCad .brd, an .xml that is not IPC-2581, a .PcbDoc that holds no \
+binary board, or a .kicad_pcb that does not begin as a board, is not listed.
 
 \`path\` is optional. Omitted or blank, it searches the server's working directory, so \
 check \`root\` for the directory actually searched. \`pattern\` is a regex on board names. \
 \`boards\` holds \`max_results\` entries (default 50) from \`offset\`; when a page comes back \
 full, ask for the next one with \`offset\` raised by \`max_results\`.
 
-Each board gives its \`name\`, \`path\` and \`format\` (\`Cadence Allegro\`, \`IPC-2581\` or \`Altium Designer\`). \
+Each board gives its \`name\`, \`path\` and \`format\` (\`Cadence Allegro\`, \`IPC-2581\`, \`Altium Designer\` or \`KiCad\`). \
 Schematic designs are found by list_designs.`;
 
 export const GET_BOARD_STACKUP_DESCRIPTION =
