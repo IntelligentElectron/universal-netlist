@@ -46,14 +46,11 @@ interface ListBoardsResult {
     name: string;          // the file name without its extension (`.board.json` and `.tar.gz` are each one), or a job folder's name
     path: string;          // absolute path, to pass as `board`
     format: "Cadence Allegro" | "IPC-2581" | "Altium Designer" | "KiCad" | "ODB++" | "Universal Board";
-    design?: string;       // the project file that lists the board, when one does
   }>;
   notes?: string[];        // which entries the page holds, when it does not hold them all
   nextOffset?: number;     // the offset of the next page, while more remain
 }
 ```
-
-`design` is set on no board today: the search reads board files only, so an Altium `.PcbDoc` is listed without the `.PrjPcb` that names it.
 
 ## Example
 
