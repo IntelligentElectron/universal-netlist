@@ -14,6 +14,7 @@ import {
 import { kicadPinName, kicadPinType } from "../../parsers/kicad/netlist-parser.js";
 import { componentName, footprintName, unnamedPadstackName, uniqueName } from "../naming.js";
 import { ringArea } from "../measure.js";
+import { drawnThickness, kicadTextLines } from "./glyphs.js";
 import { clean, placer } from "../placement.js";
 import type {
   BoardDrawings,
@@ -50,6 +51,16 @@ export interface KicadLeftOut {
   unnamedPins: number;
   /** Pads with a figure of their own on each layer, stated by their first figure. */
   padstackPads: number;
+  /** Graphic shapes not read: polygons with arcs. */
+  graphics: number;
+  /** Visible texts stated without the lines that draw them: markup, variables, knockout, an unknown character. */
+  texts: number;
+  /** Text boxes, dimensions, tables and barcodes: not read yet. */
+  otherDrawings: number;
+  /** Zones saved unfilled: their `fill` does not say `yes` and they store no copper. */
+  unfilledZones: number;
+  /** Shapes drawn dashed or dotted, stated as solid lines. */
+  dashedLines: number;
 }
 
 export interface KicadDocument {
@@ -256,7 +267,163 @@ const segmentsOf = (item: Node, flip: number): Segment[] | "closed" | undefined 
     return [{ a: end, b, arc: { c: start, dir: t > 0 ? "cw" : "ccw" }, width }];
   }
   if (kind === "rect" || kind === "circle" || kind === "poly") return "closed";
+  if (kind === "curve") {
+    // a cubic Bezier through its four control points, as 32 chords
+    const q = childrenByTag(childByTag(item, "pts"), "xy").flatMap((p) => {
+      const at = xy(p, flip);
+      return at ? [at] : [];
+    });
+    if (q.length !== 4) return undefined;
+    const at = (t: number): XY => {
+      const u = 1 - t;
+      const k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+      return [
+        clean(k[0] * q[0][0] + k[1] * q[1][0] + k[2] * q[2][0] + k[3] * q[3][0]),
+        clean(k[0] * q[0][1] + k[1] * q[1][1] + k[2] * q[2][1] + k[3] * q[3][1]),
+      ];
+    };
+    return Array.from({ length: 32 }, (_, i) => ({
+      a: i === 0 ? q[0] : at(i / 32),
+      b: i === 31 ? q[3] : at((i + 1) / 32),
+      width,
+    }));
+  }
   return undefined;
+};
+
+/** The text of a footprint text. KiCad 6 writes `locked` before the text of a locked one. */
+const fpText = (t: Node): string | undefined =>
+  t[2] === "locked" && typeof t[3] === "string" ? t[3] : str(t, 2);
+
+type Drawn = BoardDrawings[string][number];
+
+/**
+ * The lines of a dimension, with Y up. KiCad 4 and 5 store them; KiCad 6 on stores the two
+ * measured points, the height of the crossbar over them and the style, and the lines follow:
+ * an extension line from each point, starting `extension_offset` away from it and passing the
+ * crossbar by `extension_height`; the crossbar; and two arrow lines of `arrow_length` at each
+ * of its ends, 27.5 degrees either side of it. Undefined for a kind not read (leader, radial, centre).
+ */
+const dimensionLines = (item: Node): Drawn[] | undefined => {
+  const pair = (node: Node | undefined): [XY, XY] | undefined => {
+    const [a, b] = childrenByTag(childByTag(node, "pts") ?? node, "xy").map((p) => xy(p, -1));
+    return a && b ? [a, b] : undefined;
+  };
+  const style = childByTag(item, "style");
+  const width = um(num(childByTag(style, "thickness")) ?? num(childByTag(item, "width")) ?? 0);
+  const line = (a: XY, b: XY): Drawn => ({
+    points: [
+      [clean(a[0]), clean(a[1])],
+      [clean(b[0]), clean(b[1])],
+    ],
+    width,
+  });
+  const stored = ["feature1", "feature2", "crossbar", "arrow1a", "arrow1b", "arrow2a", "arrow2b"]
+    .map((tag) => pair(childByTag(item, tag)))
+    .filter((p): p is [XY, XY] => !!p);
+  if (stored.length) return stored.map(([a, b]) => line(a, b));
+
+  const kind = str(childByTag(item, "type"));
+  const ends = pair(item);
+  const height = num(childByTag(item, "height"));
+  if (!ends || height === undefined || (kind !== "aligned" && kind !== "orthogonal"))
+    return undefined;
+  const [p, q] = ends;
+  const h = um(height);
+  // the unit vector the crossbar is moved along, for a positive height
+  let n: XY;
+  let [c1, c2]: [XY, XY] = [p, q];
+  if (kind === "aligned") {
+    const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (!length) return undefined;
+    n = [(q[1] - p[1]) / length, -(q[0] - p[0]) / length];
+    c1 = [p[0] + n[0] * h, p[1] + n[1] * h];
+    c2 = [q[0] + n[0] * h, q[1] + n[1] * h];
+  } else if ((num(childByTag(item, "orientation")) ?? 0) === 0) {
+    // measured along x: the crossbar is level, the height moves it down the page
+    n = [0, -1];
+    c1 = [p[0], p[1] - h];
+    c2 = [q[0], p[1] - h];
+  } else {
+    n = [1, 0];
+    c1 = [p[0] + h, p[1]];
+    c2 = [p[0] + h, q[1]];
+  }
+  const offset = um(num(childByTag(style, "extension_offset")) ?? 0);
+  const past = um(num(childByTag(style, "extension_height")) ?? 0);
+  const arrow = um(num(childByTag(style, "arrow_length")) ?? 0);
+  const out: Drawn[] = [];
+  for (const [from, to] of [
+    [p, c1],
+    [q, c2],
+  ] as [XY, XY][]) {
+    const reach = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    if (!reach) continue;
+    const u: XY = [(to[0] - from[0]) / reach, (to[1] - from[1]) / reach];
+    out.push(
+      line(
+        [from[0] + u[0] * offset, from[1] + u[1] * offset],
+        [to[0] + u[0] * past, to[1] + u[1] * past]
+      )
+    );
+  }
+  out.push(line(c1, c2));
+  const span = Math.hypot(c2[0] - c1[0], c2[1] - c1[1]);
+  if (span && arrow) {
+    const along: XY = [(c2[0] - c1[0]) / span, (c2[1] - c1[1]) / span];
+    const [cos, sin] = [Math.cos((27.5 * Math.PI) / 180), Math.sin((27.5 * Math.PI) / 180)];
+    for (const [tip, sign] of [
+      [c1, 1],
+      [c2, -1],
+    ] as [XY, number][])
+      for (const side of [1, -1])
+        out.push(
+          line(tip, [
+            tip[0] + sign * arrow * (along[0] * cos - side * along[1] * sin),
+            tip[1] + sign * arrow * (along[1] * cos + side * along[0] * sin),
+          ])
+        );
+  }
+  return out;
+};
+
+/**
+ * One graphic item as the lines and areas it draws, with Y up. A closed shape that is filled is
+ * an area, and its outline a line where it has a width. Undefined for a shape not read here.
+ */
+const figuresOf = (item: Node, flip: number): Drawn[] | undefined => {
+  const segs = segmentsOf(item, flip);
+  if (!segs) return undefined;
+  if (segs !== "closed") {
+    // a curve is one line through its chords
+    if ((item[0] as string).endsWith("curve"))
+      return [
+        {
+          points: [segs[0].a, ...segs.map((s) => s.b)].map((p): BoardPoint => [p[0], p[1]]),
+          width: segs[0].width,
+        },
+      ];
+    return segs.map((s) => ({
+      points: [
+        [s.a[0], s.a[1]],
+        s.arc ? [s.b[0], s.b[1], s.arc.c[0], s.arc.c[1], s.arc.dir] : [s.b[0], s.b[1]],
+      ],
+      width: s.width,
+    }));
+  }
+  const ring = closedRing(item, flip);
+  if (!ring) return undefined;
+  const width = strokeWidth(item);
+  const stated = childByTag(item, "fill");
+  const word = str(stated, 1) ?? str(childByTag(stated, "type"));
+  // an older polygon states no fill and is filled
+  const filled =
+    word === undefined ? (item[0] as string).endsWith("poly") : word === "solid" || word === "yes";
+  const closed: BoardPoint[] = ring.some((p) => p.length === 5) ? ring : [...ring, ring[0]];
+  return [
+    ...(filled ? [{ points: ring }] : []),
+    ...(width > 0 || !filled ? [{ points: closed, width }] : []),
+  ];
 };
 
 /** A closed graphic item (rectangle, circle, polygon without arcs) as a ring. */
@@ -402,6 +569,18 @@ const expandLayers = (names: string[], all: KicadLayers): string[] => {
   return [...new Set(out)].filter((c) => all.nameOf.has(c));
 };
 
+/** A trapezoid pad's corners. `rect_delta (dy dx)`: the left and right sides grow and shrink by dy, the top and bottom by dx. */
+const trapezoidRing = (w: number, h: number, delta: Node, flip: number): BoardPoint[] => {
+  const [dy, dx] = [-(num(delta, 1) ?? 0) / 2, -(num(delta, 2) ?? 0) / 2];
+  const page: [number, number][] = [
+    [-w / 2 - dx, -h / 2 + dy],
+    [w / 2 + dx, -h / 2 - dy],
+    [w / 2 - dx, h / 2 + dy],
+    [-w / 2 + dx, h / 2 - dy],
+  ];
+  return page.map(([x, y]): BoardPoint => [um(x), um(flip * y)]);
+};
+
 /** A pad figure of the given size (mm), or undefined when a side is not positive. */
 const figure = (
   shape: string,
@@ -436,7 +615,12 @@ const figure = (
 const EDGE = "Edge.Cuts";
 const GRAPHICS = /^(gr|fp)_(line|arc|rect|circle|poly|curve)$/;
 
-export const readKicadDocument = (text: string, name: string): KicadDocument | string => {
+export const readKicadDocument = (
+  text: string,
+  name: string,
+  /** The text of the project file beside the board (`.kicad_pro`), which holds its text variables. */
+  project?: string
+): KicadDocument | string => {
   // a file with the markers of a merge is two versions of the board, wherever the markers are
   if (!isKicadBoard(text.slice(0, 400)) || /^<<<<<<< /m.test(text)) return notABoard(name, text);
   let root: Node;
@@ -451,6 +635,11 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
   const bottomCopper = all.copper.at(-1);
   const leftOut: KicadLeftOut = {
     outlineCurves: 0,
+    graphics: 0,
+    texts: 0,
+    otherDrawings: 0,
+    unfilledZones: 0,
+    dashedLines: 0,
     openOutlines: 0,
     vias: 0,
     viaDrills: 0,
@@ -495,6 +684,7 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
     return n;
   };
 
+  const netShapes: NonNullable<UniversalBoard["copper"]> = {};
   const footprints: Record<string, BoardFootprint> = {};
   const footprintByContent = new Map<string, string>();
   const footprintNames = new Set<string>();
@@ -526,6 +716,229 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
           ...(s.arc ? { arc: { c: place(s.arc.c), dir: turn(s.arc.dir) } } : {}),
         });
   };
+  // ---------------------------------------------------------------------------------------
+  // Drawings: the graphics and texts of every layer but the outline's
+  // ---------------------------------------------------------------------------------------
+  const drawn: BoardDrawings = {};
+  const layersOf = (item: Node): string[] =>
+    [
+      str(childByTag(item, "layer")),
+      ...(childByTag(item, "layers") ?? []).slice(1).map(String),
+    ].filter((l): l is string => !!l && all.nameOf.has(l));
+  const isGraphic = (item: SExpr): item is Node => isList(item) && GRAPHICS.test(item[0] as string);
+  /** A shape on a mask layer that also names a copper layer is wider there by its mask margin. */
+  const onLayer = (item: Node, canonical: string, figures: Drawn[]): Drawn[] => {
+    const margin = um(num(childByTag(item, "solder_mask_margin")) ?? 0);
+    return canonical.endsWith(".Mask") && margin
+      ? figures.map((f) => ("width" in f ? { ...f, width: f.width + 2 * margin } : f))
+      : figures;
+  };
+
+  // the values a `${NAME}` in a text stands for: the project's text variables, then the title block
+  const variables = new Map<string, string>();
+  const title = childByTag(root, "title_block");
+  for (const [key, tag] of [
+    ["TITLE", "title"],
+    ["ISSUE_DATE", "date"],
+    ["REVISION", "rev"],
+    ["COMPANY", "company"],
+  ])
+    variables.set(key, str(childByTag(title, tag)) ?? "");
+  for (const c of childrenByTag(title, "comment"))
+    variables.set(`COMMENT${str(c, 1)}`, str(c, 2) ?? "");
+  try {
+    const stated = (JSON.parse(project ?? "{}") as { text_variables?: Record<string, unknown> })
+      .text_variables;
+    for (const [key, value] of Object.entries(stated ?? {})) variables.set(key, String(value));
+  } catch {
+    // a project file that is not JSON states no variables
+  }
+  const expanded = (content: string): string =>
+    content.replace(/\$\{([^}]+)\}/g, (whole, key: string) => variables.get(key) ?? whole);
+
+  const flag = (node: Node | undefined, word: string): boolean =>
+    !!node && (node.includes(word) || str(childByTag(node, word)) === "yes");
+  /**
+   * A text as the document states it: its anchor, size and setting, and the lines that draw it
+   * in KiCad's stroke font. `upright`: a footprint's text is drawn turned upright.
+   */
+  const textOf = (
+    item: Node,
+    written: string,
+    at: XY,
+    stored: number,
+    upright: boolean
+  ): Drawn | undefined => {
+    const content = expanded(written);
+    const effects = childByTag(item, "effects");
+    if (!content.trim() || flag(item, "hide") || flag(effects, "hide")) return undefined;
+    const font = childByTag(effects, "font");
+    const size = childByTag(font, "size");
+    const [h, w] = [um(num(size, 1) ?? 0), um(num(size, 2) ?? num(size, 1) ?? 0)];
+    if (!(h > 0 && w > 0)) return void leftOut.texts++;
+    const justify = (childByTag(effects, "justify") ?? []).slice(1);
+    const horizontal = justify.includes("left")
+      ? "left"
+      : justify.includes("right")
+        ? "right"
+        : "center";
+    const vertical = justify.includes("top")
+      ? "top"
+      : justify.includes("bottom")
+        ? "bottom"
+        : "center";
+    const mirrored = justify.includes("mirror");
+    const angle = ((stored % 360) + 360) % 360;
+    const rotation = turned(
+      upright &&
+        !flag(item, "unlocked") &&
+        !flag(childByTag(item, "at"), "unlocked") &&
+        angle > 90 &&
+        angle <= 270
+        ? angle - 180
+        : angle
+    );
+    const thickness = num(childByTag(font, "thickness"));
+    const face = str(childByTag(font, "face"));
+    const setting = {
+      width: w,
+      height: h,
+      thickness: um(thickness ?? 0),
+    };
+    // an outline font is stored drawn: the polygons of its `render_cache`, each an outline and its holes
+    const cached = childrenByTag(childByTag(item, "render_cache"), "polygon").flatMap((polygon) => {
+      const [ring, ...voids] = childrenByTag(polygon, "pts")
+        .map((pts) =>
+          childrenByTag(pts, "xy").map((q): BoardPoint => [
+            um(num(q, 1) ?? 0),
+            um(-(num(q, 2) ?? 0)),
+          ])
+        )
+        .filter((points) => points.length >= 3);
+      return ring ? [{ points: ring, ...(voids.length ? { voids } : {}) }] : [];
+    });
+    // markup, variables and tabs are set by rules this reader does not have: the text is stated without its lines
+    const plain = !/[~^_]\{|\$\{|\t/.test(content) && !flag(childByTag(item, "layer"), "knockout");
+    const lines =
+      !face && plain && thickness !== undefined
+        ? kicadTextLines({
+            text: content,
+            x: at[0],
+            y: at[1],
+            ...setting,
+            horizontal,
+            vertical,
+            rotation,
+            mirrored,
+            italic: flag(font, "italic"),
+          })
+        : undefined;
+    const width = clean(drawnThickness(setting));
+    const shapes = face
+      ? cached
+      : (lines ?? []).map(([a, b]) => ({
+          points: [
+            [clean(a[0]), clean(a[1])],
+            [clean(b[0]), clean(b[1])],
+          ] as BoardPoint[],
+          width,
+        }));
+    if (!shapes.length) leftOut.texts++;
+    return {
+      text: content,
+      x: at[0],
+      y: at[1],
+      height: h,
+      ...(rotation ? { rotation } : {}),
+      charWidth: w,
+      ...(width > 0 ? { lineWidth: width } : {}),
+      ...(mirrored ? { mirrored: true as const } : {}),
+      ...(horizontal !== "center" ? { justify: horizontal } : {}),
+      ...(face ? { font: face } : {}),
+      ...(shapes.length ? { shapes } : {}),
+    };
+  };
+
+  /** A dimension: its lines and its text. One inside a footprint is stored in board coordinates too. */
+  const dimension = (item: Node): void => {
+    const on = layersOf(item).map(docName);
+    const lines = dimensionLines(item);
+    if (!lines || !on.length) return void leftOut.otherDrawings++;
+    const label = childByTag(item, "gr_text");
+    const at = childByTag(label, "at");
+    let place: XY = [um(num(at, 1) ?? 0), um(-(num(at, 2) ?? 0))];
+    let angle = num(at, 3) ?? 0;
+    // KiCad 4 and 5 store a text position KiCad no longer uses: the text is set along the
+    // crossbar, upright, its centre one text height and one line thickness above the crossbar
+    const bar = childrenByTag(childByTag(childByTag(item, "crossbar"), "pts"), "xy").map(
+      (q): XY => [um(num(q, 1) ?? 0), um(-(num(q, 2) ?? 0))]
+    );
+    const font = childByTag(childByTag(label, "effects"), "font");
+    if (bar[0] && bar[1]) {
+      let along = Math.atan2(bar[1][1] - bar[0][1], bar[1][0] - bar[0][0]);
+      if (along > Math.PI / 2 + 1e-9) along -= Math.PI;
+      else if (along <= -Math.PI / 2 + 1e-9) along += Math.PI;
+      const away = um(
+        (num(childByTag(font, "size"), 1) ?? 0) + (num(childByTag(font, "thickness")) ?? 0)
+      );
+      place = [
+        clean((bar[0][0] + bar[1][0]) / 2 - Math.sin(along) * away),
+        clean((bar[0][1] + bar[1][1]) / 2 + Math.cos(along) * away),
+      ];
+      angle = clean((along * 180) / Math.PI);
+    }
+    const text = label && textOf(label, str(label, 1) ?? "", place, angle, false);
+    for (const layer of on) (drawn[layer] ??= []).push(...lines, ...(text ? [text] : []));
+  };
+
+  for (const item of root.filter(isList)) {
+    const tag = item[0] as string;
+    if (tag === "gr_text") {
+      const at = childByTag(item, "at");
+      const text = textOf(
+        item,
+        // KiCad 6 writes `locked` before the text of a locked text
+        (item[1] === "locked" && typeof item[2] === "string" ? item[2] : str(item, 1)) ?? "",
+        [um(num(at, 1) ?? 0), um(-(num(at, 2) ?? 0))],
+        num(at, 3) ?? 0,
+        false
+      );
+      if (text)
+        for (const canonical of layersOf(item)) (drawn[docName(canonical)] ??= []).push(text);
+    } else if (tag === "dimension") dimension(item);
+    else if (/^(gr_text_box|table|barcode)$/.test(tag)) leftOut.otherDrawings++;
+    else if (isGraphic(item)) {
+      const on = layersOf(item).filter((l) => l !== EDGE);
+      if (!on.length) continue;
+      const figures = figuresOf(item, -1);
+      if (/^(dash|dot)/.test(str(childByTag(childByTag(item, "stroke"), "type")) ?? ""))
+        leftOut.dashedLines++;
+      if (!figures) {
+        leftOut.graphics++;
+        continue;
+      }
+      // a shape on a copper layer that states a net is copper of that net
+      const net = netOf(childByTag(item, "net"));
+      for (const canonical of on) {
+        if (net && canonical.endsWith(".Cu")) {
+          nets[net] ??= {};
+          for (const f of figures)
+            if ("width" in f)
+              ((netShapes[net] ??= {}).tracks ??= []).push({
+                layer: docName(canonical),
+                width: f.width,
+                points: f.points,
+              });
+            else if (!("text" in f))
+              ((netShapes[net] ??= {}).pours ??= []).push({
+                layer: docName(canonical),
+                points: f.points,
+              });
+        } else (drawn[docName(canonical)] ??= []).push(...onLayer(item, canonical, figures));
+      }
+    }
+  }
+
   const onEdge = (item: SExpr): item is Node =>
     isList(item) && GRAPHICS.test(item[0] as string) && str(childByTag(item, "layer")) === EDGE;
 
@@ -583,8 +996,8 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
       if (v) properties[key] ??= v;
     }
     for (const t of childrenByTag(fp, "fp_text")) {
-      if (str(t, 1) === "reference") refdes = str(t, 2);
-      else if (str(t, 1) === "value" && str(t, 2)) properties.Value = str(t, 2)!;
+      if (str(t, 1) === "reference") refdes = fpText(t);
+      else if (str(t, 1) === "value" && fpText(t)) properties.Value = fpText(t)!;
     }
     const taken = new Set(Object.keys(components));
     const ref = uniqueName(refdes || componentName(++unnamedComponents), taken);
@@ -632,14 +1045,7 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
       const chamfered = (childByTag(pad, "chamfer") ?? []).slice(1) as string[];
       if (shape === "trapezoid" && delta) {
         // rect_delta (dy dx): the left and right sides grow and shrink by dy, the top and bottom by dx
-        const [dy, dx] = [-(num(delta, 1) ?? 0) / 2, -(num(delta, 2) ?? 0) / 2];
-        const page: [number, number][] = [
-          [-w / 2 - dx, -h / 2 + dy],
-          [w / 2 + dx, -h / 2 - dy],
-          [w / 2 - dx, h / 2 + dy],
-          [-w / 2 + dx, h / 2 - dy],
-        ];
-        polygon = page.map(([x, y]): BoardPoint => [um(x), um(flip * y)]);
+        polygon = trapezoidRing(w, h, delta, flip);
       } else if (chamfered.length && (shape === "roundrect" || shape === "rect")) {
         // corners cut by the chamfer, the others rounded by the radius: around the pad counterclockwise, Y up
         const c = (num(childByTag(pad, "chamfer_ratio")) ?? 0) * Math.min(w, h);
@@ -702,32 +1108,52 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
       for (const canonical of layers) {
         let grow: [number, number] = [0, 0];
         let [kind, r] = [anchor, radius];
-        if (canonical.endsWith(".Cu")) {
-          if (noCopper) continue;
-          const own = ownFigure(canonical);
-          if (own) {
-            const word = str(childByTag(own, "shape")) ?? shape;
-            const [ow, oh] = [num(childByTag(own, "size"), 1), num(childByTag(own, "size"), 2)];
-            const shift = childByTag(own, "offset");
-            // shortcut: a trapezoid, chamfered or custom figure of one layer is stated by the pad's
-            // own figure and counted; no fixture pad on film has one that is proven here
-            if (!["circle", "oval", "rect", "roundrect"].includes(word) || ow === undefined) {
-              leftOut.padstackPads++;
-            } else {
-              const f = figure(
-                word,
-                ow,
-                oh ?? ow,
-                word === "roundrect"
-                  ? (num(childByTag(own, "roundrect_rratio")) ?? 0.25) * Math.min(ow, oh ?? ow)
-                  : 0,
-                undefined,
-                shift ? { x: um(num(shift, 1) ?? 0), y: um(flip * (num(shift, 2) ?? 0)) } : {}
-              );
-              if (f) stack.pads[layerName(canonical)] = f;
-              continue;
-            }
+        if (canonical.endsWith(".Cu") && noCopper) continue;
+        // the figure the pad states for this layer's copper; the back's mask and paste follow the back's
+        const own = canonical.endsWith(".Cu")
+          ? ownFigure(canonical)
+          : canonical.startsWith("B.")
+            ? ownFigure("B.Cu")
+            : undefined;
+        if (own) {
+          const word = str(childByTag(own, "shape")) ?? shape;
+          const [ow, oh] = [num(childByTag(own, "size"), 1), num(childByTag(own, "size"), 2)];
+          const shift = childByTag(own, "offset");
+          const at = shift ? { x: um(num(shift, 1) ?? 0), y: um(flip * (num(shift, 2) ?? 0)) } : {};
+          const ownDelta = childByTag(own, "rect_delta");
+          // the opening's margin; a paste margin on such a figure is not proven on any film
+          const m = canonical.endsWith(".Cu")
+            ? 0
+            : canonical.endsWith(".Mask")
+              ? maskMargin
+              : pasteMargin || pasteRatio
+                ? undefined
+                : 0;
+          const basic = ["circle", "oval", "rect", "roundrect"].includes(word);
+          if (
+            ow === undefined ||
+            m === undefined ||
+            !(basic || (word === "trapezoid" && ownDelta && m === 0))
+          ) {
+            // shortcut: a chamfered or custom figure of one layer, or a trapezoid opened wider than
+            // itself, is stated by the pad's own figure and counted; no film here has one
+            leftOut.padstackPads++;
+          } else {
+            const ratio = num(childByTag(own, "roundrect_rratio")) ?? 0.25;
+            const f = figure(
+              word === "rect" && m > 0 ? "roundrect" : word,
+              ow + 2 * m,
+              (oh ?? ow) + 2 * m,
+              word === "roundrect" ? ratio * Math.min(ow, oh ?? ow) + m : m,
+              word === "trapezoid" ? trapezoidRing(ow, oh ?? ow, ownDelta!, flip) : undefined,
+              at
+            );
+            if (f) stack.pads[layerName(canonical)] = f;
+            continue;
           }
+        }
+        if (canonical.endsWith(".Cu")) {
+          // the pad's own figure, as it is
         } else if (canonical.endsWith(".Mask")) {
           // the mask opening is the pad's outline moved out by the margin: corners round by it
           // a pad on no copper layer is opened as drawn
@@ -745,7 +1171,8 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
               grow[0] === grow[1]
                 ? Math.max(0, radius + grow[0])
                 : (radius / Math.min(w, h)) * Math.min(w + 2 * grow[0], h + 2 * grow[1]);
-        } else continue; // a pad on a drawing layer is not a figure of the padstack
+        }
+        // a pad on any other layer (silkscreen, adhesive, a user layer) is drawn there as it is
         if (polygon && (grow[0] || grow[1])) {
           leftOut.maskOpenings++;
           continue;
@@ -779,12 +1206,17 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
           return x === undefined || y === undefined ? undefined : [x, flip * y];
         };
         // one figure on every layer of the pad: `make` gets the growth of the layer and returns the figure
-        const add = (make: (g: number) => BoardPad | undefined): void => {
+        // the least a paste opening is drawn in from the copper, where both paste figures shrink it
+        const shrink =
+          pasteMargin <= 0 && pasteRatio <= 0 ? -(pasteMargin + pasteRatio * Math.min(w, h)) : 0;
+        // `thin`: the smallest extent of the figure, which a shrink of half of it leaves nothing of
+        const add = (make: (g: number) => BoardPad | undefined, thin: number): void => {
           const set: Record<string, BoardPad> = {};
           for (const canonical of layers) {
             const g = grown(canonical);
             if (g === undefined) {
-              if (canonical.endsWith(".Paste")) leftOut.maskOpenings++;
+              if (canonical.endsWith(".Paste") && !(shrink > 0 && thin <= 2 * shrink))
+                leftOut.maskOpenings++;
               continue;
             }
             const f = make(g);
@@ -808,12 +1240,17 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
               ...at,
               ...(angle ? { rotation: angle } : {}),
             };
-          });
+          }, width);
         const filledPolygon = (ring: [number, number][], width: number): void => {
-          add((g) =>
-            g < 0
-              ? undefined
-              : { shape: "polygon", points: ring.map(([x, y]): BoardPoint => [um(x), um(y)]) }
+          add(
+            (g) =>
+              g < 0
+                ? undefined
+                : { shape: "polygon", points: ring.map(([x, y]): BoardPoint => [um(x), um(y)]) },
+            Math.min(
+              Math.max(...ring.map((q) => q[0])) - Math.min(...ring.map((q) => q[0])),
+              Math.max(...ring.map((q) => q[1])) - Math.min(...ring.map((q) => q[1]))
+            ) + width
           );
           ring.forEach((a, i) => stroke(a, ring[(i + 1) % ring.length], width));
         };
@@ -848,10 +1285,12 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
             if (!c) leftOut.customPads++;
             else {
               const d = 2 * Math.hypot(b[0] - c[0], b[1] - c[1]) + width;
-              add((g) =>
-                d + 2 * g > 0
-                  ? { shape: "circle", width: um(d + 2 * g), x: um(c[0]), y: um(c[1]) }
-                  : undefined
+              add(
+                (g) =>
+                  d + 2 * g > 0
+                    ? { shape: "circle", width: um(d + 2 * g), x: um(c[0]), y: um(c[1]) }
+                    : undefined,
+                d
               );
             }
           } else leftOut.customPads++; // an arc, a curve, a ring or a rectangle left open
@@ -901,13 +1340,54 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
     }
 
     // the footprint's own outline graphics, placed on the board
+    // the footprint's graphics, in its own frame, and its texts, on the board where they are
+    for (const item of fp.filter(isGraphic)) {
+      const on = layersOf(item).filter((l) => l !== EDGE);
+      if (!on.length) continue;
+      const figures = figuresOf(item, flip);
+      if (/^(dash|dot)/.test(str(childByTag(childByTag(item, "stroke"), "type")) ?? ""))
+        leftOut.dashedLines++;
+      if (!figures) {
+        leftOut.graphics++;
+        continue;
+      }
+      for (const canonical of on)
+        ((body.drawings ??= {})[layerName(canonical)] ??= []).push(
+          ...onLayer(item, canonical, figures)
+        );
+    }
+    const placedText = (item: Node, content: string): void => {
+      const own = childByTag(item, "at");
+      if (!own || !layersOf(item).length) return;
+      // the footprint's point plus the text's offset turned by the footprint's angle, on the page
+      const [ox, oy] = [num(own, 1) ?? 0, num(own, 2) ?? 0];
+      const [c, sn] = [Math.cos((rot * Math.PI) / 180), Math.sin((rot * Math.PI) / 180)];
+      const at: XY = [clean(fx + um(ox * c + oy * sn)), clean(fy - um(-ox * sn + oy * c))];
+      const text = textOf(
+        item,
+        content
+          // the reference as the board writes it, which several footprints may share
+          .replace(/\$\{REFERENCE\}|%R/g, refdes ?? "")
+          .replace(/\$\{VALUE\}|%V/g, properties.Value ?? ""),
+        at,
+        num(own, 3) ?? 0,
+        true
+      );
+      if (text)
+        for (const canonical of layersOf(item)) (drawn[docName(canonical)] ??= []).push(text);
+    };
+    for (const t of childrenByTag(fp, "fp_text")) placedText(t, fpText(t) ?? "");
+    for (const t of childrenByTag(fp, "property")) placedText(t, str(t, 2) ?? "");
+    leftOut.otherDrawings += childrenByTag(fp, "fp_text_box").length;
+    for (const item of childrenByTag(fp, "dimension")) dimension(item);
+
     const toBoard = placer({ x: fx, y: fy, rotation }, bottom);
     for (const item of fp.filter(onEdge))
       outlineItem(item, flip, ([x, y]) => toBoard(x, y), bottom);
 
     const libName = str(fp, 1) || footprintName(++unnamedFootprints);
     // two placements of one footprint may list its pads in another order
-    const content = `${libName}\0${JSON.stringify(body.pads.map((p) => JSON.stringify(p)).sort())}`;
+    const content = `${libName}\0${JSON.stringify(body.pads.map((p) => JSON.stringify(p)).sort())}\0${JSON.stringify(body.drawings ?? {})}`;
     let fpName = footprintByContent.get(content);
     if (!fpName) {
       fpName = uniqueName(libName, footprintNames);
@@ -944,7 +1424,7 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
     const canonical = str(childByTag(item, "layer"));
     return canonical && all.nameOf.has(canonical) ? docName(canonical) : undefined;
   };
-  const fillsDrawn: BoardDrawings = {};
+  const fillsDrawn = drawn;
   // A track names one layer, or its copper layer and the mask layer it opens: the opening is the
   // track drawn wider by its `solder_mask_margin` on each side.
   const trackLayer = (item: Node, width: number, points: BoardPoint[]): string | undefined => {
@@ -1005,8 +1485,10 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
     if (stated === "yes" || stated === "no") return stated === "yes";
     return node.some(isList) ? undefined : node.includes(side);
   };
-  // a board that states no tenting is plotted with its vias covered
-  const boardTented = (side: string): boolean => tented(childByTag(setup, "tenting"), side) ?? true;
+  // a board older than KiCad 8 states it as a plot option: vias on the mask layers, or not
+  const viasOnMask = str(childByTag(childByTag(setup, "pcbplotparams"), "viasonmask"));
+  const boardTented = (side: string): boolean =>
+    tented(childByTag(setup, "tenting"), side) ?? !(viasOnMask === "true" || viasOnMask === "yes");
   for (const item of childrenByTag(root, "via")) {
     const kind = item.find((w) => w === "blind" || w === "micro");
     const named = (childByTag(item, "layers") ?? []).slice(1).filter((l) => typeof l === "string");
@@ -1081,6 +1563,11 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
   // A zone's copper is its stored fill. A board older than KiCad 6 whose zone does not say
   // `filled_areas_thickness no` stores the fill without the stroke of its outline: the copper is
   // the polygon plus its outline drawn with a round pen of the zone's minimum width.
+  for (const [net, shapes] of Object.entries(netShapes)) {
+    ((copper[net] ??= {}).tracks ??= []).push(...(shapes.tracks ?? []));
+    if (shapes.pours) (copper[net].pours ??= []).push(...shapes.pours);
+    if (!copper[net].tracks!.length) delete copper[net].tracks;
+  }
   const stamp = Number(str(childByTag(root, "version")) ?? 0);
   for (const zone of childrenByTag(root, "zone")) {
     const conductors = copperOf(zone);
@@ -1090,6 +1577,9 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
         ? um(num(childByTag(zone, "min_thickness")) ?? 0)
         : 0;
     if (childByTag(zone, "fill_segments")) leftOut.fillSegments++;
+    // a filled zone says `fill yes`; one that does not was saved unfilled and stores no copper
+    if (!childByTag(zone, "keepout") && fill?.[1] !== "yes" && !childByTag(zone, "filled_polygon"))
+      leftOut.unfilledZones++;
     for (const filled of childrenByTag(zone, "filled_polygon")) {
       const layer = copperLayer(filled) ?? copperLayer(zone);
       const pts = childByTag(filled, "pts");

@@ -7,14 +7,14 @@ miss the files that write the token alone on a line.
 
 ## What the reader states today
 
-| Part of the board                                      | State                                                          |
-| ------------------------------------------------------ | -------------------------------------------------------------- |
-| Layers and stackup (section 3, Layers)                 | Read.                                                          |
-| Outline (section 3, Outline)                           | Read, except curves and polygons with arcs, which are counted. |
-| Components, nets, footprints and padstacks (section 3) | Read. Pads with a figure per layer are stated by their first.  |
-| Copper: tracks, vias, zones (section 4)                | Read. Graphics drawn on copper layers are not.                 |
-| Mask, paste, drawings and texts (sections 3 and 5)     | Measured, not read yet.                                        |
-| Rules                                                  | Not measured yet.                                              |
+| Part of the board                                      | State                                               |
+| ------------------------------------------------------ | --------------------------------------------------- |
+| Layers and stackup (section 3, Layers)                 | Read.                                               |
+| Outline (section 3, Outline)                           | Read, except polygons with arcs, which are counted. |
+| Components, nets, footprints and padstacks (section 3) | Read.                                               |
+| Copper: tracks, vias, zones (section 4)                | Read.                                               |
+| Drawings, dimensions and texts (sections 5 and 6)      | Read. Text boxes, tables and barcodes are counted.  |
+| Rules                                                  | Not measured yet.                                   |
 
 A board tool says the same in its `notes`, with the counts of what the board holds.
 
@@ -183,13 +183,15 @@ The exact stamp of each change is to be read off the corpus in the sweep.
 - Two boards have joints whose ends are 1 nm and 33 nm apart (one joint each). The reader joins ends up to 1 µm
   apart, a reading tolerance, and the film shows one closed outline on both. KiCad's own joining distance: open.
 - The render test (`test/integration/board-render.test.ts`) draws the outline of each of the 14 fixture boards from
-  the document and compares it with the film at 25 µm a pixel. 11 films agree with no differing pixel either way.
-  One board has no graphics on `Edge.Cuts`: its film draws nothing and the document states no outline. One film has
-  1,171 pixels the document lacks: five Bezier curves (`gr_curve`), which the reader counts and does not state yet.
+  the document and compares it with the film at 25 µm a pixel. 12 films agree with no differing pixel either way,
+  among them the board whose outline has five Bezier curves (section 6).
+  One board has no graphics on `Edge.Cuts`: its film draws nothing and the document states no outline.
   One film has 216 pixels fewer than the document: the footprint's slot above is drawn 10 µm wide on the film and
-  the test draws every outline at the board's 120 µm. F
-- An arc in the older form (centre, first point, angle) on the outline: read as clockwise on the page for a positive
-  angle; 676 corpus boards have the form and no fixture outline does. Open.
+  the test draws every outline at the board's 120 µm. The document states the outline as an area, which has no
+  line width, so the film's width of each line is a property of the plot the test cannot take from it. F
+- An arc in the older form (centre, first point, angle) turns clockwise on the page for a positive angle. F: 20 arcs
+  of two KiCad 5 fixtures, 4 of them on an outline and 16 on drawing layers, equal to the pixel on their films.
+  Corpus: 676 boards have the form on the outline.
 
 ## 4. Copper
 
@@ -236,7 +238,11 @@ The exact stamp of each change is to be read off the corpus in the sweep.
   else the board's in `setup`, written `(tenting front back)` for the tented sides or with `yes` and `no` a side. The
   opening is the via's pad wider by the board's mask margin. F: 98 vias of one fixture whose board says no on both
   sides, and one via that says so itself on a tented board; on the other boards, 4 whose setup says tented and 9 that state none, no via has an opening on film. A board that states none is plotted by kicad-cli 10 with its vias
-  covered; what its own era's plot option did is open.
+  covered. A board older than KiCad 8 states the choice as a plot option in its own `setup`,
+  `(pcbplotparams (viasonmask ...))`: the reader opens the mask over its vias when that says `true` or `yes`. The 9
+  fixture boards with the option say `false` or `no` and their films have no via opening; no fixture says `true`
+  (corpus: 173 boards say `true` or `yes`, 20,314 `false` or `no`), so the open half is unproven. The project file
+  beside a board holds nothing on tenting.
 - Corpus: `(tenting front back)` 5,284 boards, `(tenting none)` 54, one side alone 13, the form with `yes` and `no`
   495; `remove_unused_layers yes` 263 boards; `filled_areas_thickness no` 14,968 boards. A board older than KiCad 6
   whose zones say `filled_areas_thickness no` is read with its fills as stored, with no stroke: no fixture has one,
@@ -244,7 +250,11 @@ The exact stamp of each change is to be read off the corpus in the sweep.
 - A zone fill on a mask or paste layer is an opening of that layer (46 fills of one fixture, equal on its paste
   films). The reader states it as a figure drawn on the layer.
 - Film check of this reader, both ways, 25 µm a pixel: 34,958 segments, 5,935 arcs, 8,242 vias and 2,039 fills on
-  68 copper films. 58 films equal to the pixel; no film lacks a pixel of the document; the 10 others hold graphics drawn on copper (9 films) and the trapezoid above (1), which the reader does not state yet.
+  68 copper films. 67 films are equal to the pixel and no film lacks a pixel of the document; the other holds a text
+  with a character outside the measured font (section 5).
+- A zone is filled when its `fill` says `yes`. F: 567 zones of the fixtures say so and each stores its fill; 2 zones
+  of one board do not and store none. The reader counts the second kind in the board's note: such a zone is on a net
+  and states no copper.
 - Teardrops, hatched fills (402 boards) and fills stored as segments (12 boards, no fixture): not measured yet.
 
 ## 5. Text
@@ -268,28 +278,81 @@ KiCad 4 to KiCad 10.
 - A footprint text's point is the footprint's point plus its own offset turned by the footprint's angle. F
 - A trailing newline draws nothing. F: 18 texts.
 - A hidden text is on no film (4,140 on these boards).
-- Open: overbar, subscript and superscript markup, tab, text variables beyond reference and value, text boxes,
-  knockout text, dimension texts, characters above U+007E (3 texts here), texts in an outline font (`render_cache`
-  polygons; 2,182 corpus boards).
+- KiCad 6 writes the bare word `locked` before the text of a locked text (`(gr_text locked "..."`,
+  `(fp_text reference locked "R3"`). F: 11 texts of one fixture, among them three references.
+- A footprint text says `unlocked` as a word of its own or inside its `at`. F: both forms on film.
+- `${NAME}` stands for a value. In a footprint text, `${REFERENCE}` and `${VALUE}` are the footprint's. Elsewhere the
+  value is a text variable of the project file beside the board (`text_variables` of the `.kicad_pro`), else a field
+  of the board's `title_block`: `TITLE`, `ISSUE_DATE`, `REVISION`, `COMPANY`, `COMMENT1` to `COMMENT9`. F: `${VERSION}`
+  and `${DATE}` from one fixture's project file and `${REVISION}` from another's title block are on film as their
+  values. A name found in neither (two `${DRC_ERROR ...}` texts of one fixture) leaves the text stated as written,
+  without its lines. Which of the two wins when both state a name: open, no fixture has the case.
+- A text in an outline font (`(face "...")`) stores the polygons that draw it in `render_cache`; the reader states
+  them as the text's shapes, each polygon with its holes. O: 22 texts of three fixtures. No film proves them: the machine that made the films has
+  neither font (section 7).
+- Reader check on film: the texts of the 13 boards with silkscreen, fabrication and user films draw 250,710 lines,
+  and each is a line its film draws, both ends within 2 µm and the same width, on the picture and off it. The
+  exception is 374 lines of three dimension texts of a KiCad 5 board (section 6).
+- Open, each stated as text without the lines that draw it and counted in the board's note (11 texts on the
+  fixtures): overbar, subscript and superscript markup (2), tab, a variable with no value (2), knockout text (2,
+  marked `knockout` in the text's `layer`), characters above U+007E (3). Text boxes: section 6.
 
-## 6. What a kicad-cli plot does not prove
+## 6. Drawings
+
+- A graphic (`gr_line`, `gr_arc`, `gr_rect`, `gr_circle`, `gr_poly`, `gr_curve`, and the `fp_` forms in a footprint)
+  is a line of its stroke width, or a closed shape. A closed shape with `(fill yes)` or `(fill solid)` is its area,
+  and its outline as a line where the stroke has a width. A polygon in the older syntax states no fill and is
+  filled. A footprint's graphics are in its own frame and are placed like its pads.
+- `gr_curve` is a cubic Bezier through its four points. The reader states it as 32 chords. F: 10 curves of one
+  fixture, five of them on the outline, equal to the pixel at 25 µm. KiCad's own chord count: open.
+- A graphic names one `layer` or several `layers`. On a mask layer it is wider by its `solder_mask_margin` on each
+  side. F: one curve on front copper and mask.
+- A graphic on a copper layer that states a `net` is copper of that net: a line is a track, a filled shape a pour.
+  F: 3 shapes of one fixture, on its copper films.
+- A pad that names a layer other than copper, mask and paste (`F.SilkS`, an adhesive or user layer) is drawn on it
+  as it is. F: 109 pads of four fixtures, on their silkscreen films.
+- A dimension of KiCad 6 on stores its two points, the `height` of its crossbar over them and a `style`. The lines
+  follow: an extension line from each point, starting `extension_offset` from it and passing the crossbar by
+  `extension_height`; the crossbar; two arrow lines of `arrow_length` at each end of the crossbar, 27.5 degrees
+  either side of it (the fixtures' arrows point outward; `arrow_direction inward` is open). An `aligned` dimension moves the crossbar square to the line through its points; an
+  `orthogonal` one measures along x (`orientation 0`) or y. The text is the `gr_text` inside, at its stored place.
+  F: 53 aligned and 3 orthogonal dimensions of six fixtures, equal to the pixel, one of them inside a footprint
+  (stored in board coordinates like the others).
+- A dimension of KiCad 4 and 5 stores its seven lines (`feature1`, `feature2`, `crossbar`, four `arrow` lines) and a
+  text position KiCad no longer uses: kicad-cli 10 sets the text along the crossbar, upright, its centre one text
+  height and one line thickness above it. F: 3 dimensions of one fixture; their lines are equal to the pixel and the
+  text sits where the film has it. The film's characters differ: section 7.
+- Open and counted in the board's note: `leader`, `radial` and `center` dimensions (one each on one fixture), text
+  boxes (1), tables (2) and barcodes (1); polygons with arcs. A dashed or dotted stroke (5 graphics of one fixture)
+  is stated as a solid line and counted.
+- Film check of this reader, both ways, on every film of every layer: 375 films of 14 boards, 364 equal to the pixel.
+  The 11 others are pinned in the render test with their cause: the outline width above (1 film), dashed lines
+  (2), markup (2), characters outside the font (3), knockout texts and a table (1), unread dimensions and
+  variables (1), and the replacement font of section 7 (1).
+
+## 7. What a kicad-cli plot does not prove
 
 - Zone copper of a board saved by KiCad 4 or 5 (section 4).
 - A text in a font the plotting machine lacks: kicad-cli substitutes another font (Lato and Audiowide on two fixtures).
+- The value of a KiCad 4 or 5 dimension: kicad-cli 10 writes it anew in its own default unit ("1.9685 in" where the
+  board stores "50.000 mm"). The document states the stored text.
 - A shipped film can be older than its board: of five upstream film sets compared with the saved boards, two draw the
   same board and three do not.
 
 ## Open questions
 
-0. Bezier curves and polygons with arcs on the outline layer (5 curves on one fixture); how KiCad turns a curve into
-   lines is to be measured from the film. KiCad's joining distance for outline ends. An outline arc in the older form.
+0. Polygons with arcs. KiCad's chord count for a curve. KiCad's joining distance for outline ends.
 
 1. A real board with a hole offset on a pad turned inside its footprint (the rule is specimen-only).
-2. A paste ratio stated by a pad or a footprint; mask and paste of polygon pads; a via's mask opening (tenting).
-3. A via pad kept by a track end under unused layer removal; a pad's trapezoid, chamfered or custom figure for one
-   layer; a micro via with no `drill`; via openings of a board that states no tenting, as its own era plotted them.
+2. A paste ratio stated by a pad or a footprint; the paste opening of a custom pad with a paste margin (one fixture
+   pad has one, a margin of -1 mm that leaves nothing of its 0.6 mm shapes, and its paste film is empty there; the
+   reader states no opening where the shrink is at least half the shape's smallest extent, and counts any other).
+3. A via pad kept by a track end under unused layer removal; a pad's chamfered or custom figure for one layer, and
+   a trapezoid's mask opening wider than itself (the trapezoid one fixture pad states for its back layer is on its
+   copper and mask films, with a mask margin of zero); a micro via with no `drill`; via openings of a board whose plot option says its vias are on the mask (no fixture).
 4. The stamp at which each syntax change of section 2 happened.
 5. Stored zone fill of KiCad 4 and 5 boards, with no film of the era that matches a board.
-6. Text markup, tabs, text boxes, knockout, dimensions, characters past ASCII.
+6. Text markup, tabs, knockout, characters past ASCII; text boxes, tables, barcodes; leader, radial and centre
+   dimensions; dashed and dotted strokes; which source of a text variable wins.
 7. Fills stored as segments (12 corpus boards).
 8. Legacy `.pro` project files beside KiCad 4 and 5 boards: what rules they hold.

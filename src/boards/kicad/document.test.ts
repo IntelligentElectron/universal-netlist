@@ -135,9 +135,11 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
   it("states tracks, arcs, vias and zone fills under their nets", () => {
     const { board } = read(MAKE);
     const all = Object.values(board.copper ?? {});
-    expect(all.flatMap((n) => n.tracks ?? []).length).toBe(706);
+    // 706 segments and arcs, and two shapes drawn on copper that name a net
+    expect(all.flatMap((n) => n.tracks ?? []).length).toBe(708);
     expect(all.flatMap((n) => n.vias ?? []).length).toBe(103);
-    expect(all.flatMap((n) => n.pours ?? []).length).toBe(59);
+    // 59 zone fills and a filled shape on copper that names a net
+    expect(all.flatMap((n) => n.pours ?? []).length).toBe(60);
     // every net with copper is a net of the board
     for (const net of Object.keys(board.copper ?? {}))
       if (net) expect(board.nets[net], net).toBeDefined();
@@ -232,9 +234,114 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
       read(file).board.drawings!["Edge.Cuts"] as { voids?: unknown[] }[];
     // the slot a connector footprint draws on the outline layer is a cutout of this board
     expect(edge(TESTER).map((a) => a.voids?.length)).toEqual([1]);
-    // the board with a round cutout; its five curves are counted
-    expect(edge(MAKE).map((a) => a.voids?.length)).toEqual([1]);
-    expect(read(MAKE).leftOut.outlineCurves).toBe(5);
+    // the board with a round cutout and one closed by five curves
+    expect(edge(MAKE).map((a) => a.voids?.length)).toEqual([2]);
+    expect(read(MAKE).leftOut.outlineCurves).toBe(0);
+  });
+
+  const drawn = (items: string, project?: string) => {
+    const doc = readKicadDocument(
+      `(kicad_pcb (version 20240108) (layers (0 "F.Cu" signal) (31 "B.Cu" signal)
+        (37 "F.SilkS" user "F.Silkscreen") (40 "Dwgs.User" user "User.Drawings"))
+        (title_block (rev "B2")) (net 1 "A") ${items})`,
+      "d.kicad_pcb",
+      project
+    );
+    if (typeof doc === "string") throw new Error(doc);
+    return doc;
+  };
+  const FONT = "(effects (font (size 1 1) (thickness 0.15)))";
+
+  it("states graphics as lines and areas, and a shape on copper with a net as that net's copper", () => {
+    const { board } = drawn(`
+      (gr_line (start 0 0) (end 10 0) (stroke (width 0.2) (type solid)) (layer "F.SilkS"))
+      (gr_rect (start 0 0) (end 2 1) (stroke (width 0.1) (type default)) (fill yes) (layer "F.SilkS"))
+      (gr_curve (pts (xy 0 0) (xy 1 1) (xy 2 1) (xy 3 0)) (stroke (width 0.1) (type solid)) (layer "F.SilkS"))
+      (gr_poly (pts (xy 0 0) (xy 1 0) (xy 1 1)) (stroke (width 0) (type solid)) (fill yes) (layer "F.Cu") (net 1 "A"))`);
+    const silk = board.drawings!["F.Silkscreen"] as { points: unknown[]; width?: number }[];
+    // a line, the rectangle's area and its outline, and the curve as one line of 32 chords
+    expect(silk.map((f) => [f.points.length, f.width])).toEqual([
+      [2, 200],
+      [4, undefined],
+      [5, 100],
+      [33, 100],
+    ]);
+    expect(board.copper?.A.pours).toEqual([
+      {
+        layer: "F.Cu",
+        points: [
+          [0, 0],
+          [1000, 0],
+          [1000, -1000],
+        ],
+      },
+    ]);
+  });
+
+  it("states a text with the lines that draw it, a variable by its value", () => {
+    const { board, leftOut } = drawn(
+      `(gr_text "Rev \${REVISION} \${BUILD}" (at 10 20 90) (layer "F.SilkS") ${FONT})
+       (gr_text locked "L" (at 0 0) (layer "F.SilkS") ${FONT})
+       (gr_text "hidden" (at 0 0) (layer "F.SilkS") hide ${FONT})
+       (gr_text "V_{BATT}" (at 0 0) (layer "F.SilkS") ${FONT})`,
+      '{"text_variables":{"BUILD":"7"}}'
+    );
+    const texts = board.drawings!["F.Silkscreen"] as {
+      text: string;
+      rotation?: number;
+      lineWidth?: number;
+      shapes?: unknown[];
+    }[];
+    expect(texts.map((t) => t.text)).toEqual(["Rev B2 7", "L", "V_{BATT}"]);
+    expect(texts[0]).toMatchObject({ x: 10000, y: -20000, rotation: 90, lineWidth: 150 });
+    // "L" is two lines; markup is stated without lines and counted
+    expect(texts[1].shapes?.length).toBe(2);
+    expect(texts[2].shapes).toBeUndefined();
+    expect(leftOut.texts).toBe(1);
+    // a text in an outline font is the polygons the board stores for it, holes as voids
+    const cached = drawn(`(gr_text "o" (at 0 0) (layer "F.SilkS")
+      (effects (font (face "Lato") (size 1 1) (thickness 0.15)))
+      (render_cache "o" 0 (polygon (pts (xy 0 0) (xy 4 0) (xy 4 4)) (pts (xy 1 0.5) (xy 3 0.5) (xy 3 2)))))`)
+      .board.drawings!["F.Silkscreen"][0] as { font?: string; shapes?: { voids?: unknown[] }[] };
+    expect(cached.font).toBe("Lato");
+    expect(cached.shapes?.map((a) => a.voids?.length)).toEqual([1]);
+  });
+
+  it("states a dimension by its lines and its text, and a footprint's reference where it is drawn", () => {
+    const { board } = drawn(`
+      (dimension (type aligned) (layer "Dwgs.User") (pts (xy 0 0) (xy 10 0)) (height -2)
+        (gr_text "10 mm" (at 5 -3.15) (layer "Dwgs.User") ${FONT})
+        (style (thickness 0.1) (arrow_length 1.27) (extension_height 0.5) (extension_offset 0.5)))
+      (footprint "L:F" (layer "F.Cu") (at 50 50 90)
+        (fp_text reference locked "R7" (at 2 0 90) (layer "F.SilkS") ${FONT})
+        (fp_text user "\${REFERENCE}" (at 0 0 90) (layer "F.SilkS") ${FONT})
+        (fp_line (start -1 0) (end 1 0) (stroke (width 0.12) (type solid)) (layer "F.SilkS")))`);
+    const dims = board.drawings!["User.Drawings"] as { points?: number[][]; text?: string }[];
+    // two extension lines, the crossbar, four arrow lines, and the text
+    expect(dims.filter((d) => d.points).length).toBe(7);
+    expect(dims[2].points).toEqual([
+      [0, 2000],
+      [10000, 2000],
+    ]);
+    expect(dims.at(-1)?.text).toBe("10 mm");
+    expect(Object.keys(board.components)).toEqual(["R7"]);
+    const silk = board.drawings!["F.Silkscreen"] as { text: string; x: number; y: number }[];
+    // the offset turns with the footprint: 2 mm along x becomes 2 mm up the page
+    expect(silk.map((t) => [t.text, t.x, t.y])).toEqual([
+      ["R7", 50000, -48000],
+      ["R7", 50000, -50000],
+    ]);
+    expect(board.footprints!["L:F"].drawings!["F.Silkscreen"].length).toBe(1);
+  });
+
+  it("counts a zone saved without its fill", () => {
+    const zone = (fill: string) =>
+      `(zone (net 1) (net_name "A") (layer "F.Cu") (polygon (pts (xy 0 0) (xy 1 0) (xy 1 1))) ${fill})`;
+    expect(drawn(zone("")).leftOut.unfilledZones).toBe(1);
+    expect(
+      drawn(zone('(filled_polygon (layer "F.Cu") (pts (xy 0 0) (xy 1 0) (xy 1 1)))')).leftOut
+        .unfilledZones
+    ).toBe(0);
   });
 
   it("says in plain words why a file is not a board", () => {

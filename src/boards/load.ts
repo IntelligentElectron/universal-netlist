@@ -128,7 +128,7 @@ export const loadBoard = async (
       : format === "ipc2581"
         ? documentOfIpc2581(bytes, filePath)
         : format === "kicad"
-          ? documentOfKicad(bytes, filePath)
+          ? documentOfKicad(bytes, filePath, await kicadProject(files, filePath))
           : documentOfBrd(bytes);
   if (typeof result === "string") return result;
   cachedDocument = { bytes, path: filePath, result };
@@ -326,6 +326,16 @@ const KICAD_RULES_NOTE = "The design rules of this board are not read yet.";
 /** What is read of a KiCad board so far, and what this board holds that the document does not state. */
 export const kicadNote = (leftOut: KicadLeftOut): string => {
   const parts = [
+    leftOut.graphics && plural(leftOut.graphics, "polygon", "polygons") + " drawn with arcs",
+    leftOut.dashedLines &&
+      plural(leftOut.dashedLines, "dashed or dotted line", "dashed or dotted lines") +
+        ", stated as solid",
+    leftOut.otherDrawings &&
+      plural(
+        leftOut.otherDrawings,
+        "text box, dimension, table or barcode",
+        "text boxes, dimensions, tables and barcodes"
+      ),
     leftOut.vias && plural(leftOut.vias, "via", "vias") + " between layers the board does not have",
     leftOut.fills && plural(leftOut.fills, "zone fill", "zone fills") + " this reader cannot state",
     leftOut.fillSegments &&
@@ -357,16 +367,42 @@ export const kicadNote = (leftOut: KicadLeftOut): string => {
       ),
   ].filter(Boolean);
   return (
-    "Read from this board: its layers, stackup and outline, its components with their pins, its nets, footprints and padstacks, its tracks, vias and zone fills. Its drawings and rules are not read yet." +
+    "Read from this board: its layers, stackup and outline, its components with their pins, its nets, footprints and padstacks, its tracks, vias and zone fills, its drawings and texts. Its rules are not read yet." +
     (parts.length ? ` Left out of this board: ${parts.join("; ")}.` : "") +
+    (leftOut.texts
+      ? ` ${plural(leftOut.texts, "text is", "texts are")} stated without the lines that draw ${leftOut.texts === 1 ? "it" : "them"}: markup, a variable, a knockout or a character outside KiCad's stroke font.`
+      : "") +
+    (leftOut.unfilledZones
+      ? ` ${plural(leftOut.unfilledZones, "zone was", "zones were")} saved unfilled and ${leftOut.unfilledZones === 1 ? "states" : "state"} no copper: fill the zones in KiCad and save the board to get it.`
+      : "") +
     (leftOut.openOutlines
       ? ` ${plural(leftOut.openOutlines, "line of the outline closes", "lines of the outline close")} no shape and ${leftOut.openOutlines === 1 ? "is" : "are"} stated as drawn.`
       : "")
   );
 };
 
-const documentOfKicad = (bytes: Uint8Array, filePath: string): LoadedDocument | string => {
-  const read = readKicadDocument(view(bytes).toString("utf-8"), path.basename(filePath));
+/**
+ * The text of the project file beside a KiCad board, which holds the board's text variables.
+ * shortcut: the kept document is compared by the board's bytes alone, so a project file edited
+ * between two queries of an unchanged board is not seen; key the cache on both if that matters.
+ */
+const kicadProject = async (files: FileReader, filePath: string): Promise<string | undefined> => {
+  const beside = filePath.replace(/\.kicad_pcb$/i, ".kicad_pro");
+  try {
+    return (await files.exists(beside))
+      ? view(await files.readFile(beside)).toString("utf-8")
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const documentOfKicad = (
+  bytes: Uint8Array,
+  filePath: string,
+  project?: string
+): LoadedDocument | string => {
+  const read = readKicadDocument(view(bytes).toString("utf-8"), path.basename(filePath), project);
   if (typeof read === "string") return read;
   return {
     board: read.board,
