@@ -28,6 +28,7 @@ interface BoardStackup {
     material?: string;
     dielectricConstant?: number;
     lossTangent?: number;
+    dielectricType?: "core" | "prepreg";  // on a dielectric whose file states it
   }>;
   totalThickness?: number;      // micrometres
 }

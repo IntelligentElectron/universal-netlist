@@ -1,0 +1,73 @@
+{
+  "name": "rules",
+  "rules": [
+    {
+      "when": {
+        "scope": [
+          "names-absent"
+        ]
+      },
+      "outcome": "governs nothing",
+      "next": "",
+      "cells": 7
+    },
+    {
+      "when": {
+        "kind": [
+          "Width",
+          "Clearance",
+          "DiffPairsRouting",
+          "Length"
+        ],
+        "scope": [
+          "all"
+        ],
+        "other": [
+          "all"
+        ]
+      },
+      "outcome": "defaults",
+      "next": "",
+      "cells": 4
+    },
+    {
+      "when": {
+        "kind": [
+          "Width",
+          "Clearance",
+          "DiffPairsRouting",
+          "Length"
+        ],
+        "scope": [
+          "names"
+        ],
+        "other": [
+          "all"
+        ]
+      },
+      "outcome": "named",
+      "next": "",
+      "cells": 4
+    },
+    {
+      "when": {
+        "kind": [
+          "MatchedLengths"
+        ],
+        "scope": [
+          "names"
+        ],
+        "value": [
+          "length"
+        ]
+      },
+      "outcome": "match group",
+      "next": "",
+      "cells": 1
+    }
+  ],
+  "default": {
+    "outcome": "not stated",
+    "next": ""
+  }
+}

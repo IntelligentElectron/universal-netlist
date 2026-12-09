@@ -20,7 +20,7 @@ The rules come from the `rules` and `netProperties` keys of the board's [Univers
 
 A rule value is one of `trackWidth`, `minTrackWidth`, `maxTrackWidth`, `clearance`, `diffPairWidth`, `diffPairGap`, `minLength`, `maxLength`, `tolerance` (micrometres) and `impedance` (ohms): a number, or a map from layer name to number where the rule differs by layer. `viaPadstacks` names the padstacks routing may use. A rule the schema has no name for is kept in `properties` under the file's own name, as text.
 
-A rule set a file applies to several objects is resolved onto each of them, so every entry states its own values. Rules files exported from a board (`.tcfx`, `.dcf`) are not read: pass the board they came from.
+A rule set a file applies to several objects is resolved onto each of them, so every entry states its own values. An Altium `.PcbDoc` states its net classes, differential pairs and the rules whose scope names what they govern: every object, or classes, nets and pairs by name. Its notes count the rules whose scope is another query. Rules files exported from a board (`.tcfx`, `.dcf`) are not read: pass the board they came from.
 
 ## Input Parameters
 

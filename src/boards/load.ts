@@ -29,15 +29,6 @@ const formatOf = (filePath: string): BoardFormat | undefined =>
 export const isBoardFile = (filePath: string): boolean => formatOf(filePath) !== undefined;
 
 /**
- * The error for a part of an Altium board the reader does not fill yet, or
- * undefined for any other file. Each part's tool drops its call when the part lands.
- */
-export const pcbDocNotYetRead = (filePath: string, part: string): { error: string } | undefined =>
-  formatOf(filePath) === "altium"
-    ? { error: `${part} are not yet read for Altium PcbDoc` }
-    : undefined;
-
-/**
  * A file's bytes, or the error message for a path that is missing or is not a
  * file. Other read failures throw.
  */
@@ -173,9 +164,25 @@ const documentOfBrd = (bytes: Uint8Array): LoadedDocument | string => {
   };
 };
 
-const PCBDOC_NOTE = "Not read from this file yet: its design rules.";
+const PCBDOC_NOTE =
+  "Read from its design rules: track width, clearance, differential pair, length and matched length rules. Its other rules are not read yet.";
 
 /** The note of an Altium board: what is not read yet, and what this board holds that the document cannot state. */
+const pcbDocRuleParts = (leftOut: PcbDocLeftOut) => [
+  leftOut.rules &&
+    plural(leftOut.rules, "rule", "rules") +
+      " of the kinds read cannot be stated: a scope that is a query, a clearance between two scopes or a tolerance given as a time",
+  leftOut.danglingRules &&
+    plural(leftOut.danglingRules, "rule names", "rules name") +
+      " only classes, nets or pairs the board does not have",
+];
+
+/** What the rules tool says of an Altium board's rules. */
+const pcbDocRulesNote = (leftOut: PcbDocLeftOut): string => {
+  const parts = pcbDocRuleParts(leftOut).filter(Boolean);
+  return parts.length ? `${PCBDOC_NOTE} Left out of this board: ${parts.join("; ")}.` : PCBDOC_NOTE;
+};
+
 export const pcbDocNote = (leftOut: PcbDocLeftOut): string => {
   const parts = [
     leftOut.otherRegions &&
@@ -209,6 +216,7 @@ export const pcbDocNote = (leftOut: PcbDocLeftOut): string => {
         "text is stated by the name of the value the board fills in",
         "texts are stated by the name of the value the board fills in"
       ),
+    ...pcbDocRuleParts(leftOut),
     leftOut.planeFigures &&
       plural(
         leftOut.planeFigures,
@@ -252,6 +260,7 @@ const documentOfPcbDoc = (bytes: Uint8Array, filePath: string): LoadedDocument |
   return {
     board: read.board,
     note: pcbDocNote(read.leftOut),
+    rulesNote: pcbDocRulesNote(read.leftOut),
     origin: {
       type: "vendor",
       source: {

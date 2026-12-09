@@ -116,6 +116,13 @@
             "type": "number",
             "minimum": 0
           },
+          "dielectricType": {
+            "type": "string",
+            "enum": [
+              "core",
+              "prepreg"
+            ]
+          },
           "plane": {
             "type": "boolean",
             "const": true

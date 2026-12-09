@@ -157,3 +157,5 @@ Every change to the on-disk `*.board.json` schema, newest first. The current ver
 The first version of the [Universal Board schema](universal-board.md): `metadata`,
 `layers`, `nets`, `components`, `footprints`, `padstacks`, `copper`, `drawings`, `rules`
 and `netProperties`, with lengths in micrometres and the board seen from the top.
+
+A dielectric layer states `dielectricType`, `core` or `prepreg`, where its file says which it is.

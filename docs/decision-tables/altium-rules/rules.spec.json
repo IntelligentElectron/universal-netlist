@@ -1,0 +1,34 @@
+{
+  "name": "rules",
+  "assumes": [
+    "an enabled rule of an Altium .PcbDoc of one of the five kinds read; a rule that is switched off, and a rule of any other kind, states nothing",
+    "'scope' is the rule's first scope: 'all' is every object; 'names' is a list, joined by Or, of net classes, nets, differential pairs and differential pair classes by name, of which the board has at least one; 'names-absent' is such a list of which the board has none; 'query' is anything else",
+    "'other' is the second scope, which only a clearance uses: the clearance is between the objects of the two scopes",
+    "'defaults' puts the rule's values in rules.defaults; 'named' puts them on each class, net and pair the scope names; 'match group' states a group under the rule's name with the nets the scope names and the tolerance",
+    "among several rules that give one value to one target, the rule with the lowest priority number gives it",
+    "'not stated' and 'governs nothing' are each counted in the board's note"
+  ],
+  "dimensions": {
+    "kind": [
+      "Width",
+      "Clearance",
+      "DiffPairsRouting",
+      "Length",
+      "MatchedLengths"
+    ],
+    "scope": [
+      "all",
+      "names",
+      "names-absent",
+      "query"
+    ],
+    "other": [
+      "all",
+      "query"
+    ],
+    "value": [
+      "length",
+      "delay"
+    ]
+  }
+}

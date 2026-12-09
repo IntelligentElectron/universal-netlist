@@ -48,6 +48,7 @@ import {
   type Track,
 } from "./primitives.js";
 import { strokeText } from "./glyphs.js";
+import { readRules } from "./rules.js";
 import { readStream, readTextRecords, type PcbDoc, type TextRecord } from "./pcbdoc.js";
 
 /** A number as a text record writes it; the decimal separator can be a comma. */
@@ -125,7 +126,13 @@ export interface PcbDocLayers {
   readonly pairs: ReadonlyMap<number, number>;
 }
 
-type Physical = Pick<BoardLayer, "thickness" | "material" | "dielectricConstant" | "lossTangent">;
+type Physical = Pick<
+  BoardLayer,
+  "thickness" | "material" | "dielectricConstant" | "lossTangent" | "dielectricType"
+>;
+
+/** `DIELTYPE`: 1 a core, 2 a prepreg. 0 states no type, and 3 is a mask. */
+const DIELECTRIC_TYPES: Record<string, Physical["dielectricType"]> = { 1: "core", 2: "prepreg" };
 
 /** The number this reader gives the k-th dielectric of the stack, which has no layer number. */
 const dielectricLayer = (k: number): number => 2000 + k;
@@ -157,11 +164,13 @@ const dielectricOf = (board: TextRecord, prefix: string, word = "DIEL"): Physica
     textNumber(board[`${prefix}DIELLOSSTANGENT`]),
   ];
   const material = board[`${prefix}${word}MATERIAL`]?.trim();
+  const type = DIELECTRIC_TYPES[board[`${prefix}${word}TYPE`] ?? ""];
   return {
     ...(thickness >= 0 ? { thickness } : {}),
     ...(material ? { material } : {}),
     ...(constant > 0 ? { dielectricConstant: constant } : {}),
     ...(loss >= 0 ? { lossTangent: loss } : {}),
+    ...(type ? { dielectricType: type } : {}),
   };
 };
 
@@ -431,6 +440,10 @@ export interface PcbDocLeftOut {
   textsWithoutShapes: number;
   /** Texts whose string names a value the board fills in, stated as stored. */
   specialStrings: number;
+  /** Enabled width, clearance, differential pair, length and matched length rules the document cannot state. */
+  rules: number;
+  /** Enabled rules of those kinds that name only classes, nets or pairs the board does not have. */
+  danglingRules: number;
 }
 
 export interface PcbDocDocument {
@@ -886,6 +899,8 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     maskOpenings: 0,
     textsWithoutShapes: 0,
     specialStrings: 0,
+    rules: 0,
+    danglingRules: 0,
   };
 
   // Layer names: every layer number's, the outline's, and a keepout layer's per copper layer.
@@ -1427,6 +1442,20 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     nets[NAME] = Object.fromEntries(pins.get(NAME) ?? []);
   }
 
+  const classRecords = records(doc, "Classes6");
+  if (typeof classRecords === "string") return classRecords;
+  const pairRecords = records(doc, "DifferentialPairs6");
+  if (typeof pairRecords === "string") return pairRecords;
+  const stated = readRules(
+    rules.map((r) => r.fields),
+    classRecords,
+    pairRecords,
+    new Set(Object.keys(nets)),
+    layers
+  );
+  leftOut.rules = stated.unstated;
+  leftOut.danglingRules = stated.dangling;
+
   return {
     leftOut,
     board: {
@@ -1441,6 +1470,7 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
       ...(Object.keys(padstacks).length ? { padstacks } : {}),
       ...(Object.keys(copper).length ? { copper } : {}),
       ...(Object.keys(drawings).length ? { drawings } : {}),
+      ...(stated.rules ? { rules: stated.rules } : {}),
     },
   };
 };
