@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Universal Netlist MCP Server Entry Point
+ * Universal Netlist entry point
  *
  * Run with: npx tsx src/index.ts
  * Or after build: node dist/index.js

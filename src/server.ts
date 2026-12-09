@@ -1,5 +1,5 @@
 /**
- * Netlist MCP Server
+ * The MCP server of Universal Netlist
  *
  * Model Context Protocol server for querying EDA netlists.
  * Supports Cadence OrCAD/CIS, Altium Designer, KiCad, and Universal Netlist formats.

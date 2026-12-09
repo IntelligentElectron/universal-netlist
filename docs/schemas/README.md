@@ -1,6 +1,6 @@
 # Schemas
 
-Response types and data models used by the Universal Netlist MCP Server.
+Response types and data models used by Universal Netlist.
 
 | Schema | Description |
 |--------|-------------|

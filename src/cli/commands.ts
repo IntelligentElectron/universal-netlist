@@ -55,13 +55,13 @@ ${BINARY_NAME} v${VERSION}
 
 Usage: ${BINARY_NAME} [options] [command]
 
-MCP server for querying EDA netlists (Cadence, Altium Designer, KiCad, and Universal Netlist JSON)
-and PCB layouts (Cadence Allegro .brd, IPC-2581 .xml, Altium .PcbDoc, KiCad .kicad_pcb and
-Universal Board JSON).
-An MCP client runs the binary with no command and speaks to it over stdio. Every MCP tool is
-also a command, for a shell or an agent without MCP. export_design writes a whole design
-as Universal Netlist JSON and export_board a whole board as Universal Board JSON, for
-post-processing:
+Universal Netlist, a plugin for coding agents: it queries EDA netlists (Cadence, Altium
+Designer, KiCad, and Universal Netlist JSON) and PCB layouts (Cadence Allegro .brd,
+IPC-2581 .xml, Altium .PcbDoc, KiCad .kicad_pcb, ODB++ jobs and Universal Board JSON).
+The plugin connects through MCP: an MCP client runs the binary with no command and speaks
+to it over stdio. Every MCP tool is also a command, for a shell or an agent without MCP.
+export_design writes a whole design as Universal Netlist JSON and export_board a whole
+board as Universal Board JSON, for post-processing:
 
   ${BINARY_NAME} <tool> [design or board] --flag value ...
   ${BINARY_NAME} <tool> --help        that tool's description and flags

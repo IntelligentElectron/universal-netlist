@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Universal Netlist MCP Server Installer
+# Universal Netlist Installer
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/IntelligentElectron/universal-netlist/main/install.sh | bash
@@ -236,7 +236,7 @@ main() {
 
     echo ""
     echo "╔═══════════════════════════════════════════════════╗"
-    echo "║     Universal Netlist MCP Server Installer        ║"
+    echo "║          Universal Netlist Installer              ║"
     echo "╚═══════════════════════════════════════════════════╝"
     echo ""
 
