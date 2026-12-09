@@ -1,7 +1,8 @@
 | # | When | Outcome | Next | Cells |
 |---|---|---|---|---|
-| 1 | format = kicad7_or_later; value = set | value |  | 1 |
+| 1 | pin = shown; value = set | value |  | 2 |
+| 2 | format = from_20230221; value = set | value |  | 1 |
 | else | everything else | power pin name |  | |
 
-6 cells became 1 rules plus a default
+12 cells became 2 rules plus a default
 equivalent values of value: empty = tilde

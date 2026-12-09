@@ -3,8 +3,21 @@
   "rules": [
     {
       "when": {
+        "pin": [
+          "shown"
+        ],
+        "value": [
+          "set"
+        ]
+      },
+      "outcome": "value",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
         "format": [
-          "kicad7_or_later"
+          "from_20230221"
         ],
         "value": [
           "set"

@@ -1,7 +1,13 @@
-format,value,outcome,next,status,note
-kicad6,set,power pin name,,draft,"src/parsers/kicad/schematic/connectivity.ts powerNetName: a KiCad 6 file names the net after the power pin, as KiCad reads one (leftymobo-ham-trx: GND_US symbols, pin GND, net GND)"
-kicad6,empty,power pin name,,draft,"src/parsers/kicad/schematic/connectivity.ts powerNetName: a KiCad 6 file names the net after the power pin, as KiCad reads one (leftymobo-ham-trx: GND_US symbols, pin GND, net GND)"
-kicad6,tilde,power pin name,,draft,"src/parsers/kicad/schematic/connectivity.ts powerNetName: a KiCad 6 file names the net after the power pin, as KiCad reads one (leftymobo-ham-trx: GND_US symbols, pin GND, net GND)"
-kicad7_or_later,set,value,,draft,src/parsers/kicad/schematic/connectivity.ts powerNetName: KiCad 7 and later name the net after the symbol's Value
-kicad7_or_later,empty,power pin name,,draft,an empty or ~ value names nothing; the pin's name does
-kicad7_or_later,tilde,power pin name,,draft,an empty or ~ value names nothing; the pin's name does
+format,pin,value,outcome,next,status,note
+before_20230221,hidden,set,power pin name,,decided,"kicad-cli 10.0.8 on ingame-hid-kicad5 (Value +3.3V, hidden power pin +3V3), with the file's (version) set to each value: 20211123, 20230121 and 20230220 give net +3V3; 20230221, 20230409 and 20231120 give +3.3V. leftymobo-ham-trx agrees: GND_US symbols, pin GND, net GND"
+before_20230221,hidden,empty,power pin name,,draft,"src/parsers/kicad/schematic/connectivity.ts powerNetName: the pin names the net whatever the value; no real file with this value was compared"
+before_20230221,hidden,tilde,power pin name,,draft,"src/parsers/kicad/schematic/connectivity.ts powerNetName: the pin names the net whatever the value; no real file with this value was compared"
+before_20230221,shown,set,value,,decided,"kicad-cli 10.0.8 on ingame-hid-kicad5 with the power pin's hide removed: net +3.3V at (version) 20211123, 20230121, 20230220 and 20230221. A real file of format 20230121 agrees: a power symbol with a shown pin named 3.3V and Value 2.8V is on net 2.8V in kicad-cli's export"
+before_20230221,shown,empty,power pin name,,draft,an empty or ~ value names nothing; the pin's name does; no real file with this value was compared
+before_20230221,shown,tilde,power pin name,,draft,an empty or ~ value names nothing; the pin's name does; no real file with this value was compared
+from_20230221,hidden,set,value,,decided,"kicad-cli 10.0.8 on ingame-hid-kicad5 (Value +3.3V, hidden power pin +3V3), with the file's (version) set to each value: 20211123, 20230121 and 20230220 give net +3V3; 20230221, 20230409 and 20231120 give +3.3V"
+from_20230221,hidden,empty,power pin name,,draft,an empty or ~ value names nothing; the pin's name does
+from_20230221,hidden,tilde,power pin name,,draft,an empty or ~ value names nothing; the pin's name does
+from_20230221,shown,set,value,,decided,"kicad-cli 10.0.8 on ingame-hid-kicad5 with the power pin's hide removed: net +3.3V at (version) 20230221"
+from_20230221,shown,empty,power pin name,,draft,an empty or ~ value names nothing; the pin's name does
+from_20230221,shown,tilde,power pin name,,draft,an empty or ~ value names nothing; the pin's name does
