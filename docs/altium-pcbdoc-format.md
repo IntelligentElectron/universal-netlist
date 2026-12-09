@@ -371,7 +371,7 @@ The `Board6` record states the board's physical stack twice.
 
 **The older keys.** All 218 boards also state, on each copper layer n, `LAYERnCOPTHICK` and the dielectric under it: `LAYERnDIELHEIGHT`, `LAYERnDIELCONST`, `LAYERnDIELMATERIAL`, `LAYERnDIELTYPE`; and the two masks in `TOPHEIGHT`, `TOPCONST`, `TOPMATERIAL`, `TOPTYPE` and their `BOTTOM` forms.
 
-- On the 202 boards with the list, the dielectric entry right under a copper layer has that layer's `LAYERnDIELHEIGHT` on 535 of 539. The older keys hold one dielectric per gap, so they cannot state the 6 gaps of two.
+- On the 202 boards with the list, the dielectric entry right under a copper layer has that layer's `LAYERnDIELHEIGHT` on 535 of 539. The other 4 are the gaps the list fills with two or three dielectrics, and there the older key holds the sum of their heights (2.559 and 2.559 mil against 5.118; 4.5827, 27.5591 and 4.5827 against 36.7245). The older keys hold one dielectric per gap; the document follows the list wherever a board has it.
 - On the 182 boards with solder entries `TOPTYPE` and `BOTTOMTYPE` are 3 and the height, constant and material are the entry's, all 364. On the 20 boards without them both types are 0.
 - The 16 boards without the list are of `VERSION` 5.00. Their stack is the copper chain with the dielectric of each layer but the last under it, and a mask where the type is 3 (14 boards). These dielectrics have no name.
 

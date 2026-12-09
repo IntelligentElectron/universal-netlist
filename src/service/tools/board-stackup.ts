@@ -23,8 +23,10 @@ const isPhysical = (layer: BoardLayer): boolean =>
   layer.thickness !== undefined || layer.type === "copper" || layer.type === "dielectric";
 
 const stackupOf = (board: UniversalBoard): BoardStackup => {
-  // the stack comes first in the layer list: it ends at the last layer that is part of it
-  const layers = board.layers.slice(0, board.layers.findLastIndex(isPhysical) + 1);
+  // the stack comes first in the layer list: it runs from the first layer that is part of it
+  // to the last, so a paste or overlay layer listed outside the masks is left to the overview
+  const first = Math.max(board.layers.findIndex(isPhysical), 0);
+  const layers = board.layers.slice(first, board.layers.findLastIndex(isPhysical) + 1);
   return {
     layers,
     // copper sheets with nothing between them are not the whole stack: their sum is no board thickness

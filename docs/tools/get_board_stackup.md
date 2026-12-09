@@ -4,7 +4,7 @@ Get a board's physical layers from top to bottom.
 
 ## Description
 
-Returns the layers of the board's stack in order, top to bottom, as the board's [Universal Board](../schemas/universal-board.md) document states them: each layer's name and type, and, where the file states them, its thickness, material, dielectric constant and loss tangent. `totalThickness` is the sum of the layers' thicknesses, given when every layer states one and the stack holds its dielectrics: copper layers listed alone do not add up to a board. Lengths are in micrometres.
+Returns the layers of the board's stack in order, top to bottom, as the board's [Universal Board](../schemas/universal-board.md) document states them: each layer's name and type, and, where the file states them, its thickness, material, dielectric constant and loss tangent. `totalThickness` is the sum of the layers' thicknesses, given when every layer states one and the stack holds its dielectrics: copper layers listed alone do not add up to a board. Lengths are in micrometres. The list runs from the first layer that is copper, a dielectric or states a thickness to the last: a paste or silkscreen layer a board lists outside its masks is in `get_board_overview`.
 
 A copper layer names the layer `opposite` it in the stack, and is marked `plane: true` when it is a plane. A copper layer marked `unconnectedPads: false` is drawn without the pads nothing of their net touches ([the test](../schemas/universal-board.md#layers)); it still lists every pad, and the mark tells a renderer which are not drawn. A dielectric the file leaves unnamed is named by its position, `dielectric 1`. A board whose file states no thicknesses lists its copper layers alone.
 

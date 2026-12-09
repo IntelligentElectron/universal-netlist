@@ -573,6 +573,13 @@ describe.skipIf(!existsSync(DAISY) || !existsSync(ESC) || !existsSync(FMC))("the
     >;
     expect(result).not.toHaveProperty("error");
     expect(JSON.stringify(result)).toContain("PP-006");
+    // mask to mask: the paste and overlay the board lists outside them state no thickness
+    expect((result.layers as UniversalBoard["layers"]).map((l) => l.type)).toEqual(
+      "soldermask copper dielectric copper dielectric copper dielectric copper soldermask".split(
+        " "
+      )
+    );
+    expect(result.totalThickness).toBeCloseTo(623.7224, 3);
   });
 });
 
