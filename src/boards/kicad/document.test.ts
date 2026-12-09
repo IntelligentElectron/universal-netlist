@@ -283,7 +283,7 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
       `(gr_text "Rev \${REVISION} \${BUILD}" (at 10 20 90) (layer "F.SilkS") ${FONT})
        (gr_text locked "L" (at 0 0) (layer "F.SilkS") ${FONT})
        (gr_text "hidden" (at 0 0) (layer "F.SilkS") hide ${FONT})
-       (gr_text "V_{BATT}" (at 0 0) (layer "F.SilkS") ${FONT})`,
+       (gr_text "V\tBATT" (at 0 0) (layer "F.SilkS") ${FONT})`,
       '{"text_variables":{"BUILD":"7"}}'
     );
     const texts = board.drawings!["F.Silkscreen"] as {
@@ -292,9 +292,9 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
       lineWidth?: number;
       shapes?: unknown[];
     }[];
-    expect(texts.map((t) => t.text)).toEqual(["Rev B2 7", "L", "V_{BATT}"]);
+    expect(texts.map((t) => t.text)).toEqual(["Rev B2 7", "L", "V\tBATT"]);
     expect(texts[0]).toMatchObject({ x: 10000, y: -20000, rotation: 90, lineWidth: 150 });
-    // "L" is two lines; markup is stated without lines and counted
+    // "L" is two lines; a text with a tab is stated without lines and counted
     expect(texts[1].shapes?.length).toBe(2);
     expect(texts[2].shapes).toBeUndefined();
     expect(leftOut.texts).toBe(1);

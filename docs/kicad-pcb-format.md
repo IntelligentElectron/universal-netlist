@@ -291,9 +291,25 @@ fixture boards, 217,448 strokes, are on their films with both ends within 2 µm 
 KiCad 4 to KiCad 10.
 
 - A glyph is straight strokes on a lattice of 1/21 of the font size, x scaled by the width and y by the height, with
-  its own advance. Curves are short straight strokes. 95 characters, 788 strokes.
+  its own advance. Curves are short straight strokes. 302 characters, 2,837 strokes.
 - Evidence per character: F for space, the digits, A to Z, a to z except j and q, and `% & ( ) + , - . / _ ~`; S for
   `! " # $ ' * : ; < = > ? @ [ \ ] ^` backtick `j q { | }`.
+- Past ASCII the table has the 207 characters that ten or more corpus boards hold in a text: Ω, µ, ±, ©, °, the
+  accented Latin letters, Greek and Cyrillic letters, arrows and others. S: each was plotted alone and between two
+  `H`, and all 5,340 lines the reader draws for those 414 texts are on the film within 2 µm. F: the texts of two
+  fixture boards that hold such characters, whose films had 90,623 pixels the document did not draw, now agree with
+  no differing pixel. Five of the 207 draw nothing and only move the pen (the no-break space among them).
+- `~{...}` draws a bar over what it holds: 26.83 lattice units above the baseline (1.2776 of the height), from 2.1
+  units after the first pen position to 2.1 before the last. `_{...}` and `^{...}` set what they hold at 0.8 of the
+  size, on a baseline 2.32 units below and 6.08 above, with the same line width; the advance is 0.8 of each
+  character's. A bar spans a subscript it holds, and a bar inside a subscript stays at the full height. An italic
+  leans a small character by an eighth of its height within its own glyph. A group the line does not close is drawn
+  as written, and an empty `~{}` draws nothing. S: 48 texts of 17 cases at two sizes and three justifications, all
+  699 lines on film. F: an italic, bold `V_{BATT}`, mirrored on the back, of one fixture, on both films with no
+  differing pixel. A small group inside a small group, and the bar over an italic text, are not measured: such a
+  text is stated without its lines.
+- A text that states no thickness is drawn an eighth of its smaller side thick. S: one text, drawn 1.25 mm thick
+  at a size of 10 mm. A text of size 0 is drawn 2 nm high; the reader states it without lines.
 - With w, h the font size and t the thickness: the line drawn is min(t, min(w, h)/4) wide (the limit is S only).
   Left justification starts the line 25/38 t after the anchor, right ends it 25/38 t before it, centre centres the
   sum of the advances. A block of n lines is 1.17 h + (n - 1) 1.60994 h high and is placed by the vertical
@@ -320,9 +336,15 @@ KiCad 4 to KiCad 10.
 - Reader check on film: the texts of the 13 boards with silkscreen, fabrication and user films draw 250,710 lines,
   and each is a line its film draws, both ends within 2 µm and the same width, on the picture and off it. The
   exception is 374 lines of three dimension texts of a KiCad 5 board (section 6).
-- Open, each stated as text without the lines that draw it and counted in the board's note (11 texts on the
-  fixtures): overbar, subscript and superscript markup (2), tab, a variable with no value (2), knockout text (2,
-  marked `knockout` in the text's `layer`), characters above U+007E (3). Text boxes: section 6.
+- Open, each stated as text without the lines that draw it and counted in the board's note: a tab, a variable
+  with no value, knockout text (marked `knockout` in the text's `layer`), a character outside the table. Text
+  boxes: section 6.
+- Corpus, before the 207 characters and the markup were added: 42,430 such texts on 4,507 boards. By cause, as
+  boards and texts: a character outside the table 3,043 and 24,395 (Ω 850 boards, µ 681, ± 270, μ 256, © 250);
+  knockout 930 and 9,740; overbar 504 and 2,847; a variable with no value 207 and 1,111; a tab 202 and 304;
+  subscript 125 and 1,456; no thickness stated 113 and 1,187; size zero 108 and 1,244; an outline font with no
+  stored drawing 23 and 840; superscript 11 and 25. 2,977 distinct characters are outside the table, 2,770 of them
+  on fewer than ten boards. O
 
 ## 6. Drawings
 
@@ -489,7 +511,8 @@ Every file named `.kicad_pcb` of the corpus was read by the reader and its docum
    copper and mask films, with a mask margin of zero); a micro via with no `drill`; via openings of a board whose plot option says its vias are on the mask (no fixture).
 4. The stamp at which each syntax change of section 2 happened.
 5. Stored zone fill of KiCad 4 and 5 boards, with no film of the era that matches a board.
-6. Text markup, tabs, knockout, characters past ASCII; text boxes, tables, barcodes; leader, radial and centre
+6. Tabs, knockout, the characters fewer than ten corpus boards hold, a small group inside a small group, the bar
+   over an italic text; text boxes, tables, barcodes; leader, radial and centre
    dimensions; dashed and dotted strokes; which source of a text variable wins.
 7. Fills stored as segments (12 corpus boards). A line width below zero (4 corpus boards), which the reader
    states as zero.

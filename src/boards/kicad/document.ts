@@ -907,7 +907,8 @@ export const readKicadDocument = (
     const setting = {
       width: w,
       height: h,
-      thickness: um(thickness ?? 0),
+      // a text that states no thickness is drawn an eighth of its smaller side thick
+      thickness: thickness === undefined ? Math.min(w, h) / 8 : um(thickness),
     };
     // an outline font is stored drawn: the polygons of its `render_cache`, each an outline and its holes
     const cached = childrenByTag(childByTag(item, "render_cache"), "polygon").flatMap((polygon) => {
@@ -921,10 +922,10 @@ export const readKicadDocument = (
         .filter((points) => points.length >= 3);
       return ring ? [{ points: ring, ...(voids.length ? { voids } : {}) }] : [];
     });
-    // markup, variables and tabs are set by rules this reader does not have: the text is stated without its lines
-    const plain = !/[~^_]\{|\$\{|\t/.test(content) && !flag(childByTag(item, "layer"), "knockout");
+    // a variable with no value, a tab and a knockout are set by rules this reader does not have: the text is stated without its lines
+    const plain = !/\$\{|\t/.test(content) && !flag(childByTag(item, "layer"), "knockout");
     const lines =
-      !face && plain && thickness !== undefined
+      !face && plain
         ? kicadTextLines({
             text: content,
             x: at[0],
@@ -947,7 +948,8 @@ export const readKicadDocument = (
           ] as BoardPoint[],
           width,
         }));
-    if (!shapes.length) leftOut.texts++;
+    // a text of characters that draw nothing has no lines and is whole
+    if (!shapes.length && (face || !lines)) leftOut.texts++;
     return {
       text: content,
       x: at[0],
