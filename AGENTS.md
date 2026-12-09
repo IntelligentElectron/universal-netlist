@@ -4,7 +4,7 @@
 
 MCP server for querying EDA netlists and tracing circuit connectivity, and for reading PCB
 layouts. Schematics: Cadence OrCAD/CIS (.DSN), Altium Designer, KiCad, and Universal Netlist.
-Boards: Cadence Allegro (.brd), IPC-2581 (.xml), Altium Designer (.PcbDoc) and KiCad (.kicad_pcb, in progress: the corpus sweep is left).
+Boards: Cadence Allegro (.brd), IPC-2581 (.xml), Altium Designer (.PcbDoc) and KiCad (.kicad_pcb).
 
 Board readers live in `src/boards/`. `universal-board.ts` is the Universal Board, the one
 board document every board file is read into (`docs/schemas/universal-board.md`), and

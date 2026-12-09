@@ -357,4 +357,70 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
       readKicadDocument("(kicad_pcb (version 4) (layers (0 F.Cu signal)", "a.kicad_pcb")
     ).toMatch(/cut short or damaged/);
   });
+
+  it("reads a KiCad 5 board whose designer renamed its copper layers", () => {
+    const doc = readKicadDocument(
+      `(kicad_pcb (version 20171130) (layers (0 Top signal) (1 GND power) (31 Bottom signal hide) (37 F.SilkS user))
+        (net 1 A)
+        (module L:R (layer Bottom) (at 10 10) (fp_text reference R1 (at 0 0) (layer F.SilkS))
+          (pad 1 smd rect (at 0 0) (size 1 1) (layers Bottom) (net 1 A)))
+        (segment (start 0 0) (end 5 0) (width 0.2) (layer Top) (net 1))
+        (via (at 5 0) (size 0.6) (drill 0.3) (layers Top Bottom) (net 1)))`,
+      "renamed.kicad_pcb"
+    );
+    if (typeof doc === "string") throw new Error(doc);
+    // the designer's names, with the types the numbers give them
+    expect(doc.board.layers.filter((l) => l.type === "copper").map((l) => l.name)).toEqual([
+      "Top",
+      "GND",
+      "Bottom",
+    ]);
+    expect(doc.board.components.R1.layer).toBe("Bottom");
+    expect(doc.board.copper?.A.tracks?.[0].layer).toBe("Top");
+    expect(Object.keys(doc.board.padstacks![doc.board.copper!.A.vias![0].padstack].pads)).toEqual([
+      "Top",
+      "GND",
+      "Bottom",
+    ]);
+    // a version 3 file numbers the front 15 and the back 0
+    const older = readKicadDocument(
+      `(kicad_pcb (version 3) (layers (15 Front signal) (0 Back signal)))`,
+      "v3.kicad_pcb"
+    );
+    if (typeof older === "string") throw new Error(older);
+    expect(older.board.layers.map((l) => l.name)).toEqual(["Front", "Back"]);
+  });
+
+  it("refuses a file with footprints and no layer table in plain words", () => {
+    expect(
+      readKicadDocument(
+        `(kicad_pcb (footprint "P:X" (property "Reference" "U1")))`,
+        "stub.kicad_pcb"
+      )
+    ).toMatch(/has footprints and no layer table/);
+    // the board KiCad writes for a new project has nothing on it and reads as an empty board
+    const empty = readKicadDocument(
+      `(kicad_pcb (version 20240108) (generator "pcbnew"))`,
+      "new.kicad_pcb"
+    );
+    if (typeof empty === "string") throw new Error(empty);
+    expect(toUniversalBoardDocument(empty.board).components).toEqual({});
+  });
+
+  it("counts what a part on the bottom has on a layer with no top twin, and states a width below zero as zero", () => {
+    const doc = readKicadDocument(
+      `(kicad_pcb (version 20240108) (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (34 "B.Paste" user) (48 "B.Fab" user))
+        (net 1 "A")
+        (gr_line (start 0 0) (end 1 0) (stroke (width -0.3) (type solid)) (layer "B.Fab"))
+        (footprint "L:C" (layer "B.Cu") (at 5 5) (property "Reference" "C1")
+          (fp_line (start 0 0) (end 1 0) (stroke (width 0.1) (type solid)) (layer "B.Fab"))
+          (pad "1" smd rect (at 0 0) (size 1 1) (layers "B.Cu" "B.Paste") (net 1 "A"))))`,
+      "twin.kicad_pcb"
+    );
+    if (typeof doc === "string") throw new Error(doc);
+    toUniversalBoardDocument(doc.board);
+    // the pad's paste and the footprint's line: the board has no F.Paste and no F.Fab
+    expect(doc.leftOut.absentLayer).toBe(2);
+    expect((doc.board.drawings!["B.Fab"][0] as { width: number }).width).toBe(0);
+  });
 });

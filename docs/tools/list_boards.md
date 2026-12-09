@@ -13,6 +13,7 @@ A file is recognised by its content as well as its extension, because `.brd` is 
 | `.brd` (any case) | An Allegro magic word: a 32-bit little-endian word whose top byte is 0 and whose generation byte is `0x01` to `0x16` | `Cadence Allegro` |
 | `.xml` (any case) | An `<IPC-2581` root element in the first 4096 bytes | `IPC-2581` |
 | `.pcbdoc` (any case) | A compound file that holds the board's `Board6/Data` stream | `Altium Designer` |
+| `.kicad_pcb` (any case) | The word `kicad_pcb` after the opening bracket | `KiCad` |
 | anything else | | not listed |
 
 The rule is the golden table [`board-recognition`](../decision-tables/board-recognition/recognition.rules.md). Directories named `node_modules` or starting with `.` are not searched.
@@ -37,7 +38,7 @@ interface ListBoardsResult {
   boards: Array<{
     name: string;          // the file name without its extension
     path: string;          // absolute path, to pass as `board`
-    format: "Cadence Allegro" | "IPC-2581" | "Altium Designer";
+    format: "Cadence Allegro" | "IPC-2581" | "Altium Designer" | "KiCad";
     design?: string;       // the project file that lists the board, when one does
   }>;
 }

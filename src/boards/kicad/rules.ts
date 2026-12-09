@@ -45,6 +45,8 @@ export interface KicadRules {
   readonly rules: BoardRules | undefined;
   /** The board is of KiCad 6 on and no project file is beside it: classes and constraints are not read. */
   readonly noProject: boolean;
+  /** A project file is beside the board and is not readable JSON: classes and constraints are not read. */
+  readonly projectUnreadable: boolean;
   /** Custom rules stated whole in `defaults.properties`: a condition or constraint with no rule key. */
   readonly customRulesAsText: number;
   /** Custom rules read. */
@@ -104,14 +106,25 @@ const ruleLength = (text: string): number | undefined => {
   return clean(Number(m[1]) * scale);
 };
 
-/** Whether a net name matches a class pattern: `*` is any run of characters and `?` any one. */
-const matches = (pattern: string, net: string): boolean =>
-  new RegExp(
+/**
+ * The test of a class pattern. A pattern is read two ways and either may match the whole net
+ * name: with `*` as any run of characters and `?` as any one, and as a regular expression.
+ */
+const matcher = (pattern: string): ((net: string) => boolean) => {
+  const wildcard = new RegExp(
     `^${pattern
       .replace(/[.+^${}()|[\]\\]/g, "\\$&")
       .replace(/\*/g, ".*")
       .replace(/\?/g, ".")}$`
-  ).test(net);
+  );
+  let expression: RegExp | undefined;
+  try {
+    expression = new RegExp(`^(?:${pattern})$`);
+  } catch {
+    // a pattern that is no regular expression matches as a wildcard only
+  }
+  return (net) => wildcard.test(net) || !!expression?.test(net);
+};
 
 /** Each `(rule ...)` of a custom rules file as its own text, comments left out. */
 const ruleTexts = (text: string): string[] => {
@@ -180,7 +193,8 @@ export const readKicadRules = (
     }
   };
   const member = (name: string, net: string): void => {
-    if (name === "Default" || !boardNets.has(net)) return;
+    // an assignment to no name (`"/IN": ""`) is no class
+    if (!name || name === "Default" || !boardNets.has(net)) return;
     if (!netClasses[name]) {
       netClasses[name] = { nets: [] };
       undefinedClasses++;
@@ -197,7 +211,12 @@ export const readKicadRules = (
   };
   let settings: Record<string, unknown> | undefined;
   try {
-    settings = project === undefined ? undefined : (JSON.parse(project) as Record<string, unknown>);
+    const parsed: unknown = project === undefined ? undefined : JSON.parse(project);
+    // a project file is one JSON object
+    settings =
+      parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : undefined;
   } catch {
     settings = undefined;
   }
@@ -241,7 +260,8 @@ export const readKicadRules = (
     for (const raw of list(netSettings.netclass_patterns)) {
       const { netclass, pattern } = object(raw);
       if (typeof netclass !== "string" || typeof pattern !== "string") continue;
-      for (const net of context.nets) if (matches(pattern, net)) member(netclass, net);
+      const matches = matcher(pattern);
+      for (const net of context.nets) if (matches(net)) member(netclass, net);
     }
     const constraints = object(object(object(settings.board).design_settings).rules);
     if (typeof constraints.min_track_width === "number")
@@ -356,7 +376,8 @@ export const readKicadRules = (
   };
   return {
     rules: Object.keys(rules).length ? rules : undefined,
-    noProject: !boardClasses.length && settings === undefined,
+    noProject: !boardClasses.length && project === undefined,
+    projectUnreadable: !boardClasses.length && project !== undefined && settings === undefined,
     customRules: texts.length,
     customRulesAsText,
     undefinedClasses,

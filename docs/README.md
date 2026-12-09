@@ -19,6 +19,7 @@ The Universal Netlist MCP Server provides tools for querying electronic design n
 |--------|------------|-------------|
 | Cadence Allegro | `.brd` board | Reads the binary board database directly (Allegro 16.0 to 25.1), with no Cadence install: copper layers, placement, pads, routing, vias, copper pours, drawn layers, footprint and padstack definitions, and the design rules stored in the board |
 | Altium Designer | `.PcbDoc` board | Reads the binary PCB document directly, with no Altium install: layer stackup, placement, pads, routing, vias, copper pours, drawn layers and texts, footprint and padstack definitions, and the net classes, differential pairs and design rules stored in the board |
+| KiCad | `.kicad_pcb` board | Reads the board file directly (KiCad 4 to 10), with no KiCad install: layer stackup, placement, pads, routing, vias, zone fills, drawn layers, dimensions and texts, footprint and padstack definitions, and the net classes, constraints and custom rules of the board, its `.kicad_pro` and its `.kicad_dru` |
 | IPC-2581 | `.xml` board layout | RevA, RevB and RevC files exported from any compliant EDA tool: layer stackup, placement, BOM properties, pads, routing, vias, copper pours, drawn layers, and footprint and padstack definitions |
 
 Board tools take the board file's path in `board`, where schematic tools take a design path in `design`.
@@ -34,6 +35,7 @@ The project's own specifications of the vendor formats it reads. Each fact carri
 | [cadence-constraint-manager.md](cadence-constraint-manager.md) | Cadence Constraint Manager archives, as an Allegro `.brd` embeds them |
 | [altium-format.md](altium-format.md) | Altium Designer schematic documents |
 | [altium-pcbdoc-format.md](altium-pcbdoc-format.md) | Altium Designer `.PcbDoc` PCB documents |
+| [kicad-pcb-format.md](kicad-pcb-format.md) | KiCad `.kicad_pcb` boards, with the rules of the files beside them |
 | [ipc2581-format.md](ipc2581-format.md) | How the board reader maps IPC-2581 `.xml` files |
 | [kicad-schematic-reader.md](kicad-schematic-reader.md) | How the KiCad schematic reader maps KiCad's openly specified format |
 
@@ -87,7 +89,7 @@ The schema captures identification (MPN, description) but not electrical specifi
 
 | Tool | Description |
 |------|-------------|
-| [`list_boards`](tools/list_boards.md) | Find the Cadence Allegro `.brd`, IPC-2581 `.xml` and Altium `.PcbDoc` board files in a directory, recognised by their content |
+| [`list_boards`](tools/list_boards.md) | Find the Cadence Allegro `.brd`, IPC-2581 `.xml`, Altium `.PcbDoc` and KiCad `.kicad_pcb` board files in a directory, recognised by their content |
 | [`get_board_overview`](tools/get_board_overview.md) | Get an overview of a board: where the file comes from, its size, component and net counts, layers and outline |
 | [`query_board_component`](tools/query_board_component.md) | Look up one component by exact refdes: footprint, position, properties, the nets on its pins and its pads |
 | [`query_board_net`](tools/query_board_net.md) | Look up nets by pattern: pins, copper per layer (track lengths and widths, pour areas), vias, and the copper itself |
