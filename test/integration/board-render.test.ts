@@ -631,9 +631,6 @@ interface KicadCase {
 }
 
 const DASHED = "a dashed or dotted line, stated as a solid one";
-const MARKUP = "a text with subscript markup, stated without its lines";
-const CHARACTER =
-  "a text with a character outside the measured stroke font, stated without its lines";
 
 const KICAD_CASES: KicadCase[] = [
   { name: "cm5-minima", board: "cm5-minima/CM5_MINIMA_3.kicad_pcb", edgeWidth: 50 },
@@ -691,7 +688,6 @@ const KICAD_CASES: KicadCase[] = [
     board: "openmd-motordriver/OpenMD.kicad_pcb",
     edgeWidth: 50,
     // "V_{BATT}" on each side: subscript markup, stated without its lines
-    gaps: { "F.Silkscreen": [MARKUP, 6012], "B.Silkscreen": [MARKUP, 3758] },
   },
   {
     name: "rdimm-ddr4-tester",
@@ -710,7 +706,6 @@ const KICAD_CASES: KicadCase[] = [
     board: "usb-switch-hatch-microvia/USB Switch.kicad_pcb",
     edgeWidth: 200,
     // one text with an accented letter
-    gaps: { "F.Silkscreen": [CHARACTER, 11203] },
   },
   {
     name: "wafer-space-cob-mezzanine",
@@ -726,7 +721,6 @@ const KICAD_CASES: KicadCase[] = [
     board: "yddraig-68k/yddraig.kicad_pcb",
     edgeWidth: 50,
     // a copyright line on the back copper and on the front silkscreen
-    gaps: { "B.Cu": [CHARACTER, 59600], "F.Silkscreen": [CHARACTER, 19820] },
   },
 ];
 

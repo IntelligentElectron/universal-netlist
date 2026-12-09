@@ -10,7 +10,7 @@ miss the files that write the token alone on a line.
 | Part of the board                                      | State                                               |
 | ------------------------------------------------------ | --------------------------------------------------- |
 | Layers and stackup (section 3, Layers)                 | Read.                                               |
-| Outline (section 3, Outline)                           | Read, except polygons with arcs, which are counted. |
+| Outline (section 3, Outline)                           | Read.                                               |
 | Components, nets, footprints and padstacks (section 3) | Read.                                               |
 | Copper: tracks, vias, zones (section 4)                | Read.                                               |
 | Drawings, dimensions and texts (sections 5 and 6)      | Read. Text boxes, tables and barcodes are counted.  |
@@ -94,6 +94,16 @@ The exact stamp of each change is to be read off the corpus in the sweep.
   of 14 boards (172 with the pad's margin, 1 with the footprint's, 1,775 with a board margin, 8,567 with zero). The
   others: 43 pads whose margin of -1 mm leaves no opening have no flash, 19 are polygon apertures not sized here, and
   4 pads on the mask layers alone, with no copper layer, are opened at their drawn size with no margin.
+- The mask opening of a trapezoid and of a rectangle with cut corners is the pad's outline moved by the margin. Moved
+  out, each corner is an arc about the pad's corner with the margin as its radius; moved in, the sides meet at a
+  corner. The paste opening of a trapezoid is its outline moved the same way by the margin plus the ratio times the
+  pad's width, on all four sides. The paste opening of a rectangle with cut corners is the pad drawn again at the
+  paste's size (each side plus twice the margin plus the ratio times that side), the cut and the corner radius by
+  the same ratios of the new shorter side. S: a specimen of 70 pads (two trapezoids and three cut rectangles, each
+  with seven settings of mask margin, paste margin and paste ratio, on the front and turned 30 degrees on the back);
+  at 4 µm a pixel the reader's mask and paste pictures and the films differ on 5,613 of 53.9 million filled pixels,
+  all on the edges. No fixture board has such a pad with a margin other than zero. An opening that leaves nothing
+  of a side is counted in the board's note.
 - The opening is the pad's outline moved out by the margin, so its corners round by it: a rectangle with a positive
   margin is flashed as a rounded rectangle whose radius is the margin (518 pads), and a rounded rectangle's radius
   grows by the margin. F
@@ -114,7 +124,16 @@ The exact stamp of each change is to be read off the corpus in the sweep.
   width or a mask margin; a filled circle as a circle), which cover the same copper. F: by sampling, the figures of 85
   pad and layer cases (custom, chamfered and trapezoid pads) differ from the film's polygon by at most 1.2% of the
   pad's area, the chords of rounded corners. 17 custom pads on the fixtures: 27 filled polygons and 8 filled circles.
-  Open: primitives that are arcs, curves, rings or polygons with arcs (none on the fixtures).
+- A custom pad's primitive that is an arc is a band of the primitive's width along the arc, round at both ends,
+  stated as a polygon of four arcs. A curve is 32 chords, each an oval. A rectangle, a circle or a polygon with
+  `(fill no)` is its outline alone, a line of the primitive's width; a polygon's side may be an arc. S: a specimen
+  of four custom pads (front and back, turned 0, 30 and 120 degrees) with two arcs, a curve, an unfilled circle,
+  rectangle and triangle, and two filled polygons with arc sides; the copper, mask and paste pictures equal the six
+  films to the pixel at 5 µm. An arc as wide as its own diameter or wider has no inner side and is stated as
+  chords of at most 10 degrees, each an oval. S: three such arcs and one of 270 degrees on four pads, equal to the
+  six films to the pixel at 5 µm. Open and counted: an unfilled rectangle, circle or polygon of no width. On the film
+  it is a line 0.1 mm wide on copper (0.2 mm on a mask with a margin of 0.05 mm); whether that width is the pad's
+  copper or the plot's default pen is not settled by a film.
 - A rounded rectangle with chamfered corners has the chamfered corners cut and the others rounded (33 pads). F
 - An unplated hole no smaller than its pad has no copper: nothing is flashed for it on a copper film (364 pads). F
 - An oval with equal sides is flashed as an obround with equal sides, a circle (3,851 pads). F
@@ -193,8 +212,24 @@ The exact stamp of each change is to be read off the corpus in the sweep.
   the film's centre and direction.
 - A footprint's outline graphics are placed like its pads (Placement and the two sides). F: one fixture's connector
   footprint draws a slot of two lines and four arcs, which is on the film where the document has it.
-- Two boards have joints whose ends are 1 nm and 33 nm apart (one joint each). The reader joins ends up to 1 µm
-  apart, a reading tolerance, and the film shows one closed outline on both. KiCad's own joining distance: open.
+- KiCad joins two outline ends up to 10 µm apart, measured in a straight line. S: on specimen rectangles with one
+  corner left open, kicad-cli's design rule check reports a closed outline for a gap of 10.0 µm along one axis and
+  of 7 µm along both (9.9 µm), and "not a closed shape" for 10.4 µm and for 8 µm along both (11.3 µm). X: one
+  fixture board's outline misses by 20 µm at one corner and KiCad's report calls it not closed, as the document
+  does. The reader chains the ends that meet within 1 µm first and what is left with the 10 µm distance, taking
+  the nearest end where several are in reach.
+- A Bezier curve on the outline is one item, joined by its two ends; the document states it as chords.
+- KiCad's check calls an outline malformed when it holds a line of 1 µm or less ("segment has null or very small
+  length": S, 1 nm, 0.5 µm and 1 µm are reported, 5 µm is not), a line drawn twice, or a line that ends on the
+  ring from outside. The reader keeps a line from a point to itself apart, as an item that closes no shape, and
+  chains a shorter-than-1 µm line like any other. What KiCad builds from an outline it calls malformed: open.
+- Corpus: before these rules 1,878 boards had 259,143 outline items that close no shape. 59 boards with 1,000 or
+  more items each held 187,266 of them: curves counted a chord at a time, and drawings of very short lines broken
+  by a gap of 1 to 10 µm. With these rules 833 of the boards have a whole outline and 45,365 items are left on
+  1,045 boards: on 692 an end misses every other end by more than 10 µm (KiCad calls such an outline not closed),
+  on 340 the only items left are lines of no length, and on 13 a line is drawn twice or branches off. Over the
+  whole corpus 45,122 items are left on 1,125 boards; 81 of those boards counted none before and hold 100 items
+  together. O
 - The render test (`test/integration/board-render.test.ts`) draws the outline of each of the 14 fixture boards from
   the document and compares it with the film at 25 µm a pixel. 12 films agree with no differing pixel either way,
   among them the board whose outline has five Bezier curves (section 6).
@@ -277,9 +312,25 @@ fixture boards, 217,448 strokes, are on their films with both ends within 2 µm 
 KiCad 4 to KiCad 10.
 
 - A glyph is straight strokes on a lattice of 1/21 of the font size, x scaled by the width and y by the height, with
-  its own advance. Curves are short straight strokes. 95 characters, 788 strokes.
+  its own advance. Curves are short straight strokes. 302 characters, 2,837 strokes.
 - Evidence per character: F for space, the digits, A to Z, a to z except j and q, and `% & ( ) + , - . / _ ~`; S for
   `! " # $ ' * : ; < = > ? @ [ \ ] ^` backtick `j q { | }`.
+- Past ASCII the table has the 207 characters that ten or more corpus boards hold in a text: Ω, µ, ±, ©, °, the
+  accented Latin letters, Greek and Cyrillic letters, arrows and others. S: each was plotted alone and between two
+  `H`, and all 5,340 lines the reader draws for those 414 texts are on the film within 2 µm. F: the texts of two
+  fixture boards that hold such characters, whose films had 90,623 pixels the document did not draw, now agree with
+  no differing pixel. Five of the 207 draw nothing and only move the pen (the no-break space among them).
+- `~{...}` draws a bar over what it holds: 26.83 lattice units above the baseline (1.2776 of the height), from 2.1
+  units after the first pen position to 2.1 before the last. `_{...}` and `^{...}` set what they hold at 0.8 of the
+  size, on a baseline 2.32 units below and 6.08 above, with the same line width; the advance is 0.8 of each
+  character's. A bar spans a subscript it holds, and a bar inside a subscript stays at the full height. An italic
+  leans a small character by an eighth of its height within its own glyph. A group the line does not close is drawn
+  as written, and an empty `~{}` draws nothing. S: 48 texts of 17 cases at two sizes and three justifications, all
+  699 lines on film. F: an italic, bold `V_{BATT}`, mirrored on the back, of one fixture, on both films with no
+  differing pixel. A small group inside a small group, and the bar over an italic text, are not measured: such a
+  text is stated without its lines.
+- A text that states no thickness is drawn an eighth of its smaller side thick. S: one text, drawn 1.25 mm thick
+  at a size of 10 mm. A text of size 0 is drawn 2 nm high; the reader leaves it out and counts it.
 - With w, h the font size and t the thickness: the line drawn is min(t, min(w, h)/4) wide (the limit is S only).
   Left justification starts the line 25/38 t after the anchor, right ends it 25/38 t before it, centre centres the
   sum of the advances. A block of n lines is 1.17 h + (n - 1) 1.60994 h high and is placed by the vertical
@@ -306,9 +357,15 @@ KiCad 4 to KiCad 10.
 - Reader check on film: the texts of the 13 boards with silkscreen, fabrication and user films draw 250,710 lines,
   and each is a line its film draws, both ends within 2 µm and the same width, on the picture and off it. The
   exception is 374 lines of three dimension texts of a KiCad 5 board (section 6).
-- Open, each stated as text without the lines that draw it and counted in the board's note (11 texts on the
-  fixtures): overbar, subscript and superscript markup (2), tab, a variable with no value (2), knockout text (2,
-  marked `knockout` in the text's `layer`), characters above U+007E (3). Text boxes: section 6.
+- Open, each stated as text without the lines that draw it and counted in the board's note: a tab, a variable
+  with no value, knockout text (marked `knockout` in the text's `layer`), a character outside the table. Text
+  boxes: section 6.
+- Corpus, before the 207 characters and the markup were added: 42,430 such texts on 4,507 boards. By cause, as
+  boards and texts: a character outside the table 3,043 and 24,395 (Ω 850 boards, µ 681, ± 270, μ 256, © 250);
+  knockout 930 and 9,740; overbar 504 and 2,847; a variable with no value 207 and 1,111; a tab 202 and 304;
+  subscript 125 and 1,456; no thickness stated 113 and 1,187; size zero 108 and 1,244; an outline font with no
+  stored drawing 23 and 840; superscript 11 and 25. 2,977 distinct characters are outside the table, 2,770 of them
+  on fewer than ten boards. O
 
 ## 6. Drawings
 
@@ -316,6 +373,10 @@ KiCad 4 to KiCad 10.
   is a line of its stroke width, or a closed shape. A closed shape with `(fill yes)` or `(fill solid)` is its area,
   and its outline as a line where the stroke has a width. A polygon in the older syntax states no fill and is
   filled. A footprint's graphics are in its own frame and are placed like its pads.
+- A polygon's `pts` may hold `(arc (start ...) (mid ...) (end ...))` among its `xy` corners: the side from the
+  arc's start to its end is that arc, and a straight side joins it to the corner before and after. S: five polygons
+  on the silkscreen and copper layers, filled and unfilled, one made of two arcs alone; equal to the films to the
+  pixel at 5 µm.
 - `gr_curve` is a cubic Bezier through its four points. The reader states it as 32 chords. F: 10 curves of one
   fixture, five of them on the outline, equal to the pixel at 25 µm. KiCad's own chord count: open.
 - A graphic names one `layer` or several `layers`. On a mask layer it is wider by its `solder_mask_margin` on each
@@ -336,7 +397,7 @@ KiCad 4 to KiCad 10.
   height and one line thickness above it. F: 3 dimensions of one fixture; their lines are equal to the pixel and the
   text sits where the film has it. The film's characters differ: section 7.
 - Open and counted in the board's note: `leader`, `radial` and `center` dimensions (one each on one fixture), text
-  boxes (1), tables (2) and barcodes (1); polygons with arcs. A dashed or dotted stroke (5 graphics of one fixture)
+  boxes (1), tables (2) and barcodes (1). A dashed or dotted stroke (5 graphics of one fixture)
   is stated as a solid line and counted.
 - Film check of this reader, both ways, on every film of every layer: 375 films of 14 boards, 364 equal to the pixel.
   The 11 others are pinned in the render test with their cause: the outline width above (1 film), dashed lines
@@ -427,36 +488,38 @@ Every file named `.kicad_pcb` of the corpus was read by the reader and its docum
   for a new project.
 - **Refused in plain words: 206.** 66 Git LFS pointers, 62 fragments with footprints and no layer table, 29 files
   cut short or damaged, 24 that do not start as a board, 21 with the markers of an unfinished merge, 4 empty.
-- **Left out and counted.** 25,680 boards have nothing left out. The kinds, by the boards that hold one:
+- **Left out and counted.** 29,054 boards have nothing left out. The kinds, by the boards that hold one, with the
+  count of the sweep before the outline, text, polygon and opening rules of this page were added:
 
-  | Kind                                                               | Boards | Items   |
-  | ------------------------------------------------------------------ | ------ | ------- |
-  | Texts stated without the lines that draw them                      | 4,507  | 42,430  |
-  | Outline lines and arcs that close no shape                         | 1,878  | 259,143 |
-  | Dashed or dotted lines, stated solid                               | 635    | 5,642   |
-  | Zones with no stored fill                                          | 418    | 7,382   |
-  | Text boxes, dimensions, tables and barcodes                        | 389    | 1,666   |
-  | Mask or paste openings of polygon pads                             | 359    | 21,836  |
-  | Pads with no name                                                  | 207    | 3,817   |
-  | Parts of custom pads drawn as an arc, a curve or an unfilled shape | 206    | 16,509  |
-  | Polygons with arcs                                                 | 132    | 7,322   |
-  | Curves of the board outline                                        | 46     | 485     |
-  | Fills stored as segments                                           | 12     | 14      |
-  | Zone fills the reader cannot state                                 | 12     | 71      |
-  | Pad figures and drawings on a layer the board does not have        | 11     | 12,278  |
-  | Vias whose hole size the file does not state                       | 8      | 201     |
-  | Pads with a figure of their own on each layer                      | 3      | 503     |
-  | Vias between layers the board does not have                        | 1      | 468     |
+  | Kind                                                                | Boards | Items  | Boards before | Items before |
+  | ------------------------------------------------------------------- | ------ | ------ | ------------- | ------------ |
+  | Texts stated without the lines that draw them                       | 1,683  | 14,623 | 4,507         | 42,430       |
+  | Outline lines and arcs that close no shape                          | 1,125  | 45,122 | 1,878         | 259,143      |
+  | Dashed or dotted lines, stated solid                                | 635    | 5,642  | 635           | 5,642        |
+  | Zones with no stored fill                                           | 418    | 7,382  | 418           | 7,382        |
+  | Text boxes, dimensions, tables and barcodes                         | 389    | 1,666  | 389           | 1,666        |
+  | Pads with no name                                                   | 207    | 3,817  | 207           | 3,817        |
+  | Mask or paste openings of polygon and custom pads                   | 26     | 574    | 359           | 21,836       |
+  | Parts of custom pads: unfilled with no line width, or a point short | 25     | 618    | 206           | 16,509       |
+  | Fills stored as segments                                            | 12     | 14     | 12            | 14           |
+  | Zone fills the reader cannot state                                  | 12     | 71     | 12            | 71           |
+  | Pad figures and drawings on a layer the board does not have         | 11     | 12,278 | 11            | 12,278       |
+  | Vias whose hole size the file does not state                        | 8      | 201    | 8             | 201          |
+  | Pads with a figure of their own on each layer                       | 3      | 503    | 3             | 503          |
+  | Arcs, curves or polygons with a point missing                       | 1      | 2      | 132           | 7,322        |
+  | Vias between layers the board does not have                         | 1      | 468    | 1             | 468          |
+  | Curves of the board outline                                         | 0      | 0      | 46            | 485          |
 
 - **Rules.** 30,708 boards state rules. 1,567 boards of KiCad 6 on have no project file beside them, and 17 have
   one that is not readable JSON. 1,040 boards have a custom rules file, 7,357 rules in all, 7,292 of them stated as
   text (on 568 boards) because a part of the rule has no rule key. 89 boards assign a net to a class defined
   nowhere.
-- **Time and memory** (one process, an Apple M-series laptop). Half of the boards read in 14 ms or less and 99 in
-  100 in under half a second. The five largest files, 84 to 88 MB, read in 3.6 to 4.7 s with a peak of 2.1 to 3.6 GB
-  of memory, the document's schema check included. The slowest boards are not the largest: five boards of 3 to 20
-  MB take 2.2 to 6.6 s, four of them with 3,000 to 20,000 outline lines that close no shape, which the reader
-  compares pair by pair.
+- **Time and memory** (an Apple M-series laptop). Half of the boards read in 7 ms or less and 99 in 100 in under
+  0.4 s, eight processes side by side; the whole corpus takes 1,089 s of reading. The five largest files, 84 to
+  88 MB, read in 3.6 to 4.7 s with a peak of 2.1 to 3.6 GB of memory, the document's schema check included. The
+  slowest board, 20 MB with 7,680 components, takes 6.3 s. The outline is joined through an index of its ends, in
+  time that grows with the number of lines: two boards of 3,000 to 20,000 open outline lines went from 6.6 and
+  5.9 s to 0.1 and 0.6 s.
 - **What the sweep changed in the reader.** A copper layer renamed in a KiCad 4 or 5 board (section 3, Layers), a
   pad or drawing on a layer the board does not have, a class assignment to the empty name, a line width below
   zero, and the fragment with no layer table each produced a document the schema refused, on 224 boards in all.
@@ -464,10 +527,15 @@ Every file named `.kicad_pcb` of the corpus was read by the reader and its docum
 
 ## Open questions
 
-0. Polygons with arcs. KiCad's chord count for a curve. KiCad's joining distance for outline ends.
+0. An arc whose `mid` is on the arc and away from its middle: KiCad draws another arc through the same ends (one
+   specimen arc); KiCad writes the middle itself, and the reader takes the circle through the three points.
+   A custom pad's primitive with no `fill` word in a board older than KiCad 6, and a line of no width in a custom
+   pad under a mask margin: no film. KiCad's chord count for a curve. What KiCad builds from an outline its check calls malformed. Whether an
+   unfilled part of a custom pad with no line width is copper.
 
 1. A real board with a hole offset on a pad turned inside its footprint (the rule is specimen-only).
-2. A paste ratio stated by a pad or a footprint; the paste opening of a custom pad with a paste margin (one fixture
+2. A paste ratio stated by a pad or a footprint on a fixture board (pads of the polygon pad specimen state one);
+   the paste opening of a custom pad with a paste margin (one fixture
    pad has one, a margin of -1 mm that leaves nothing of its 0.6 mm shapes, and its paste film is empty there; the
    reader states no opening where the shrink is at least half the shape's smallest extent, and counts any other).
 3. A via pad kept by a track end under unused layer removal; a pad's chamfered or custom figure for one layer, and
@@ -475,9 +543,10 @@ Every file named `.kicad_pcb` of the corpus was read by the reader and its docum
    copper and mask films, with a mask margin of zero); a micro via with no `drill`; via openings of a board whose plot option says its vias are on the mask (no fixture).
 4. The stamp at which each syntax change of section 2 happened.
 5. Stored zone fill of KiCad 4 and 5 boards, with no film of the era that matches a board.
-6. Text markup, tabs, knockout, characters past ASCII; text boxes, tables, barcodes; leader, radial and centre
+6. Tabs, knockout, the characters fewer than ten corpus boards hold, a small group inside a small group, the bar
+   over an italic text; text boxes, tables, barcodes; leader, radial and centre
    dimensions; dashed and dotted strokes; which source of a text variable wins.
-7. Fills stored as segments (12 corpus boards). The time to join an outline of thousands of open lines (section 9). A line width below zero (4 corpus boards), which the reader
+7. Fills stored as segments (12 corpus boards). A line width below zero (4 corpus boards), which the reader
    states as zero.
 8. Rules: the order of two custom rules for the same class and layer. A class's track width, pair width and gap
    and via sizes in KiCad's own output. Letter case in a class pattern. A KiCad 4 or 5 board with a second net

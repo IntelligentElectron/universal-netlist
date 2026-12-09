@@ -48,7 +48,7 @@ describe("golden table: resolve", () => {
           expect(ran).toEqual(["raw", "cli"]);
           break;
         case "error: no netlist":
-          await expect(result).rejects.toThrow('Expected a committed "board.net"');
+          await expect(result).rejects.toThrow("no saved netlist (board.net)");
           expect(ran).toEqual([]);
           break;
         case "error: raw and kicad-cli":

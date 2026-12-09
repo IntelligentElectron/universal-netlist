@@ -242,7 +242,8 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
   const drawn = (items: string, project?: string) => {
     const doc = readKicadDocument(
       `(kicad_pcb (version 20240108) (layers (0 "F.Cu" signal) (31 "B.Cu" signal)
-        (37 "F.SilkS" user "F.Silkscreen") (40 "Dwgs.User" user "User.Drawings"))
+        (35 "F.Paste" user) (37 "F.SilkS" user "F.Silkscreen") (39 "F.Mask" user)
+        (40 "Dwgs.User" user "User.Drawings"))
         (title_block (rev "B2")) (net 1 "A") ${items})`,
       "d.kicad_pcb",
       project
@@ -278,12 +279,110 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
     ]);
   });
 
+  it("states a polygon drawn with arcs, and the parts of a custom pad drawn as lines", () => {
+    const { board, leftOut } = drawn(`
+      (gr_poly (pts (xy 5 30) (arc (start 10 30) (mid 12 32) (end 10 34)) (xy 5 34))
+        (stroke (width 0) (type solid)) (fill yes) (layer "F.SilkS"))
+      (footprint "p" (layer "F.Cu") (at 0 0)
+        (pad "1" smd custom (at 0 0) (size 0.6 0.6) (layers "F.Cu")
+          (options (clearance outline) (anchor circle))
+          (primitives
+            (gr_arc (start 2 0) (mid 1.414 1.414) (end 0 2) (width 0.3))
+            (gr_circle (center -3 2) (end -2.2 2) (width 0.2) (fill no))
+            (gr_rect (start 3 1) (end 5 2.5) (width 0.15) (fill no))
+            (gr_curve (pts (xy 0 -1) (xy 1 -3) (xy 2 -1) (xy 3 -3)) (width 0.25))
+            (gr_rect (start 1 3) (end 2 3.6) (width 0) (fill no)))))`);
+    // the arc's end carries its centre; the page's clockwise arc is clockwise with Y up too
+    expect((board.drawings!["F.Silkscreen"] as { points: unknown[] }[])[0].points).toEqual([
+      [5000, -30000],
+      [10000, -30000],
+      [10000, -34000, 10000, -32000, "cw"],
+      [5000, -34000],
+    ]);
+    const figures = Object.values(board.padstacks!).map(
+      (p) => (p.pads as Record<string, { shape: string }>)["F.Cu"]
+    );
+    // the anchor, the arc as a band, the ring as two bands, four sides, 32 chords
+    expect(figures.map((f) => f?.shape)).toEqual([
+      "circle",
+      ...Array(3).fill("polygon"),
+      ...Array(36).fill("oval"),
+    ]);
+    // the band of the arc: 0.3 mm wide about a radius of 2 mm, round at both ends
+    const band = (figures[1] as unknown as { points: (number | string)[][] }).points;
+    expect(
+      band.map((q) => [Math.round(q[0] as number) || 0, Math.round(q[1] as number) || 0, q[4]])
+    ).toEqual([
+      [2150, 0, undefined],
+      [0, -2150, "cw"],
+      [0, -1850, "cw"],
+      [1850, 0, "ccw"],
+      [2150, 0, "cw"],
+    ]);
+    // the unfilled rectangle of no width is counted
+    expect(leftOut.customPads).toBe(1);
+    expect(leftOut.graphics).toBe(0);
+  });
+
+  it("opens the mask and the paste of a trapezoid and of a rectangle with cut corners", () => {
+    const pad = (shape: string, more: string) =>
+      drawn(`(footprint "p" (layer "F.Cu") (at 0 0)
+        (pad "1" smd ${shape} (at 0 0) (size 3 2) (layers "F.Cu" "F.Mask" "F.Paste") ${more}))`);
+    const figures = (doc: ReturnType<typeof drawn>) =>
+      Object.values(doc.board.padstacks!)[0].pads as Record<
+        string,
+        { points: (number | string)[][] }
+      >;
+    // the mask opening is the outline 0.1 mm out, each corner an arc about the pad's corner
+    const wide = pad("trapezoid", "(rect_delta 0 0.6) (solder_mask_margin 0.1)");
+    const mask = figures(wide)["F.Mask"].points;
+    expect(mask).toHaveLength(8);
+    expect(mask.filter((q) => q.length === 5).map((q) => [q[2], q[3]])).toEqual(
+      expect.arrayContaining([
+        [-1200, 1000],
+        [1200, 1000],
+        [1800, -1000],
+        [-1800, -1000],
+      ])
+    );
+    expect(Math.max(...mask.map((q) => q[1] as number))).toBe(1100);
+    // the paste opening is the outline moved in by margin plus ratio times the width, on every
+    // side: 0.3 mm here. On the film it is 1.186 mm from the centre to a slanted side.
+    const small = pad("trapezoid", "(rect_delta 0 0.6) (solder_paste_margin_ratio -0.1)");
+    const paste = figures(small)["F.Paste"].points;
+    expect(paste.map((q) => [Math.round(q[0] as number), q[1]]).sort()).toEqual(
+      [
+        [977, 700],
+        [-977, 700],
+        [1397, -700],
+        [-1397, -700],
+      ].sort()
+    );
+    // a rectangle with cut corners is drawn again at the paste's size, the cut by the same ratio
+    const cut = pad(
+      "roundrect",
+      "(roundrect_rratio 0) (chamfer_ratio 0.2) (chamfer top_left) (solder_paste_margin -0.05)"
+    );
+    expect(figures(cut)["F.Paste"].points).toEqual(
+      expect.arrayContaining([
+        [-1450, 570],
+        [-1070, 950],
+        [1450, 950],
+      ])
+    );
+    for (const doc of [wide, small, cut]) expect(doc.leftOut.maskOpenings).toBe(0);
+    // an opening that leaves nothing of the pad is counted
+    expect(
+      pad("trapezoid", "(rect_delta 0 0.6) (solder_mask_margin -1.2)").leftOut.maskOpenings
+    ).toBe(1);
+  });
+
   it("states a text with the lines that draw it, a variable by its value", () => {
     const { board, leftOut } = drawn(
       `(gr_text "Rev \${REVISION} \${BUILD}" (at 10 20 90) (layer "F.SilkS") ${FONT})
        (gr_text locked "L" (at 0 0) (layer "F.SilkS") ${FONT})
        (gr_text "hidden" (at 0 0) (layer "F.SilkS") hide ${FONT})
-       (gr_text "V_{BATT}" (at 0 0) (layer "F.SilkS") ${FONT})`,
+       (gr_text "V\tBATT" (at 0 0) (layer "F.SilkS") ${FONT})`,
       '{"text_variables":{"BUILD":"7"}}'
     );
     const texts = board.drawings!["F.Silkscreen"] as {
@@ -292,9 +391,9 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
       lineWidth?: number;
       shapes?: unknown[];
     }[];
-    expect(texts.map((t) => t.text)).toEqual(["Rev B2 7", "L", "V_{BATT}"]);
+    expect(texts.map((t) => t.text)).toEqual(["Rev B2 7", "L", "V\tBATT"]);
     expect(texts[0]).toMatchObject({ x: 10000, y: -20000, rotation: 90, lineWidth: 150 });
-    // "L" is two lines; markup is stated without lines and counted
+    // "L" is two lines; a text with a tab is stated without lines and counted
     expect(texts[1].shapes?.length).toBe(2);
     expect(texts[2].shapes).toBeUndefined();
     expect(leftOut.texts).toBe(1);
@@ -422,5 +521,79 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
     // the pad's paste and the footprint's line: the board has no F.Paste and no F.Fab
     expect(doc.leftOut.absentLayer).toBe(2);
     expect((doc.board.drawings!["B.Fab"][0] as { width: number }).width).toBe(0);
+  });
+
+  describe("the outline's lines joined into shapes", () => {
+    const line = (a: number[], b: number[]) =>
+      `(gr_line (start ${a[0]} ${a[1]}) (end ${b[0]} ${b[1]}) (stroke (width 0.1) (type default)) (layer "Edge.Cuts"))`;
+    const outline = (items: string) => {
+      const doc = readKicadDocument(
+        `(kicad_pcb (version 20240108) (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (44 "Edge.Cuts" user)) ${items})`,
+        "o.kicad_pcb"
+      );
+      if (typeof doc === "string") throw new Error(doc);
+      const items_ = doc.board.drawings?.["Edge.Cuts"] ?? [];
+      return { open: doc.leftOut.openOutlines, areas: items_.filter((d) => !("width" in d)) };
+    };
+    // a 20 x 10 mm rectangle whose last line starts (gx, gy) mm off the first corner
+    const rect = (gx: number, gy: number) =>
+      [
+        line([100, 100], [120, 100]),
+        line([120, 100], [120, 110]),
+        line([120, 110], [100, 110]),
+        line([100, 110], [100 + gx, 100 + gy]),
+      ].join(" ");
+
+    it("joins ends up to 10 um apart in a straight line, as KiCad's check does", () => {
+      // each case is a specimen kicad-cli's design rule check was run on
+      for (const [gx, gy, closed] of [
+        [0.01, 0, true],
+        [0.0104, 0, false],
+        [0.007, 0.007, true],
+        [0.008, 0.008, false],
+      ] as const) {
+        const read = outline(rect(gx, gy));
+        expect([gx, gy, read.areas.length, read.open]).toEqual([
+          gx,
+          gy,
+          closed ? 1 : 0,
+          closed ? 0 : 4,
+        ]);
+      }
+    });
+
+    it("joins a curve by its two ends as one item, and keeps a line from a point to itself apart", () => {
+      const curved = outline(
+        [
+          line([100, 100], [120, 100]),
+          line([120, 100], [120, 110]),
+          line([120, 110], [100.0004, 110]),
+          // a corner so small that each of its chords is under a micrometre
+          `(gr_curve (pts (xy 100.0004 110) (xy 100.0002 110) (xy 100 109.9998) (xy 100 109.9996)) (stroke (width 0.1) (type default)) (layer "Edge.Cuts"))`,
+          line([100, 109.9996], [100, 100]),
+          line([105, 105], [105, 105]),
+        ].join(" ")
+      );
+      expect(curved.areas).toHaveLength(1);
+      expect(curved.open).toBe(1);
+      // an open curve is one item of the outline
+      expect(
+        outline(
+          `(gr_curve (pts (xy 0 0) (xy 1 0) (xy 2 1) (xy 2 2)) (stroke (width 0.1) (type default)) (layer "Edge.Cuts"))`
+        ).open
+      ).toBe(1);
+    });
+
+    it("reads an open chain of 20,000 lines in well under a second a thousand", () => {
+      const chainOf = Array.from({ length: 20000 }, (_, i) =>
+        line([i * 0.01, (i % 2) * 0.01], [(i + 1) * 0.01, ((i + 1) % 2) * 0.01])
+      ).join(" ");
+      const t0 = performance.now();
+      const read = outline(`${rect(0, 0)} ${chainOf}`);
+      expect(read.areas).toHaveLength(1);
+      expect(read.open).toBe(20000);
+      // the pair by pair comparison this replaces took over a minute here
+      expect(performance.now() - t0).toBeLessThan(10000);
+    });
   });
 });
