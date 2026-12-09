@@ -31,6 +31,30 @@ describe("loadBoard", () => {
     );
   });
 
+  it("reads a KiCad board again once a file beside it changes", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "board-"));
+    const file = path.join(dir, "b.kicad_pcb");
+    writeFileSync(file, `(kicad_pcb (version 20240108) (layers (0 "F.Cu" signal)) (net 1 "A"))`);
+    const project = (width: number) =>
+      writeFileSync(
+        path.join(dir, "b.kicad_pro"),
+        JSON.stringify({ net_settings: { classes: [{ name: "Default", track_width: width }] } })
+      );
+    const width = async () => {
+      const loaded = await loadBoard(file, nodeFileReader);
+      if (typeof loaded === "string") throw new Error(loaded);
+      return loaded.board.rules?.defaults?.trackWidth;
+    };
+    expect(await width()).toBeUndefined();
+    project(0.2);
+    expect(await width()).toBe(200);
+    expect(await loadBoard(file, nodeFileReader)).toBe(await loadBoard(file, nodeFileReader));
+    project(0.3);
+    expect(await width()).toBe(300);
+    writeFileSync(path.join(dir, "b.kicad_dru"), `(rule w (constraint track_width (opt 0.5mm)))`);
+    expect(await width()).toBe(500);
+  });
+
   it("names a missing file and a directory", async () => {
     expect(await loadBoard("/no/such/board.brd", nodeFileReader)).toMatch(/File not found/);
     const dir = path.join(mkdtempSync(path.join(tmpdir(), "board-")), "dir.brd");

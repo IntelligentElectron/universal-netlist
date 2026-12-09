@@ -13,6 +13,7 @@ import { altiumVersion, openPcbDoc, type PcbDoc } from "./altium/pcbdoc.js";
 import { noteFailureCause } from "../telemetry/failure-cause.js";
 import { readIpc2581Document, type IpcLeftOut } from "./ipc2581/document.js";
 import { readKicadDocument, type KicadLeftOut } from "./kicad/document.js";
+import type { KicadRules } from "./kicad/rules.js";
 import type { UniversalBoard, UniversalBoardOrigin } from "./universal-board.js";
 
 type BoardFormat = "allegro" | "altium" | "ipc2581" | "kicad";
@@ -106,7 +107,15 @@ export const rulesLeftOutNote = (leftOut: BrdRulesLeftOut): string | undefined =
 // shortcut: only the last board read is kept in memory, and a hit still reads the file
 // to compare it (the FileReader has no stat); move to the context's CacheStore if repeat
 // queries over several boards turn out to matter.
-let cachedDocument: { bytes: Uint8Array; path: string; result: LoadedDocument } | undefined;
+let cachedDocument:
+  | {
+      bytes: Uint8Array;
+      path: string;
+      /** The files beside the board that the reader also read, each absent or as its bytes. */
+      siblings: (Uint8Array | undefined)[];
+      result: LoadedDocument;
+    }
+  | undefined;
 
 /**
  * Read a board file as a Universal Board document, or return an error message. The last
@@ -120,7 +129,22 @@ export const loadBoard = async (
   if (!format) return `'${filePath}' is not a board file this loader reads`;
   const bytes = await readBoardBytes(files, filePath);
   if (typeof bytes === "string") return bytes;
-  if (cachedDocument?.path === filePath && sameBytes(cachedDocument.bytes, bytes))
+  // a KiCad board is read with its project file and its custom rules file
+  const siblings =
+    format === "kicad"
+      ? await Promise.all(
+          [".kicad_pro", ".kicad_dru"].map((ext) =>
+            sibling(files, filePath.replace(/\.kicad_pcb$/i, ext))
+          )
+        )
+      : [];
+  if (
+    cachedDocument?.path === filePath &&
+    sameBytes(cachedDocument.bytes, bytes) &&
+    cachedDocument.siblings.every((kept, i) =>
+      kept && siblings[i] ? sameBytes(kept, siblings[i]) : kept === siblings[i]
+    )
+  )
     return cachedDocument.result;
   const result =
     format === "altium"
@@ -128,10 +152,10 @@ export const loadBoard = async (
       : format === "ipc2581"
         ? documentOfIpc2581(bytes, filePath)
         : format === "kicad"
-          ? documentOfKicad(bytes, filePath, await kicadProject(files, filePath))
+          ? documentOfKicad(bytes, filePath, siblings[0], siblings[1])
           : documentOfBrd(bytes);
   if (typeof result === "string") return result;
-  cachedDocument = { bytes, path: filePath, result };
+  cachedDocument = { bytes, path: filePath, siblings, result };
   return result;
 };
 
@@ -321,8 +345,6 @@ const documentOfIpc2581 = (bytes: Uint8Array, filePath: string): LoadedDocument 
   };
 };
 
-const KICAD_RULES_NOTE = "The design rules of this board are not read yet.";
-
 /** What is read of a KiCad board so far, and what this board holds that the document does not state. */
 export const kicadNote = (leftOut: KicadLeftOut): string => {
   const parts = [
@@ -367,7 +389,7 @@ export const kicadNote = (leftOut: KicadLeftOut): string => {
       ),
   ].filter(Boolean);
   return (
-    "Read from this board: its layers, stackup and outline, its components with their pins, its nets, footprints and padstacks, its tracks, vias and zone fills, its drawings and texts. Its rules are not read yet." +
+    "Read from this board: its layers, stackup and outline, its components with their pins, its nets, footprints and padstacks, its tracks, vias and zone fills, its drawings and texts, its rules." +
     (parts.length ? ` Left out of this board: ${parts.join("; ")}.` : "") +
     (leftOut.texts
       ? ` ${plural(leftOut.texts, "text is", "texts are")} stated without the lines that draw ${leftOut.texts === 1 ? "it" : "them"}: markup, a variable, a knockout or a character outside KiCad's stroke font.`
@@ -381,33 +403,50 @@ export const kicadNote = (leftOut: KicadLeftOut): string => {
   );
 };
 
-/**
- * The text of the project file beside a KiCad board, which holds the board's text variables.
- * shortcut: the kept document is compared by the board's bytes alone, so a project file edited
- * between two queries of an unchanged board is not seen; key the cache on both if that matters.
- */
-const kicadProject = async (files: FileReader, filePath: string): Promise<string | undefined> => {
-  const beside = filePath.replace(/\.kicad_pcb$/i, ".kicad_pro");
+/** A file beside a board, or undefined when there is none. */
+const sibling = async (files: FileReader, beside: string): Promise<Uint8Array | undefined> => {
   try {
-    return (await files.exists(beside))
-      ? view(await files.readFile(beside)).toString("utf-8")
-      : undefined;
+    return (await files.exists(beside)) ? await files.readFile(beside) : undefined;
   } catch {
     return undefined;
   }
 };
 
+/** What a KiCad board's rule files hold that `rules` states another way, and which file is absent. */
+const kicadRulesNote = (rules: KicadRules, hasCustomRules: boolean): string | undefined => {
+  const parts = [
+    rules.noProject &&
+      "No project file (.kicad_pro) is beside this board, so its net classes and constraints are not read.",
+    !rules.noProject &&
+      "The net class named Default is stated as `defaults`: its values, and the board's constraints.",
+    rules.undefinedClasses &&
+      `${plural(rules.undefinedClasses, "net class is", "net classes are")} assigned to nets and defined nowhere, and ${rules.undefinedClasses === 1 ? "is" : "are"} stated with members and no values.`,
+    !hasCustomRules && "No custom rules file (.kicad_dru) is beside this board.",
+    rules.customRulesAsText &&
+      `${rules.customRulesAsText} of ${plural(rules.customRules, "custom rule", "custom rules")} ${rules.customRulesAsText === 1 ? "is" : "are"} stated whole in \`defaults.properties\` under ${rules.customRulesAsText === 1 ? "its name" : "their names"}: ${rules.customRulesAsText === 1 ? "its" : "their"} condition or constraint has no rule key.`,
+    "KiCad pairs nets by their names and stores no differential pairs.",
+  ].filter((part): part is string => !!part);
+  return parts.join(" ");
+};
+
 const documentOfKicad = (
   bytes: Uint8Array,
   filePath: string,
-  project?: string
+  project?: Uint8Array,
+  customRules?: Uint8Array
 ): LoadedDocument | string => {
-  const read = readKicadDocument(view(bytes).toString("utf-8"), path.basename(filePath), project);
+  const text = (file: Uint8Array | undefined) => file && view(file).toString("utf-8");
+  const read = readKicadDocument(
+    view(bytes).toString("utf-8"),
+    path.basename(filePath),
+    text(project),
+    text(customRules)
+  );
   if (typeof read === "string") return read;
   return {
     board: read.board,
     note: kicadNote(read.leftOut),
-    rulesNote: KICAD_RULES_NOTE,
+    rulesNote: kicadRulesNote(read.rules, !!customRules),
     origin: {
       type: "vendor",
       source: {

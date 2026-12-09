@@ -14,7 +14,7 @@ miss the files that write the token alone on a line.
 | Components, nets, footprints and padstacks (section 3) | Read.                                               |
 | Copper: tracks, vias, zones (section 4)                | Read.                                               |
 | Drawings, dimensions and texts (sections 5 and 6)      | Read. Text boxes, tables and barcodes are counted.  |
-| Rules                                                  | Not measured yet.                                   |
+| Rules (section 8)                                      | Read. Custom rules with no rule key are kept whole. |
 
 A board tool says the same in its `notes`, with the counts of what the board holds.
 
@@ -26,7 +26,8 @@ KiCad documents the syntax itself: the s-expression introduction
 drawn from its file, which the syntax pages do not say, and each statement carries its evidence:
 
 - **F** film: compared with KiCad's own plot of the same file (kicad-cli 10.0.8, `plots/` in each fixture).
-- **X** export: compared with another kicad-cli export (position file, drill file, the attributes a film carries).
+- **X** export: compared with another output of KiCad itself (position file, drill file, the attributes a film
+  carries, a design rule check report, the answers of KiCad's own Python).
 - **S** specimen: measured on a board written for the purpose and plotted by kicad-cli; no designer drew it.
 - **O** observed: seen in the files, with a count, and not yet compared with KiCad's output.
 
@@ -339,6 +340,59 @@ KiCad 4 to KiCad 10.
 - A shipped film can be older than its board: of five upstream film sets compared with the saved boards, two draw the
   same board and three do not.
 
+## 8. Rules
+
+`src/boards/kicad/rules.ts`. A board's rules are in up to three files: the board, the project file beside it
+(`.kicad_pro`, JSON) and the custom rules file beside that (`.kicad_dru`). The reference for each fixture board is
+KiCad's own output, kept in its `plots/`: the net class KiCad's Python resolves each net to, and the report of
+`kicad-cli pcb drc`, which states the constraint behind each violation with its value.
+
+- **Net classes of KiCad 6 on** are in the project file, `net_settings.classes`: `clearance`, `track_width`,
+  `diff_pair_width` and `diff_pair_gap` become the rule values of the same meaning, and `via_diameter`, `via_drill`,
+  `microvia_diameter` and `microvia_drill` are stated in `properties` under the column names of KiCad's net class
+  table (Via Size, Via Hole, uVia Size, uVia Hole). A class that states a via size and hole also names the padstacks
+  of the board's vias of that size as `viaPadstacks`. `diff_pair_via_gap` has no column and is left out.
+- **The class named `Default`** is every net no other class has. Its values are the document's `defaults`, and it is
+  no entry of `netClasses`.
+- **Members.** KiCad 6 lists a class's nets in the class (`nets`). KiCad 7 on assigns by net,
+  `netclass_assignments` (net to one class name in KiCad 7, to a list from KiCad 8), and by pattern,
+  `netclass_patterns`, where `*` is any run of characters, `?` any one, and every other character itself. Letter case
+  counts in the reader; no fixture pattern differs from its net by case alone. A net may
+  be in several classes. X: the classes of all 3,001 nets of the 14 fixture boards are the ones KiCad names, 390 of
+  them in a class other than `Default`, through 464 patterns, 92 assignments and 2 class lists.
+- A net assigned to a class the project does not define keeps the assignment: the class is stated with its members
+  and no values. X: one fixture, 2 nets, which KiCad names `I2C,Default`.
+- **Board constraints** are in the project file, `board.design_settings.rules`. `min_track_width` is
+  `minTrackWidth` of `defaults`; the others are `properties` of `defaults` under the labels of KiCad's Constraints
+  page (Minimum clearance, Copper to hole clearance, and so on). X: 131 violations of 6 fixture boards state a
+  constraint the document states, each with the same value (hole clearance, edge clearance, annular width,
+  connection width, through hole, via diameter, text height, text thickness). 141 clearance violations of 3 boards
+  state the larger class clearance of their two nets.
+- A constraint a project does not state is KiCad's own default, which no file holds. The document states what the
+  files state. X: 72 violations of 4 boards cite such a value.
+- **KiCad 4 and 5** keep classes in the board, `(net_class NAME "description" (clearance ...) (trace_width ...)
+(via_dia ...) (add_net ...))`, and the least sizes in its `setup` (`trace_min`, `via_min_size`, `via_min_drill`,
+  `uvia_min_size`, `uvia_min_drill`). Such a board is read from itself, also where a project file is beside it. X:
+  one KiCad 4 fixture's project file says an edge clearance of 0.075 mm and KiCad's check of the board cites 0.5 mm,
+  so KiCad does not take that board's constraints from the project file. The three fixtures of these versions have
+  the `Default` class alone; a second class in such a board (corpus: 3,656 boards have `net_class`) is read as
+  written and is unproven. O
+- **Custom rules** (`.kicad_dru`): each `(rule NAME (constraint KIND (min V) (opt V) (max V)) (condition "...")
+(layer L))`. A rule sets rule values where all of these hold: its condition is absent (the whole board),
+  `A.NetClass == 'X'` or `A.hasNetclass('X')` (one class), or `A.NetName == 'N'` (one net); its layer is absent, a
+  copper layer, `outer` or `inner`; and its constraint is `track_width`, `clearance` (min), `diff_pair_gap`,
+  `diff_pair_uncoupled` (max) or `length` (min, max). A value for some layers is stated as a map of layer to value
+  beside the class value on the others. A later rule is over an earlier one. A rule with a part other than constraints,
+  condition and layer (a `severity`) sets no value. A rule with any other part is also
+  stated whole, as its text, in `properties` of `defaults` under its name. O: one fixture has a custom rules file;
+  each of its 27 rules has a part with no key (a courtyard condition, or a clearance given as `opt`), and none is
+  cited by a violation, so the mapping and the order are unproven. Corpus: 1,086 custom rules files; their
+  constraints by count are clearance 2,276, hole_size 1,942, track_width 1,146, hole_clearance 963.
+- **Differential pairs.** KiCad pairs nets by their names when it routes and stores no pair. The document states
+  none; a class's `diffPairWidth` and `diffPairGap` are on the class.
+- A board of KiCad 6 on with no project file beside it states no rules, and the rules note says so. The note also
+  says when no custom rules file is beside the board.
+
 ## Open questions
 
 0. Polygons with arcs. KiCad's chord count for a curve. KiCad's joining distance for outline ends.
@@ -355,4 +409,6 @@ KiCad 4 to KiCad 10.
 6. Text markup, tabs, knockout, characters past ASCII; text boxes, tables, barcodes; leader, radial and centre
    dimensions; dashed and dotted strokes; which source of a text variable wins.
 7. Fills stored as segments (12 corpus boards).
-8. Legacy `.pro` project files beside KiCad 4 and 5 boards: what rules they hold.
+8. Rules: a custom rule cited by a violation, to prove the mapping and the order of rules. A KiCad 4 or 5 board
+   with a second net class. The constraints of a custom rule that have no rule key (hole size, hole clearance,
+   edge clearance and others). Legacy `.pro` project files beside KiCad 4 and 5 boards: what rules they hold.
