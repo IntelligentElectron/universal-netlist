@@ -34,7 +34,7 @@ complete small board that uses every key.
 ```
 UniversalBoardDocument
 ├── universalBoardSchemaVersion: 1                                        (required)
-├── metadata        { generatedAt, boardHash, origin }                    (required)
+├── metadata        { generatedAt, boardHash, origin, notes }             (required)
 ├── layers          [ { name, type, ... } ]  top to bottom: the stackup   (required)
 ├── nets            { net: { refdes: pin(s) } }  same as the netlist      (required)
 ├── components      { refdes: { footprint, layer, x, y, rotation } }      (required)
@@ -71,6 +71,7 @@ only geometry the schema has. Every track, outline, pour and polygon is a list o
 | `generatedAt` | When the document was written, an ISO 8601 UTC timestamp. |
 | `boardHash` | `sha256:` and 64 hexadecimal digits: the SHA-256 of every key except `universalBoardSchemaVersion` and `metadata`, serialized as JSON with object keys sorted. |
 | `origin` | `{ "type": "native" }` for a board written as a Universal Board, or `{ "type": "vendor", "source": { "vendor", "fileType", "formatVersion" } }` for a board decoded from another tool's file. |
+| `notes` | Optional. `board` and `rules`, each one sentence on what the source file holds that this document does not state: `board` on the board as a whole, `rules` on its design rules. The board tools return them in `notes`. |
 
 ### layers
 

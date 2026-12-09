@@ -80,6 +80,8 @@ const metadata = z.strictObject({
   generatedAt: z.iso.datetime(),
   boardHash: z.string().regex(/^sha256:[0-9a-f]{64}$/),
   origin,
+  // What the source file holds that the document does not state, in a sentence each.
+  notes: z.strictObject({ board: z.string().optional(), rules: z.string().optional() }).optional(),
 });
 
 const layer = z.strictObject({
@@ -371,7 +373,8 @@ interface UniversalBoardSchemaCodec {
   write(
     board: UniversalBoard,
     generatedAt: string,
-    origin: UniversalBoardOrigin
+    origin: UniversalBoardOrigin,
+    notes?: UniversalBoardMetadata["notes"]
   ): UniversalBoardDocument;
 }
 
@@ -395,12 +398,13 @@ const VERSION_1: UniversalBoardSchemaCodec = {
       const at = issue.path.length ? `\`${issue.path.join(".")}\`: ` : "";
       fail(`${at}${issue.message}`);
     }
+    // The file's own object, with its keys in the file's order: the schema only checks it.
     const {
       universalBoardSchemaVersion: _version,
       metadata: meta,
       nets: rawNets,
       ...rest
-    } = parsed.data;
+    } = raw as UniversalBoardDocument;
     const board: UniversalBoard = {
       ...rest,
       nets: Object.fromEntries(
@@ -421,7 +425,7 @@ const VERSION_1: UniversalBoardSchemaCodec = {
     }
     return board;
   },
-  write(board, generatedAt, boardOrigin) {
+  write(board, generatedAt, boardOrigin, notes) {
     // Only the schema's keys, in the order its page lists them, whatever the board object holds.
     const content = Object.fromEntries(
       BOARD_KEYS.filter((key) => board[key] !== undefined).map((key) => [key, board[key]])
@@ -432,6 +436,7 @@ const VERSION_1: UniversalBoardSchemaCodec = {
         generatedAt,
         boardHash: calculateUniversalBoardHash(content),
         origin: boardOrigin,
+        ...(notes ? { notes } : {}),
       },
       ...content,
     };
@@ -467,6 +472,10 @@ export const validateUniversalBoard = (raw: unknown, source = "board"): Universa
   return codec.read(raw, fail);
 };
 
+/** The file name ending of a Universal Board, in any letter case. */
+export const isUniversalBoardFile = (filePath: string): boolean =>
+  filePath.toLowerCase().endsWith(".board.json");
+
 /** Parse JSON text as a Universal Board. `source` names the file in errors. */
 export const parseUniversalBoard = (text: string, source = "board"): UniversalBoard => {
   let raw: unknown;
@@ -483,6 +492,8 @@ export interface UniversalBoardSerializationOptions {
   generatedAt?: Date;
   /** Defaults to a board written as a Universal Board. */
   origin?: UniversalBoardOrigin;
+  /** What the source file holds that the document does not state. */
+  notes?: UniversalBoardMetadata["notes"];
 }
 
 /**
@@ -497,7 +508,8 @@ export const toUniversalBoardDocument = (
   const document = codec.write(
     board,
     (options.generatedAt ?? new Date()).toISOString(),
-    options.origin ?? { type: "native" }
+    options.origin ?? { type: "native" },
+    options.notes
   );
   codec.read(document, throwing("board"));
   return document;

@@ -14,9 +14,16 @@ import { noteFailureCause } from "../telemetry/failure-cause.js";
 import { readIpc2581Document, type IpcLeftOut } from "./ipc2581/document.js";
 import { readKicadDocument, type KicadLeftOut } from "./kicad/document.js";
 import type { KicadRules } from "./kicad/rules.js";
-import type { UniversalBoard, UniversalBoardOrigin } from "./universal-board.js";
+import {
+  isUniversalBoardFile,
+  UniversalBoardError,
+  validateUniversalBoard,
+  type UniversalBoard,
+  type UniversalBoardMetadata,
+  type UniversalBoardOrigin,
+} from "./universal-board.js";
 
-type BoardFormat = "allegro" | "altium" | "ipc2581" | "kicad";
+type BoardFormat = "allegro" | "altium" | "ipc2581" | "kicad" | "universal";
 
 const READERS: Readonly<Record<string, BoardFormat>> = {
   ".brd": "allegro",
@@ -26,7 +33,7 @@ const READERS: Readonly<Record<string, BoardFormat>> = {
 };
 
 const formatOf = (filePath: string): BoardFormat | undefined =>
-  READERS[path.extname(filePath).toLowerCase()];
+  isUniversalBoardFile(filePath) ? "universal" : READERS[path.extname(filePath).toLowerCase()];
 
 /** Whether the loader reads this file, by its extension. */
 export const isBoardFile = (filePath: string): boolean => formatOf(filePath) !== undefined;
@@ -153,10 +160,37 @@ export const loadBoard = async (
         ? documentOfIpc2581(bytes, filePath)
         : format === "kicad"
           ? documentOfKicad(bytes, filePath, siblings[0], siblings[1])
-          : documentOfBrd(bytes);
+          : format === "universal"
+            ? documentOfUniversal(bytes, filePath)
+            : documentOfBrd(bytes);
   if (typeof result === "string") return result;
   cachedDocument = { bytes, path: filePath, siblings, result };
   return result;
+};
+
+/** A `.board.json` file: validated, then read with the origin and the notes it records. */
+const documentOfUniversal = (bytes: Uint8Array, filePath: string): LoadedDocument | string => {
+  const refusal = (why: string) =>
+    `'${filePath}' is not a Universal Board this build reads: ${why}`;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(view(bytes).toString("utf8"));
+  } catch {
+    return refusal("it is not valid JSON");
+  }
+  try {
+    const board = validateUniversalBoard(raw, "it");
+    const { origin, notes } = (raw as { metadata: UniversalBoardMetadata }).metadata;
+    return {
+      board,
+      origin,
+      ...(notes?.rules ? { rulesNote: notes.rules } : {}),
+      ...(notes?.board ? { note: notes.board } : {}),
+    };
+  } catch (error) {
+    if (error instanceof UniversalBoardError) return refusal(error.message.replace(/^it: /, ""));
+    throw error;
+  }
 };
 
 /**

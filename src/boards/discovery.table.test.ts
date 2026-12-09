@@ -19,6 +19,8 @@ const NAMES: Record<string, string> = {
   PcbDoc: "board.PcbDoc",
   kicad_pcb: "board.kicad_pcb",
   KICAD_PCB: "BOARD.KICAD_PCB",
+  "board.json": "board.board.json",
+  "BOARD.JSON": "BOARD.BOARD.JSON",
   other: "board.txt",
 };
 
@@ -38,6 +40,9 @@ const CONTENT: Record<string, Buffer> = {
   git_lfs_pointer: Buffer.from(
     "version https://git-lfs.github.com/spec/v1\noid sha256:0000\nsize 1\n"
   ),
+  universal_board: readFileSync(
+    path.resolve(import.meta.dirname, "../../test/universal/demo-board.board.json")
+  ).subarray(0, 4096),
   altium_board: readFileSync(path.join(ALTIUM, "Altium-STM32-PCB/STM32_PCB_Design.PcbDoc")),
   altium_other_compound: readFileSync(
     path.join(ALTIUM, "Altium-STM32-PCB/STM32_PCB_Design.SchDoc")

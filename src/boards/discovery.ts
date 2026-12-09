@@ -15,9 +15,11 @@ import path from "node:path";
 import { listDir, readPrefix, type DirEntry, type FileReader } from "../parsers/context.js";
 import { openPcbDoc, pcbDocKindError } from "./altium/pcbdoc.js";
 import { isKicadBoard } from "./kicad/document.js";
+import { isUniversalBoardFile } from "./universal-board.js";
 
 /** A board format as list_boards names it. */
-export type BoardFileFormat = "Cadence Allegro" | "IPC-2581" | "Altium Designer" | "KiCad";
+export type BoardFileFormat =
+  "Cadence Allegro" | "IPC-2581" | "Altium Designer" | "KiCad" | "Universal Board";
 
 export interface DiscoveredBoard {
   readonly name: string;
@@ -46,7 +48,10 @@ const isIpc2581 = (bytes: Uint8Array): boolean =>
     .includes("<IPC-2581");
 
 /** The extensions the board tools read, in any case. */
-const candidate = (name: string): "brd" | "xml" | "pcbdoc" | "kicad_pcb" | undefined => {
+const candidate = (
+  name: string
+): "brd" | "xml" | "pcbdoc" | "kicad_pcb" | "board.json" | undefined => {
+  if (isUniversalBoardFile(name)) return "board.json";
   const ext = path.extname(name).toLowerCase();
   return ext === ".brd" || ext === ".xml" || ext === ".pcbdoc" || ext === ".kicad_pcb"
     ? (ext.slice(1) as "brd" | "xml" | "pcbdoc" | "kicad_pcb")
@@ -76,7 +81,22 @@ export const recognizeBoard = (name: string, prefix: Uint8Array): BoardFileForma
     return isKicadBoard(Buffer.from(prefix.subarray(0, 400)).toString("utf-8"))
       ? "KiCad"
       : undefined;
+  // the schema version is the first key of a Universal Board, as every writer puts it
+  if (kind === "board.json")
+    return /^\s*\{\s*"universalBoardSchemaVersion"\s*:/.test(
+      Buffer.from(prefix.subarray(0, 400)).toString("utf-8")
+    )
+      ? "Universal Board"
+      : undefined;
   return undefined;
+};
+
+/** A board file's name without its extension, `.board.json` being one extension. */
+export const boardName = (filePath: string): string => {
+  const base = path.basename(filePath);
+  return isUniversalBoardFile(base)
+    ? base.slice(0, -".board.json".length)
+    : path.basename(base, path.extname(base));
 };
 
 /** Every board file under `rootDir`, sorted by name, then path. */
@@ -121,7 +141,7 @@ export const discoverBoards = async (
       const format = recognizeBoard(entry.name, prefix);
       if (format) {
         boards.push({
-          name: path.basename(entry.name, path.extname(entry.name)),
+          name: boardName(entry.name),
           path: full,
           format,
         });

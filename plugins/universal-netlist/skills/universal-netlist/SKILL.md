@@ -1,6 +1,6 @@
 ---
 name: "universal-netlist"
-description: "Query EDA netlists and PCB layouts from the shell with the universal-netlist command line: Cadence OrCAD .DSN, Altium .PrjPcb, KiCad .kicad_pro and Universal Netlist .netlist.json schematics, and Cadence Allegro .brd, IPC-2581 .xml, Altium .PcbDoc and KiCad .kicad_pcb boards. Finds designs, searches nets and components, traces connectivity across passives (XNETs), runs electrical rule checks, and reads a board's layers, stackup, placement, routing, footprints and design rules. Use when reviewing a schematic, circuit or PCB layout and no universal-netlist MCP server is connected, as in a sandbox or container."
+description: "Query EDA netlists and PCB layouts from the shell with the universal-netlist command line: Cadence OrCAD .DSN, Altium .PrjPcb, KiCad .kicad_pro and Universal Netlist .netlist.json schematics, and Cadence Allegro .brd, IPC-2581 .xml, Altium .PcbDoc, KiCad .kicad_pcb and Universal Board .board.json boards. Finds designs, searches nets and components, traces connectivity across passives (XNETs), runs electrical rule checks, and reads a board's layers, stackup, placement, routing, footprints and design rules. Use when reviewing a schematic, circuit or PCB layout and no universal-netlist MCP server is connected, as in a sandbox or container."
 license: "Apache-2.0"
 compatibility: "Requires a shell and the universal-netlist command line (the standalone binary, or Node.js 22.15+ for npx)."
 ---
@@ -59,7 +59,7 @@ Parsing a large design takes a second or two; a query on a parsed design takes m
 5. `list_pages` and `get_page` read a Cadence `.DSN` page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).
 6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, then `query_board_component`, `query_board_net`, `query_board_layer` and `query_board_footprint` look things up by name, and `get_board_rules` reads its design rules.
 
-Answer questions about a design with these query tools. `export_design` writes a whole design as a `.netlist.json` file, and is only for a program that post-processes the netlist in that format; see [Command-line-only tools](#command-line-only-tools).
+Answer questions about a design with these query tools. `export_design` writes a whole design as a `.netlist.json` file and `export_board` a whole board as a `.board.json` file; each is only for a program that post-processes the file in that format; see [Command-line-only tools](#command-line-only-tools).
 
 ```bash
 universal-netlist list_designs --path ./hardware
@@ -221,11 +221,11 @@ Render one schematic page of a Cadence .DSN, KiCad or Altium design as a PNG ima
 
 ### list_boards
 
-List the PCB board files in a directory, one path each: a Cadence Allegro .brd, an IPC-2581 .xml, an Altium .PcbDoc or a KiCad .kicad_pcb. That path is what every board tool takes in `board`; use this tool instead of searching the filesystem. A file is recognised by its content as well as its extension, so an Eagle or old KiCad .brd, an .xml that is not IPC-2581, a .PcbDoc that holds no binary board, or a .kicad_pcb that does not begin as a board, is not listed.
+List the PCB board files in a directory, one path each: a Cadence Allegro .brd, an IPC-2581 .xml, an Altium .PcbDoc, a KiCad .kicad_pcb or a Universal Board .board.json. That path is what every board tool takes in `board`; use this tool instead of searching the filesystem. A file is recognised by its content as well as its extension, so an Eagle or old KiCad .brd, an .xml that is not IPC-2581, a .PcbDoc that holds no binary board, or a .kicad_pcb that does not begin as a board, is not listed.
 
 `path` is optional. Omitted or blank, it searches the server's working directory, so check `root` for the directory actually searched. `pattern` is a regex on board names. `boards` holds `max_results` entries (default 50) from `offset`; when a page comes back full, ask for the next one with `offset` raised by `max_results`.
 
-Each board gives its `name`, `path` and `format` (`Cadence Allegro`, `IPC-2581`, `Altium Designer` or `KiCad`). Schematic designs are found by list_designs.
+Each board gives its `name`, `path` and `format` (`Cadence Allegro`, `IPC-2581`, `Altium Designer`, `KiCad` or `Universal Board`). Schematic designs are found by list_designs.
 
 - `--path` (string). Path to directory to search for boards.
 - `--pattern` (string). Regex pattern to filter board names.
@@ -298,10 +298,17 @@ Get a board's physical layers from top to bottom: each layer's name and type (co
 
 These tools are not offered by the MCP server. Each takes the shared flags above as well as its own, and prints its result as the query tools do.
 
-To answer a question about a design, run a query tool: it reads the design directly and returns only what was asked, at a fraction of the cost of reading a whole-netlist file. Export a design only when the netlist itself must be post-processed in Universal Netlist format, by a script or another program, or kept as a snapshot of one build.
+To answer a question about a design, run a query tool: it reads the design directly and returns only what was asked, at a fraction of the cost of reading a whole-netlist file. Export a design only when the netlist itself must be post-processed in Universal Netlist format, by a script or another program, or kept as a snapshot of one build. The same holds for a board and `export_board`.
 
 ### export_design
 
 Write one build of a design as a Universal Netlist JSON file (.netlist.json), for a program that post-processes the whole netlist outside universal-netlist. To answer a question about a design, use the query tools instead: they read the design directly and return only what was asked. A design with named variants is exported as the one design_variant names, and the file records it in metadata.designVariant; each part's dns flag is its Do Not Stuff state in that build. The written file is itself a design every tool reads. Command line only; the MCP server does not offer it.
 
 - `--output` (string). Output path, ending in .netlist.json. Default: <design name>.netlist.json in the working directory.
+
+### export_board
+
+Write a board as a Universal Board JSON file (.board.json), for a program that post-processes the whole board outside universal-netlist. To answer a question about a board, use the board tools instead: they read the board directly and return only what was asked. The file holds the layers, nets, components, footprints, padstacks, copper, drawings and rules, with lengths in micrometres. The written file is itself a board every board tool reads. Command line only; the MCP server does not offer it.
+
+- `--board` (required; string). Path to the board file.
+- `--output` (string). Output path, ending in .board.json. Default: <board name>.board.json in the working directory.
