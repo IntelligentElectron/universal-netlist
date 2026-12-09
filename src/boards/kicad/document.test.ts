@@ -423,4 +423,78 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
     expect(doc.leftOut.absentLayer).toBe(2);
     expect((doc.board.drawings!["B.Fab"][0] as { width: number }).width).toBe(0);
   });
+
+  describe("the outline's lines joined into shapes", () => {
+    const line = (a: number[], b: number[]) =>
+      `(gr_line (start ${a[0]} ${a[1]}) (end ${b[0]} ${b[1]}) (stroke (width 0.1) (type default)) (layer "Edge.Cuts"))`;
+    const outline = (items: string) => {
+      const doc = readKicadDocument(
+        `(kicad_pcb (version 20240108) (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (44 "Edge.Cuts" user)) ${items})`,
+        "o.kicad_pcb"
+      );
+      if (typeof doc === "string") throw new Error(doc);
+      const items_ = doc.board.drawings?.["Edge.Cuts"] ?? [];
+      return { open: doc.leftOut.openOutlines, areas: items_.filter((d) => !("width" in d)) };
+    };
+    // a 20 x 10 mm rectangle whose last line starts (gx, gy) mm off the first corner
+    const rect = (gx: number, gy: number) =>
+      [
+        line([100, 100], [120, 100]),
+        line([120, 100], [120, 110]),
+        line([120, 110], [100, 110]),
+        line([100, 110], [100 + gx, 100 + gy]),
+      ].join(" ");
+
+    it("joins ends up to 10 um apart in a straight line, as KiCad's check does", () => {
+      // each case is a specimen kicad-cli's design rule check was run on
+      for (const [gx, gy, closed] of [
+        [0.01, 0, true],
+        [0.0104, 0, false],
+        [0.007, 0.007, true],
+        [0.008, 0.008, false],
+      ] as const) {
+        const read = outline(rect(gx, gy));
+        expect([gx, gy, read.areas.length, read.open]).toEqual([
+          gx,
+          gy,
+          closed ? 1 : 0,
+          closed ? 0 : 4,
+        ]);
+      }
+    });
+
+    it("joins a curve by its two ends as one item, and keeps a line from a point to itself apart", () => {
+      const curved = outline(
+        [
+          line([100, 100], [120, 100]),
+          line([120, 100], [120, 110]),
+          line([120, 110], [100.0004, 110]),
+          // a corner so small that each of its chords is under a micrometre
+          `(gr_curve (pts (xy 100.0004 110) (xy 100.0002 110) (xy 100 109.9998) (xy 100 109.9996)) (stroke (width 0.1) (type default)) (layer "Edge.Cuts"))`,
+          line([100, 109.9996], [100, 100]),
+          line([105, 105], [105, 105]),
+        ].join(" ")
+      );
+      expect(curved.areas).toHaveLength(1);
+      expect(curved.open).toBe(1);
+      // an open curve is one item of the outline
+      expect(
+        outline(
+          `(gr_curve (pts (xy 0 0) (xy 1 0) (xy 2 1) (xy 2 2)) (stroke (width 0.1) (type default)) (layer "Edge.Cuts"))`
+        ).open
+      ).toBe(1);
+    });
+
+    it("reads an open chain of 20,000 lines in well under a second a thousand", () => {
+      const chainOf = Array.from({ length: 20000 }, (_, i) =>
+        line([i * 0.01, (i % 2) * 0.01], [(i + 1) * 0.01, ((i + 1) % 2) * 0.01])
+      ).join(" ");
+      const t0 = performance.now();
+      const read = outline(`${rect(0, 0)} ${chainOf}`);
+      expect(read.areas).toHaveLength(1);
+      expect(read.open).toBe(20000);
+      // the pair by pair comparison this replaces took over a minute here
+      expect(performance.now() - t0).toBeLessThan(10000);
+    });
+  });
 });

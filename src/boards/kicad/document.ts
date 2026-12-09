@@ -248,6 +248,8 @@ interface Segment {
   b: XY;
   /** The arc from a to b: its centre and its direction with Y up. */
   arc?: { c: XY; dir: "cw" | "ccw" };
+  /** The points between a and b of a curve stated as chords: one item of the outline, joined by its two ends. */
+  via?: XY[];
   width: number;
 }
 
@@ -502,32 +504,72 @@ const closedRing = (item: Node, flip: number): BoardPoint[] | undefined => {
   return undefined;
 };
 
-// shortcut: ends up to 1 um apart are one joint (33 nm is the widest gap on the fixture boards);
-// move to KiCad's own joining distance once a board decides it.
-const JOINT = 1;
-const cell = (p: XY, dx = 0, dy = 0): string =>
-  `${Math.round(p[0] / JOINT) + dx},${Math.round(p[1] / JOINT) + dy}`;
-const joined = (p: XY, q: XY): boolean =>
-  Math.abs(p[0] - q[0]) <= JOINT && Math.abs(p[1] - q[1]) <= JOINT;
+// KiCad joins two outline ends up to 10 um apart, measured in a straight line
+// (docs/kicad-pcb-format.md section 3, Outline).
+const JOINT = 10;
+// ends this near are the same point: the reader's own rounding of a placed footprint's lines
+const SAME = 1;
+const gap = (p: XY, q: XY): number => Math.hypot(p[0] - q[0], p[1] - q[1]);
 
-/** Chain segments that meet end to end into closed rings; what closes no ring comes back as it was. */
+/**
+ * Chain segments that meet end to end into closed rings; what closes no ring comes back as it
+ * was. Ends that meet exactly are chained first, and what is left with the full joining distance,
+ * so that a drawing of lines shorter than that distance keeps the shapes its ends state.
+ */
 const chain = (segments: Segment[]): { rings: BoardPoint[][]; open: Segment[] } => {
+  const exact = chainAt(segments, SAME);
+  const rest = chainAt(exact.open, JOINT);
+  return { rings: [...exact.rings, ...rest.rings], open: rest.open };
+};
+
+const chainAt = (
+  segments: Segment[],
+  joint: number
+): { rings: BoardPoint[][]; open: Segment[] } => {
+  const cell = (p: XY, dx = 0, dy = 0): string =>
+    `${Math.floor(p[0] / joint) + dx},${Math.floor(p[1] / joint) + dy}`;
+  const joined = (p: XY, q: XY): boolean => gap(p, q) <= joint + 1e-6;
+  // a line from a point to itself joins nothing
+  const live = segments.map((s) => !!s.arc || !!s.via || gap(s.a, s.b) > 0);
   const at = new Map<string, number[]>();
   segments.forEach((s, i) => {
-    for (const p of [s.a, s.b]) at.set(cell(p), [...(at.get(cell(p)) ?? []), i]);
+    if (!live[i]) return;
+    for (const p of [s.a, s.b]) {
+      const here = at.get(cell(p));
+      if (here) here.push(i);
+      else at.set(cell(p), [i]);
+    }
   });
-  const near = (p: XY): number[] =>
-    [-1, 0, 1].flatMap((dx) => [-1, 0, 1].flatMap((dy) => at.get(cell(p, dx, dy)) ?? []));
+  /** The live segments, other than `self`, with an end at `p`. */
+  const near = (p: XY, self: number): number[] =>
+    [-1, 0, 1]
+      .flatMap((dx) => [-1, 0, 1].flatMap((dy) => at.get(cell(p, dx, dy)) ?? []))
+      .filter(
+        (i) => i !== self && live[i] && (joined(segments[i].a, p) || joined(segments[i].b, p))
+      );
+  // A segment with an end that meets no other is on no ring, and neither is what only it held:
+  // taken out one after another, so a long open chain costs its length once.
+  const loose = segments.flatMap((_, i) => (live[i] ? [i] : []));
+  while (loose.length) {
+    const i = loose.pop()!;
+    if (!live[i]) continue;
+    const ends = [near(segments[i].a, i), near(segments[i].b, i)];
+    if (ends[0].length && ends[1].length) continue;
+    live[i] = false;
+    loose.push(...ends[0], ...ends[1]);
+  }
   const used = new Set<number>();
   const rings: BoardPoint[][] = [];
   for (let first = 0; first < segments.length; first++) {
-    if (used.has(first)) continue;
+    if (!live[first] || used.has(first)) continue;
     const walked = [first];
     const ring: BoardPoint[] = [];
     const start = segments[first].a;
     let here = segments[first].b;
     const push = (s: Segment, forward: boolean): void => {
       const to = forward ? s.b : s.a;
+      for (const q of forward ? (s.via ?? []) : [...(s.via ?? [])].reverse())
+        ring.push([q[0], q[1]]);
       if (!s.arc) ring.push([to[0], to[1]]);
       else {
         const dir = forward ? s.arc.dir : s.arc.dir === "cw" ? "ccw" : "cw";
@@ -536,18 +578,20 @@ const chain = (segments: Segment[]): { rings: BoardPoint[][]; open: Segment[] } 
     };
     push(segments[first], true);
     const seen = new Set<number>([first]);
-    while (!joined(here, start)) {
+    const reach = (i: number, p: XY): number =>
+      Math.min(gap(segments[i].a, p), gap(segments[i].b, p));
+    for (;;) {
       const from = here;
-      const next = near(from).find(
-        (i) =>
-          !seen.has(i) &&
-          !used.has(i) &&
-          (joined(segments[i].a, from) || joined(segments[i].b, from))
-      );
-      if (next === undefined) break;
+      // the nearest end of a segment not yet walked
+      const next = near(from, walked.at(-1)!)
+        .filter((i) => !seen.has(i) && !used.has(i))
+        .sort((x, y) => reach(x, from) - reach(y, from))[0];
+      // back at the start, unless a segment not yet walked is nearer than the start is
+      if (next === undefined || (joined(from, start) && reach(next, from) >= gap(from, start)))
+        break;
       seen.add(next);
       walked.push(next);
-      const forward = joined(segments[next].a, from);
+      const forward = gap(segments[next].a, from) <= gap(segments[next].b, from);
       push(segments[next], forward);
       here = forward ? segments[next].b : segments[next].a;
     }
@@ -760,6 +804,13 @@ export const readKicadDocument = (
         })
       );
     } else if (!segs) leftOut.outlineCurves++;
+    else if (/curve$/.test(item[0] as string) && segs.length > 1)
+      outline.push({
+        a: place(segs[0].a),
+        b: place(segs.at(-1)!.b),
+        via: segs.slice(1).map((s) => place(s.a)),
+        width: segs[0].width,
+      });
     else
       for (const s of segs)
         outline.push({
@@ -1684,6 +1735,7 @@ export const readKicadDocument = (
     ...open.map((s) => ({
       points: [
         [s.a[0], s.a[1]] as BoardPoint,
+        ...(s.via ?? []).map((q): BoardPoint => [q[0], q[1]]),
         (s.arc
           ? [s.b[0], s.b[1], s.arc.c[0], s.arc.c[1], s.arc.dir]
           : [s.b[0], s.b[1]]) as BoardPoint,

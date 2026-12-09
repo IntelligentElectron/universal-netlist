@@ -193,8 +193,22 @@ The exact stamp of each change is to be read off the corpus in the sweep.
   the film's centre and direction.
 - A footprint's outline graphics are placed like its pads (Placement and the two sides). F: one fixture's connector
   footprint draws a slot of two lines and four arcs, which is on the film where the document has it.
-- Two boards have joints whose ends are 1 nm and 33 nm apart (one joint each). The reader joins ends up to 1 µm
-  apart, a reading tolerance, and the film shows one closed outline on both. KiCad's own joining distance: open.
+- KiCad joins two outline ends up to 10 µm apart, measured in a straight line. S: on specimen rectangles with one
+  corner left open, kicad-cli's design rule check reports a closed outline for a gap of 10.0 µm along one axis and
+  of 7 µm along both (9.9 µm), and "not a closed shape" for 10.4 µm and for 8 µm along both (11.3 µm). X: one
+  fixture board's outline misses by 20 µm at one corner and KiCad's report calls it not closed, as the document
+  does. The reader chains the ends that meet within 1 µm first and what is left with the 10 µm distance, taking
+  the nearest end where several are in reach.
+- A Bezier curve on the outline is one item, joined by its two ends; the document states it as chords.
+- KiCad's check calls an outline malformed when it holds a line of 1 µm or less ("segment has null or very small
+  length": S, 1 nm, 0.5 µm and 1 µm are reported, 5 µm is not), a line drawn twice, or a line that ends on the
+  ring from outside. The reader keeps a line from a point to itself apart, as an item that closes no shape, and
+  chains a shorter-than-1 µm line like any other. What KiCad builds from an outline it calls malformed: open.
+- Corpus: before these rules 1,878 boards had 259,143 outline items that close no shape. 59 boards with 1,000 or
+  more items each held 187,266 of them: curves counted a chord at a time, and drawings of very short lines broken
+  by a gap of 1 to 10 µm. With these rules 833 of the boards have a whole outline and 45,365 items are left on
+  1,045 boards: on 692 an end misses every other end by more than 10 µm (KiCad calls such an outline not closed),
+  on 340 the only items left are lines of no length, and on 13 a line is drawn twice or branches off. O
 - The render test (`test/integration/board-render.test.ts`) draws the outline of each of the 14 fixture boards from
   the document and compares it with the film at 25 µm a pixel. 12 films agree with no differing pixel either way,
   among them the board whose outline has five Bezier curves (section 6).
@@ -464,7 +478,7 @@ Every file named `.kicad_pcb` of the corpus was read by the reader and its docum
 
 ## Open questions
 
-0. Polygons with arcs. KiCad's chord count for a curve. KiCad's joining distance for outline ends.
+0. Polygons with arcs. KiCad's chord count for a curve. What KiCad builds from an outline its check calls malformed.
 
 1. A real board with a hole offset on a pad turned inside its footprint (the rule is specimen-only).
 2. A paste ratio stated by a pad or a footprint; the paste opening of a custom pad with a paste margin (one fixture
@@ -477,7 +491,7 @@ Every file named `.kicad_pcb` of the corpus was read by the reader and its docum
 5. Stored zone fill of KiCad 4 and 5 boards, with no film of the era that matches a board.
 6. Text markup, tabs, knockout, characters past ASCII; text boxes, tables, barcodes; leader, radial and centre
    dimensions; dashed and dotted strokes; which source of a text variable wins.
-7. Fills stored as segments (12 corpus boards). The time to join an outline of thousands of open lines (section 9). A line width below zero (4 corpus boards), which the reader
+7. Fills stored as segments (12 corpus boards). A line width below zero (4 corpus boards), which the reader
    states as zero.
 8. Rules: the order of two custom rules for the same class and layer. A class's track width, pair width and gap
    and via sizes in KiCad's own output. Letter case in a class pattern. A KiCad 4 or 5 board with a second net
