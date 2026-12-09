@@ -163,3 +163,5 @@ A dielectric layer states `dielectricType`, `core` or `prepreg`, where its file 
 A component states `pins`: for each pin number the `name` its symbol gives it, its electrical `type` and `noConnect`, where the board file states them.
 
 A rule states the limits of a differential pair: `minDiffPairWidth`, `maxDiffPairWidth`, `minDiffPairGap`, `maxDiffPairGap` and `maxUncoupledLength`, the longest stretch a pair may run apart.
+
+A rule states where a line may narrow: `minNeckWidth`, the least width of the narrow stretch; `maxNeckLength`, the longest such stretch; and `diffPairNeckGap`, the gap of a differential pair along it.

@@ -431,10 +431,48 @@ describe.skipIf(!existsSync(PUBLIC_BRD))("a public Allegro 17.4 board", () => {
     expect((6.69 * 0.0254).toFixed(4)).toBe("0.1699");
   });
 
+  it("decodes the neck values of every physical set as the embedded archive states them", async () => {
+    const boards = [
+      "BeagleBone-Black/ALLEGRO/BeagleBone Black_PCB_RevC_No Logo_210401.brd",
+      "dune-gps-interface-board/gps_interface_boardv49dc_downrev.brd",
+      "OSHW-Jetson-Series/reServer Jetson carrier board/reServer J2032/Layout/reServer J2032_V1.brd",
+      path.relative(
+        path.resolve(import.meta.dirname, "../../../test/fixtures/cadence"),
+        PUBLIC_BRD
+      ),
+    ];
+    const KEYS = ["MIN_NECK_WIDTH", "MAXIMUM_NECK_LENGTH", "DIFFP_NECK_GAP"];
+    const seen = { sets: 0, values: 0, set: 0 };
+    for (const board of boards) {
+      const buf = await readFile(
+        path.resolve(import.meta.dirname, "../../../test/fixtures/cadence", board)
+      );
+      const archive = archiveSection(buf, "PhysicalCSet");
+      for (const set of binarySections(buf).BrdPhysicalCSet) {
+        const stated = archive.find((o) => o.name === set.name)!;
+        seen.sets++;
+        for (const key of KEYS) {
+          // the archive: mils, one value per kind of layer; the board: millimetres, one per layer
+          const mils = [...new Set(stated.attributes[key].value.split(":").map(Number))];
+          const mm = [...new Set(set.attributes[key].value.split(":").map(Number))];
+          expect(mm.length, `${board} ${set.name} ${key}`).toBe(mils.length);
+          for (const v of mm)
+            expect(
+              mils.some((mil) => Math.abs(mil * 0.0254 - v) <= 0.0001),
+              `${board} ${set.name} ${key} ${v}`
+            ).toBe(true);
+          seen.values++;
+          if (mm.some((v) => v > 0)) seen.set++;
+        }
+      }
+    }
+    expect(seen).toEqual({ sets: 18, values: 54, set: 33 });
+  });
+
   it("get_board_rules counts the sections and says what they leave out", async () => {
     expect(await queryConstraints(PUBLIC_BRD)).toEqual({
       sections: [
-        { name: "defaults", count: 3 },
+        { name: "defaults", count: 4 },
         { name: "netClasses", count: 1 },
         { name: "nets", count: 6 },
         { name: "diffPairs", count: 101 },
@@ -451,8 +489,8 @@ describe.skipIf(!existsSync(PUBLIC_BRD))("a public Allegro 17.4 board", () => {
     const defaults = (await queryConstraints(PUBLIC_BRD, "defaults")) as BoardRulesSection;
     expect(defaults).toMatchObject({
       section: "defaults",
-      count: 3,
-      entries: { minTrackWidth: 127, viaPadstacks: ["VIA16D8"] },
+      count: 4,
+      entries: { minTrackWidth: 127, minNeckWidth: 127, viaPadstacks: ["VIA16D8"] },
     });
     const classes = (await queryConstraints(PUBLIC_BRD, "netClasses")) as BoardRulesSection;
     expect(classes.entries).toEqual({
