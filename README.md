@@ -8,18 +8,14 @@ It reads Cadence, Altium, and KiCad design files, and IPC-2581 and ODB++ board d
 
 ## Supported Formats
 
-| Format | Input Files |
-|--------|------------|
-| Cadence (OrCAD / CIS) | `.DSN` schematic |
-| Altium Designer | `.SchDoc` |
-| KiCad | `.kicad_pro` (or root `.kicad_sch`) |
-| Universal Netlist Format | `.netlist.json` |
-| Cadence Allegro | `.brd` board (Allegro 16.0 to 25.1) |
-| IPC-2581 | `.xml` board layout (RevA, RevB, RevC) |
-| Altium Designer | `.PcbDoc` board (binary) |
-| KiCad | `.kicad_pcb` board (KiCad 4 to 10), with the `.kicad_pro` and `.kicad_dru` beside it for its rules |
-| ODB++ | a job, as a folder or as a `.zip`, `.tgz`, `.tar.gz` or `.tar` archive |
-| Universal Board Format | `.board.json` |
+| Format | Schematic | Board |
+|--------|-----------|-------|
+| Cadence | `.DSN` (OrCAD / CIS) | `.brd` (Allegro 16.0 to 25.1) |
+| Altium Designer | `.SchDoc` | `.PcbDoc` |
+| KiCad | `.kicad_pro` (or root `.kicad_sch`) | `.kicad_pcb` (KiCad 4 to 10), with the `.kicad_pro` and `.kicad_dru` beside it for its rules |
+| IPC-2581 | | `.xml` (RevA, RevB, RevC) |
+| ODB++ | | a job, as a folder or as a `.zip`, `.tgz`, `.tar.gz` or `.tar` archive |
+| Universal Netlist | `.netlist.json` | `.board.json` |
 
 ## Install
 
