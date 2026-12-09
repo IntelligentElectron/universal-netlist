@@ -348,7 +348,9 @@ const documentOfIpc2581 = (bytes: Uint8Array, filePath: string): LoadedDocument 
 /** What is read of a KiCad board so far, and what this board holds that the document does not state. */
 export const kicadNote = (leftOut: KicadLeftOut): string => {
   const parts = [
-    leftOut.graphics && plural(leftOut.graphics, "polygon", "polygons") + " drawn with arcs",
+    leftOut.graphics &&
+      plural(leftOut.graphics, "arc, curve or polygon", "arcs, curves or polygons") +
+        " with a point missing",
     leftOut.dashedLines &&
       plural(leftOut.dashedLines, "dashed or dotted line", "dashed or dotted lines") +
         ", stated as solid",
@@ -368,7 +370,7 @@ export const kicadNote = (leftOut: KicadLeftOut): string => {
       plural(leftOut.outlineCurves, "curve", "curves") + " of the board outline",
     leftOut.customPads &&
       plural(leftOut.customPads, "part of a custom pad", "parts of custom pads") +
-        " drawn as an arc, a curve or an unfilled shape",
+        " drawn as an unfilled shape of no line width, or with a point missing",
     leftOut.maskOpenings &&
       plural(
         leftOut.maskOpenings,

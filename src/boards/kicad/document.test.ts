@@ -242,7 +242,8 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
   const drawn = (items: string, project?: string) => {
     const doc = readKicadDocument(
       `(kicad_pcb (version 20240108) (layers (0 "F.Cu" signal) (31 "B.Cu" signal)
-        (37 "F.SilkS" user "F.Silkscreen") (40 "Dwgs.User" user "User.Drawings"))
+        (35 "F.Paste" user) (37 "F.SilkS" user "F.Silkscreen") (39 "F.Mask" user)
+        (40 "Dwgs.User" user "User.Drawings"))
         (title_block (rev "B2")) (net 1 "A") ${items})`,
       "d.kicad_pcb",
       project
@@ -276,6 +277,104 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
         ],
       },
     ]);
+  });
+
+  it("states a polygon drawn with arcs, and the parts of a custom pad drawn as lines", () => {
+    const { board, leftOut } = drawn(`
+      (gr_poly (pts (xy 5 30) (arc (start 10 30) (mid 12 32) (end 10 34)) (xy 5 34))
+        (stroke (width 0) (type solid)) (fill yes) (layer "F.SilkS"))
+      (footprint "p" (layer "F.Cu") (at 0 0)
+        (pad "1" smd custom (at 0 0) (size 0.6 0.6) (layers "F.Cu")
+          (options (clearance outline) (anchor circle))
+          (primitives
+            (gr_arc (start 2 0) (mid 1.414 1.414) (end 0 2) (width 0.3))
+            (gr_circle (center -3 2) (end -2.2 2) (width 0.2) (fill no))
+            (gr_rect (start 3 1) (end 5 2.5) (width 0.15) (fill no))
+            (gr_curve (pts (xy 0 -1) (xy 1 -3) (xy 2 -1) (xy 3 -3)) (width 0.25))
+            (gr_rect (start 1 3) (end 2 3.6) (width 0) (fill no)))))`);
+    // the arc's end carries its centre; the page's clockwise arc is clockwise with Y up too
+    expect((board.drawings!["F.Silkscreen"] as { points: unknown[] }[])[0].points).toEqual([
+      [5000, -30000],
+      [10000, -30000],
+      [10000, -34000, 10000, -32000, "cw"],
+      [5000, -34000],
+    ]);
+    const figures = Object.values(board.padstacks!).map(
+      (p) => (p.pads as Record<string, { shape: string }>)["F.Cu"]
+    );
+    // the anchor, the arc as a band, the ring as two bands, four sides, 32 chords
+    expect(figures.map((f) => f?.shape)).toEqual([
+      "circle",
+      ...Array(3).fill("polygon"),
+      ...Array(36).fill("oval"),
+    ]);
+    // the band of the arc: 0.3 mm wide about a radius of 2 mm, round at both ends
+    const band = (figures[1] as unknown as { points: (number | string)[][] }).points;
+    expect(
+      band.map((q) => [Math.round(q[0] as number) || 0, Math.round(q[1] as number) || 0, q[4]])
+    ).toEqual([
+      [2150, 0, undefined],
+      [0, -2150, "cw"],
+      [0, -1850, "cw"],
+      [1850, 0, "ccw"],
+      [2150, 0, "cw"],
+    ]);
+    // the unfilled rectangle of no width is counted
+    expect(leftOut.customPads).toBe(1);
+    expect(leftOut.graphics).toBe(0);
+  });
+
+  it("opens the mask and the paste of a trapezoid and of a rectangle with cut corners", () => {
+    const pad = (shape: string, more: string) =>
+      drawn(`(footprint "p" (layer "F.Cu") (at 0 0)
+        (pad "1" smd ${shape} (at 0 0) (size 3 2) (layers "F.Cu" "F.Mask" "F.Paste") ${more}))`);
+    const figures = (doc: ReturnType<typeof drawn>) =>
+      Object.values(doc.board.padstacks!)[0].pads as Record<
+        string,
+        { points: (number | string)[][] }
+      >;
+    // the mask opening is the outline 0.1 mm out, each corner an arc about the pad's corner
+    const wide = pad("trapezoid", "(rect_delta 0 0.6) (solder_mask_margin 0.1)");
+    const mask = figures(wide)["F.Mask"].points;
+    expect(mask).toHaveLength(8);
+    expect(mask.filter((q) => q.length === 5).map((q) => [q[2], q[3]])).toEqual(
+      expect.arrayContaining([
+        [-1200, 1000],
+        [1200, 1000],
+        [1800, -1000],
+        [-1800, -1000],
+      ])
+    );
+    expect(Math.max(...mask.map((q) => q[1] as number))).toBe(1100);
+    // the paste opening is the outline moved in by margin plus ratio times the width, on every
+    // side: 0.3 mm here. On the film it is 1.186 mm from the centre to a slanted side.
+    const small = pad("trapezoid", "(rect_delta 0 0.6) (solder_paste_margin_ratio -0.1)");
+    const paste = figures(small)["F.Paste"].points;
+    expect(paste.map((q) => [Math.round(q[0] as number), q[1]]).sort()).toEqual(
+      [
+        [977, 700],
+        [-977, 700],
+        [1397, -700],
+        [-1397, -700],
+      ].sort()
+    );
+    // a rectangle with cut corners is drawn again at the paste's size, the cut by the same ratio
+    const cut = pad(
+      "roundrect",
+      "(roundrect_rratio 0) (chamfer_ratio 0.2) (chamfer top_left) (solder_paste_margin -0.05)"
+    );
+    expect(figures(cut)["F.Paste"].points).toEqual(
+      expect.arrayContaining([
+        [-1450, 570],
+        [-1070, 950],
+        [1450, 950],
+      ])
+    );
+    for (const doc of [wide, small, cut]) expect(doc.leftOut.maskOpenings).toBe(0);
+    // an opening that leaves nothing of the pad is counted
+    expect(
+      pad("trapezoid", "(rect_delta 0 0.6) (solder_mask_margin -1.2)").leftOut.maskOpenings
+    ).toBe(1);
   });
 
   it("states a text with the lines that draw it, a variable by its value", () => {

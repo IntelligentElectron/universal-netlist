@@ -32,7 +32,7 @@ type Node = SExpr[];
 
 /** What a board holds that the document does not state, as counts. */
 export interface KicadLeftOut {
-  /** Curves and polygons with arcs on the outline layer. */
+  /** Curves and polygons of the outline layer with a point missing. */
   outlineCurves: number;
   /** Lines and arcs of the outline layer that close no ring, stated as lines. */
   openOutlines: number;
@@ -44,9 +44,9 @@ export interface KicadLeftOut {
   fills: number;
   /** Zones whose fill is stored as segments. */
   fillSegments: number;
-  /** Primitives of custom pads that are arcs, curves, rings or polygons with arcs. */
+  /** Primitives of custom pads that are unfilled shapes of no line width, or have a point missing. */
   customPads: number;
-  /** Mask and paste openings of polygon pads with a margin. */
+  /** Mask and paste openings that leave nothing of a polygon pad's side, and paste openings of custom pads with a margin. */
   maskOpenings: number;
   /** Pads on a net that have no number, so they state no pin. */
   unnamedPins: number;
@@ -463,14 +463,70 @@ const figuresOf = (item: Node, flip: number): Drawn[] | undefined => {
   // an older polygon states no fill and is filled
   const filled =
     word === undefined ? (item[0] as string).endsWith("poly") : word === "solid" || word === "yes";
-  const closed: BoardPoint[] = ring.some((p) => p.length === 5) ? ring : [...ring, ring[0]];
+  const [first, last] = [ring[0], ring[ring.length - 1]];
+  const closed: BoardPoint[] =
+    first[0] === last[0] && first[1] === last[1] ? ring : [...ring, [first[0], first[1]]];
   return [
     ...(filled ? [{ points: ring }] : []),
     ...(width > 0 || !filled ? [{ points: closed, width }] : []),
   ];
 };
 
-/** A closed graphic item (rectangle, circle, polygon without arcs) as a ring. */
+/**
+ * The corners of a polygon in the order written, `at` placing each. An arc among them (`start`,
+ * `mid`, `end`) is its start and then its end with the centre and the direction with Y up.
+ */
+const ringOf = (
+  pts: Node | undefined,
+  at: (node: Node | undefined) => XY | undefined
+): BoardPoint[] | undefined => {
+  const ring: BoardPoint[] = [];
+  const corner = (p: XY): void => {
+    const last = ring.at(-1);
+    if (!last || last[0] !== p[0] || last[1] !== p[1]) ring.push([p[0], p[1]]);
+  };
+  for (const node of (pts ?? []).filter(isList)) {
+    if (node[0] === "xy") {
+      const p = at(node);
+      if (p) corner(p);
+    } else if (node[0] === "arc") {
+      const [a, m, b] = ["start", "mid", "end"].map((tag) => at(childByTag(node, tag)));
+      if (!a || !m || !b) return undefined;
+      corner(a);
+      const c = circumcentre(a, m, b);
+      const cross = (m[0] - a[0]) * (b[1] - a[1]) - (m[1] - a[1]) * (b[0] - a[0]);
+      if (c) ring.push([b[0], b[1], c[0], c[1], cross < 0 ? "cw" : "ccw"]);
+      else corner(b);
+    }
+  }
+  return ring.length >= 3 || (ring.length === 2 && ring.some((p) => p.length === 5))
+    ? ring
+    : undefined;
+};
+
+/**
+ * A line of some width along an arc, round at both ends, as a ring: the outer arc, the end's
+ * half circle, the inner arc back and the start's half circle.
+ */
+const arcBand = (a: XY, b: XY, c: XY, dir: "cw" | "ccw", width: number): BoardPoint[] => {
+  const r = Math.hypot(a[0] - c[0], a[1] - c[1]);
+  const back = dir === "cw" ? "ccw" : "cw";
+  const on = (p: XY, radius: number): XY => [
+    clean(c[0] + ((p[0] - c[0]) * radius) / r),
+    clean(c[1] + ((p[1] - c[1]) * radius) / r),
+  ];
+  const [outer, inner] = [r + width / 2, Math.max(r - width / 2, 0)];
+  const [ao, bo, bi, ai] = [on(a, outer), on(b, outer), on(b, inner), on(a, inner)];
+  return [
+    [ao[0], ao[1]],
+    [bo[0], bo[1], c[0], c[1], dir],
+    [bi[0], bi[1], b[0], b[1], dir],
+    ...(inner > 0 ? [[ai[0], ai[1], c[0], c[1], back] as BoardPoint] : []),
+    [ao[0], ao[1], a[0], a[1], dir],
+  ];
+};
+
+/** A closed graphic item (rectangle, circle, polygon) as a ring. */
 const closedRing = (item: Node, flip: number): BoardPoint[] | undefined => {
   const kind = (item[0] as string).replace(/^(gr|fp)_/, "");
   const start = xy(childByTag(item, "start"), flip);
@@ -493,13 +549,7 @@ const closedRing = (item: Node, flip: number): BoardPoint[] | undefined => {
     ];
   }
   if (kind === "poly") {
-    const pts = childByTag(item, "pts");
-    if (!pts || childrenByTag(pts, "arc").length) return undefined;
-    const ring = childrenByTag(pts, "xy").flatMap((p) => {
-      const q = xy(p, flip);
-      return q ? [[q[0], q[1]] as BoardPoint] : [];
-    });
-    return ring.length >= 3 ? ring : undefined;
+    return ringOf(childByTag(item, "pts"), (p) => xy(p, flip));
   }
   return undefined;
 };
@@ -665,6 +715,87 @@ const trapezoidRing = (w: number, h: number, delta: Node, flip: number): BoardPo
     [-w / 2 + dx, h / 2 - dy],
   ];
   return page.map(([x, y]): BoardPoint => [um(x), um(flip * y)]);
+};
+
+/**
+ * A convex ring with its outline moved out by `m` micrometres (in for a negative `m`). Moved out,
+ * a corner is an arc about the corner; moved in, two sides meet where their lines cross.
+ * Undefined where the moved outline is not the same sides in the same order.
+ */
+const offsetRing = (ring: BoardPoint[], m: number): BoardPoint[] | undefined => {
+  if (m === 0) return ring;
+  const round = m > 0;
+  const area = ring.reduce((sum, p, i) => {
+    const q = ring[(i + 1) % ring.length];
+    return sum + p[0] * q[1] - q[0] * p[1];
+  }, 0);
+  // a ring of corners alone may come the other way round
+  if (area < 0) {
+    if (ring.some((p) => p.length === 5)) return undefined;
+    ring = [...ring].reverse();
+  }
+  interface Side {
+    a: XY;
+    b: XY;
+    /** The corner the side leaves from, and for an arc its centre. */
+    from: XY;
+    c?: XY;
+  }
+  const sides: Side[] = [];
+  for (const [i, p] of ring.entries()) {
+    const q = ring[(i + 1) % ring.length];
+    const [a, b]: XY[] = [
+      [p[0], p[1]],
+      [q[0], q[1]],
+    ];
+    if (a[0] === b[0] && a[1] === b[1]) continue;
+    if (q.length === 5) {
+      const c: XY = [q[2], q[3]];
+      const r = Math.hypot(a[0] - c[0], a[1] - c[1]);
+      if (q[4] !== "ccw" || !(r + m > 0)) return undefined;
+      const on = (v: XY): XY => [
+        c[0] + ((v[0] - c[0]) * (r + m)) / r,
+        c[1] + ((v[1] - c[1]) * (r + m)) / r,
+      ];
+      sides.push({ a: on(a), b: on(b), from: a, c });
+    } else {
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      // the outward normal of a counterclockwise ring is to the right of the way round
+      const n: XY = [((b[1] - a[1]) / length) * m, (-(b[0] - a[0]) / length) * m];
+      sides.push({ a: [a[0] + n[0], a[1] + n[1]], b: [b[0] + n[0], b[1] + n[1]], from: a });
+    }
+  }
+  if (sides.length < 3) return undefined;
+  const apart = (p: XY, q: XY): boolean => Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-3;
+  if (!round)
+    for (const [i, side] of sides.entries()) {
+      const before = sides[(i + sides.length - 1) % sides.length];
+      if (!apart(before.b, side.a)) continue;
+      // two straight sides meet where their lines cross
+      if (before.c || side.c) return undefined;
+      const d1: XY = [before.b[0] - before.a[0], before.b[1] - before.a[1]];
+      const d2: XY = [side.b[0] - side.a[0], side.b[1] - side.a[1]];
+      const det = d1[0] * d2[1] - d1[1] * d2[0];
+      if (!det) return undefined;
+      const t = ((side.a[0] - before.a[0]) * d2[1] - (side.a[1] - before.a[1]) * d2[0]) / det;
+      const cross: XY = [before.a[0] + t * d1[0], before.a[1] + t * d1[1]];
+      // a side the move leaves nothing of
+      if ((cross[0] - before.a[0]) * d1[0] + (cross[1] - before.a[1]) * d1[1] <= 0)
+        return undefined;
+      if ((side.b[0] - cross[0]) * d2[0] + (side.b[1] - cross[1]) * d2[1] <= 0) return undefined;
+      before.b = cross;
+      side.a = cross;
+    }
+  const out: BoardPoint[] = [];
+  const point = (v: XY): [number, number] => [clean(v[0]), clean(v[1])];
+  for (const [i, side] of sides.entries()) {
+    const before = sides[(i + sides.length - 1) % sides.length];
+    if (round && apart(before.b, side.a)) out.push([...point(side.a), ...point(side.from), "ccw"]);
+    out.push(side.c ? [...point(side.b), ...point(side.c), "ccw"] : point(side.b));
+  }
+  // the ring starts on a point a straight side ends at
+  const first = out.findIndex((q) => q.length === 2);
+  return first < 0 ? undefined : [...out.slice(first), ...out.slice(0, first)];
 };
 
 /** A pad figure of the given size (mm), or undefined when a side is not positive. */
@@ -1153,17 +1284,17 @@ export const readKicadDocument = (
         shape === "roundrect"
           ? (num(childByTag(pad, "roundrect_rratio")) ?? 0.25) * Math.min(w, h)
           : 0;
-      let polygon: BoardPoint[] | undefined;
       const delta = childByTag(pad, "rect_delta");
       const chamfered = (childByTag(pad, "chamfer") ?? []).slice(1) as string[];
-      if (shape === "trapezoid" && delta) {
+      /** The pad's polygon at a size: a trapezoid, or a rectangle with corners cut. */
+      const ringAt = (w: number, h: number, radius: number): BoardPoint[] | undefined => {
         // rect_delta (dy dx): the left and right sides grow and shrink by dy, the top and bottom by dx
-        polygon = trapezoidRing(w, h, delta, flip);
-      } else if (chamfered.length && (shape === "roundrect" || shape === "rect")) {
+        if (shape === "trapezoid" && delta) return trapezoidRing(w, h, delta, flip);
+        if (!(chamfered.length && (shape === "roundrect" || shape === "rect"))) return undefined;
         // corners cut by the chamfer, the others rounded by the radius: around the pad counterclockwise, Y up
         const c = (num(childByTag(pad, "chamfer_ratio")) ?? 0) * Math.min(w, h);
         const [X, Y] = [w / 2, h / 2];
-        polygon = [];
+        const polygon: BoardPoint[] = [];
         for (const [lx, ly] of [
           [1, -1],
           [1, 1],
@@ -1189,7 +1320,9 @@ export const readKicadDocument = (
               [um(exit[0]), um(exit[1]), um(lx * (X - radius)), um(ly * (Y - radius)), "ccw"]
             );
         }
-      }
+        return polygon;
+      };
+      const polygon = ringAt(w, h, radius);
       const anchor =
         shape === "custom"
           ? (str(childByTag(childByTag(pad, "options"), "anchor")) ?? "circle")
@@ -1286,11 +1419,27 @@ export const readKicadDocument = (
                 : (radius / Math.min(w, h)) * Math.min(w + 2 * grow[0], h + 2 * grow[1]);
         }
         // a pad on any other layer (silkscreen, adhesive, a user layer) is drawn there as it is
+        let ring = polygon;
         if (polygon && (grow[0] || grow[1])) {
-          leftOut.maskOpenings++;
-          continue;
+          // a mask opening is the outline moved by the margin; a paste opening is a trapezoid's
+          // outline moved by the width's amount, and a cut rectangle drawn again at the new size
+          ring = canonical.endsWith(".Mask")
+            ? offsetRing(polygon, um(grow[0]))
+            : !(w + 2 * grow[0] > 0 && h + 2 * grow[1] > 0)
+              ? undefined
+              : shape === "trapezoid"
+                ? offsetRing(polygon, um(grow[0]))
+                : ringAt(
+                    w + 2 * grow[0],
+                    h + 2 * grow[1],
+                    (radius / Math.min(w, h)) * Math.min(w + 2 * grow[0], h + 2 * grow[1])
+                  );
+          if (!ring) {
+            leftOut.maskOpenings++;
+            continue;
+          }
         }
-        const f = figure(kind, w + 2 * grow[0], h + 2 * grow[1], r, polygon, figureAt);
+        const f = figure(kind, w + 2 * grow[0], h + 2 * grow[1], r, ring, figureAt);
         if (f) stack.pads[layerName(canonical)] = f;
       }
 
@@ -1354,18 +1503,37 @@ export const readKicadDocument = (
               ...(angle ? { rotation: angle } : {}),
             };
           }, width);
-        const filledPolygon = (ring: [number, number][], width: number): void => {
-          add(
-            (g) =>
-              g < 0
-                ? undefined
-                : { shape: "polygon", points: ring.map(([x, y]): BoardPoint => [um(x), um(y)]) },
-            Math.min(
-              Math.max(...ring.map((q) => q[0])) - Math.min(...ring.map((q) => q[0])),
-              Math.max(...ring.map((q) => q[1])) - Math.min(...ring.map((q) => q[1]))
-            ) + width
-          );
-          ring.forEach((a, i) => stroke(a, ring[(i + 1) % ring.length], width));
+        // a stroke along an arc, in micrometres
+        const arcStroke = (a: XY, b: XY, c: XY, dir: "cw" | "ccw", width: number): void =>
+          // an arc of no radius is a point
+          a[0] === c[0] && a[1] === c[1]
+            ? stroke([a[0] / 1000, a[1] / 1000], [a[0] / 1000, a[1] / 1000], width)
+            : add((g) => {
+                const t = um(width + 2 * g);
+                return t > 0 ? { shape: "polygon", points: arcBand(a, b, c, dir, t) } : undefined;
+              }, width);
+        const inUm = (q: [number, number] | undefined): XY | undefined =>
+          q ? [um(q[0]), um(q[1])] : undefined;
+        // the edges of a ring in micrometres, each a stroke
+        const edges = (ring: BoardPoint[], width: number): void =>
+          ring.forEach((a, i) => {
+            const b = ring[(i + 1) % ring.length];
+            if (b.length === 5) arcStroke([a[0], a[1]], [b[0], b[1]], [b[2], b[3]], b[4], width);
+            else if (i + 1 < ring.length || a[0] !== b[0] || a[1] !== b[1])
+              stroke([a[0] / 1000, a[1] / 1000], [b[0] / 1000, b[1] / 1000], width);
+          });
+        const polygon = (ring: BoardPoint[], width: number, filled: boolean): void => {
+          if (filled)
+            add(
+              (g) => (g < 0 ? undefined : { shape: "polygon", points: ring }),
+              Math.min(
+                Math.max(...ring.map((q) => q[0])) - Math.min(...ring.map((q) => q[0])),
+                Math.max(...ring.map((q) => q[1])) - Math.min(...ring.map((q) => q[1]))
+              ) /
+                1000 +
+                width
+            );
+          edges(ring, width);
         };
         for (const prim of (childByTag(pad, "primitives") ?? []).filter(isList)) {
           const kind = prim[0] as string;
@@ -1376,28 +1544,30 @@ export const readKicadDocument = (
           const fill = str(childByTag(prim, "fill"));
           const filled = fill === undefined ? true : fill === "yes" || fill === "solid";
           const [a, b] = [local(childByTag(prim, "start")), local(childByTag(prim, "end"))];
-          if (kind === "gr_poly") {
-            const pts = childByTag(prim, "pts");
-            const ring = childrenByTag(pts, "xy").flatMap((q) => (local(q) ? [local(q)!] : []));
-            if (childrenByTag(pts, "arc").length || ring.length < 3 || !filled)
-              leftOut.customPads++;
-            else filledPolygon(ring, width);
+          // an unfilled shape of no width is on the film as a line 0.1 mm wide: whether that is
+          // the pad's copper or the plot's pen is open (docs/kicad-pcb-format.md section 4)
+          if (!filled && !(width > 0) && /^gr_(poly|rect|circle)$/.test(kind)) leftOut.customPads++;
+          else if (kind === "gr_poly") {
+            const ring = ringOf(childByTag(prim, "pts"), (q) => inUm(local(q)));
+            if (!ring) leftOut.customPads++;
+            else polygon(ring, width, filled);
           } else if (kind === "gr_line" && a && b) stroke(a, b, width);
-          else if (kind === "gr_rect" && a && b && filled)
-            filledPolygon(
+          else if (kind === "gr_rect" && a && b)
+            polygon(
               [
-                [a[0], a[1]],
-                [b[0], a[1]],
-                [b[0], b[1]],
-                [a[0], b[1]],
+                [um(a[0]), um(a[1])],
+                [um(b[0]), um(a[1])],
+                [um(b[0]), um(b[1])],
+                [um(a[0]), um(b[1])],
               ],
-              width
+              width,
+              filled
             );
-          else if (kind === "gr_circle" && filled && b) {
-            const c = local(childByTag(prim, "center"));
-            if (!c) leftOut.customPads++;
-            else {
-              const d = 2 * Math.hypot(b[0] - c[0], b[1] - c[1]) + width;
+          else if (kind === "gr_circle" && b && local(childByTag(prim, "center"))) {
+            const c = local(childByTag(prim, "center"))!;
+            const r = Math.hypot(b[0] - c[0], b[1] - c[1]);
+            const d = 2 * r + width;
+            if (filled)
               add(
                 (g) =>
                   d + 2 * g > 0
@@ -1405,8 +1575,25 @@ export const readKicadDocument = (
                     : undefined,
                 d
               );
+            else {
+              // a ring: two half circles
+              const [east, west, centre] = [
+                inUm([c[0] + r, c[1]])!,
+                inUm([c[0] - r, c[1]])!,
+                inUm(c)!,
+              ];
+              arcStroke(east, west, centre, "ccw", width);
+              arcStroke(west, east, centre, "ccw", width);
             }
-          } else leftOut.customPads++; // an arc, a curve, a ring or a rectangle left open
+          } else if (kind === "gr_arc" || kind === "gr_curve") {
+            const segs = segmentsOf(prim, flip);
+            if (!segs || segs === "closed") leftOut.customPads++;
+            else
+              for (const sg of segs)
+                if (sg.arc) arcStroke(sg.a, sg.b, sg.arc.c, sg.arc.dir, width);
+                else
+                  stroke([sg.a[0] / 1000, sg.a[1] / 1000], [sg.b[0] / 1000, sg.b[1] / 1000], width);
+          } else leftOut.customPads++;
         }
       }
       const round =

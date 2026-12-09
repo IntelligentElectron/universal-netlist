@@ -268,6 +268,8 @@ describe("discoverDesigns", () => {
 
     it("should ignore ._* sidecars of KiCad project files", async () => {
       await writeFile(join(testDir, "proj.kicad_pro"), "{}");
+      // a project is a design when it has a schematic
+      await writeFile(join(testDir, "proj.kicad_sch"), "(kicad_sch)");
       await writeFile(join(testDir, "._proj.kicad_pro"), Buffer.from([0x00, 0x05, 0x16, 0x07]));
 
       const designs = await discoverDesigns(testDir);
