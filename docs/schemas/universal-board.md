@@ -125,6 +125,7 @@ Reference designator to a placement.
 | `layer` | The copper layer the component is mounted on. |
 | `x`, `y`, `rotation` | Where the footprint's origin sits and how it is turned. |
 | `properties` | Optional. The names and values the designer gave the component (value, part number, height). |
+| `pins` | Optional. Pin number to what the board says of the pin: `name`, the name its symbol gives it; `type`, its electrical type, one of the pin types of the Universal Netlist; `noConnect: true` where the schematic marks the pin as left unconnected on purpose. Each is present only where the board states it. |
 
 **Top and bottom.** A footprint is described as it looks from above when mounted on the
 top of the board. For a component on the bottom copper layer, the footprint is mirrored

@@ -1,7 +1,8 @@
 /**
- * A KiCad board (`.kicad_pcb`) as a Universal Board document: its layers, its stackup and its
- * outline. docs/kicad-pcb-format.md states each rule here with its evidence. Components, nets,
- * copper, drawings and rules are not read yet.
+ * A KiCad board (`.kicad_pcb`) as a Universal Board document: its layers, its stackup, its
+ * outline, its components with their pins, its nets, footprints and padstacks.
+ * docs/kicad-pcb-format.md states each rule here with its evidence. Tracks, vias, zones,
+ * drawings and rules are not read yet.
  */
 import {
   childByTag,
@@ -10,10 +11,19 @@ import {
   parseSexpr,
   type SExpr,
 } from "../../parsers/kicad/sexpr.js";
-import { uniqueName } from "../naming.js";
+import { kicadPinName, kicadPinType } from "../../parsers/kicad/netlist-parser.js";
+import { componentName, footprintName, unnamedPadstackName, uniqueName } from "../naming.js";
 import { ringArea } from "../measure.js";
 import { clean, placer } from "../placement.js";
-import type { BoardDrawings, BoardLayer, BoardPoint, UniversalBoard } from "../universal-board.js";
+import type {
+  BoardDrawings,
+  BoardFootprint,
+  BoardLayer,
+  BoardPad,
+  BoardPadstack,
+  BoardPoint,
+  UniversalBoard,
+} from "../universal-board.js";
 
 type Node = SExpr[];
 
@@ -23,9 +33,16 @@ export interface KicadLeftOut {
   outlineCurves: number;
   /** Lines and arcs of the outline layer that close no ring, stated as lines. */
   openOutlines: number;
-  /** Footprints, tracks, vias and zones: not read yet. */
-  footprints: number;
+  /** Tracks, vias and zones: not read yet. */
   copper: number;
+  /** Primitives of custom pads that are arcs, curves, rings or polygons with arcs. */
+  customPads: number;
+  /** Mask and paste openings of polygon pads with a margin. */
+  maskOpenings: number;
+  /** Pads on a net that have no number, so they state no pin. */
+  unnamedPins: number;
+  /** Pads with a figure of their own on each layer, stated by their first figure. */
+  padstackPads: number;
 }
 
 export interface KicadDocument {
@@ -68,6 +85,7 @@ interface KicadLayers {
   /** The document's name of a layer the file names (its canonical name or the designer's). */
   nameOf: Map<string, string>;
   copper: string[]; // canonical names, top to bottom
+  canonical: string[];
 }
 
 const layerType = (canonical: string): BoardLayer["type"] => {
@@ -161,7 +179,7 @@ const readLayers = (root: Node): KicadLayers => {
       placed.add(canonical);
       layers.push(entry(canonical));
     }
-  return { layers, nameOf, copper: ordered };
+  return { layers, nameOf, copper: ordered, canonical: rows.map((r) => r.canonical) };
 };
 
 // ---------------------------------------------------------------------------------------
@@ -358,6 +376,53 @@ const inside = (p: BoardPoint, ring: readonly XY[]): boolean => {
 };
 
 // ---------------------------------------------------------------------------------------
+// Pads and padstacks
+// ---------------------------------------------------------------------------------------
+
+interface Margins {
+  mask: number;
+  paste: number;
+  pasteRatio: number;
+}
+
+const expandLayers = (names: string[], all: KicadLayers): string[] => {
+  const out: string[] = [];
+  for (const n of names) {
+    if (n.startsWith("*.")) out.push(...all.canonical.filter((c) => c.endsWith(n.slice(1))));
+    else if (n.startsWith("F&B.")) out.push(`F.${n.slice(4)}`, `B.${n.slice(4)}`);
+    else out.push(n);
+  }
+  return [...new Set(out)].filter((c) => all.nameOf.has(c));
+};
+
+/** A pad figure of the given size (mm), or undefined when a side is not positive. */
+const figure = (
+  shape: string,
+  w: number,
+  h: number,
+  radius: number,
+  polygon: BoardPoint[] | undefined,
+  at: { x?: number; y?: number }
+): BoardPad | undefined => {
+  if (polygon) return { shape: "polygon", points: polygon, ...at };
+  if (!(w > 0 && h > 0)) return undefined;
+  if (shape === "circle") return { shape: "circle", width: um(w), ...at };
+  if (shape === "oval")
+    return w === h
+      ? { shape: "circle", width: um(w), ...at }
+      : { shape: "oval", width: um(w), height: um(h), ...at };
+  if (shape === "roundrect" && radius > 0)
+    return {
+      shape: "roundrect",
+      width: um(w),
+      height: um(h),
+      radius: um(Math.min(radius, w / 2, h / 2)),
+      ...at,
+    };
+  return { shape: "rectangle", width: um(w), height: um(h), ...at };
+};
+
+// ---------------------------------------------------------------------------------------
 // The document
 // ---------------------------------------------------------------------------------------
 
@@ -374,7 +439,56 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
     return `'${name}' could not be read as a KiCad board: it is cut short or damaged. Open it in KiCad and save it again, or get a fresh copy of the file.`;
   }
   const all = readLayers(root);
-  const leftOut: KicadLeftOut = { outlineCurves: 0, openOutlines: 0, footprints: 0, copper: 0 };
+  const docName = (canonical: string): string => all.nameOf.get(canonical) ?? canonical;
+  const topCopper = all.copper[0];
+  const bottomCopper = all.copper.at(-1);
+  const leftOut: KicadLeftOut = {
+    outlineCurves: 0,
+    openOutlines: 0,
+    copper: 0,
+    customPads: 0,
+    maskOpenings: 0,
+    unnamedPins: 0,
+    padstackPads: 0,
+  };
+
+  const setup = childByTag(root, "setup");
+  const board: Margins = {
+    mask: num(childByTag(setup, "pad_to_mask_clearance")) ?? 0,
+    paste: num(childByTag(setup, "pad_to_paste_clearance")) ?? 0,
+    pasteRatio: num(childByTag(setup, "pad_to_paste_clearance_ratio")) ?? 0,
+  };
+
+  // nets: the older syntax numbers them in a table, the newer names them where they are used
+  const netTable = new Map<string, string>();
+  for (const n of childrenByTag(root, "net"))
+    if (n.length > 2) netTable.set(str(n, 1)!, str(n, 2)!);
+  const netOf = (node: Node | undefined): string | undefined => {
+    if (!node) return undefined;
+    if (node.length > 2) return str(node, 2) || undefined;
+    const only = str(node, 1) ?? "";
+    return (netTable.size ? netTable.get(only) : only) || undefined;
+  };
+  const nets: UniversalBoard["nets"] = {};
+  for (const netName of netTable.values()) if (netName) nets[netName] = {};
+
+  const padstacks: Record<string, BoardPadstack> = {};
+  const padstackNames = new Map<string, string>();
+  const padstackName = (stack: BoardPadstack): string => {
+    const k = JSON.stringify(stack);
+    let n = padstackNames.get(k);
+    if (!n) {
+      n = unnamedPadstackName(padstackNames.size + 1);
+      padstackNames.set(k, n);
+      padstacks[n] = stack;
+    }
+    return n;
+  };
+
+  const footprints: Record<string, BoardFootprint> = {};
+  const footprintByContent = new Map<string, string>();
+  const footprintNames = new Set<string>();
+  const components: UniversalBoard["components"] = {};
   const outline: Segment[] = [];
   const outlineRings: BoardPoint[][] = [];
 
@@ -407,27 +521,371 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
 
   for (const item of root.filter(onEdge)) outlineItem(item, -1, (p) => p, false);
 
-  const bottomCopper = all.copper.at(-1);
-  for (const fp of [...childrenByTag(root, "footprint"), ...childrenByTag(root, "module")]) {
-    leftOut.footprints++;
+  const footprintNodes = [...childrenByTag(root, "footprint"), ...childrenByTag(root, "module")];
+  // Two forms of a pad's `pinfunction` are in files: the symbol's pin name, and that name with
+  // `_<pad number>` after it. A board where every pad has the second form is read as that form.
+  const functions = footprintNodes.flatMap((fp) =>
+    childrenByTag(fp, "pad").flatMap((pad) => {
+      const written = str(childByTag(pad, "pinfunction"));
+      return written ? [written.endsWith(`_${str(pad, 1) ?? ""}`)] : [];
+    })
+  );
+  const numbered = functions.length > 0 && functions.every(Boolean);
+
+  let unnamedComponents = 0;
+  let unnamedFootprints = 0;
+  for (const fp of footprintNodes) {
     const at = childByTag(fp, "at");
-    const bottom = all.copper.length > 1 && str(childByTag(fp, "layer")) === bottomCopper;
+    const fx = um(num(at, 1) ?? 0);
+    const fy = um(-(num(at, 2) ?? 0));
+    const rot = num(at, 3) ?? 0;
+    const side = str(childByTag(fp, "layer")) ?? topCopper;
+    const bottom = side === bottomCopper && all.copper.length > 1;
     // A footprint on the bottom is stored already flipped top to bottom: its stored y, kept as it
     // is, is the footprint seen from above mounted on the top, and its turn is half a turn more.
     const flip = bottom ? 1 : -1;
-    const toBoard = placer(
-      {
-        x: um(num(at, 1) ?? 0),
-        y: um(-(num(at, 2) ?? 0)),
-        rotation: turned((num(at, 3) ?? 0) + (bottom ? 180 : 0)),
-      },
-      bottom
-    );
+    const rotation = turned(bottom ? rot + 180 : rot);
+    const layerName = (canonical: string): string =>
+      docName(bottom ? (oppositeOf(canonical) ?? canonical) : canonical);
+    const fpMargins = {
+      mask: num(childByTag(fp, "solder_mask_margin")),
+      paste: num(childByTag(fp, "solder_paste_margin")),
+      pasteRatio:
+        num(childByTag(fp, "solder_paste_ratio")) ??
+        num(childByTag(fp, "solder_paste_margin_ratio")),
+    };
+
+    let refdes: string | undefined;
+    const properties: Record<string, string> = {};
+    for (const p of childrenByTag(fp, "property")) {
+      const [k, v] = [str(p, 1), str(p, 2)];
+      if (k === "Reference") refdes = v;
+      // KiCad's own `ki_` fields are bookkeeping
+      else if (k && v && !k.startsWith("ki_")) properties[k] = v;
+    }
+    // the schematic sheet a part comes from: a property in KiCad 6 and 7 files, a token of its own
+    // later. shortcut: stated under the property names until the schema has a key for it.
+    for (const [token, key] of [
+      ["sheetname", "Sheetname"],
+      ["sheetfile", "Sheetfile"],
+    ]) {
+      const v = str(childByTag(fp, token));
+      if (v) properties[key] ??= v;
+    }
+    for (const t of childrenByTag(fp, "fp_text")) {
+      if (str(t, 1) === "reference") refdes = str(t, 2);
+      else if (str(t, 1) === "value" && str(t, 2)) properties.Value = str(t, 2)!;
+    }
+    const taken = new Set(Object.keys(components));
+    const ref = uniqueName(refdes || componentName(++unnamedComponents), taken);
+    const compPins: NonNullable<UniversalBoard["components"][string]["pins"]> = {};
+
+    const body: BoardFootprint = { pads: [] };
+    for (const pad of childrenByTag(fp, "pad")) {
+      const type = str(pad, 2) ?? "";
+      const pin = str(pad, 1) || undefined;
+      const shape = str(pad, 3) ?? "";
+      const pa = childByTag(pad, "at");
+      const theta = num(pa, 3) ?? 0; // absolute: the footprint's turn is in it
+      const size = childByTag(pad, "size");
+      const [w, h] = [num(size, 1) ?? 0, num(size, 2) ?? num(size, 1) ?? 0];
+      const drill = childByTag(pad, "drill");
+      const off = childByTag(drill, "offset");
+      const figureAt = off ? { x: um(num(off, 1) ?? 0), y: um(flip * (num(off, 2) ?? 0)) } : {};
+      const layers = expandLayers(
+        (childByTag(pad, "layers") ?? [])
+          .slice(1)
+          .filter((l): l is string => typeof l === "string"),
+        all
+      );
+      const onCopper = layers.some((l) => l.endsWith(".Cu"));
+      if (childByTag(pad, "padstack")) leftOut.padstackPads++;
+
+      const radius =
+        shape === "roundrect"
+          ? (num(childByTag(pad, "roundrect_rratio")) ?? 0.25) * Math.min(w, h)
+          : 0;
+      let polygon: BoardPoint[] | undefined;
+      const delta = childByTag(pad, "rect_delta");
+      const chamfered = (childByTag(pad, "chamfer") ?? []).slice(1) as string[];
+      if (shape === "trapezoid" && delta) {
+        // rect_delta (dy dx): the left and right sides grow and shrink by dy, the top and bottom by dx
+        const [dy, dx] = [-(num(delta, 1) ?? 0) / 2, -(num(delta, 2) ?? 0) / 2];
+        const page: [number, number][] = [
+          [-w / 2 - dx, -h / 2 + dy],
+          [w / 2 + dx, -h / 2 - dy],
+          [w / 2 - dx, h / 2 + dy],
+          [-w / 2 + dx, h / 2 - dy],
+        ];
+        polygon = page.map(([x, y]): BoardPoint => [um(x), um(flip * y)]);
+      } else if (chamfered.length && (shape === "roundrect" || shape === "rect")) {
+        // corners cut by the chamfer, the others rounded by the radius: around the pad counterclockwise, Y up
+        const c = (num(childByTag(pad, "chamfer_ratio")) ?? 0) * Math.min(w, h);
+        const [X, Y] = [w / 2, h / 2];
+        polygon = [];
+        for (const [lx, ly] of [
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+          [-1, -1],
+        ]) {
+          const name = `${ly / flip < 0 ? "top" : "bottom"}_${lx < 0 ? "left" : "right"}`;
+          const cutBy = chamfered.includes(name) ? c : radius;
+          // the corner is entered along one side and left along the other
+          const alongX = lx * ly < 0;
+          const entry: [number, number] = alongX
+            ? [lx * (X - cutBy), ly * Y]
+            : [lx * X, ly * (Y - cutBy)];
+          const exit: [number, number] = alongX
+            ? [lx * X, ly * (Y - cutBy)]
+            : [lx * (X - cutBy), ly * Y];
+          if (!(cutBy > 0)) polygon.push([um(lx * X), um(ly * Y)]);
+          else if (chamfered.includes(name))
+            polygon.push([um(entry[0]), um(entry[1])], [um(exit[0]), um(exit[1])]);
+          else
+            polygon.push(
+              [um(entry[0]), um(entry[1])],
+              [um(exit[0]), um(exit[1]), um(lx * (X - radius)), um(ly * (Y - radius)), "ccw"]
+            );
+        }
+      }
+      const anchor =
+        shape === "custom"
+          ? (str(childByTag(childByTag(pad, "options"), "anchor")) ?? "circle")
+          : shape;
+
+      const maskMargin = num(childByTag(pad, "solder_mask_margin")) ?? fpMargins.mask ?? board.mask;
+      const pasteMargin =
+        num(childByTag(pad, "solder_paste_margin")) ?? fpMargins.paste ?? board.paste;
+      const pasteRatio =
+        num(childByTag(pad, "solder_paste_margin_ratio")) ??
+        fpMargins.pasteRatio ??
+        board.pasteRatio;
+
+      const stack: BoardPadstack = { pads: {} };
+      if (type === "thru_hole" || type === "np_thru_hole") {
+        if (str(drill, 1) === "oval") {
+          const [dw, dh] = [num(drill, 2) ?? 0, num(drill, 3) ?? num(drill, 2) ?? 0];
+          if (dw > 0 && dh > 0) {
+            if (dw === dh) stack.drill = um(dw);
+            else stack.slot = { width: um(dw), height: um(dh) };
+          }
+        } else if ((num(drill, 1) ?? 0) > 0) stack.drill = um(num(drill, 1)!);
+        if (type === "np_thru_hole") stack.plated = false;
+      }
+      // an unplated hole no smaller than its pad has no copper around it: KiCad flashes nothing on copper
+      const noCopper =
+        type === "np_thru_hole" &&
+        Math.max(w, h) <= (num(drill, str(drill, 1) === "oval" ? 2 : 1) ?? 0);
+      for (const canonical of layers) {
+        let grow: [number, number] = [0, 0];
+        let [kind, r] = [anchor, radius];
+        if (canonical.endsWith(".Cu")) {
+          if (noCopper) continue;
+        } else if (canonical.endsWith(".Mask")) {
+          // the mask opening is the pad's outline moved out by the margin: corners round by it
+          // a pad on no copper layer is opened as drawn
+          const m = onCopper ? maskMargin : 0;
+          grow = [m, m];
+          if (anchor === "roundrect") r = radius + m;
+          else if (anchor === "rect" && m > 0) [kind, r] = ["roundrect", m];
+        } else if (canonical.endsWith(".Paste")) {
+          // a pad on paste alone is flashed as drawn; otherwise the pad is resized and keeps its corner ratio
+          if (onCopper) grow = [pasteMargin + pasteRatio * w, pasteMargin + pasteRatio * h];
+          // grown alike on both axes the outline moves and its corners with it; otherwise the pad is
+          // resized and keeps its corner ratio
+          if (anchor === "roundrect")
+            r =
+              grow[0] === grow[1]
+                ? Math.max(0, radius + grow[0])
+                : (radius / Math.min(w, h)) * Math.min(w + 2 * grow[0], h + 2 * grow[1]);
+        } else continue; // a pad on a drawing layer is not a figure of the padstack
+        if (polygon && (grow[0] || grow[1])) {
+          leftOut.maskOpenings++;
+          continue;
+        }
+        const f = figure(kind, w + 2 * grow[0], h + 2 * grow[1], r, polygon, figureAt);
+        if (f) stack.pads[layerName(canonical)] = f;
+      }
+
+      const px = um(num(pa, 1) ?? 0);
+      const py = um(flip * (num(pa, 2) ?? 0));
+      const turn = turned(bottom ? rot - theta : theta - rot);
+
+      // A custom pad is its anchor and its primitives, which KiCad flashes merged into one polygon.
+      // Each is stated as a figure of its own on the same pin: together they cover the same copper.
+      const extra: Record<string, BoardPad>[] = [];
+      if (shape === "custom") {
+        const grown = (canonical: string): number | undefined =>
+          canonical.endsWith(".Cu")
+            ? 0
+            : canonical.endsWith(".Mask")
+              ? onCopper
+                ? maskMargin
+                : 0
+              : canonical.endsWith(".Paste")
+                ? !onCopper || (pasteMargin === 0 && pasteRatio === 0)
+                  ? 0
+                  : undefined
+                : undefined;
+        const local = (node: Node | undefined): [number, number] | undefined => {
+          const [x, y] = [num(node, 1), num(node, 2)];
+          return x === undefined || y === undefined ? undefined : [x, flip * y];
+        };
+        // one figure on every layer of the pad: `make` gets the growth of the layer and returns the figure
+        const add = (make: (g: number) => BoardPad | undefined): void => {
+          const set: Record<string, BoardPad> = {};
+          for (const canonical of layers) {
+            const g = grown(canonical);
+            if (g === undefined) {
+              if (canonical.endsWith(".Paste")) leftOut.maskOpenings++;
+              continue;
+            }
+            const f = make(g);
+            if (f) set[layerName(canonical)] = f;
+          }
+          if (Object.keys(set).length) extra.push(set);
+        };
+        // a stroke with round ends is an oval
+        const stroke = (a: [number, number], b: [number, number], width: number): void =>
+          add((g) => {
+            const t = width + 2 * g;
+            const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            if (!(t > 0)) return undefined;
+            const at = { x: um((a[0] + b[0]) / 2), y: um((a[1] + b[1]) / 2) };
+            if (length === 0) return { shape: "circle", width: um(t), ...at };
+            const angle = turned((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI);
+            return {
+              shape: "oval",
+              width: um(length + t),
+              height: um(t),
+              ...at,
+              ...(angle ? { rotation: angle } : {}),
+            };
+          });
+        const filledPolygon = (ring: [number, number][], width: number): void => {
+          add((g) =>
+            g < 0
+              ? undefined
+              : { shape: "polygon", points: ring.map(([x, y]): BoardPoint => [um(x), um(y)]) }
+          );
+          ring.forEach((a, i) => stroke(a, ring[(i + 1) % ring.length], width));
+        };
+        for (const prim of (childByTag(pad, "primitives") ?? []).filter(isList)) {
+          const kind = prim[0] as string;
+          const width =
+            num(childByTag(prim, "width")) ??
+            num(childByTag(childByTag(prim, "stroke"), "width")) ??
+            0;
+          const fill = str(childByTag(prim, "fill"));
+          const filled = fill === undefined ? true : fill === "yes" || fill === "solid";
+          const [a, b] = [local(childByTag(prim, "start")), local(childByTag(prim, "end"))];
+          if (kind === "gr_poly") {
+            const pts = childByTag(prim, "pts");
+            const ring = childrenByTag(pts, "xy").flatMap((q) => (local(q) ? [local(q)!] : []));
+            if (childrenByTag(pts, "arc").length || ring.length < 3 || !filled)
+              leftOut.customPads++;
+            else filledPolygon(ring, width);
+          } else if (kind === "gr_line" && a && b) stroke(a, b, width);
+          else if (kind === "gr_rect" && a && b && filled)
+            filledPolygon(
+              [
+                [a[0], a[1]],
+                [b[0], a[1]],
+                [b[0], b[1]],
+                [a[0], b[1]],
+              ],
+              width
+            );
+          else if (kind === "gr_circle" && filled && b) {
+            const c = local(childByTag(prim, "center"));
+            if (!c) leftOut.customPads++;
+            else {
+              const d = 2 * Math.hypot(b[0] - c[0], b[1] - c[1]) + width;
+              add((g) =>
+                d + 2 * g > 0
+                  ? { shape: "circle", width: um(d + 2 * g), x: um(c[0]), y: um(c[1]) }
+                  : undefined
+              );
+            }
+          } else leftOut.customPads++; // an arc, a curve, a ring or a rectangle left open
+        }
+      }
+      const round =
+        Object.values(stack.pads).every((f) => f.shape === "circle" && !f.x && !f.y) && !stack.slot;
+      body.pads.push({
+        ...(pin ? { pin } : {}),
+        x: px,
+        y: py,
+        ...(turn && !round ? { rotation: turn } : {}),
+        padstack: padstackName(stack),
+      });
+
+      for (const set of extra)
+        body.pads.push({
+          ...(pin ? { pin } : {}),
+          x: px,
+          y: py,
+          ...(turn ? { rotation: turn } : {}),
+          padstack: padstackName({ pads: set }),
+        });
+
+      const net = netOf(childByTag(pad, "net"));
+      if (net) {
+        if (!pin) leftOut.unnamedPins++;
+        else {
+          const members = ((nets[net] ??= {})[ref] ??= []);
+          if (!members.includes(pin)) members.push(pin);
+        }
+      }
+      if (pin) {
+        // absent where it is the pin's number itself or KiCad's `~` for no name
+        const written = str(childByTag(pad, "pinfunction"));
+        const named = numbered ? kicadPinName(written, pin) : written;
+        const fn = named === pin || named === "~" ? undefined : named;
+        const pt = str(childByTag(pad, "pintype"));
+        const typed = kicadPinType(pt);
+        const entry = {
+          ...(fn ? { name: fn } : {}),
+          ...(typed ? { type: typed } : {}),
+          ...(pt?.endsWith("+no_connect") ? { noConnect: true as const } : {}),
+        };
+        if (Object.keys(entry).length) compPins[pin] = { ...compPins[pin], ...entry };
+      }
+    }
+
+    // the footprint's own outline graphics, placed on the board
+    const toBoard = placer({ x: fx, y: fy, rotation }, bottom);
     for (const item of fp.filter(onEdge))
       outlineItem(item, flip, ([x, y]) => toBoard(x, y), bottom);
+
+    const libName = str(fp, 1) || footprintName(++unnamedFootprints);
+    // two placements of one footprint may list its pads in another order
+    const content = `${libName}\0${JSON.stringify(body.pads.map((p) => JSON.stringify(p)).sort())}`;
+    let fpName = footprintByContent.get(content);
+    if (!fpName) {
+      fpName = uniqueName(libName, footprintNames);
+      footprintNames.add(fpName);
+      footprintByContent.set(content, fpName);
+      footprints[fpName] = body;
+    }
+    components[ref] = {
+      footprint: fpName,
+      layer: docName(bottom ? bottomCopper! : topCopper),
+      x: fx,
+      y: fy,
+      rotation,
+      ...(Object.keys(properties).length ? { properties } : {}),
+      ...(Object.keys(compPins).length ? { pins: compPins } : {}),
+    };
   }
+  // a net only tracks, vias or zones are on is a net of the board too
   for (const tag of ["segment", "arc", "via", "zone"])
-    leftOut.copper += childrenByTag(root, tag).length;
+    for (const item of childrenByTag(root, tag)) {
+      leftOut.copper++;
+      const net = netOf(childByTag(item, "net"));
+      if (net) nets[net] ??= {};
+    }
 
   // the outline: every closed ring an area, a ring inside another its void
   const { rings, open } = chain(outline);
@@ -466,8 +924,10 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
   return {
     board: {
       layers: all.layers,
-      nets: {},
-      components: {},
+      nets,
+      components,
+      ...(Object.keys(footprints).length ? { footprints } : {}),
+      ...(Object.keys(padstacks).length ? { padstacks } : {}),
       ...(Object.keys(drawings).length ? { drawings } : {}),
     },
     formatVersion: str(childByTag(root, "version")),

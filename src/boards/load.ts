@@ -326,14 +326,30 @@ const KICAD_RULES_NOTE = "The design rules of this board are not read yet.";
 /** What is read of a KiCad board so far, and what this board holds that the document does not state. */
 export const kicadNote = (leftOut: KicadLeftOut): string => {
   const parts = [
-    leftOut.footprints && plural(leftOut.footprints, "footprint", "footprints"),
-    leftOut.copper &&
-      plural(leftOut.copper, "track, via or zone", "tracks, vias and zones") + " with their nets",
+    leftOut.copper && plural(leftOut.copper, "track, via or zone", "tracks, vias and zones"),
     leftOut.outlineCurves &&
       plural(leftOut.outlineCurves, "curve", "curves") + " of the board outline",
+    leftOut.customPads &&
+      plural(leftOut.customPads, "part of a custom pad", "parts of custom pads") +
+        " drawn as an arc, a curve or an unfilled shape",
+    leftOut.maskOpenings &&
+      plural(
+        leftOut.maskOpenings,
+        "mask or paste opening of a polygon pad",
+        "mask or paste openings of polygon pads"
+      ) + " whose size this reader cannot state",
+    leftOut.padstackPads &&
+      plural(leftOut.padstackPads, "pad", "pads") +
+        " with a figure of its own on each layer, stated by its first figure",
+    leftOut.unnamedPins &&
+      plural(
+        leftOut.unnamedPins,
+        "pad on a net has no number and states no pin",
+        "pads on a net have no number and state no pin"
+      ),
   ].filter(Boolean);
   return (
-    "Read from this board: its layers, its stackup and its outline. Its components, nets, copper, drawings and rules are not read yet." +
+    "Read from this board: its layers, stackup and outline, its components with their pins, its nets, footprints and padstacks. Its tracks, vias, zones, drawings and rules are not read yet." +
     (parts.length ? ` Left out of this board: ${parts.join("; ")}.` : "") +
     (leftOut.openOutlines
       ? ` ${plural(leftOut.openOutlines, "line of the outline closes", "lines of the outline close")} no shape and ${leftOut.openOutlines === 1 ? "is" : "are"} stated as drawn.`

@@ -241,7 +241,7 @@ Get an overview of a board: where the file comes from (origin), the board's size
 
 ### query_board_component
 
-Look up one component by its exact reference designator: its footprint, position, rotation, layer and properties, the nets on its pins, its pad count and the padstacks its pads use. detail='full' adds every pad where the component puts it, with its pin, padstack and net. Positions are in micrometres, rotation in degrees counterclockwise seen from the top.
+Look up one component by its exact reference designator: its footprint, position, rotation, layer and properties, the name and electrical type of its pins where the board states them, the nets on its pins, its pad count and the padstacks its pads use. detail='full' adds every pad where the component puts it, with its pin, padstack and net. Positions are in micrometres, rotation in degrees counterclockwise seen from the top.
 
 - `--board` (required; string). Path to the board file.
 - `--refdes` (required; string). Exact component reference designator (e.g., 'U5', 'C10', 'R22').

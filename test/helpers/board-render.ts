@@ -535,7 +535,8 @@ export const drawGerber = (text: string, raster?: Raster): GerberFilm => {
     return ((negative ? -1 : 1) * Number(body) * unit) / 10 ** decimals;
   };
 
-  const macros = new Map<string, number[][]>();
+  // a macro's primitives as written: a number may be a parameter (`$1`) or a sum of them
+  const macros = new Map<string, string[][]>();
   const apertures = new Map<number, Aperture>();
   const step = raster.pixel / 4;
   let [x, y] = [0, 0];
@@ -670,12 +671,10 @@ export const drawGerber = (text: string, raster?: Raster): GerberFilm => {
       macros.set(m[1], []);
       continue;
     }
+    if (/^0 /.test(block)) continue; // a comment inside a macro
     if (/^\d+,/.test(block)) {
       // a macro primitive: its code, then its numbers
-      const numbers = block.split(",").filter(Boolean).map(Number);
-      // a macro with variables or arithmetic is not drawn
-      if (numbers.some(Number.isNaN)) unsupported.add(`macro expression ${block.slice(0, 20)}`);
-      [...macros.values()].at(-1)?.push(numbers);
+      [...macros.values()].at(-1)?.push(block.split(",").filter(Boolean));
       continue;
     }
     if ((m = block.match(/^ADD(\d+)(\w+?)(?:,(.*))?$/))) {
@@ -693,14 +692,26 @@ export const drawGerber = (text: string, raster?: Raster): GerberFilm => {
           size: [],
           macro: [[5, 1, polygon[1], 0, 0, polygon[0], polygon[2] ?? 0]],
         });
-      else if ((kind === "C" && size.length > 1) || size.length > 2)
+      else if (!macros.has(kind) && ((kind === "C" && size.length > 1) || size.length > 2))
         unsupported.add("aperture hole");
       if (polygon) continue;
       if (kind === "C" || kind === "R" || kind === "O")
         apertures.set(Number(m[1]), { kind, size: [size[0], size[1] ?? size[0]] });
-      else if (macros.has(kind))
-        apertures.set(Number(m[1]), { kind: "macro", size: [], macro: macros.get(kind) });
-      else unsupported.add(`aperture ${kind}`);
+      else if (macros.has(kind)) {
+        // each number with the aperture's parameters in place of `$n`, sums and products worked out
+        const given = (m[3] ?? "").split("X").map(Number);
+        const value = (word: string): number => {
+          const plain = word
+            .replace(/\$(\d+)/g, (_, n) => `(${given[Number(n) - 1] ?? 0})`)
+            .replace(/x/gi, "*");
+          if (!/^[\d.+\-*/() eE]+$/.test(plain)) return NaN;
+          return Number(new Function(`return ${plain}`)());
+        };
+        const macro = macros.get(kind)!.map((words) => words.map(value));
+        if (macro.some((numbers) => numbers.some(Number.isNaN)))
+          unsupported.add(`macro expression in ${kind}`);
+        apertures.set(Number(m[1]), { kind: "macro", size: [], macro });
+      } else unsupported.add(`aperture ${kind}`);
       continue;
     }
     if (block === "LPD" || block === "LPC") {

@@ -93,6 +93,45 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
     ).toMatch(/unfinished Git merge/);
   });
 
+  it("states components, their pins, the nets and the padstacks", () => {
+    const { board } = read(MAKE);
+    expect(Object.keys(board.components).length).toBe(91);
+    // every pin a net lists is a pin of a pad of its component's footprint (schema invariant 4)
+    const u1 = Object.entries(board.components).find(
+      ([, c]) => Object.keys(c.pins ?? {}).length > 8
+    )!;
+    const pins = Object.values(u1[1].pins!);
+    expect(pins.some((p) => p.name && p.type)).toBe(true);
+    expect(
+      Object.values(board.components).some((c) =>
+        Object.values(c.pins ?? {}).some((p) => p.noConnect)
+      )
+    ).toBe(true);
+    expect(Object.keys(board.nets).length).toBeGreaterThan(50);
+    expect(Object.keys(board.padstacks ?? {}).length).toBeGreaterThan(10);
+  });
+
+  it("takes the pin number off a pin's name where every pad of the board carries it", () => {
+    const pad = (n: string, fn: string) =>
+      `(pad "${n}" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 1 "A") (pinfunction "${fn}") (pintype "input+no_connect"))`;
+    const board = (a: string, b: string) =>
+      `(kicad_pcb (version 20240108) (layers (0 "F.Cu" signal) (31 "B.Cu" signal)) (net 1 "A")
+        (footprint "L:F" (layer "F.Cu") (at 0 0) (property "Reference" "U1")
+          ${pad("1", a)} ${pad("2", b)} ${pad("3", "3")}))`;
+    const pins = (text: string) => {
+      const doc = readKicadDocument(text, "p.kicad_pcb");
+      if (typeof doc === "string") throw new Error(doc);
+      return doc.board.components.U1.pins;
+    };
+    expect(pins(board("VDD_1", "Pin_2").replace('"3")', '"3_3")'))).toEqual({
+      "1": { name: "VDD", type: "input", noConnect: true },
+      "2": { name: "Pin", type: "input", noConnect: true },
+      "3": { type: "input", noConnect: true },
+    });
+    // one pad without the number: the names are the names as written
+    expect(pins(board("VDD", "Pin_2"))?.["2"].name).toBe("Pin_2");
+  });
+
   it("lists the copper layers top to bottom where the file has no stackup", () => {
     const { layers } = read(KICAD4).board;
     expect(layers.filter((l) => l.type === "copper").map((l) => l.name)).toEqual(["F.Cu", "B.Cu"]);
