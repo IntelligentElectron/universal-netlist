@@ -144,6 +144,12 @@ const GLYPHS = new Map(
   ])
 );
 
+/**
+ * The part of a text's stated height its lines are drawn at, measured on the films
+ * (`docs/altium-pcbdoc-format.md` §16): the same along the text and across it.
+ */
+const HEIGHT_DRAWN = 0.999677;
+
 export interface StrokeText {
   text: string;
   x: number;
@@ -169,14 +175,15 @@ export const strokeText = (
     return undefined;
   const angle = ((t.rotation ?? 0) * Math.PI) / 180;
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const unit = (t.height * HEIGHT_DRAWN) / 60;
   let along = 0;
   return glyphs.flatMap((glyph) => {
     const start = along;
     along += glyph!.advance ?? 0;
     return glyph!.paths.map((path) => ({
       points: path.map(([u, v]): BoardPoint => {
-        const lx = (((t.mirrored ? -1 : 1) * (start + u)) / 60) * t.height;
-        const ly = (v / 60) * t.height;
+        const lx = (t.mirrored ? -1 : 1) * (start + u) * unit;
+        const ly = v * unit;
         return [clean(t.x + lx * cos - ly * sin), clean(t.y + lx * sin + ly * cos)];
       }),
       width: t.lineWidth,
