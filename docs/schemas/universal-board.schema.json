@@ -494,6 +494,41 @@
                 }
               ]
             },
+            "minDiffPairWidth": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
+            "maxDiffPairWidth": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
+            "minDiffPairGap": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
+            "maxDiffPairGap": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
+            "maxUncoupledLength": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/RuleValue"
+                }
+              ]
+            },
             "impedance": {
               "allOf": [
                 {
@@ -597,6 +632,41 @@
                   }
                 ]
               },
+              "minDiffPairWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxDiffPairWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "minDiffPairGap": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxDiffPairGap": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxUncoupledLength": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
               "impedance": {
                 "allOf": [
                   {
@@ -691,6 +761,41 @@
                 ]
               },
               "diffPairGap": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "minDiffPairWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxDiffPairWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "minDiffPairGap": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxDiffPairGap": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxUncoupledLength": {
                 "allOf": [
                   {
                     "$ref": "#/definitions/RuleValue"
@@ -800,6 +905,41 @@
                   }
                 ]
               },
+              "minDiffPairWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxDiffPairWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "minDiffPairGap": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxDiffPairGap": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxUncoupledLength": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
               "impedance": {
                 "allOf": [
                   {
@@ -902,6 +1042,41 @@
                 ]
               },
               "diffPairGap": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "minDiffPairWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxDiffPairWidth": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "minDiffPairGap": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxDiffPairGap": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/RuleValue"
+                  }
+                ]
+              },
+              "maxUncoupledLength": {
                 "allOf": [
                   {
                     "$ref": "#/definitions/RuleValue"

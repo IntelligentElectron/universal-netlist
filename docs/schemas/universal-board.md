@@ -232,7 +232,7 @@ Rule values:
 
 | Name | Value |
 |---|---|
-| `trackWidth`, `minTrackWidth`, `maxTrackWidth`, `clearance`, `diffPairWidth`, `diffPairGap`, `minLength`, `maxLength`, `tolerance` | A number of micrometres, or a map of layer name to number where the value differs by layer. |
+| `trackWidth`, `minTrackWidth`, `maxTrackWidth`, `clearance`, `diffPairWidth`, `diffPairGap`, `minDiffPairWidth`, `maxDiffPairWidth`, `minDiffPairGap`, `maxDiffPairGap`, `maxUncoupledLength`, `minLength`, `maxLength`, `tolerance` | A number of micrometres, or a map of layer name to number where the value differs by layer. |
 | `impedance` | Ohms, as a number or a map of layer name to number. |
 | `viaPadstacks` | A list of padstack names. |
 | `properties` | A map of name to text: the rules a tool defines that the names above do not cover, under the names its rule editor shows, with the text it shows. A rule given in time or percent is kept here. |
