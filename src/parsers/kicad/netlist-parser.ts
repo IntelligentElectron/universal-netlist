@@ -179,7 +179,10 @@ const isDnp = (comp: SExpr[]): boolean =>
  * A pin with no number ends in a bare `_` ("GND_"). KiCad uses a bare "~" for
  * an unnamed pin, which carries no meaning here.
  */
-const pinName = (pinfunction: string | undefined, pinNumber: string): string | undefined => {
+export const kicadPinName = (
+  pinfunction: string | undefined,
+  pinNumber: string
+): string | undefined => {
   if (!pinfunction) return undefined;
   // Strip only a trailing `_<pinNumber>`. A pin number containing an underscore
   // (e.g. "1_2") is non-standard; the length guard below still prevents
@@ -324,7 +327,7 @@ export const parseKicadNetlist = (content: string): ParsedNetlist => {
     for (const node of nodes) {
       const refdes = childString(node, "ref");
       const number = childString(node, "pin") ?? "";
-      const name = pinName(childString(node, "pinfunction"), number);
+      const name = kicadPinName(childString(node, "pinfunction"), number);
       const type = kicadPinType(childString(node, "pintype"));
       if (!refdes) continue;
       if (number) {

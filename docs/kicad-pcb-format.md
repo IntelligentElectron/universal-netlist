@@ -11,7 +11,7 @@ miss the files that write the token alone on a line.
 | ------------------------------------------------------ | -------------------------------------------------------------- |
 | Layers and stackup (section 3, Layers)                 | Read.                                                          |
 | Outline (section 3, Outline)                           | Read, except curves and polygons with arcs, which are counted. |
-| Components, nets, footprints and padstacks (section 3) | Measured, not read yet.                                        |
+| Components, nets, footprints and padstacks (section 3) | Read. Pads with a figure per layer are stated by their first.  |
 | Copper: tracks, vias, zones (section 4)                | Measured, not read yet.                                        |
 | Mask, paste, drawings and texts (sections 3 and 5)     | Measured, not read yet.                                        |
 | Rules                                                  | Not measured yet.                                              |
@@ -118,6 +118,16 @@ The exact stamp of each change is to be read off the corpus in the sweep.
 - A pad's `pintype` is the pin's electrical type, and KiCad appends `+no_connect` to it when the schematic has a
   no-connect flag on the pin (`passive+no_connect`). On 11 fixture boards: 10,533 pads state a type, 633 of them with
   the suffix on a type other than `no_connect`, and 66 with the type `no_connect` itself. O
+- A pad's `pinfunction` is the name the symbol gives the pin. Two forms are in files: the name alone, and the name with
+  `_<pad number>` after it. X, against kicad-cli's netlist of each board's schematic, on the 11 fixture boards with pin
+  functions: on 2 boards every pad has the second form (326 pads), and with the number taken off all 294 names the
+  netlist has equal the board's; on the other 9 the name alone equals the netlist's on 5,429 of 5,443 pins, the 14
+  being one part whose symbol was edited after the board was last updated. The reader takes the number off on a board
+  where every pad's function ends in it. Open: what writes each form.
+- The reader states a pin's name where it is not the pad's number or `~`, its type, and `noConnect` for the suffix. X:
+  the type equals the netlist's on all 10,054 pins the netlist has.
+- A net named in the board with `/` inside a name writes it `{slash}`, as kicad-cli's netlist does (4 fixture boards).
+  The reader states the name as written, which is the name the schematic tools give the net. O
 - Corpus: oval holes 6,419 boards, `solder_mask_margin` 4,828, `solder_paste_margin` 831, chamfers 667, trapezoids
   206, `die_length` 142, pin functions 17,057.
 - Open: pads on inner layers of a through pad;

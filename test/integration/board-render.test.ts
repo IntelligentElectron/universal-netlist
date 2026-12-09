@@ -660,7 +660,16 @@ const KICAD_CASES: KicadCase[] = [
     board: "modular-synth-vco/main_VCO_board.kicad_pcb",
     edgeWidth: 100,
   },
-  { name: "openmd-motordriver", board: "openmd-motordriver/OpenMD.kicad_pcb", edgeWidth: 50 },
+  {
+    name: "openmd-motordriver",
+    board: "openmd-motordriver/OpenMD.kicad_pcb",
+    edgeWidth: 50,
+    // 132 footprint polygons and 46 zone fills on the paste layers: not read yet
+    gaps: {
+      "F.Paste": ["footprint polygons and zone fills", 1948584],
+      "B.Paste": ["footprint polygons and zone fills", 1517250],
+    },
+  },
   {
     name: "rdimm-ddr4-tester",
     board: "rdimm-ddr4-tester/data-center-rdimm-ddr4-tester.kicad_pcb",
@@ -677,6 +686,8 @@ const KICAD_CASES: KicadCase[] = [
     name: "usb-switch-hatch-microvia",
     board: "usb-switch-hatch-microvia/USB Switch.kicad_pcb",
     edgeWidth: 200,
+    // 8 footprint polygons on the paste layer: not read yet
+    gaps: { "F.Paste": ["footprint polygons", 31088] },
   },
   {
     name: "wafer-space-cob-mezzanine",
@@ -744,6 +755,47 @@ describe("KiCad boards drawn from the document match their films", () => {
           else expect.soft(difference.onlySecond, `${layer.name}: ${gap[0]}`).toBe(gap[1]);
         }
         expect(films).toBe(1);
+
+        // Pads: every paste and mask opening and every copper pad the document states, against
+        // the film of its layer. Tracks, vias, zones and drawings are not in the document yet, so
+        // a copper or mask film holds more than the pads: there only the document's side is
+        // checked, that no pad lies where the film has nothing.
+        for (const layer of board.layers) {
+          if (layer.type !== "paste" && layer.type !== "soldermask" && layer.type !== "copper")
+            continue;
+          const file = path.join(dir, `${stem}-${layer.name.replace(/[. ]/g, "_")}.gbr`);
+          if (!existsSync(file)) continue;
+          const document = new Raster(
+            box.minX - 1000,
+            box.minY - 1000,
+            box.maxX + 1000,
+            box.maxY + 1000,
+            PIXEL
+          );
+          const gerber = document.like();
+          const film = drawGerber(readFileSync(file, "latin1"), gerber);
+          expect(film.unsupported, layer.name).toEqual([]);
+          drawFilm(board, [`PIN/${layer.name}`], document, { undefinedLineWidth: 0 });
+          const difference = compare(document, gerber, REACH);
+          if (process.env.RENDER_REPORT)
+            console.log(
+              `${c.name} | ${layer.name} | ${difference.filled} | ${difference.onlyFirst} | ${difference.onlySecond}`
+            );
+          const key = `${layer.name}`;
+          expect
+            .soft(
+              difference.onlyFirst,
+              `${key}: ${c.extra?.[key]?.[0] ?? "drawn by the document only"}`
+            )
+            .toBe(c.extra?.[key]?.[1] ?? 0);
+          if (layer.type === "paste")
+            expect
+              .soft(
+                difference.onlySecond,
+                `${key}: ${c.gaps?.[key]?.[0] ?? "drawn by the film only"}`
+              )
+              .toBe(c.gaps?.[key]?.[1] ?? 0);
+        }
       },
       180_000
     );

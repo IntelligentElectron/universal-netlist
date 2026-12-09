@@ -13,7 +13,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { canonicalize } from "../parsers/universal/reader.js";
-import type { NetConnections } from "../types.js";
+import { PIN_TYPES, type NetConnections } from "../types.js";
 import { UNIVERSAL_BOARD_SCHEMA_VERSION } from "../universal-format.js";
 
 export { UNIVERSAL_BOARD_SCHEMA_VERSION } from "../universal-format.js";
@@ -121,6 +121,13 @@ const text = z.strictObject({
 });
 const drawings = z.record(name, z.array(z.union([line, area, text]))).meta({ id: "Drawings" });
 
+/** What a board file says of a component's pin: the name its symbol gives it, and its electrical type. */
+const pin = z.strictObject({
+  name: z.string().optional(),
+  type: z.enum(PIN_TYPES).optional(),
+  noConnect: z.literal(true).optional(),
+});
+
 const component = z.strictObject({
   footprint: name,
   layer: name,
@@ -128,6 +135,7 @@ const component = z.strictObject({
   y: length,
   rotation: angle,
   properties: properties.optional(),
+  pins: z.record(name, pin).optional(),
 });
 
 const footprint = z.strictObject({

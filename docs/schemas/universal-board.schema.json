@@ -209,6 +209,44 @@
                 "$ref": "#/definitions/Properties"
               }
             ]
+          },
+          "pins": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "minLength": 1
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "input",
+                    "output",
+                    "bidirectional",
+                    "tristate",
+                    "open_collector",
+                    "open_emitter",
+                    "passive",
+                    "power",
+                    "power_in",
+                    "power_out",
+                    "unspecified",
+                    "free",
+                    "no_connect"
+                  ]
+                },
+                "noConnect": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "additionalProperties": false
+            }
           }
         },
         "required": [
