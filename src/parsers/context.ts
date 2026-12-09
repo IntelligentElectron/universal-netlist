@@ -47,6 +47,12 @@ export interface FileReader {
    * reads a document's magic number with it; without it the whole file is read.
    */
   readPrefix?(path: string, length: number): Promise<Uint8Array>;
+  /**
+   * The last `length` bytes of a file, or the whole file when it is shorter. A zip
+   * archive lists its files at its end, and board discovery reads that list with it;
+   * without it the whole file is read.
+   */
+  readSuffix?(path: string, length: number): Promise<Uint8Array>;
 }
 
 /** The local disk, through Node's `fs`. */
@@ -71,6 +77,17 @@ export const nodeFileReader: FileReader = Object.freeze({
       await handle.close();
     }
   },
+  readSuffix: async (path: string, length: number) => {
+    const handle = await open(path, "r");
+    try {
+      const { size } = await handle.stat();
+      const buffer = Buffer.alloc(Math.min(length, size));
+      const { bytesRead } = await handle.read(buffer, 0, buffer.length, size - buffer.length);
+      return buffer.subarray(0, bytesRead);
+    } finally {
+      await handle.close();
+    }
+  },
 });
 
 /** A file's text, decoded as UTF-8 the way `readFile(path, "utf-8")` does. */
@@ -88,6 +105,17 @@ export const readPrefix = async (
   files.readPrefix
     ? files.readPrefix(path, length)
     : (await files.readFile(path)).subarray(0, length);
+
+/** A file's last bytes, through `readSuffix` when the reader has it. */
+export const readSuffix = async (
+  files: FileReader,
+  path: string,
+  length: number
+): Promise<Uint8Array> => {
+  if (files.readSuffix) return files.readSuffix(path, length);
+  const bytes = await files.readFile(path);
+  return bytes.subarray(Math.max(0, bytes.length - length));
+};
 
 /**
  * A reader that reads each file once: a repeated `readFile` of the same path
@@ -121,6 +149,9 @@ export const readOnce = (files: FileReader): FileReader => {
       files.readPrefix && !reads.has(path)
         ? files.readPrefix(path, length)
         : (await readFile(path)).subarray(0, length),
+    ...(files.readSuffix
+      ? { readSuffix: (path: string, length: number) => files.readSuffix!(path, length) }
+      : {}),
   };
 };
 

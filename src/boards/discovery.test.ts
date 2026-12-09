@@ -2,8 +2,10 @@ import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { nodeFileReader, type FileReader } from "../parsers/context.js";
 import { serviceContextFromEnvironment } from "../service/context.js";
 import { listBoards } from "../service/tools/list-boards.js";
+import { discoverBoards } from "./discovery.js";
 import type { ListBoardsResult } from "./types.js";
 
 const FIXTURES = path.resolve(import.meta.dirname, "../../test/fixtures");
@@ -131,6 +133,57 @@ describe("list_boards", () => {
       context
     )) as ListBoardsResult;
     expect(zips.boards.filter((b) => b.format === "ODB++")).toEqual([]);
+  });
+
+  it("judges a zip archive by its first four bytes and its last ones, never its files", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "zips-"));
+    // a 20 MB zip of one stored file that is no part of a job
+    const name = Buffer.from("photos/holiday.raw");
+    const size = 20 * 1024 * 1024;
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt32LE(size, 18);
+    local.writeUInt32LE(size, 22);
+    local.writeUInt16LE(name.length, 26);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt32LE(size, 20);
+    central.writeUInt32LE(size, 24);
+    central.writeUInt16LE(name.length, 28);
+    const end = Buffer.alloc(22);
+    end.writeUInt32LE(0x06054b50, 0);
+    end.writeUInt16LE(1, 8);
+    end.writeUInt16LE(1, 10);
+    end.writeUInt32LE(46 + name.length, 12);
+    end.writeUInt32LE(30 + name.length + size, 16);
+    writeFileSync(
+      path.join(dir, "photos.zip"),
+      Buffer.concat([local, name, Buffer.alloc(size), central, name, end])
+    );
+    const job = path.join(
+      FIXTURES,
+      "odbpp",
+      "allegro-parallella-meta-carrier",
+      "meta_carrier_odb_rev1.zip"
+    );
+    copyFileSync(job, path.join(dir, "job.zip"));
+
+    const read: Record<string, number> = {};
+    const count = (file: string, bytes: Uint8Array) => {
+      read[path.basename(file)] = (read[path.basename(file)] ?? 0) + bytes.length;
+      return bytes;
+    };
+    const files: FileReader = {
+      ...nodeFileReader,
+      readFile: async (file) => count(file, await nodeFileReader.readFile(file)),
+      readPrefix: async (file, n) => count(file, await nodeFileReader.readPrefix!(file, n)),
+      readSuffix: async (file, n) => count(file, await nodeFileReader.readSuffix!(file, n)),
+    };
+    const boards = await discoverBoards(files, dir);
+    expect(boards.map((b) => [path.basename(b.path), b.format])).toEqual([["job.zip", "ODB++"]]);
+    // four bytes from the start and at most 64 KiB from the end, of 20 MB and of 2.8 MB
+    expect(read["photos.zip"]).toBe(4 + 64 * 1024);
+    expect(read["job.zip"]).toBe(4 + 64 * 1024);
   });
 
   it("names a directory it cannot search and an invalid pattern", async () => {

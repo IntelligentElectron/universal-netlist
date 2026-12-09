@@ -18,7 +18,12 @@
  */
 
 import { createHash } from "node:crypto";
-import type { DirEntry, FileReader, ParserContext } from "../parsers/context.js";
+import {
+  readSuffix,
+  type DirEntry,
+  type FileReader,
+  type ParserContext,
+} from "../parsers/context.js";
 import { VERSION } from "../version.js";
 
 // =============================================================================
@@ -30,6 +35,12 @@ export type Probe =
   | { readonly kind: "read"; readonly path: string; readonly answer: string }
   | { readonly kind: "exists"; readonly path: string; readonly answer: string }
   | { readonly kind: "list"; readonly path: string; readonly answer: string }
+  | {
+      readonly kind: "suffix";
+      readonly path: string;
+      readonly length: number;
+      readonly answer: string;
+    }
   | {
       readonly kind: "prefix";
       readonly path: string;
@@ -113,6 +124,16 @@ export const recordProbes = (files: FileReader): { files: FileReader; probes: ()
             ),
         }
       : {}),
+    ...(files.readSuffix
+      ? {
+          readSuffix: (path: string, length: number) =>
+            recorded(
+              () => files.readSuffix!(path, length),
+              sha256,
+              (answer) => ({ kind: "suffix", path, length, answer })
+            ),
+        }
+      : {}),
   };
   return { files: wrapped, probes: () => [...probes.values()] };
 };
@@ -132,6 +153,8 @@ const askAgain = async (probe: Probe, files: FileReader): Promise<string> => {
         if (!files.readPrefix)
           return sha256((await files.readFile(probe.path)).subarray(0, probe.length));
         return sha256(await files.readPrefix(probe.path, probe.length));
+      case "suffix":
+        return sha256(await readSuffix(files, probe.path, probe.length));
     }
   } catch (error) {
     return failure(error);

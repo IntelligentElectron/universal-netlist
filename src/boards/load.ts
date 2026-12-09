@@ -3,6 +3,7 @@
  * Universal Board document. Each board format adds one entry here.
  */
 
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { listDir, type FileReader } from "../parsers/context.js";
 import { at, readBrdInfo } from "./allegro/brd.js";
@@ -203,8 +204,10 @@ const documentOfOdb = async (job: OdbJob, filePath: string): Promise<LoadedDocum
   const read = await readOdbDocument(job, path.basename(filePath));
   if (typeof read === "string") return read;
   const panels = read.panels.map((step) => `'${step}'`);
+  const leftOut = Object.entries(read.leftOut).map(([cause, count]) => `${count} ${cause}`);
   const note = [
-    "This build states the job's layers and its outline; its copper, holes, components, nets and drawings are not read yet.",
+    "This build states the job's layers, outline, copper, holes and drawings. Its nets, components and texts are not read yet: all copper is under no net, and each pad and each hole is a padstack placed on its own.",
+    leftOut.length && `Left out: ${leftOut.join("; ")}.`,
     panels.length &&
       `The document is the job's step '${read.step}'. Its ${panels.length > 1 ? "steps" : "step"} ${panels.join(", ")} ${panels.length > 1 ? "are panels that repeat" : "is a panel that repeats"} a step and ${panels.length > 1 ? "are" : "is"} not read.`,
   ]
@@ -234,14 +237,47 @@ const documentOfOdbArchive = (
   return typeof job === "string" ? job : documentOfOdb(job, filePath);
 };
 
-// shortcut: a job in a folder is read anew on every call, since its many files have no one
-// set of bytes to compare; keep the files a read touched and compare those when the later
-// readers of the job (features, nets) make a read slow.
+/** The last job read from a folder: its files' names, and a digest of each file the read took. */
+let cachedFolder:
+  { path: string; names: string; reads: Map<string, string>; result: LoadedDocument } | undefined;
+
+const digest = (bytes: Uint8Array): string => createHash("sha1").update(bytes).digest("hex");
+
+/**
+ * A job in a folder has no one file to compare, so the last one read is kept with the files
+ * the read took: a repeat query lists the folder and reads those files again, and skips the
+ * parse when the names and the bytes are the same.
+ */
 const documentOfOdbFolder = async (
   files: FileReader,
   filePath: string
-): Promise<LoadedDocument | string> =>
-  documentOfOdb(await openOdbFolder(files, filePath), filePath);
+): Promise<LoadedDocument | string> => {
+  const reads = new Map<string, string>();
+  const recording: FileReader = {
+    ...files,
+    readFile: async (file) => {
+      const bytes = await files.readFile(file);
+      reads.set(file, digest(bytes));
+      return bytes;
+    },
+  };
+  const job = await openOdbFolder(recording, filePath);
+  const names = job.names.join("\n");
+  if (cachedFolder?.path === filePath && cachedFolder.names === names) {
+    const unchanged = await Promise.all(
+      [...cachedFolder.reads].map(([file, kept]) =>
+        files.readFile(file).then(
+          (bytes) => digest(bytes) === kept,
+          () => false
+        )
+      )
+    );
+    if (unchanged.every(Boolean)) return cachedFolder.result;
+  }
+  const result = await documentOfOdb(job, filePath);
+  if (typeof result !== "string") cachedFolder = { path: filePath, names, reads, result };
+  return result;
+};
 
 /** A `.board.json` file: validated, then read with the origin and the notes it records. */
 const documentOfUniversal = (bytes: Uint8Array, filePath: string): LoadedDocument | string => {
