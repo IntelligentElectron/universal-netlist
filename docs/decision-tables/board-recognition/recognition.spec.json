@@ -5,7 +5,29 @@
     "its first 4096 bytes could be read, and the whole file when it is a .pcbdoc compound file"
   ],
   "dimensions": {
-    "extension": ["brd", "BRD", "xml", "XML", "pcbdoc", "PcbDoc", "other"],
-    "content": ["allegro_magic", "ipc2581_root", "eagle_xml", "eagle_binary", "kicad_legacy_text", "empty", "altium_board", "altium_other_compound", "altium_ascii"]
+    "extension": [
+      "brd",
+      "BRD",
+      "xml",
+      "XML",
+      "pcbdoc",
+      "PcbDoc",
+      "kicad_pcb",
+      "KICAD_PCB",
+      "other"
+    ],
+    "content": [
+      "allegro_magic",
+      "ipc2581_root",
+      "eagle_xml",
+      "eagle_binary",
+      "kicad_legacy_text",
+      "empty",
+      "altium_board",
+      "altium_other_compound",
+      "altium_ascii",
+      "kicad_board",
+      "git_lfs_pointer"
+    ]
   }
 }

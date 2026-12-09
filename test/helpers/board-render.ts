@@ -707,6 +707,8 @@ export const drawGerber = (text: string, raster?: Raster): GerberFilm => {
       dark = block === "LPD" ? 1 : 0;
       continue;
     }
+    // attributes: what a file says of itself, its apertures and its objects, which draws nothing
+    if (/^T[FAOD]/.test(block)) continue;
     // the picture as plotted: any rotation, mirror, offset, scale, repeat or negative image is not drawn
     if (
       /^(FS|MO|IN|LN|IR0$|IPPOS$|MIA0B0$|OFA0(\.0+)?B0(\.0+)?$|SFA1(\.0+)?B1(\.0+)?$)/.test(block)

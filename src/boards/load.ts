@@ -12,12 +12,14 @@ import { readPcbDocDocument, type PcbDocDocument, type PcbDocLeftOut } from "./a
 import { altiumVersion, openPcbDoc, type PcbDoc } from "./altium/pcbdoc.js";
 import { noteFailureCause } from "../telemetry/failure-cause.js";
 import { readIpc2581Document, type IpcLeftOut } from "./ipc2581/document.js";
+import { readKicadDocument, type KicadLeftOut } from "./kicad/document.js";
 import type { UniversalBoard, UniversalBoardOrigin } from "./universal-board.js";
 
-type BoardFormat = "allegro" | "altium" | "ipc2581";
+type BoardFormat = "allegro" | "altium" | "ipc2581" | "kicad";
 
 const READERS: Readonly<Record<string, BoardFormat>> = {
   ".brd": "allegro",
+  ".kicad_pcb": "kicad",
   ".pcbdoc": "altium",
   ".xml": "ipc2581",
 };
@@ -125,7 +127,9 @@ export const loadBoard = async (
       ? documentOfPcbDoc(bytes, filePath)
       : format === "ipc2581"
         ? documentOfIpc2581(bytes, filePath)
-        : documentOfBrd(bytes);
+        : format === "kicad"
+          ? documentOfKicad(bytes, filePath)
+          : documentOfBrd(bytes);
   if (typeof result === "string") return result;
   cachedDocument = { bytes, path: filePath, result };
   return result;
@@ -314,5 +318,43 @@ const documentOfIpc2581 = (bytes: Uint8Array, filePath: string): LoadedDocument 
       },
     },
     rulesNote: ipc2581Note(read.leftOut),
+  };
+};
+
+const KICAD_RULES_NOTE = "The design rules of this board are not read yet.";
+
+/** What is read of a KiCad board so far, and what this board holds that the document does not state. */
+export const kicadNote = (leftOut: KicadLeftOut): string => {
+  const parts = [
+    leftOut.footprints && plural(leftOut.footprints, "footprint", "footprints"),
+    leftOut.copper &&
+      plural(leftOut.copper, "track, via or zone", "tracks, vias and zones") + " with their nets",
+    leftOut.outlineCurves &&
+      plural(leftOut.outlineCurves, "curve", "curves") + " of the board outline",
+  ].filter(Boolean);
+  return (
+    "Read from this board: its layers, its stackup and its outline. Its components, nets, copper, drawings and rules are not read yet." +
+    (parts.length ? ` Left out of this board: ${parts.join("; ")}.` : "") +
+    (leftOut.openOutlines
+      ? ` ${plural(leftOut.openOutlines, "line of the outline closes", "lines of the outline close")} no shape and ${leftOut.openOutlines === 1 ? "is" : "are"} stated as drawn.`
+      : "")
+  );
+};
+
+const documentOfKicad = (bytes: Uint8Array, filePath: string): LoadedDocument | string => {
+  const read = readKicadDocument(view(bytes).toString("utf-8"), path.basename(filePath));
+  if (typeof read === "string") return read;
+  return {
+    board: read.board,
+    note: kicadNote(read.leftOut),
+    rulesNote: KICAD_RULES_NOTE,
+    origin: {
+      type: "vendor",
+      source: {
+        vendor: "kicad",
+        fileType: ".kicad_pcb",
+        ...(read.formatVersion ? { formatVersion: read.formatVersion } : {}),
+      },
+    },
   };
 };

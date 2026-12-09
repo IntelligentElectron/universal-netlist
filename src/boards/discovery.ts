@@ -6,7 +6,7 @@
  *
  * The rule is the table in docs/decision-tables/board-recognition: an Allegro
  * board by its magic word, an IPC-2581 file by its root element, an Altium board by the
- * board stream of its compound file. Directories
+ * board stream of its compound file, a KiCad board by its opening word. Directories
  * named `node_modules` or starting with `.` are not walked, as in design
  * discovery.
  */
@@ -14,9 +14,10 @@
 import path from "node:path";
 import { listDir, readPrefix, type DirEntry, type FileReader } from "../parsers/context.js";
 import { openPcbDoc, pcbDocKindError } from "./altium/pcbdoc.js";
+import { isKicadBoard } from "./kicad/document.js";
 
 /** A board format as list_boards names it. */
-export type BoardFileFormat = "Cadence Allegro" | "IPC-2581" | "Altium Designer";
+export type BoardFileFormat = "Cadence Allegro" | "IPC-2581" | "Altium Designer" | "KiCad";
 
 export interface DiscoveredBoard {
   readonly name: string;
@@ -45,10 +46,10 @@ const isIpc2581 = (bytes: Uint8Array): boolean =>
     .includes("<IPC-2581");
 
 /** The extensions the board tools read, in any case. */
-const candidate = (name: string): "brd" | "xml" | "pcbdoc" | undefined => {
+const candidate = (name: string): "brd" | "xml" | "pcbdoc" | "kicad_pcb" | undefined => {
   const ext = path.extname(name).toLowerCase();
-  return ext === ".brd" || ext === ".xml" || ext === ".pcbdoc"
-    ? (ext.slice(1) as "brd" | "xml" | "pcbdoc")
+  return ext === ".brd" || ext === ".xml" || ext === ".pcbdoc" || ext === ".kicad_pcb"
+    ? (ext.slice(1) as "brd" | "xml" | "pcbdoc" | "kicad_pcb")
     : undefined;
 };
 
@@ -71,6 +72,10 @@ export const recognizeBoard = (name: string, prefix: Uint8Array): BoardFileForma
   if (kind === "brd") return isAllegroMagic(prefix) ? "Cadence Allegro" : undefined;
   if (kind === "xml") return isIpc2581(prefix) ? "IPC-2581" : undefined;
   if (kind === "pcbdoc") return isAltiumBoard(name, prefix) ? "Altium Designer" : undefined;
+  if (kind === "kicad_pcb")
+    return isKicadBoard(Buffer.from(prefix.subarray(0, 400)).toString("utf-8"))
+      ? "KiCad"
+      : undefined;
   return undefined;
 };
 
