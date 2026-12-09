@@ -462,6 +462,21 @@ export const figureReader = (
         }
         continue;
       }
+      // a text is stated by what its record says; the lines that draw it are not (§15)
+      if (feature.kind === "text" && feature.positive && feature.text && feature.ySize > 0) {
+        const rotation = turned(feature.rotation);
+        (figures.drawings[layer] ??= []).push({
+          text: feature.text,
+          x: feature.x,
+          y: feature.y,
+          height: feature.ySize,
+          ...(rotation ? { rotation } : {}),
+          ...(feature.xSize > 0 ? { charWidth: feature.xSize } : {}),
+          ...(feature.mirrored ? { mirrored: true as const } : {}),
+          font: feature.font,
+        });
+        continue;
+      }
       // what a pin or a via removes from a negative layer is its antipad or its thermal
       if (use === "negative" && feature.kind === "pad" && whose?.group && feature.positive) {
         const symbol = file.symbols[feature.symbol];

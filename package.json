@@ -91,6 +91,7 @@
     "@opentelemetry/sdk-node": "^0.300.0",
     "@opentelemetry/sdk-trace": "^3.0.0",
     "@resvg/resvg-wasm": "2.6.2",
+    "polyclip-ts": "^0.16.8",
     "zod": "^4.6.7"
   },
   "devDependencies": {
