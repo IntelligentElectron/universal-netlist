@@ -18,6 +18,20 @@
     {
       "when": {
         "extension": [
+          "pcbdoc",
+          "PcbDoc"
+        ],
+        "content": [
+          "altium_board"
+        ]
+      },
+      "outcome": "Altium Designer",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
+        "extension": [
           "xml",
           "XML"
         ],

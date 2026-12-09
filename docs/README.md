@@ -18,7 +18,7 @@ The Universal Netlist MCP Server provides tools for querying electronic design n
 | Format | Input Files | Description |
 |--------|------------|-------------|
 | Cadence Allegro | `.brd` board | Reads the binary board database directly (Allegro 16.0 to 25.1), with no Cadence install: copper layers, placement, pads, routing, vias, copper pours, drawn layers, footprint and padstack definitions, and the design rules stored in the board |
-| Altium Designer | `.PcbDoc` board | A binary PcbDoc: copper layers, component and net counts and the board shape, in `get_board_overview` |
+| Altium Designer | `.PcbDoc` board | Reads the binary PCB document directly, with no Altium install: layer stackup, placement, pads, routing, vias, copper pours, drawn layers and texts, footprint and padstack definitions, and the net classes, differential pairs and design rules stored in the board |
 | IPC-2581 | `.xml` board layout | RevA, RevB and RevC files exported from any compliant EDA tool: layer stackup, placement, BOM properties, pads, routing, vias, copper pours, drawn layers, and footprint and padstack definitions |
 
 Board tools take the board file's path in `board`, where schematic tools take a design path in `design`.
@@ -87,7 +87,7 @@ The schema captures identification (MPN, description) but not electrical specifi
 
 | Tool | Description |
 |------|-------------|
-| [`list_boards`](tools/list_boards.md) | Find the Cadence Allegro `.brd` and IPC-2581 `.xml` board files in a directory, recognised by their content |
+| [`list_boards`](tools/list_boards.md) | Find the Cadence Allegro `.brd`, IPC-2581 `.xml` and Altium `.PcbDoc` board files in a directory, recognised by their content |
 | [`get_board_overview`](tools/get_board_overview.md) | Get an overview of a board: where the file comes from, its size, component and net counts, layers and outline |
 | [`query_board_component`](tools/query_board_component.md) | Look up one component by exact refdes: footprint, position, properties, the nets on its pins and its pads |
 | [`query_board_net`](tools/query_board_net.md) | Look up nets by pattern: pins, copper per layer (track lengths and widths, pour areas), vias, and the copper itself |

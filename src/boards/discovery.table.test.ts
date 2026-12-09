@@ -2,6 +2,7 @@
  * Replays docs/decision-tables/board-recognition/recognition.csv against
  * `recognizeBoard`, one test per cell.
  */
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { cellName, readTable } from "../../test/helpers/decision-table.js";
@@ -14,10 +15,14 @@ const NAMES: Record<string, string> = {
   BRD: "BOARD.BRD",
   xml: "board.xml",
   XML: "BOARD.XML",
+  pcbdoc: "board.pcbdoc",
+  PcbDoc: "board.PcbDoc",
   other: "board.txt",
 };
 
-/** First bytes of each kind, as real files begin. */
+const ALTIUM = path.resolve(import.meta.dirname, "../../test/fixtures/altium");
+
+/** First bytes of each kind, as real files begin; an Altium file whole, as it is judged. */
 const CONTENT: Record<string, Buffer> = {
   allegro_magic: Buffer.from([0x03, 0x15, 0x13, 0x00, 0x03, 0x00, 0x00, 0x00]),
   ipc2581_root: Buffer.from('<?xml version="1.0" encoding="UTF-8"?>\r\n<IPC-2581 revision="C">'),
@@ -27,6 +32,16 @@ const CONTENT: Record<string, Buffer> = {
   eagle_binary: Buffer.from([0x10, 0x80, 0x6d, 0x00, 0xb0, 0x58, 0x00, 0x00]),
   kicad_legacy_text: Buffer.from("PCBNEW-BOARD Version 1 date 01/01/2010"),
   empty: Buffer.alloc(0),
+  altium_board: readFileSync(path.join(ALTIUM, "Altium-STM32-PCB/STM32_PCB_Design.PcbDoc")),
+  altium_other_compound: readFileSync(
+    path.join(ALTIUM, "Altium-STM32-PCB/STM32_PCB_Design.SchDoc")
+  ),
+  altium_ascii: readFileSync(
+    path.join(
+      ALTIUM,
+      "LimeSDR-USB/hardware/plug/1v4/Project Outputs for LimeSDR-USB_1v4_LMS031pad/ASCII/PCB/ASCII_LimeSDR-USB_1v4.PcbDoc"
+    )
+  ).subarray(0, 4096),
 };
 
 describe("golden table: board recognition", () => {
