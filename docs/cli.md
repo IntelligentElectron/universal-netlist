@@ -86,7 +86,6 @@ universal-netlist export_schematic MyBoard.DSN --design_variant Fab-A --output o
 
 A design that does not load, or a missing or unknown variant, exits 1 with the reason in the result's `error`, and nothing is written. An unknown flag, a second path or an output path without `.netlist.json` exits 2. A password-protected OrCAD design reads its password from the environment; see [Password-protected OrCAD designs](password-protected-designs.md).
 
-Through v1.13.2 this was the `export-json` command, which took the output as a second path and ignored `--design_variant`. `export-json` now exits 2 with a message naming `export_schematic`.
 
 ## export_board
 

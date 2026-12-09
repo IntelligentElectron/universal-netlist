@@ -6,7 +6,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { cellName, readTable } from "../../../../test/helpers/decision-table.js";
 import {
-  KICAD_7_FORMAT,
+  POWER_VALUE_FORMAT,
   PRIORITY,
   better,
   pinNetName,
@@ -70,12 +70,13 @@ describe("golden table: pin-net-name", () => {
 });
 
 describe("golden table: power-name", () => {
-  const dims = ["format", "value"];
+  const dims = ["format", "pin", "value"];
   for (const row of readTable(TABLES, "power-name")) {
     it(cellName(row, dims), () => {
-      const version = row.format === "kicad6" ? 20211123 : KICAD_7_FORMAT;
+      const version =
+        row.format === "before_20230221" ? POWER_VALUE_FORMAT - 1 : POWER_VALUE_FORMAT;
       const value = { set: "+3V3_MAIN", empty: "", tilde: "~" }[row.value]!;
-      const name = powerNetName(version, value, "VCC");
+      const name = powerNetName(version, value, "VCC", row.pin === "hidden");
       expect(name === "VCC" ? "power pin name" : "value").toBe(row.outcome);
     });
   }

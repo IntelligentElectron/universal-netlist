@@ -224,7 +224,7 @@ Releases before this one used names of their own. They changed in one release, w
 
 ### Commands
 
-Each command run from the shell follows the [semantic conventions for CLI programs](https://opentelemetry.io/docs/specs/semconv/cli/cli-spans/), and records `version`, `help`, `update`, `uninstall`, a tool's name, `export-json`, `export-telemetry` (which now only says it was removed), or `unknown` for a word that is no command. The word itself is never recorded as the name. Serving MCP is not a command, and is reported per tool call.
+Each command run from the shell follows the [semantic conventions for CLI programs](https://opentelemetry.io/docs/specs/semconv/cli/cli-spans/), and records `version`, `help`, `update`, `uninstall`, a tool's name, `export-telemetry` (which now only says it was removed), or `unknown` for a word that is no command. The word itself is never recorded as the name. Serving MCP is not a command, and is reported per tool call.
 
 One span of kind `INTERNAL`, named `universal-netlist <command>`, the low-cardinality form the convention allows and asks to have documented. Its status is `ERROR` when the exit code is not 0, and otherwise unset.
 

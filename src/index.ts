@@ -23,7 +23,6 @@ import {
   handleRemovedExportTelemetry,
   handleQueryCommand,
   handleUnknownCommand,
-  handleRenamedCommand,
 } from "./cli/commands.js";
 import { toolNamed } from "./cli/query.js";
 import { autoUpdate, reexec } from "./cli/updater.js";
@@ -69,13 +68,6 @@ const main = async (): Promise<void> => {
   const tool = toolNamed(raw[0]);
   if (tool) {
     await runCommand(tool.name, () => handleQueryCommand(tool, raw.slice(1)));
-    return;
-  }
-
-  // export-json became the export_schematic tool. Say so instead of treating it
-  // as a mistyped word, or as a flag that starts the server.
-  if (raw[0] === "export-json" || raw[0] === "--export-json") {
-    await runCommand("export-json", () => handleRenamedCommand(raw[0], "export_schematic"));
     return;
   }
 

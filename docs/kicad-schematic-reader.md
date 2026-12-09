@@ -14,7 +14,19 @@ Wires and junctions; local, global and hierarchical labels; sheet pins and sheet
 
 A KiCad 10 project can hold several top-level sheets, listed in its `.kicad_pro` under `schematic.top_level_sheets`, with no sheet symbol linking them; each is a page of its own. When the project lists two or more, the reader reads every one of them and the sheets each reaches, as kicad-cli does. Each top-level sheet starts its nets' paths with its name, `/<name>/`, so a local label `SIG` on the sheet `Beta` names `/Beta/SIG`, and a sheet below it `/Beta/Gamma/H`. A `/` inside a sheet name, top-level or not, is written `{slash}`, as KiCad writes it: `/Be{slash}ta/SIG`. Global labels and power symbols join across the top-level sheets; local and hierarchical labels stay on their sheet. A project that lists one top-level sheet is read from its root schematic, at `/`. Design variants are read from every top-level sheet as well. A design given as its root `.kicad_sch` reads the `.kicad_pro` of its name beside it for its top-level sheets and bus aliases, as kicad-cli does.
 
-KiCad 6 files (schematic format before `20230121`) are read as KiCad reads them: each symbol instance's reference, unit, value and footprint come from the root sheet's `symbol_instances`, sheets name their file in `Sheet file`, and a power symbol names its net after its power pin rather than its value.
+KiCad 6 files are read as KiCad reads them: each symbol instance's reference, unit, value and footprint come from the root sheet's `symbol_instances`, and sheets name their file in `Sheet file`. A power symbol with a hidden power pin names its net after that pin in such a file ([Net names](#net-names) has the exact format).
+
+## Do not populate
+
+A part is do-not-populate when its own symbol is marked so, or when a sheet symbol above it is: a sheet marked do-not-populate passes the mark to every part on it and on the sheets below it. A sheet file used by two sheet symbols gives two sets of parts, and only the set under the marked sheet symbol takes the mark. Evidence: `kicad-make-test-project` draws `multi-channel-test.kicad_sch` twice, once under a sheet symbol marked do-not-populate; kicad-cli 10.0.8 marks the six parts of that instance (R17 to R20, TP7, TP8), whose own symbols say `(dnp no)`, and leaves the six of the other instance (R13 to R16, TP5, TP6) fitted.
+
+A sheet symbol excluded from the board (`(on_board no)`) passes that on the same way: every part on it and on the sheets below it leaves the netlist, as a symbol excluded from the board does. Evidence: a KiCad 9 design whose one sub-sheet is excluded from the board; kicad-cli 10.0.8 exports none of that sheet's parts and none of its nets, and the reader's netlist equals the export. No fixture has such a sheet.
+
+## Parts that share a reference
+
+Parts left unannotated can share one reference, such as `S?`. KiCad's export then has one part under that reference, and each net lists the reference with the pins of every part that shares it, so one pin number can appear on several nets. The reader states the same nets. A pin's own net, as `query_component` shows it, is the last of those nets in the order the export lists nets: a run of digits compares as a number and every other character by its code, so `/USB_AB_D0+` comes before `/USB_A_D0+`. Evidence: every export among the fixtures written by KiCad 10 (10.0.0, 10.0.5 and 10.0.8) lists its nets in this order, and `usb-switch-hatch-microvia` has pin 54 of `S?` on both `/USB_AB_D0+` and `/USB_A_D0+`, where the export and the reader both show `/USB_A_D0+`.
+
+Open: KiCad names a net that only unannotated parts name with a fragment after the reference, `Net-(C?-2f307a13-Pad1)`, where the reader names it `Net-(C?-Pad1)`. The fragment is not a value the schematic file holds as written, and how KiCad derives it is undecided. The fragment keeps apart two nets that would otherwise carry one name; the reader states two such nets under one name, as one net.
 
 A sheet that cannot be read fails the read instead of leaving that sheet's parts and nets out of a netlist that would look complete.
 
@@ -25,7 +37,7 @@ Every net is named the way KiCad's netlister names it, so a net is reported unde
 - A power symbol or a global label names its net over anything else.
 - A bus member is named by its bus, over the labels on its own wires, and a bus that reaches other sheets names it over one that stays on a sheet. Between buses, the stronger label, then the shallower sheet, then the lower name. [net-name.rules.md](decision-tables/kicad-schematic/net-name.rules.md)
 - A net no label names is named after a pin, `Net-(R1-Pad1)` or `Net-(U1A-SDA)`; the unit letter appears only beside a pin name. [pin-net-name.rules.md](decision-tables/kicad-schematic/pin-net-name.rules.md)
-- A power symbol's net is its value from KiCad 7 on, its pin's name in a KiCad 6 file. [power-name.rules.md](decision-tables/kicad-schematic/power-name.rules.md)
+- A power symbol's net is its value. In a file of a schematic format before `20230221`, the first KiCad 7 format `20230121` included, a power symbol whose power pin is hidden names its net after that pin instead: kicad-cli 10.0.8 gives the pin's name for a file marked `20230220` and the value for the same file marked `20230221`, and gives the value at every format once the pin is shown. [power-name.rules.md](decision-tables/kicad-schematic/power-name.rules.md)
 
 ## Unconnected pins
 
@@ -39,7 +51,9 @@ Open: whether a chosen alternate's type also decides what the pin joins (a `no_c
 
 ## Parity with kicad-cli
 
-`src/parsers/kicad/schematic/parity.test.ts` reads every KiCad design in `test/fixtures/kicad` with the reader alone and compares the result with KiCad's export, net by net and part by part. Fifteen designs match exactly. One fixture ships without one of its sheets and is refused, naming the sheet. Where a fixture's saved export comes from an older KiCad whose netlister differs (yddraig-68k, saved by 10.0.0), `test/golden/kicad-cli/` holds the export of kicad-cli 10.0.5, which the reader follows. With KiCad installed, `KICAD_PARITY=live npm test` compares each design with a fresh export as well.
+`src/parsers/kicad/schematic/parity.test.ts` reads every KiCad design in `test/fixtures/kicad` with the reader alone and compares the result with KiCad's export, net by net and part by part. Every design that ships whole matches exactly. One fixture ships without one of its sheets and is refused, naming the sheet. Where a fixture's saved export comes from an older KiCad whose netlister differs (yddraig-68k, saved by 10.0.0), `test/golden/kicad-cli/` holds the export of kicad-cli 10.0.5, which the reader follows. With KiCad installed, `KICAD_PARITY=live npm test` compares each design with a fresh export as well.
+
+`test/integration/kicad-board.test.ts` compares each fixture that has a `.kicad_pcb` beside its schematic with that board, pin by pin: the board carries on every pad the net KiCad gave it when the board was last updated from the schematic. Most boards agree on every shared pin. The others differ in names only (a board made by an earlier KiCad names a net `Net-(D1-Pad2)` where KiCad now names it `Net-(D1-A)`), except `ir-thermometer-kicad5`, whose board groups pins differently from its schematic while kicad-cli's export of the schematic equals the reader's netlist. The test lists each of those boards with what differs and the count, so a new disagreement fails.
 
 ## Provenance
 

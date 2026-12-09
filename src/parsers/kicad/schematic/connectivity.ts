@@ -194,6 +194,10 @@ interface PlacedSymbol {
 
 interface SheetSymbol {
   uuid: string;
+  /** The sheet symbol's own do-not-populate, which its parts take on. */
+  dnp: boolean;
+  /** The sheet symbol's own on-board attribute: off, its parts leave the netlist. */
+  onBoard: boolean;
   at: Point;
   name: string;
   file: string;
@@ -218,12 +222,13 @@ interface LegacyInstance {
 }
 
 /**
- * The first schematic format of KiCad 7, which names a power symbol's net
- * after its Value. Earlier files (KiCad 6) name it after the power pin, and
- * keep each symbol instance's reference, unit, value and footprint in the root
- * sheet's `symbol_instances`.
+ * The schematic format from which KiCad names every power symbol's net after its Value.
+ * In an earlier file, the first KiCad 7 format 20230121 included, a power symbol whose power
+ * pin is hidden names its net after that pin: kicad-cli 10.0.8 changes its answer between a
+ * file marked 20230220 and one marked 20230221, and gives the Value at every format once the
+ * pin is shown (docs/decision-tables/kicad-schematic/power-name.csv).
  */
-export const KICAD_7_FORMAT = 20230121;
+export const POWER_VALUE_FORMAT = 20230221;
 
 interface SheetFile {
   uuid: string;
@@ -557,6 +562,8 @@ function parseSheetFile(content: string): SheetFile {
     }
     return {
       uuid: str(getAttr(node, "uuid") ?? ""),
+      dnp: yes(node, "dnp"),
+      onBoard: findNode(node, "on_board")?.[1] !== "no",
       at: pointOf(findNode(node, "at")),
       name: prop("Sheetname", "Sheet name"),
       file: prop("Sheetfile", "Sheet file"),
@@ -705,12 +712,44 @@ export interface PinNode {
 const natural = new Intl.Collator("en", { numeric: true, sensitivity: "base" }).compare;
 
 /**
- * The name a power symbol gives its net: its Value in a KiCad 7 or later file,
- * unless the Value is empty or `~`; its power pin's name in a KiCad 6 file,
- * as KiCad still reads one. See docs/decision-tables/kicad-schematic.
+ * The order a kicad-cli export lists its nets in: a run of digits compares as a number and
+ * every other character by its code, so `+5V_REF` comes before `+15V`, `/USB_AB_D0+` before
+ * `/USB_A_D0+` and `/D0+` before `/D0-`. The KiCad 10 exports among the fixtures are
+ * all in this order. It decides the net a pin shows where parts share a reference and the
+ * pin is on several nets: the last net listed.
  */
-export function powerNetName(fileVersion: number, value: string, pinName: string): string {
-  return fileVersion >= KICAD_7_FORMAT && value && value !== "~" ? value : pinName;
+export const netOrder = (a: string, b: string): number => {
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    const [x, y] = [/^\d+/.exec(a.slice(i)), /^\d+/.exec(b.slice(j))];
+    if (x && y) {
+      const d = Number(x[0]) - Number(y[0]);
+      if (d) return d;
+      i += x[0].length;
+      j += y[0].length;
+    } else {
+      if (a[i] !== b[j]) return a.charCodeAt(i) - b.charCodeAt(j);
+      i++;
+      j++;
+    }
+  }
+  return a.length - i - (b.length - j);
+};
+
+/**
+ * The name a power symbol gives its net: its Value, unless the Value is empty or `~`. In a
+ * file of a format before 20230221 a hidden power pin names the net instead, as KiCad still
+ * reads one. See docs/decision-tables/kicad-schematic.
+ */
+export function powerNetName(
+  fileVersion: number,
+  value: string,
+  pinName: string,
+  pinHidden: boolean
+): string {
+  const byPin = fileVersion < POWER_VALUE_FORMAT && pinHidden;
+  return !byPin && value && value !== "~" ? value : pinName;
 }
 
 /**
@@ -923,7 +962,10 @@ export function analyzeSchematic(
     uuidPath: string,
     humanPath: string,
     depth: number,
-    visiting: Set<string>
+    visiting: Set<string>,
+    // a sheet symbol above this sheet is marked do-not-populate, or excluded from the board
+    dnp = false,
+    offBoard = false
   ): {
     hier: Map<string, number>;
     local: Map<string, number>;
@@ -1030,10 +1072,8 @@ export function analyzeSchematic(
           attach(at, node);
           blockers.add(key(at));
           if (pin.type !== "power_in") continue;
-          // KiCad 7 and later name the net after the symbol's value; a KiCad 6
-          // file, after the power pin, as KiCad still reads one.
           const value = field("Value");
-          const name = powerNetName(file.version, value, pin.name);
+          const name = powerNetName(file.version, value, pin.name, pin.hidden);
           page.powers.push(onNet({ name, at }, node));
           if (lib.power === "local") {
             addDriver(node, {
@@ -1069,8 +1109,8 @@ export function analyzeSchematic(
           sheet: humanPath,
           sheetPath: uuidPath,
           uuids: [],
-          dnp: symbol.dnp,
-          onBoard: symbol.onBoard,
+          dnp: symbol.dnp || dnp,
+          onBoard: symbol.onBoard && !offBoard,
           pins: [],
         };
         grouped.set(reference, component);
@@ -1287,7 +1327,9 @@ export function analyzeSchematic(
         // KiCad writes a `/` inside a sheet name as `{slash}` in its nets' names.
         `${humanPath}${escapeName(sheet.name)}/`,
         depth + 1,
-        new Set([...visiting, sheet.file])
+        new Set([...visiting, sheet.file]),
+        dnp || sheet.dnp,
+        offBoard || !sheet.onBoard
       );
       sheets[index]!.page = sheet.pages.get(uuidPath) ?? null;
       for (const [name, node] of pinNodes) {
@@ -1372,7 +1414,7 @@ export function analyzeSchematic(
       });
     }
   }
-  nets.sort((a, b) => natural(a.name, b.name));
+  nets.sort((a, b) => netOrder(a.name, b.name));
   components.sort((a, b) => natural(a.reference, b.reference));
   for (const component of components) component.pins.sort((a, b) => natural(a.number, b.number));
 
