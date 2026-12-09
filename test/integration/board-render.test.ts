@@ -624,11 +624,16 @@ interface KicadCase {
   gaps?: Record<string, [string, number]>;
   /** Films the document draws more on: why, and the pixels. */
   extra?: Record<string, [string, number]>;
+  /** Per layer: text lines the document states that the film does not draw, with the cause. */
+  lostStrokes?: Record<string, number>;
   /** The board has no outline: its film is empty and the document states none. */
   noOutline?: true;
 }
 
-const GRAPHICS = "graphics drawn on the layer, which the document does not state yet";
+const DASHED = "a dashed or dotted line, stated as a solid one";
+const MARKUP = "a text with subscript markup, stated without its lines";
+const CHARACTER =
+  "a text with a character outside the measured stroke font, stated without its lines";
 
 const KICAD_CASES: KicadCase[] = [
   { name: "cm5-minima", board: "cm5-minima/CM5_MINIMA_3.kicad_pcb", edgeWidth: 50 },
@@ -637,21 +642,20 @@ const KICAD_CASES: KicadCase[] = [
     board: "cynthion-usb-fpga/cynthion.kicad_pcb",
     edgeWidth: 150,
     // 8 lines and 4 arcs drawn on the copper layers: not read yet
-    gaps: {
-      "F.Cu": [GRAPHICS, 343],
-      "In1.Cu": [GRAPHICS, 400],
-      "In2.Cu": [GRAPHICS, 422],
-      "In3.Cu": [GRAPHICS, 377],
-      "In4.Cu": [GRAPHICS, 440],
-      "B.Cu": [GRAPHICS, 460],
-    },
   },
   {
     name: "easyduino-rp2040",
     board: "easyduino-rp2040/Easyduino_RP2040.kicad_pcb",
     edgeWidth: 100,
   },
-  { name: "ingame-hid-kicad5", board: "ingame-hid-kicad5/board.kicad_pcb", edgeWidth: 50 },
+  {
+    name: "ingame-hid-kicad5",
+    board: "ingame-hid-kicad5/board.kicad_pcb",
+    edgeWidth: 50,
+    // three dimensions of KiCad 5: kicad-cli 10 writes their values anew, in inches ("1.9685 in"
+    // for the stored "50.000 mm"), so the film has other characters at the same place
+    lostStrokes: { "Dwgs.User": 374 },
+  },
   {
     name: "ir-thermometer-kicad5",
     board: "ir-thermometer-kicad5/IR_Thermometer.kicad_pcb",
@@ -662,14 +666,15 @@ const KICAD_CASES: KicadCase[] = [
     name: "kicad-make-test-project",
     board: "kicad-make-test-project/test_project.kicad_pcb",
     edgeWidth: 50,
-    // five Bezier curves on the outline layer, which the document does not state yet
-    // on the back, the trapezoid figure one pad states for that layer; on the front mask a curve
     gaps: {
-      "Edge.Cuts": ["curves", 1171],
-      "B.Cu": ["the trapezoid one pad states for the back layer", 1177],
-      "B.Mask": ["the trapezoid one pad states for the back layer", 2888],
-      "F.Mask": [GRAPHICS, 3104],
+      "F.Silkscreen": ["two knockout texts and a table", 19314],
+      "User.Drawings": [
+        "a leader, a radial and a centre dimension, two texts with a variable",
+        9075,
+      ],
     },
+    // the document states a dashed or dotted line as a solid one
+    extra: { "F.Mask": [DASHED, 773], "User.Comments": [DASHED, 346] },
   },
   {
     name: "leftymobo-ham-trx",
@@ -685,8 +690,8 @@ const KICAD_CASES: KicadCase[] = [
     name: "openmd-motordriver",
     board: "openmd-motordriver/OpenMD.kicad_pcb",
     edgeWidth: 50,
-    // 132 footprint polygons on the paste layer and 90 on the mask layer: not read yet
-    gaps: { "F.Paste": [GRAPHICS, 57948], "F.Mask": [GRAPHICS, 86028] },
+    // "V_{BATT}" on each side: subscript markup, stated without its lines
+    gaps: { "F.Silkscreen": [MARKUP, 6012], "B.Silkscreen": [MARKUP, 3758] },
   },
   {
     name: "rdimm-ddr4-tester",
@@ -694,8 +699,6 @@ const KICAD_CASES: KicadCase[] = [
     edgeWidth: 120,
     // six lines of the outline come from a footprint and are 10 µm wide on the film
     extra: { "Edge.Cuts": ["thinner lines on the film", 216] },
-    // 16 polygons, 2 lines and 4 arcs of footprints on the front copper: not read yet
-    gaps: { "F.Cu": [GRAPHICS, 206] },
   },
   {
     name: "sensact-inpext-kicad4",
@@ -706,22 +709,24 @@ const KICAD_CASES: KicadCase[] = [
     name: "usb-switch-hatch-microvia",
     board: "usb-switch-hatch-microvia/USB Switch.kicad_pcb",
     edgeWidth: 200,
-    // 8 footprint polygons on the paste layer: not read yet
-    gaps: { "F.Paste": [GRAPHICS, 31088] },
+    // one text with an accented letter
+    gaps: { "F.Silkscreen": [CHARACTER, 11203] },
   },
   {
     name: "wafer-space-cob-mezzanine",
     board: "wafer-space-cob-mezzanine/1x1-mezzanine.kicad_pcb",
     edgeWidth: 50,
-    // 3 footprint polygons and a rectangle on the front copper, a footprint rectangle and polygon on its mask
-    gaps: { "F.Cu": [GRAPHICS, 1060], "F.Mask": [GRAPHICS, 117049] },
+    // two texts in the font Audiowide, stated by the polygons the board stores for them; the
+    // machine that made the films lacks the font and drew them in another
+    gaps: { "B.Silkscreen": ["text drawn in a replacement font on the film", 10103] },
+    extra: { "B.Silkscreen": ["text in the board's own font", 20127] },
   },
   {
     name: "yddraig-68k",
     board: "yddraig-68k/yddraig.kicad_pcb",
     edgeWidth: 50,
-    // 4 lines, 4 arcs and a text on the back copper
-    gaps: { "B.Cu": [GRAPHICS, 59600] },
+    // a copyright line on the back copper and on the front silkscreen
+    gaps: { "B.Cu": [CHARACTER, 59600], "F.Silkscreen": [CHARACTER, 19820] },
   },
 ];
 
@@ -747,6 +752,7 @@ describe("KiCad boards drawn from the document match their films", () => {
         };
         const stem = path.basename(boardPath, ".kicad_pcb");
         let films = 0;
+        let strokes = 0;
         for (const layer of board.layers.filter((l) => l.type === "outline")) {
           const file = path.join(dir, `${stem}-${layer.name.replace(/[. ]/g, "_")}.gbr`);
           if (!existsSync(file)) continue;
@@ -786,13 +792,12 @@ describe("KiCad boards drawn from the document match their films", () => {
         }
         expect(films).toBe(1);
 
-        // Copper, paste and mask: the tracks, vias, zone fills and pads the document states, against
-        // the film of each layer. Copper and paste are compared both ways. Drawings are not in
-        // the document yet and a mask film holds them, so on mask only the document's side is
-        // checked: no opening lies where the film has none.
+        // Every other layer with a film: the tracks, vias, zone fills, pads, drawings and texts the
+        // document states, against the film, both ways.
         for (const layer of board.layers) {
-          if (layer.type !== "paste" && layer.type !== "soldermask" && layer.type !== "copper")
-            continue;
+          if (layer.type === "outline") continue;
+          const conductive =
+            layer.type === "paste" || layer.type === "soldermask" || layer.type === "copper";
           const file = path.join(dir, `${stem}-${layer.name.replace(/[. ]/g, "_")}.gbr`);
           if (!existsSync(file)) continue;
           const document = new Raster(
@@ -805,12 +810,24 @@ describe("KiCad boards drawn from the document match their films", () => {
           const gerber = document.like();
           const film = drawGerber(readFileSync(file, "latin1"), gerber);
           expect(film.unsupported, layer.name).toEqual([]);
-          drawFilm(
+          const drawn = drawFilm(
             board,
-            [`ETCH/${layer.name}`, `PIN/${layer.name}`, `VIA CLASS/${layer.name}`],
+            conductive
+              ? [`ETCH/${layer.name}`, `PIN/${layer.name}`, `VIA CLASS/${layer.name}`, layer.name]
+              : [`PIN/${layer.name}`, layer.name],
             document,
             { undefinedLineWidth: 0 }
           );
+          // each line of each text is a line the film draws, on the picture and off it
+          strokes += drawn.textStrokes.length;
+          const lost = missingDraws(drawn.textStrokes, film.draws, STROKE_REACH).length;
+          if (process.env.RENDER_REPORT && lost)
+            console.log(
+              `${c.name} ! ${layer.name} ! ${lost} of ${drawn.textStrokes.length} text lines not on the film`
+            );
+          expect
+            .soft(lost, `${layer.name}: text lines the film does not draw`)
+            .toBe(c.lostStrokes?.[layer.name] ?? 0);
           const difference = compare(document, gerber, REACH);
           if (process.env.RENDER_REPORT)
             console.log(
@@ -830,6 +847,7 @@ describe("KiCad boards drawn from the document match their films", () => {
             )
             .toBe(c.gaps?.[key]?.[1] ?? 0);
         }
+        if (process.env.RENDER_REPORT) console.log(`${c.name} # ${strokes} text lines`);
       },
       180_000
     );
