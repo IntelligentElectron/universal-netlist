@@ -121,11 +121,11 @@ The exact stamp of each change is to be read off the corpus in the sweep.
 - A pad's `pinfunction` is the name the symbol gives the pin. Two forms are in files: the name alone, and the name with
   `_<pad number>` after it. X, against kicad-cli's netlist of each board's schematic, on the 11 fixture boards with pin
   functions: on 2 boards every pad has the second form (326 pads), and with the number taken off all 294 names the
-  netlist has equal the board's; on the other 9 the name alone equals the netlist's on 5,222 of 5,236 pins, the 14
+  netlist has equal the board's; on the other 9 the name alone equals the netlist's on 5,429 of 5,443 pins, the 14
   being one part whose symbol was edited after the board was last updated. The reader takes the number off on a board
   where every pad's function ends in it. Open: what writes each form.
 - The reader states a pin's name where it is not the pad's number or `~`, its type, and `noConnect` for the suffix. X:
-  the type equals the netlist's on all 10,345 pins the netlist has.
+  the type equals the netlist's on all 10,054 pins the netlist has.
 - A net named in the board with `/` inside a name writes it `{slash}`, as kicad-cli's netlist does (4 fixture boards).
   The reader states the name as written, which is the name the schematic tools give the net. O
 - Corpus: oval holes 6,419 boards, `solder_mask_margin` 4,828, `solder_paste_margin` 831, chamfers 667, trapezoids
