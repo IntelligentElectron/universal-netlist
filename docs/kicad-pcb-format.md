@@ -244,7 +244,7 @@ The exact stamp of each change is to be read off the corpus in the sweep.
 - A zone fill on a mask or paste layer is an opening of that layer (46 fills of one fixture, equal on its paste
   films). The reader states it as a figure drawn on the layer.
 - Film check of this reader, both ways, 25 µm a pixel: 34,958 segments, 5,935 arcs, 8,242 vias and 2,039 fills on
-  81 copper films. 71 films equal to the pixel; no film lacks a pixel of the document; the 10 others hold graphics drawn on copper (9 films) and the trapezoid above (1), which the reader does not state yet.
+  68 copper films. 58 films equal to the pixel; no film lacks a pixel of the document; the 10 others hold graphics drawn on copper (9 films) and the trapezoid above (1), which the reader does not state yet.
 - Teardrops, hatched fills (402 boards) and fills stored as segments (12 boards, no fixture): not measured yet.
 
 ## 5. Text

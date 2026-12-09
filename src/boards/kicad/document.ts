@@ -1061,11 +1061,8 @@ export const readKicadDocument = (text: string, name: string): KicadDocument | s
       const side =
         canonical === all.copper[0] ? "front" : canonical === all.copper.at(-1) ? "back" : "";
       const mask = side === "front" ? "F.Mask" : "B.Mask";
-      if (
-        (!side || !all.nameOf.has(mask) || tented(childByTag(item, "tenting"), side)) ??
-        boardTented(side)
-      )
-        return;
+      if (!side || !all.nameOf.has(mask)) return;
+      if (tented(childByTag(item, "tenting"), side) ?? boardTented(side)) return;
       const size = sizeOn(canonical) + 2 * board.mask;
       if (size > 0) pads[docName(mask)] = { shape: "circle", width: um(size) };
     });
