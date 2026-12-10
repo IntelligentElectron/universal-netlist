@@ -57,7 +57,7 @@ Parsing a large design takes a second or two; a query on a parsed design takes m
 3. `query_component` and `query_xnet_by_*` give detail and connectivity.
 4. `run_erc` runs the electrical rule checks.
 5. `list_pages` and `query_page` read a Cadence, KiCad or Altium page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).
-6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, then `query_board_component`, `query_board_net`, `query_board_layer` and `query_board_footprint` look things up by name, and `get_board_rules` reads its design rules.
+6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, then `query_board_component`, `query_board_net`, `query_board_layer` and `query_board_footprint` look things up by name, `get_board_rules` reads its design rules, and `render_board` writes the board, or the area around parts and nets, as a PNG (`--output`).
 
 Answer questions about a design with these query tools. `export_schematic` writes a whole design as a `.netlist.json` file and `export_board` a whole board as a `.board.json` file; each is only for a program that post-processes the file in that format; see [Command-line-only tools](#command-line-only-tools).
 
@@ -81,7 +81,7 @@ universal-netlist query_xnet_by_net hardware/board.DSN --net SPI_CLK --skip_pref
 
 Each description is the MCP tool's own.
 
-Every tool but `list_schematics`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules` and `get_board_stackup` also takes `--schematic`, and every tool but `list_schematics`, `list_pages`, `query_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules` and `get_board_stackup` also takes `--design_variant`; neither is repeated below, and `--schematic` may be the first argument instead:
+Every tool but `list_schematics`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules`, `get_board_stackup` and `render_board` also takes `--schematic`, and every tool but `list_schematics`, `list_pages`, `query_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules`, `get_board_stackup` and `render_board` also takes `--design_variant`; neither is repeated below, and `--schematic` may be the first argument instead:
 
 - `--schematic` (required; string). Path to the schematic design, as returned by list_schematics.
 - `--design_variant` (string). Design variant name from list_schematics' design_variants. Required when the design records named variants, which are its only builds. <Default> (alias: default) is the one build of a design that records none.
@@ -295,6 +295,16 @@ Read a board's design rules. Without a section, returns the sections with the nu
 Get a board's physical layers from top to bottom: each layer's name and type (copper, dielectric, soldermask, paste, silkscreen...), and, where the file states them, its thickness in micrometres, material, dielectric constant and loss tangent, plus the total thickness when every layer states one.
 
 - `--board` (required; string). Path to the board, as returned by list_boards.
+
+### render_board
+
+Render a board as a PNG image, drawn from the board file: the outline, the copper of the viewed side's outer layer with the opposite outer layer faded, pads, vias and holes, the viewed side's silkscreen lines, and each part's reference designator. focus takes reference designators and net names: the picture is cropped to them with a 2 mm margin, focused parts' pads are yellow with their pin numbers, and a focused net's copper stays bright while other nets are dimmed. side picks top or bottom; the bottom is seen from below, mirrored left to right, with labels upright. layers names the copper layers to draw instead. The answer gives the area shown in micrometres, in board coordinates, and micrometresPerPixel, so a pixel maps back to the board, and otherSide lists the focused parts mounted on the side not drawn. On the command line the PNG is written to --output.
+
+- `--board` (required; string). Path to the board, as returned by list_boards.
+- `--focus` (text, repeat the flag for each). Reference designators and net names (e.g., ['U5', 'DDR_CLK']): crop to them, with a margin, and highlight them. Omit for the whole board.
+- `--side` (string). The side the board is seen from; the bottom is mirrored left to right. Omit for the side most focused parts are on, else the top.
+- `--layers` (text, repeat the flag for each). Copper layers to draw, as get_board_stackup names them. Omit for the viewed side's outer layer, with the opposite outer layer faded.
+- `--output` (string). PNG path to write. Default: <board name>.png in the working directory.
 
 ## Command-line-only tools
 

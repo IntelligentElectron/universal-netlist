@@ -42,7 +42,7 @@ export const jobs = [
 const escaped = (name: string) => `^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`;
 
 /** One call of each kind on a board, at full detail. */
-export const calls = async (board: string): Promise<Array<[string, Record<string, string>]>> => {
+export const calls = async (board: string): Promise<Array<[string, Record<string, unknown>]>> => {
   const loaded = await loadBoard(board, nodeFileReader);
   // a file the loader refuses answers with an error, which is scanned too
   if (typeof loaded === "string") return [["get_board_overview", {}]];
@@ -75,5 +75,14 @@ export const calls = async (board: string): Promise<Array<[string, Record<string
     ...RULE_SECTIONS.map(
       (section) => ["get_board_rules", { section }] as [string, Record<string, string>]
     ),
+    ["render_board", {}],
+    ...(refdes || net
+      ? [
+          ["render_board", { focus: [refdes, net].filter(Boolean) }] as [
+            string,
+            Record<string, unknown>,
+          ],
+        ]
+      : []),
   ];
 };

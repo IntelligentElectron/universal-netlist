@@ -7,6 +7,7 @@
  * strokes its document states, and one that states none is not drawn.
  */
 
+import { padRules } from "../../src/boards/pad-rules.js";
 import { placer } from "../../src/boards/placement.js";
 import type { BoardPad, BoardPoint, UniversalBoard } from "../../src/boards/universal-board.js";
 import {
@@ -196,8 +197,7 @@ export const drawFilm = (
   target: Raster,
   options: FilmOptions
 ): { texts: number; undrawn: string[]; textStrokes: Draw[] } => {
-  // what the figures below draw on: the film, or for a while a sheet of its size
-  let raster = target;
+  const raster = target;
   const step = raster.pixel / 4;
   const copper = new Set(board.layers.filter((l) => l.type === "copper").map((l) => l.name));
   const opposite = new Map(board.layers.map((l) => [l.name, l.opposite]));
@@ -317,71 +317,8 @@ export const drawFilm = (
       : `${cls}/${subclass}`;
 
   const nets = netsByPin(board);
-  /** Whether something on the layer connects to a pad of this net centred here. */
-  const connected = (
-    net: string | undefined,
-    layer: string,
-    x: number,
-    y: number,
-    reach: number
-  ) => {
-    const copperOf = net === undefined ? undefined : board.copper?.[net];
-    if (!copperOf) return false;
-    for (const track of copperOf.tracks ?? [])
-      if (track.layer === layer)
-        for (const point of track.points)
-          if (Math.hypot(point[0] - x, point[1] - y) <= reach) return true;
-    // a pour connects a pad it touches: the pad's centre or a point of its rim is in the pour
-    const probes: Array<[number, number]> = [[x, y]];
-    for (let k = 0; k < 8; k++)
-      probes.push([
-        x + reach * Math.cos((k * Math.PI) / 4),
-        y + reach * Math.sin((k * Math.PI) / 4),
-      ]);
-    for (const pour of copperOf.pours ?? []) {
-      if (pour.layer !== layer) continue;
-      const rings = [pour.points, ...(pour.voids ?? [])].map((ring) => flatten(ring, true, step));
-      for (const [px, py] of probes) {
-        let inside = false;
-        for (const flat of rings)
-          for (let k = 0; k < flat.length; k++) {
-            const [p, q] = [flat[k], flat[(k + 1) % flat.length]];
-            if (
-              p[1] <= py !== q[1] <= py &&
-              px < p[0] + ((py - p[1]) / (q[1] - p[1])) * (q[0] - p[0])
-            )
-              inside = !inside;
-          }
-        if (inside) return true;
-      }
-    }
-    return false;
-  };
-  /** The first and last copper layer a padstack has a pad on: a film keeps those pads. */
-  const order = board.layers.filter((l) => l.type === "copper").map((l) => l.name);
-  const ends = (padstack: string) => {
-    const on = order.filter((name) => board.padstacks?.[padstack]?.pads[name]);
-    return [on[0], on[on.length - 1]];
-  };
-  const reachOf = (shape: BoardPad) =>
-    "width" in shape ? Math.max(shape.width, "height" in shape ? shape.height : 0) / 2 : 0;
-  const leavesOut = new Set(
-    board.layers.filter((l) => l.unconnectedPads === false).map((l) => l.name)
-  );
-  const kept = (
-    padstack: string,
-    shape: BoardPad,
-    net: string | undefined,
-    layer: string,
-    x: number,
-    y: number,
-    /** The layer as the padstack names it: the opposite one for a bottom mount. */
-    key = layer
-  ) =>
-    !(options.suppressUnconnectedPads || leavesOut.has(layer)) ||
-    !copper.has(layer) ||
-    ends(padstack).includes(key) ||
-    connected(net, layer, x, y, reachOf(shape));
+  const rules = padRules(board, options.suppressUnconnectedPads);
+  const kept = rules.drawn;
 
   for (const name of filmLayers) {
     const [cls, subclass] = [name.slice(0, name.indexOf("/")), name.slice(name.indexOf("/") + 1)];
@@ -421,37 +358,18 @@ export const drawFilm = (
         }
     } else if (cls === "PLANE") {
       // A negative layer's film is the copper removed: what is drawn on the layer, and at each
-      // hole the thermal where a pour of the hole's net holds it, the antipad anywhere else.
-      // A hole whose centre is on a drawn figure is in removed copper, so no pour holds it.
-      const removed = target.like();
-      raster = removed;
+      // hole the thermal or the antipad, by the rule `padRules` states.
       for (const drawn of board.drawings?.[subclass] ?? []) figure(drawn);
       for (const refdes of Object.keys(board.components))
         for (const placed of placedDrawings(board, refdes))
           if (placed.layer === subclass) figure(placed.figure);
-      const held = (net: string | undefined, x: number, y: number) => {
-        const [col, row] = [
-          Math.floor((x - removed.minX) / removed.pixel),
-          Math.floor((y - removed.minY) / removed.pixel),
-        ];
-        const cut =
-          col >= 0 && row >= 0 && col < removed.width && row < removed.height
-            ? removed.data[row * removed.width + col]
-            : 0;
-        return !cut && connected(net, subclass, x, y, 0);
-      };
-      raster = target;
-      for (let k = 0; k < removed.data.length; k++) if (removed.data[k]) target.data[k] = 1;
       const hole = (
         placed: { padstack: string; x: number; y: number; rotation?: number },
         net: string | undefined,
         mirrored: boolean
       ) => {
-        const stack = board.padstacks?.[placed.padstack];
         const key = mirrored ? (opposite.get(subclass) ?? subclass) : subclass;
-        const shape = held(net, placed.x, placed.y)
-          ? stack?.thermals?.[key]
-          : stack?.antipads?.[key];
+        const shape = rules.atHole(placed.padstack, net, subclass, placed.x, placed.y, key);
         if (shape) pad(shape, placed.x, placed.y, placed.rotation ?? 0, mirrored);
       };
       for (const [refdes, component] of Object.entries(board.components))

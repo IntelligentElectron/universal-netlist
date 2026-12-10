@@ -28,7 +28,7 @@ describe("a board exported and read back", () => {
         return;
       }
       /** A result as its JSON text, with the board's own path set aside. */
-      const answer = async (file: string, tool: string, args: Record<string, string>) =>
+      const answer = async (file: string, tool: string, args: Record<string, unknown>) =>
         JSON.stringify(await callTool(tool, { board: file, ...args }))
           .split(JSON.stringify(file).slice(1, -1))
           .join("<board>");

@@ -102,6 +102,7 @@ A tool's name says what it does: `list_` tools list everything of a kind, `searc
 | [`query_board_footprint`](tools/query_board_footprint.md) | Look up footprint and padstack definitions by name: pads, drill, plating, the pad on each layer, and what uses them |
 | [`get_board_rules`](tools/get_board_rules.md) | Read a board's design rules: defaults, net classes, per-net rules, differential pairs, match groups and net properties |
 | [`get_board_stackup`](tools/get_board_stackup.md) | Get a board's physical layers from top to bottom: types, thickness, materials and dielectric properties |
+| [`render_board`](tools/render_board.md) | Render a board, or the area around the parts and nets you name, as a PNG image |
 
 ## Schematic Authoring
 

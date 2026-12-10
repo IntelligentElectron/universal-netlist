@@ -21,6 +21,7 @@ import {
   type getPageTool,
   type searchNotesTool,
   type renderPageTool,
+  type renderBoardTool,
   type queryComponentTool,
   type queryXnetByNetNameTool,
   type queryXnetByPinNameTool,
@@ -110,6 +111,7 @@ export interface NetlistService {
   queryPage: Method<typeof getPageTool>;
   searchNotes: Method<typeof searchNotesTool>;
   renderPage: Method<typeof renderPageTool>;
+  renderBoard: Method<typeof renderBoardTool>;
   /** Call a tool by its snake_case name, as an MCP client would. */
   call(name: string, args?: unknown): Promise<unknown>;
   /** The tools this service offers. */
@@ -148,6 +150,7 @@ export const serviceFor = (context: ServiceContext): NetlistService => {
     queryPage: method<typeof getPageTool>("query_page"),
     searchNotes: method<typeof searchNotesTool>("search_notes"),
     renderPage: method<typeof renderPageTool>("render_page"),
+    renderBoard: method<typeof renderBoardTool>("render_board"),
     call,
     tools: TOOLS,
     context,

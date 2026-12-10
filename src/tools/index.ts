@@ -43,6 +43,7 @@ import {
   GET_BOARD_RULES_DESCRIPTION,
   LIST_BOARDS_DESCRIPTION,
   GET_BOARD_STACKUP_DESCRIPTION,
+  RENDER_BOARD_DESCRIPTION,
 } from "../descriptions.js";
 import { getDesignOverview } from "../service/tools/board-overview.js";
 import { queryComponent as queryBoardComponent } from "../service/tools/board-component.js";
@@ -57,6 +58,7 @@ import { listDesigns } from "../service/tools/list-designs.js";
 import { listNets } from "../service/tools/list-nets.js";
 import { getPage, listPages, searchNotes } from "../service/tools/pages.js";
 import { renderPage } from "../service/tools/render-page.js";
+import { renderBoard } from "../service/tools/render-board.js";
 import { queryComponent } from "../service/tools/query-component.js";
 import { queryXnetByNetName, queryXnetByPinName } from "../service/tools/query-xnet.js";
 import { runErc } from "../service/tools/run-erc.js";
@@ -851,6 +853,39 @@ export const getBoardRulesTool = defineTool({
     queryRules(board, section, { maxResults: max_results, offset }, context),
 });
 
+/** render_board's arguments; the command line adds --output. */
+export const RENDER_BOARD_ARGUMENTS = {
+  board: BOARD,
+  focus: z
+    .array(z.string())
+    .optional()
+    .describe(
+      "Reference designators and net names (e.g., ['U5', 'DDR_CLK']): crop to them, with a margin, and highlight them. Omit for the whole board"
+    ),
+  side: z
+    .enum(["top", "bottom"])
+    .optional()
+    .describe(
+      "The side the board is seen from; the bottom is mirrored left to right. Omit for the side most focused parts are on, else the top"
+    ),
+  layers: z
+    .array(z.string())
+    .optional()
+    .describe(
+      "Copper layers to draw, as get_board_stackup names them. Omit for the viewed side's outer layer, with the opposite outer layer faded"
+    ),
+};
+
+export const renderBoardTool = defineTool({
+  name: "render_board",
+  title: "Render board",
+  description: RENDER_BOARD_DESCRIPTION,
+  annotations: READ_ONLY,
+  inputSchema: toolArguments(RENDER_BOARD_ARGUMENTS),
+  run: ({ board, focus, side, layers }, context) =>
+    renderBoard(board, { focus, side, layers }, context),
+});
+
 // =============================================================================
 // Registry
 // =============================================================================
@@ -880,6 +915,7 @@ export const TOOLS: readonly AnyToolDefinition[] = Object.freeze([
   queryBoardFootprintTool,
   getBoardRulesTool,
   getBoardStackupTool,
+  renderBoardTool,
 ] as AnyToolDefinition[]);
 
 /** The tool with this exact name, or undefined when this build offers none. */

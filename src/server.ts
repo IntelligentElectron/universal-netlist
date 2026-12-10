@@ -21,7 +21,7 @@ type Content = { type: "text"; text: string } | { type: "image"; data: string; m
 
 /**
  * Format a result as MCP tool response content. A result carrying an `image`
- * (render_page) sends it as image content, followed by the rest as JSON text.
+ * (render_page, render_board) sends it as image content, followed by the rest as JSON text.
  */
 export const formatResult = (result: unknown): { content: Content[] } => {
   if (result && typeof result === "object" && "image" in result) {

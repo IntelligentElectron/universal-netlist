@@ -18,6 +18,7 @@
  * stderr with the tool's usage line and exits 2.
  */
 
+import { renderBoardCliTool } from "./render-board.js";
 import { renderPageCliTool } from "./render-page.js";
 import { z } from "zod";
 import { BINARY_NAME } from "../version.js";
@@ -337,10 +338,11 @@ export const runQuery = async (
 
 /**
  * Registry tools whose command line differs from their MCP form: render_page
- * writes its PNG to a file, so it takes --output.
+ * and render_board write their PNG to a file, so they take --output.
  */
 export const CLI_VARIANTS: Readonly<Record<string, AnyToolDefinition>> = Object.freeze({
   render_page: renderPageCliTool as unknown as AnyToolDefinition,
+  render_board: renderBoardCliTool as unknown as AnyToolDefinition,
 });
 
 /** The tool a command-line word names, if any: its command-line variant first. */
