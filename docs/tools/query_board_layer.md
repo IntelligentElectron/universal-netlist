@@ -12,7 +12,7 @@ An item with more points than one answer holds comes without its `points` and `v
 
 `refdes` keeps only the drawings of one component's footprint. `within` keeps only the items whose bounds overlap a box.
 
-A pattern that names layers holding nothing, such as a mask or a dielectric, answers those layers with every count 0 and `itemCount` 0. A pattern that names no layer of the board is refused, and so is a `refdes` or a `within` with nothing on the matching layers.
+A pattern that names layers holding nothing, such as a mask or a dielectric, answers those layers with every count 0 and `itemCount` 0. A board that defines no layer answers an empty `layers`, `itemCount` 0 and a note that says so, whatever the pattern. On a board that has layers, a pattern that names none of them is refused, and so is a `refdes` or a `within` with nothing on the matching layers.
 
 ## Input Parameters
 

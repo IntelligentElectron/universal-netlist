@@ -40,7 +40,12 @@ describe("query_board_net pattern checks", () => {
     expect(all.matches.map((m) => m.net)).toHaveLength(2);
     const bare = path.join(dir, "bare.xml");
     writeFileSync(bare, '<IPC-2581><CadHeader units="MILLIMETER"/><Step name="s"/></IPC-2581>');
-    expect(await queryNet(bare, ".*")).toEqual({ pattern: ".*", matchCount: 0, matches: [] });
+    expect(await queryNet(bare, ".*")).toEqual({
+      pattern: ".*",
+      matchCount: 0,
+      matches: [],
+      notes: ["The board defines no net."],
+    });
   });
 });
 

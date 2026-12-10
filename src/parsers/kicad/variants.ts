@@ -18,7 +18,15 @@ import path from "node:path";
 import { nodeFileReader, readText, type FileReader } from "../context.js";
 import type { ComponentDetails, DesignVariant } from "../../types.js";
 import { uniqueVariants } from "../variants.js";
-import { childrenByTag, childString, isList, parseSexpr, tag, type SExpr } from "./sexpr.js";
+import {
+  childrenByTag,
+  childString,
+  damagedSchematic,
+  isList,
+  parseSexpr,
+  tag,
+  type SExpr,
+} from "./sexpr.js";
 import { kicadRootSchematics, resolveKicadArtifacts } from "./discovery.js";
 import { resolveKicadFieldTarget } from "./netlist-parser.js";
 
@@ -98,8 +106,14 @@ export const readSchematicHierarchy = async (
       throw error;
     }
 
+    let children: string[];
+    try {
+      children = parseKicadSheetFiles(content);
+    } catch (cause) {
+      throw damagedSchematic(path.basename(schematic), cause);
+    }
     contents.push(content);
-    for (const child of parseKicadSheetFiles(content)) {
+    for (const child of children) {
       queue.push(path.resolve(path.dirname(schematic), child));
     }
   }

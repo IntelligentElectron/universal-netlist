@@ -23,7 +23,7 @@
  */
 
 import { SegmentIndex } from "./segment-index.js";
-import { childByTag, childrenByTag, parseSexpr, type SExpr } from "../sexpr.js";
+import { childByTag, childrenByTag, damagedSchematic, parseSexpr, type SExpr } from "../sexpr.js";
 import type { ResolvedSchematic } from "./netlist-writer.js";
 
 // This repository's s-expression reader keeps every atom a string; the reader
@@ -916,12 +916,7 @@ export function analyzeSchematic(
       try {
         parsed.set(name, parseSheetFile(source.content));
       } catch (cause) {
-        // the offset the S-expression reader names is for telemetry, not for the result
-        throw new Error(
-          `${name} could not be read as a KiCad schematic: it is cut short or damaged, or it ` +
-            "is not a KiCad schematic. Open it in KiCad and save it again, or get a fresh copy.",
-          { cause }
-        );
+        throw damagedSchematic(name, cause);
       }
     }
     return parsed.get(name)!;

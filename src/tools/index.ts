@@ -17,7 +17,8 @@
 
 import { z } from "zod";
 import type { ErrorResult } from "../types.js";
-import { errorMessage, shown } from "../file-errors.js";
+import { errorMessage, pathArgumentError, shown } from "../file-errors.js";
+import { resolvePath } from "../paths.js";
 import {
   LIST_COMPONENTS_DESCRIPTION,
   LIST_DESIGNS_DESCRIPTION,
@@ -166,59 +167,101 @@ const given = (value: unknown): string =>
         ? "a list"
         : (KINDS[typeof value] ?? `a ${typeof value}`);
 
-/**
- * The same argument type, with `error` saying what a missing or mistyped value
- * should be. The wrappers an optional or defaulted argument adds are relabelled
- * too, since the issue comes from the type inside them; the description stays.
- */
-const relabel = (
-  type: z.ZodType,
-  error: (issue: z.core.$ZodRawIssue) => string | undefined
-): z.ZodType => {
-  // shortcut: reads zod's internal def and clone(); server.test.ts fails if an upgrade drops the messages or descriptions
-  const def = type._zod.def as z.core.$ZodTypeDef & { innerType?: z.ZodType };
-  const innerType: z.ZodType | undefined = def.innerType
-    ? relabel(def.innerType, error)
+/** A value as a refusal quotes it: a text in quotes, anything else in words. */
+const quoted = (value: unknown): string =>
+  typeof value === "string" ? `'${shown(value, 100)}'` : given(value);
+
+/** What is wrong with argument `name`, in one sentence; undefined leaves zod's own words. */
+const refusalOf = (name: string, issue: z.core.$ZodRawIssue): string | undefined => {
+  switch (issue.code) {
+    case "invalid_type":
+      return issue.input === undefined
+        ? `Missing argument "${name}".`
+        : `"${name}" takes ${KINDS[issue.expected] ?? issue.expected}, not ${given(issue.input)}.`;
+    case "too_small":
+      // every numeric argument is a whole number
+      return issue.origin === "string"
+        ? `"${name}" takes a value, not an empty one.`
+        : `"${name}" takes a whole number of ${issue.minimum} or more, not ${given(issue.input)}.`;
+    case "invalid_value":
+      return `"${name}" takes one of ${issue.values.map(quoted).join(", ")}, not ${quoted(issue.input)}.`;
+    default:
+      return undefined;
+  }
+};
+
+/** What is wrong with an item of the list argument `name`. */
+const itemRefusalOf = (name: string, issue: z.core.$ZodRawIssue): string | undefined =>
+  issue.code === "invalid_type"
+    ? `Each item of "${name}" is ${KINDS[issue.expected] ?? issue.expected}, not ${given(issue.input)}.`
     : undefined;
+
+type ErrorMap = (issue: z.core.$ZodRawIssue) => string | undefined;
+
+/**
+ * The same argument type, with `error` saying what is wrong with a value of
+ * it, and `itemError` what is wrong with an item of a list. The wrappers an
+ * optional or defaulted argument adds are relabelled too, since the issue
+ * comes from the type inside them; the description stays.
+ */
+const relabel = (type: z.ZodType, error: ErrorMap, itemError: ErrorMap): z.ZodType => {
+  // shortcut: reads zod's internal def and clone(); server.test.ts fails if an upgrade drops the messages or descriptions
+  const def = type._zod.def as z.core.$ZodTypeDef & { innerType?: z.ZodType; element?: z.ZodType };
+  const innerType = def.innerType ? relabel(def.innerType, error, itemError) : undefined;
+  const element = def.element ? relabel(def.element, itemError, itemError) : undefined;
   return type.clone(
-    { ...def, ...(innerType ? { innerType } : {}), error: def.error ?? error } as typeof def,
+    {
+      ...def,
+      ...(innerType ? { innerType } : {}),
+      ...(element ? { element } : {}),
+      error: def.error ?? error,
+    } as typeof def,
     { parent: true }
   );
 };
 
-/**
- * A tool's arguments as a strict object: an argument the tool does not define, a
- * missing one and one of the wrong type are refused with the arguments it does
- * take, the required ones marked.
- */
-export const toolArguments = <S extends z.ZodRawShape>(shape: S) => {
-  const takes = Object.entries(shape)
+/** The arguments a tool takes, as a refusal lists them, the required ones marked. */
+const argumentList = (shape: z.ZodRawShape): string =>
+  Object.entries(shape)
     .map(([name, type]) =>
       (type as z.ZodType).safeParse(undefined).success ? name : `${name} (required)`
     )
     .join(", ");
+
+/**
+ * A tool's arguments as a strict object: an argument the tool does not define, a
+ * missing one, one of the wrong type and one out of range each fail with one
+ * sentence naming it. `argumentRefusal` adds the arguments the tool takes.
+ */
+export const toolArguments = <S extends z.ZodRawShape>(shape: S) => {
   const labelled = Object.fromEntries(
     Object.entries(shape).map(([name, type]) => [
       name,
-      relabel(type as z.ZodType, (issue) => {
-        if (issue.code !== "invalid_type") return undefined;
-        const what =
-          issue.input === undefined
-            ? `Missing argument "${name}".`
-            : `"${name}" takes ${KINDS[issue.expected] ?? issue.expected}, not ${given(issue.input)}.`;
-        return `${what} The arguments are: ${takes}.`;
-      }),
+      relabel(
+        type as z.ZodType,
+        (issue) => refusalOf(name, issue),
+        (issue) => itemRefusalOf(name, issue)
+      ),
     ])
   ) as unknown as S;
   return z.strictObject(labelled, {
     error: (issue) => {
       if (issue.code === "invalid_type")
-        return `The arguments are an object of named values, not ${given(issue.input)}. The arguments are: ${takes}.`;
+        return `The arguments are an object of named values, not ${given(issue.input)}.`;
       if (issue.code !== "unrecognized_keys") return undefined;
       const keys = (issue.keys as string[]).map((key) => `"${key}"`);
-      return `Unrecognized key${keys.length > 1 ? "s" : ""}: ${keys.join(", ")}. The arguments are: ${takes}.`;
+      return `Unrecognized key${keys.length > 1 ? "s" : ""}: ${keys.join(", ")}.`;
     },
   });
+};
+
+/**
+ * Why a tool refused its arguments: each issue's sentence once, then the
+ * arguments the tool takes. The MCP server and `callTool` answer with it.
+ */
+export const argumentRefusal = (schema: z.ZodObject, error: z.ZodError): string => {
+  const sentences = [...new Set(error.issues.map((issue) => issue.message))];
+  return `${sentences.join(" ")} The arguments are: ${argumentList(schema.shape)}.`;
 };
 
 /** The schematic a schematic tool reads. */
@@ -303,7 +346,7 @@ export const listComponentsTool = defineTool({
   annotations: READ_ONLY,
   inputSchema: toolArguments({
     schematic: SCHEMATIC,
-    prefix: z.string().describe("Component prefix: U, C, R, L, etc."),
+    prefix: z.string().min(1).describe("Component prefix: U, C, R, L, etc."),
     include_dns: z
       .boolean()
       .optional()
@@ -560,6 +603,12 @@ const PAGE_LISTS = [
 /** Items a `query_page` answer holds by default: a typical page whole, a dense one in pages. */
 const PAGE_ITEMS = 300;
 
+/**
+ * Characters a `query_page` answer holds, printed as indented JSON: what the board
+ * tools' fullest answers reach, and twice the median fixture page.
+ */
+export const PAGE_CHARS = 100_000;
+
 export const getPageTool = defineTool({
   name: "query_page",
   title: "Query page",
@@ -580,12 +629,12 @@ export const getPageTool = defineTool({
       .optional()
       .default(PAGE_ITEMS)
       .describe(
-        `Max items to return, counted across parts, blocks, wires, net labels, ports, globals, off-page connectors, bus entries, text notes and ERC markers in that order. Default: ${PAGE_ITEMS}.`
+        `Max items to return, counted across parts, blocks, wires, net labels, ports, globals, off-page connectors, bus entries, text notes and ERC markers in that order. Default: ${PAGE_ITEMS}. An answer also ends before the item that would take it past ${PAGE_CHARS.toLocaleString("en-US")} characters.`
       ),
     offset: offset("item"),
   }),
   run: async ({ schematic, page, max_results, offset }, context) =>
-    pageLists(await getPage(schematic, page, context), PAGE_LISTS, max_results, offset),
+    pageLists(await getPage(schematic, page, context), PAGE_LISTS, max_results, offset, PAGE_CHARS),
 });
 
 export const searchNotesTool = defineTool({
@@ -633,7 +682,7 @@ export const BOARD = z
   .string()
   .refine(
     (path) => path.trim() !== "",
-    "board takes the path of a board file or an ODB++ job folder"
+    '"board" takes the path of a board file or an ODB++ job folder, not a blank text.'
   )
   .describe("Path to the board, as returned by list_boards");
 
@@ -858,7 +907,9 @@ export const callTool = async (
   }
   const parsed = tool.inputSchema.safeParse(args);
   if (!parsed.success) {
-    return { error: `Invalid arguments for ${name}: ${z.prettifyError(parsed.error)}` };
+    return {
+      error: `Invalid arguments for ${name}: ${argumentRefusal(tool.inputSchema, parsed.error)}`,
+    };
   }
   return runTool(tool, parsed.data, context);
 };
@@ -875,12 +926,32 @@ export const runTool = async (
 ): Promise<unknown> => {
   let result: unknown;
   try {
-    result = await tool.run(args, context);
+    const refused = await refusedPath(args, context);
+    result = refused ? { error: refused } : await tool.run(args, context);
   } catch (error) {
     const named = [args.schematic, args.board, args.path].find((p) => typeof p === "string");
     result = { error: errorMessage(error, (named as string | undefined) ?? "") };
   }
   return withShortEchoes(result, args);
+};
+
+/** Why the path a tool names in `schematic`, `board` or `path` is refused, if it is. */
+const refusedPath = async (
+  args: Record<string, unknown>,
+  context: ServiceContext
+): Promise<string | undefined> => {
+  for (const name of ["schematic", "board", "path"]) {
+    const given = args[name];
+    if (typeof given !== "string") continue;
+    const refused = await pathArgumentError(
+      name,
+      given,
+      resolvePath(given, context.root),
+      context.parser.files
+    );
+    if (refused) return refused;
+  }
+  return undefined;
 };
 
 /** The text with every long argument value in it shortened to its ends. */

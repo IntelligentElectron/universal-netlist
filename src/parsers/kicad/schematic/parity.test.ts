@@ -66,7 +66,7 @@ describe.skipIf(!hasFixtures)("raw .kicad_sch reader against kicad-cli exports",
   it("refuses a design whose sheet is missing, naming the sheet", async () => {
     const project = projects().find(([design]) => design === INCOMPLETE)![1];
     await expect(raw(project)).rejects.toThrow(
-      /Sheet "pic_sockets\.kicad_sch" used by variants\.kicad_sch cannot be read/
+      /Sheet "pic_sockets\.kicad_sch", used by variants\.kicad_sch, cannot be read\. File not found: /
     );
   });
 });

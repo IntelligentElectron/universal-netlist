@@ -124,7 +124,8 @@ export const parseQueryArgs = (tool: AnyToolDefinition, tokens: readonly string[
     if (!token.startsWith("-") || token === "-") {
       // The one positional argument is the design or board, and only in first place.
       if (i === 0 && first) {
-        if (token === "") return usage(`The ${first} takes a value, not an empty one.`);
+        // a blank design or board path is no path: refused as an empty one is
+        if (token.trim() === "") return usage(`The ${first} takes a value, not an empty one.`);
         args[first] = token;
         continue;
       }
@@ -205,7 +206,7 @@ export const parseQueryArgs = (tool: AnyToolDefinition, tokens: readonly string[
         break;
       default:
         // an empty value of a required flag is no value: refused as a missing one is
-        if (text === "" && flag.required)
+        if ((text === "" || (name === first && text.trim() === "")) && flag.required)
           return usage(`--${name} takes a value, not an empty one.`);
         args[name] = text;
     }
@@ -314,18 +315,13 @@ export const runQuery = async (
   if (!checked.success) {
     return usageError(
       checked.error.issues
-        .map((issue) => {
-          const at = issue.path.length > 0 ? `--${issue.path.join(".")}: ` : "";
-          // zod's issues carry no input, so the value is looked up in the arguments
-          const value = parsed.args[String(issue.path[0])];
-          if (issue.code === "invalid_type" && value === undefined) return `${at}required`;
-          if (issue.code === "too_small" && value === "")
-            return `${at}takes a value, not an empty one`;
-          if (issue.code === "invalid_type" && issue.expected === "int")
-            return `${at}takes a whole number, not ${value}`;
-          return `${at}${issue.message}`;
-        })
-        .join("; ")
+        // the schema's sentences name an argument in quotes; the command line names its flag
+        .map((issue) =>
+          issue.message
+            .replace(/^Missing argument "(\w+)"\.$/, "--$1 is required.")
+            .replace(/"(\w+)"/, "--$1")
+        )
+        .join(" ")
     );
   }
 

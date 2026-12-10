@@ -25,7 +25,7 @@ An ODB++ job is a tree of files, published as a folder or as an archive of one. 
 
 Telling whether an archive holds a job costs a read of it. A `.tgz` or `.tar` names its files in order, so its first bytes usually settle it: of 31 real `.tgz` archives of a job, 28 were known from their first 64 KiB and the other 3 from their first 1 MiB. An archive whose first fifty files are under none of a job's folders (`matrix`, `steps`, `misc`, `fonts`, `symbols`) is taken for something else, so a job packed after fifty other files is not listed; a board tool still reads it when its path is passed. An archive still unsettled after 1 MiB is read whole. A `.zip` lists its files at its end, so only its end is read: its last 64 KiB, and for a longer list of files as much of the end as the list takes. The files inside a zip are never read, so a large zip of anything else costs the same few kilobytes as a small one: 863 real zip archives of 536 MB in all were each settled this way.
 
-The rule is the golden table [`board-recognition`](../decision-tables/board-recognition/recognition.rules.md). Directories named `node_modules` or starting with `.` are not searched.
+The rule is the golden table [`board-recognition`](../decision-tables/board-recognition/recognition.rules.md). Directories named `node_modules` or starting with `.` are not searched. A subfolder that cannot be listed, for any reason, is skipped. The search walks folders for at most 30 seconds, as a search of a whole disk would take minutes; when it stops early, the answer lists what it found by then and `notes` says the search was cut. Name a narrower folder to search all of it.
 
 ## Input Parameters
 

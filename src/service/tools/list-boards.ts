@@ -11,6 +11,7 @@ import type { ServiceContext } from "../context.js";
 import { pageEntries } from "../pagination.js";
 import { parseRegexPattern } from "../regex-helpers.js";
 import { searchFailure } from "../../file-errors.js";
+import { searchBoundedReader, searchCutNote } from "../../parsers/context.js";
 
 export interface ListBoardsOptions {
   searchPath?: string;
@@ -18,6 +19,8 @@ export interface ListBoardsOptions {
   maxDepth?: number;
   maxResults: number;
   offset?: number;
+  /** How long the walk may take; the default is `SEARCH_SECONDS`. */
+  searchSeconds?: number;
 }
 
 /** List the board files in a directory whose name matches `pattern`. */
@@ -32,9 +35,10 @@ export const listBoards = async (
   const parsed = parseRegexPattern(pattern);
   if ("error" in parsed) return parsed;
 
+  const bounded = searchBoundedReader(context.parser.files, options.searchSeconds);
   let boards;
   try {
-    boards = await discoverBoards(context.parser.files, resolvedPath, maxDepth);
+    boards = await discoverBoards(bounded.files, resolvedPath, maxDepth);
   } catch (error) {
     return { error: searchFailure(error, resolvedPath) };
   }
@@ -44,7 +48,14 @@ export const listBoards = async (
   return {
     root: resolvedPath,
     boards: page.items.map(({ name, path, format }) => ({ name, path, format })),
-    ...(page.note ? { notes: [page.note] } : {}),
+    ...(page.note || bounded.cut()
+      ? {
+          notes: [
+            ...(bounded.cut() ? [searchCutNote("boards")] : []),
+            ...(page.note ? [page.note] : []),
+          ],
+        }
+      : {}),
     ...(page.next_offset !== undefined ? { nextOffset: page.next_offset } : {}),
   };
 };

@@ -426,7 +426,7 @@ const documentOfBrd = (bytes: Uint8Array, filePath: string): LoadedDocument | st
   return {
     ...(info.cutShort
       ? {
-          note: `'${name}' is cut short: it ends ${info.cutShort} bytes before the attachments after its board records do. The board records are whole and read; the release that last saved the file is in the part that is missing, so formatVersion is the release of its database format.`,
+          note: `'${name}' is cut short: it is ${info.cutShort} bytes shorter than its header says, and ends inside the attachments after its board records. The board records are whole and read.${info.versionIsFamily ? " The release that last saved the file is in the part that is missing, so formatVersion is the release of its database format." : ""}`,
         }
       : {}),
     board: read.board,

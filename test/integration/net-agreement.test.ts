@@ -3,7 +3,8 @@
  * design and build. This runs the tools that name nets on every fixture design
  * `list_schematics` finds: `query_component` on every part, `run_erc`, and, on a
  * design with no named variants (`query_page` takes no variant), `query_page` on
- * every page. An unconnected pin's `NC` is held to the same rule.
+ * every page, read through its pages, each answer within the character budget. An
+ * unconnected pin's `NC` is held to the same rule.
  */
 
 import { describe, expect, it } from "vitest";
@@ -11,6 +12,7 @@ import { callTool } from "../../src/tools/index.js";
 import { loadNetlist } from "../../src/service/load-netlist.js";
 import { serviceContextFromEnvironment } from "../../src/service/context.js";
 import { FIXTURES, hasFixtures } from "../utils.js";
+import { wholePage } from "../helpers/query-page.js";
 
 type Pin = { net?: string } | string;
 type Listed = { path: string; error?: string; design_variants?: { name: string }[] };
@@ -82,11 +84,11 @@ describe.skipIf(!hasFixtures)("every net a tool reports is a list_nets name", ()
         if (named.length === 0) {
           const pages = await call("list_pages", { schematic: design.path });
           for (const { page } of (pages.pages ?? []) as { page: string }[]) {
-            const view = await call("query_page", {
-              schematic: design.path,
-              page,
-              max_results: 1_000_000,
-            });
+            // every answer within the budget, and together the page whole, each item once
+            const view = (await wholePage(
+              { schematic: design.path, page },
+              context
+            )) as unknown as Record<string, unknown>;
             for (const part of (view.parts ?? []) as { refdes: string; pins: Pin[] }[])
               for (const pin of part.pins) check(netOf(pin), `query_page ${page} ${part.refdes}`);
             for (const wire of (view.wires ?? []) as { net?: string }[])

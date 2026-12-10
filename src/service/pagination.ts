@@ -108,21 +108,47 @@ export const pagePins = <
     : withPage(result, "pins", paged[0]?.pins ?? {}, page);
 };
 
+/** The characters an item adds to a list of a result printed as indented JSON. */
+const printedSize = (item: unknown): number =>
+  // four spaces before each of its lines, and the comma and newline after it
+  JSON.stringify(item, null, 2).replace(/\n/g, "\n    ").length + 6;
+
+/** Room kept in a character budget for the page's note. */
+const NOTE_ROOM = 500;
+
 /**
  * Page the lists a result carries in `fields`, counting their items across the
- * lists in that order. A result whose lists fit whole is returned as it is;
- * otherwise each list keeps its items on this page (an empty list when it has
- * none here), and a note gives every list's true count.
+ * lists in that order. A page ends at `maxResults` items or before the item
+ * that would take the answer, printed as indented JSON, past `maxChars`,
+ * whichever comes first; it always holds at least one item. A result whose
+ * lists fit whole is returned as it is; otherwise each list keeps its items on
+ * this page (an empty list when it has none here), and a note gives every
+ * list's true count.
  */
 export const pageLists = <R extends object>(
   result: R | ErrorResult,
   fields: readonly (keyof R & string)[],
   maxResults: number,
-  offset: number
+  offset: number,
+  maxChars = Infinity
 ): (R & Paged) | ErrorResult => {
   if (isErrorResult(result)) return result;
   const lists = fields.map((field) => [field, (result[field] ?? []) as unknown[]] as const);
-  const page = pageGroups([...lists], "items", maxResults, offset);
+  const items = lists.flatMap(([, list]) => list);
+  const fits = (answer: unknown) => JSON.stringify(answer, null, 2).length <= maxChars;
+  if (offset === 0 && items.length <= maxResults && fits(result)) return result;
+  let room =
+    maxChars -
+    NOTE_ROOM -
+    JSON.stringify({ ...result, ...Object.fromEntries(fields.map((f) => [f, []])) }, null, 2)
+      .length;
+  let count = 0;
+  for (const item of items.slice(offset, offset + maxResults)) {
+    room -= printedSize(item);
+    if (room < 0 && count > 0) break;
+    count++;
+  }
+  const page = pageGroups([...lists], "items", Math.max(count, 1), offset);
   if (page.note === undefined) return result;
   const shown = new Map(page.groups);
   const total = lists.reduce((sum, [, items]) => sum + items.length, 0);

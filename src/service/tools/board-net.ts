@@ -194,7 +194,12 @@ const queryBrdNet = async (
     pattern,
     matchCount: matched.length,
     matches,
-    ...(page.note ? { notes: [page.note] } : {}),
+    // a board that defines no net answers that, whatever the pattern
+    ...(named.length === 0
+      ? { notes: ["The board defines no net."] }
+      : page.note
+        ? { notes: [page.note] }
+        : {}),
     ...(page.next_offset !== undefined ? { nextOffset: page.next_offset } : {}),
   };
 };

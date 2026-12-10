@@ -84,6 +84,45 @@ describe("bad arguments", () => {
     expect(typed.content?.[0]?.text).toContain('"schematic" takes a text, not 5.');
     expect(typed.content?.[0]?.text).toContain('"max_results" takes a whole number, not 2.5.');
   });
+
+  it("refuses an item of the wrong type, an empty or blank value and one out of range in one sentence each", async () => {
+    const text = async (name: string, args: Record<string, unknown>) =>
+      ((await client.callTool({ name, arguments: args })) as ToolResult).content?.[0]?.text ?? "";
+    const cases: [string, Record<string, unknown>, string][] = [
+      [
+        "query_xnet_by_net",
+        { schematic: "a.DSN", net: "N", skip_prefixes: [1] },
+        'Each item of "skip_prefixes" is a text, not 1. The arguments are: schematic (required), net (required), skip_prefixes, include_dns, design_variant, max_results, offset.',
+      ],
+      [
+        "list_components",
+        { schematic: "a.DSN", prefix: "" },
+        '"prefix" takes a value, not an empty one. The arguments are: schematic (required), prefix (required), include_dns, design_variant, max_results, offset.',
+      ],
+      [
+        "get_board_overview",
+        { board: " " },
+        '"board" takes the path of a board file or an ODB++ job folder, not a blank text. The arguments are: board (required).',
+      ],
+      [
+        "query_page",
+        { schematic: "a.DSN", page: "P", max_results: 0 },
+        '"max_results" takes a whole number of 1 or more, not 0. The arguments are: schematic (required), page (required), max_results, offset.',
+      ],
+      [
+        "query_board_net",
+        { board: "a.brd", pattern: ".", detail: "all" },
+        `"detail" takes one of 'summary', 'full', not 'all'.`,
+      ],
+    ];
+    for (const [name, args, message] of cases) {
+      const answer = await text(name, args);
+      expect(answer, name).toMatch(/^MCP error -32602: /);
+      expect(answer, name).toContain(message);
+      // no field path left over from the validator, no zod wording
+      expect(answer, name).not.toMatch(/ at [a-z_]+(\[\d+\])?$|Invalid input|Too small|expected/);
+    }
+  });
 });
 
 describe("removed Cadence MCP features", () => {

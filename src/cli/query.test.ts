@@ -88,7 +88,7 @@ describe("query command line", () => {
     const { code, stdout, stderr } = cli(["query_component", "--refdes", "U1"]);
     expect(code).toBe(2);
     expect(stdout).toBe("");
-    expect(stderr).toContain("--schematic: required");
+    expect(stderr).toContain("--schematic is required.");
     expect(stderr).toContain("usage: universal-netlist query_component");
   });
 
@@ -96,15 +96,23 @@ describe("query command line", () => {
     const cases: [string[], string][] = [
       [
         ["search_nets", "a.DSN", "--pattern=0", "--max_results=1.5"],
-        "--max_results: takes a whole number, not 1.5",
+        "--max_results takes a whole number, not 1.5.",
       ],
       [["list_components", "a.DSN", "--prefix="], "--prefix takes a value, not an empty one."],
       [
         ["list_nets", "a.DSN", "--design_variant="],
-        "--design_variant: takes a value, not an empty one",
+        "--design_variant takes a value, not an empty one.",
+      ],
+      [
+        ["query_page", "a.DSN", "--page=P", "--max_results=0"],
+        "--max_results takes a whole number of 1 or more, not 0.",
       ],
       [["list_nets", "a.DSN", "--cache=false"], "--cache takes no value."],
       [["list_nets", ""], "The schematic takes a value, not an empty one."],
+      // a blank board or design path is an empty one, given first or as a flag
+      [["get_board_overview", "   "], "The board takes a value, not an empty one."],
+      [["get_board_overview", "--board=\t"], "--board takes a value, not an empty one."],
+      [["get_board_overview", "--board="], "--board takes a value, not an empty one."],
       [["get_board_overview", "a.brd", "--cache"], "Unknown flag '--cache'."],
       [["list_nets", "a.DSN", "--cache", "--cache"], "--cache is given twice."],
       [["list_nets", "a.DSN", `--${"x".repeat(5000)}`], "Unknown flag '--xxx"],

@@ -1,8 +1,9 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { callTool } from "../../tools/index.js";
+import { callTool, PAGE_CHARS } from "../../tools/index.js";
 import type { PageView } from "../../pages/page-view.js";
 import { findPage } from "./pages.js";
+import { wholePage } from "../../../test/helpers/query-page.js";
 
 const FIXTURES = join(import.meta.dirname, "../../../test/fixtures/cadence");
 const MULTIO = join(FIXTURES, "multio/MULTIO.DSN");
@@ -26,8 +27,7 @@ describe("list_pages and query_page", () => {
     const { pages } = (await callTool("list_pages", { schematic: MULTIO })) as Pages;
     let checked = 0;
     for (const { page } of pages) {
-      const view = (await callTool("query_page", {
-        max_results: 100_000,
+      const view = (await wholePage({
         schematic: MULTIO,
         page,
       })) as PageView;
@@ -51,31 +51,20 @@ describe("list_pages and query_page", () => {
 
   it("pages a dense page across its lists, and gives a small page whole", async () => {
     const page = "02-META-CONNECTORS";
-    const LISTS = ["parts", "blocks", "wires", "net_labels", "ports", "globals"] as const;
-    const whole = (await callTool("query_page", {
+    // by count: max_results items an answer, in order, each once
+    const counted = await wholePage({ schematic: META_CARRIER, page, max_results: 37 });
+    expect(counted.answers).toBe(Math.ceil(1430 / 37));
+    const first = (await callTool("query_page", {
       schematic: META_CARRIER,
       page,
-      max_results: 100_000,
-    })) as unknown as Record<string, unknown[]> & { notes?: string[] };
-    expect(whole.notes).toBeUndefined();
-
-    const seen: Record<string, unknown[]> = {};
-    let offset: number | undefined = 0;
-    let first: { notes?: string[]; parts: unknown[] } | undefined;
-    while (offset !== undefined) {
-      const part = (await callTool("query_page", { schematic: META_CARRIER, page, offset })) as {
-        notes?: string[];
-        next_offset?: number;
-        parts: unknown[];
-      } & Record<string, unknown[]>;
-      first ??= part;
-      for (const list of LISTS) seen[list] = [...(seen[list] ?? []), ...(part[list] ?? [])];
-      offset = part.next_offset;
-    }
-    expect(first?.notes?.[0]).toMatch(
-      /^The page holds 1430 items \(\d+ parts, .*\), counted in that order; this answer shows items 1-300\. Pass offset=300 for the next page\.$/
+      max_results: 300,
+    })) as {
+      notes?: string[];
+      next_offset?: number;
+    };
+    expect(first.notes?.[0]).toMatch(
+      /^The page holds 1430 items \(\d+ parts, .*\), counted in that order; this answer shows items 1-\d+\. Pass offset=\d+ for the next page\.$/
     );
-    for (const list of LISTS) expect(seen[list], list).toEqual(whole[list]);
 
     const small = (await callTool("query_page", { schematic: MULTIO, page: "P1: PI" })) as {
       notes?: string[];
@@ -85,9 +74,24 @@ describe("list_pages and query_page", () => {
     expect(small.next_offset).toBeUndefined();
   }, 120_000);
 
-  it("gives each section of a part on one page only the pins it draws", async () => {
-    const view = (await callTool("query_page", {
+  it("ends an answer at the character budget before max_results, with at least one item", async () => {
+    // the page's 1430 items run past 255,000 characters printed, so the budget cuts each answer
+    const page = "02-META-CONNECTORS";
+    const sized = await wholePage({ schematic: META_CARRIER, page, max_results: 100_000 });
+    expect(sized.answers).toBeGreaterThan(2);
+    const first = (await callTool("query_page", {
+      schematic: META_CARRIER,
+      page,
       max_results: 100_000,
+    })) as { next_offset?: number; notes?: string[] };
+    expect(first.next_offset).toBeGreaterThan(0);
+    expect(first.next_offset).toBeLessThan(1430);
+    expect(first.notes?.at(-1)).toContain(`this answer shows items 1-${first.next_offset}.`);
+    expect(PAGE_CHARS).toBe(100_000);
+  }, 120_000);
+
+  it("gives each section of a part on one page only the pins it draws", async () => {
+    const view = (await wholePage({
       schematic: META_CARRIER,
       page: "02-META-CONNECTORS",
     })) as PageView;
@@ -98,8 +102,7 @@ describe("list_pages and query_page", () => {
   }, 60_000);
 
   it("shows the pins of parts inside a placed block, ports included", async () => {
-    const view = (await callTool("query_page", {
-      max_results: 100_000,
+    const view = (await wholePage({
       schematic: META_CARRIER,
       page: "LINK4 (block LINK4-W)",
     })) as PageView;
@@ -121,8 +124,7 @@ describe("list_pages and query_page", () => {
     const unknown: string[] = [];
     let checked = 0;
     for (const { page } of pages) {
-      const view = (await callTool("query_page", {
-        max_results: 100_000,
+      const view = (await wholePage({
         schematic: META_CARRIER,
         page,
       })) as PageView;
@@ -144,8 +146,7 @@ describe("list_pages and query_page", () => {
   }, 120_000);
 
   it("gives a Global that touches only pins the net of those pins", async () => {
-    const view = (await callTool("query_page", {
-      max_results: 100_000,
+    const view = (await wholePage({
       schematic: LAUNCHXL,
       page: "4_XDS110",
     })) as PageView;
@@ -155,8 +156,7 @@ describe("list_pages and query_page", () => {
 
   it("joins closely spaced ports to the pins at their connection points", async () => {
     // Each port's box also covers its neighbour's pin; only its connection point is exact.
-    const view = (await callTool("query_page", {
-      max_results: 100_000,
+    const view = (await wholePage({
       schematic: HB1A,
       page: "Link Ports EAST/WEST (block QUAD ANEMONE/DSP LL)",
     })) as PageView;
@@ -192,8 +192,7 @@ describe("KiCad pages", () => {
   }, 60_000);
 
   it("places parts, pins, ports and globals in mils, on the netlist's nets", async () => {
-    const view = (await callTool("query_page", {
-      max_results: 100_000,
+    const view = (await wholePage({
       schematic: MIXER,
       page: "CH1",
     })) as PageView;
@@ -224,8 +223,7 @@ describe("KiCad pages", () => {
   it("names every pin's net as query_component does when the netlist is a saved export", async () => {
     // yddraig ships yddraig.net, whose names differ from the schematic reader's on this page.
     const YDDRAIG = join(FIXTURES, "../kicad/yddraig-68k/yddraig.kicad_pro");
-    const view = (await callTool("query_page", {
-      max_results: 100_000,
+    const view = (await wholePage({
       schematic: YDDRAIG,
       page: "Decode and Logic",
     })) as PageView;
@@ -270,8 +268,7 @@ describe("text notes", () => {
   };
 
   it("gives query_page the page's notes, with line breaks as \\n", async () => {
-    const view = (await callTool("query_page", {
-      max_results: 100_000,
+    const view = (await wholePage({
       schematic: HB1A,
       page: "AAFM Top",
     })) as PageView;
@@ -325,8 +322,7 @@ describe("ERC markers and port types", () => {
   const SDR = join(FIXTURES, "opencellular-sdr/OC_CONNECT1_SDR_REV_C_V1P1.DSN");
 
   it("gives query_page Capture's saved ERC markers and each port's direction", async () => {
-    const page = (await callTool("query_page", {
-      max_results: 100_000,
+    const page = (await wholePage({
       schematic: SDR,
       page: "PAGE 29 : POWER_SWITCH",
     })) as PageView;
@@ -338,8 +334,7 @@ describe("ERC markers and port types", () => {
       x: 10250,
       y: 8200,
     });
-    const clock = (await callTool("query_page", {
-      max_results: 100_000,
+    const clock = (await wholePage({
       schematic: HB1A,
       page: "Clock Generator (block CLOCK)",
     })) as PageView;
@@ -415,8 +410,7 @@ describe("Altium pages", () => {
     expect(names).toContain("analog_sensor_input.SchDoc (sensor0)");
     expect(names).toContain("analog_sensor_input.SchDoc (sensor1)");
     // Each channel page carries that channel's designators and nets.
-    const sensor1 = (await callTool("query_page", {
-      max_results: 100_000,
+    const sensor1 = (await wholePage({
       schematic: BMS,
       page: "analog_sensor_input.SchDoc (sensor1)",
     })) as PageView;
@@ -424,8 +418,7 @@ describe("Altium pages", () => {
   }, 60_000);
 
   it("places parts and pins in mils with y down, on the nets query_component gives", async () => {
-    const view = (await callTool("query_page", {
-      max_results: 100_000,
+    const view = (await wholePage({
       schematic: BMS,
       page: "adc_mcp3913.SchDoc",
     })) as PageView;

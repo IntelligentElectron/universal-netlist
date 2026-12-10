@@ -112,7 +112,7 @@ describe("export_schematic", () => {
   it("refuses, as usage errors writing nothing, a missing design, a bad output path, a second path and an unknown flag", async () => {
     const out = path.join(dir, "x.netlist.json");
     const cases: Array<[string[], string]> = [
-      [[], "--schematic: required"],
+      [[], "--schematic is required."],
       [[DEMO, "--output", path.join(dir, "x.json")], "must end in .netlist.json"],
       [[DEMO, out], `Unexpected argument '${out}'`],
       [[DEMO, "--output", out, "--bogus-flag"], "Unknown flag '--bogus-flag'"],
