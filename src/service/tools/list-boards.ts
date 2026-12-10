@@ -45,17 +45,14 @@ export const listBoards = async (
 
   const matched = boards.filter((board) => parsed.regex.test(board.name));
   const page = pageEntries(matched, "boards", maxResults, offset);
+  const notes = [
+    ...(bounded.cut() ? [searchCutNote("boards")] : []),
+    ...(page.note ? [page.note] : []),
+  ];
   return {
     root: resolvedPath,
     boards: page.items.map(({ name, path, format }) => ({ name, path, format })),
-    ...(page.note || bounded.cut()
-      ? {
-          notes: [
-            ...(bounded.cut() ? [searchCutNote("boards")] : []),
-            ...(page.note ? [page.note] : []),
-          ],
-        }
-      : {}),
+    ...(notes.length ? { notes } : {}),
     ...(page.next_offset !== undefined ? { nextOffset: page.next_offset } : {}),
   };
 };
