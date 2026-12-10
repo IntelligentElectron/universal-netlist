@@ -117,7 +117,8 @@ describe("query command line", () => {
       expect(stderr.includes("[--cache]")).toBe(args[0] !== "get_board_overview");
       expect(stderr.length).toBeLessThan(1000);
     }
-  });
+    // one process per case: a loaded CI runner takes several seconds for them all
+  }, 60_000);
 });
 
 describe.skipIf(!hasFixtures)("query command line on a design", () => {
