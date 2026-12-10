@@ -83,6 +83,11 @@ export interface KicadProjectSchematic {
    * its own hierarchy. With one, the root schematic is the design, as before.
    */
   readonly topLevelSheets: readonly KicadTopLevelSheet[];
+  /**
+   * The size of a pin's graphic in mils (`schematic.drawing.pin_symbol_size`),
+   * when the project states it; 0 sizes it from the pin's text.
+   */
+  readonly pinSymbolSize?: number;
 }
 
 const NO_PROJECT_SCHEMATIC: KicadProjectSchematic = { busAliases: {}, topLevelSheets: [] };
@@ -105,7 +110,9 @@ export const readKicadProjectSchematic = async (
       ? designPath
       : path.join(path.dirname(designPath), `${path.basename(designPath, rawExt)}.kicad_pro`);
   if (ext === ".kicad_sch" && !(await files.exists(projectPath))) return NO_PROJECT_SCHEMATIC;
-  let schematic: { bus_aliases?: unknown; top_level_sheets?: unknown } | undefined;
+  let schematic:
+    | { bus_aliases?: unknown; top_level_sheets?: unknown; drawing?: { pin_symbol_size?: unknown } }
+    | undefined;
   try {
     schematic = (JSON.parse(await readText(files, projectPath)) as { schematic?: typeof schematic })
       .schematic;
@@ -125,7 +132,12 @@ export const readKicadProjectSchematic = async (
   });
   // Two or more listed make every one a root, so an entry that cannot be read
   // drops only itself, never the project's other pages.
-  return { busAliases, topLevelSheets: listed.length > 1 ? sheets : [] };
+  const pinSymbolSize = schematic?.drawing?.pin_symbol_size;
+  return {
+    busAliases,
+    topLevelSheets: listed.length > 1 ? sheets : [],
+    ...(typeof pinSymbolSize === "number" && pinSymbolSize >= 0 ? { pinSymbolSize } : {}),
+  };
 };
 
 /**

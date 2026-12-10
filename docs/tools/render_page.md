@@ -6,7 +6,7 @@ Render one schematic page of a Cadence `.DSN`, KiCad or Altium design as a PNG i
 
 Draws the page from the design file itself: symbols placed with their rotation and mirror, pins with their numbers and (on parts with four or more pins) their names, property text such as reference designators and values, wires and buses, junction dots, net labels, hierarchical ports and blocks, power and ground symbols, off-page connectors, free text and shapes, and the title block. No Capture installation is needed.
 
-A KiCad page is drawn from its `.kicad_sch` file and the symbols embedded in it: shapes, pins with their names and numbers as the symbol shows them, visible fields such as reference (with the unit letter on multi-unit parts) and value, wires, buses, bus entries, junctions, no-connect flags, local, global and hierarchical labels, sheet symbols with their pins, and text and text boxes. The sheet border is drawn; KiCad's drawing-sheet frame and title block are not. No KiCad installation is needed.
+A KiCad page is drawn from its `.kicad_sch` file and the symbols embedded in it: shapes, pins with their names and numbers as the symbol shows them and with their graphic (inverted bubble, clock wedge, active-low marker, non-logic cross) at the project's pin symbol size, visible fields such as reference (with the unit letter on multi-unit parts) and value, wires, buses, bus entries, junctions, no-connect flags, local, global and hierarchical labels, sheet symbols with their pins, and text and text boxes. The sheet border is drawn; KiCad's drawing-sheet frame and title block are not. No KiCad installation is needed.
 
 An Altium page is drawn from its `.SchDoc` records: the drawn part of each component (shapes, pins with their names and designators as the pin shows them, visible designator with its part letter and parameters), wires, buses, bus entries, junctions, no-ERC markers, net labels, power ports, ports, sheet symbols with their entries, free text, text frames and notes, and the sheet template's graphics. Colours come from the file. Text is drawn in one sans face, so Courier and Times text runs wider or narrower than Altium prints it. Images are not drawn. No Altium installation is needed.
 
@@ -41,7 +41,7 @@ Over MCP: an `image/png` content item, then:
 
 On the command line the same fields, plus `output`, the absolute path of the written PNG.
 
-A whole page renders at about 180 pixels per inch of sheet width; a crop at 1,000 to 2,400 pixels wide.
+A whole page renders at about 180 pixels per inch of sheet width; a crop at 1,000 to 2,400 pixels wide. An image is scaled down until neither side is more than 8,000 pixels, the largest image a model accepts, and `width` and `height` state the size it has.
 
 **Error (nothing to focus on):**
 ```json
