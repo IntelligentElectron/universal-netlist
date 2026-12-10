@@ -179,4 +179,25 @@ describe("renderKicadSheet", () => {
     expect(wrapText(text, fits, 1.27, style)).toBe(text);
     expect(wrapText(text, breaks, 1.27, style)).toContain("\n");
   });
+
+  it("shows a global label's other pages, under either name KiCad gives the field", () => {
+    for (const name of ["Intersheetrefs", "Intersheet References"]) {
+      const svg = sheet(
+        `(global_label "CLK" (shape input) (at 50 50 0) (effects (font (size 1.27 1.27)))` +
+          ` (property "${name}" "\${INTERSHEET_REFS}" (at 60 50 0) (effects (font (size 1.27 1.27)) hide)))`,
+        { intersheetRefs: (label) => (label === "CLK" ? "[2,4]" : "") }
+      );
+      expect(svg).toContain(">[2,4]<");
+      expect(svg).not.toContain("INTERSHEET_REFS");
+    }
+  });
+
+  it("resolves a symbol's DNP and exclusion variables as kicad-cli prints them", () => {
+    const svg = sheet(
+      `(lib_symbols (symbol "T:S" (property "Reference" "U" (at 0 0 0)) (symbol "S_1_1")))` +
+        `(symbol (lib_id "T:S") (at 100 100 0) (unit 1) (exclude_from_sim yes) (in_bom no) (on_board no) (dnp yes) (uuid "u")` +
+        ` (property "Value" "[\${DNP}|\${EXCLUDE_FROM_BOM}|\${EXCLUDE_FROM_BOARD}|\${EXCLUDE_FROM_SIM}]" (at 50 50 0)))`
+    );
+    expect(svg).toContain(">[DNP|Excluded from BOM|Excluded from board|Excluded from simulation]<");
+  });
 });

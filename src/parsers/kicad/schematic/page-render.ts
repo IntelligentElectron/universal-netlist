@@ -424,6 +424,10 @@ function symbolSvg(node: Node, lib: Node, sheet: SheetContext, version: number):
       SYMBOL_NAME: libId.split(":").at(-1)!,
       SYMBOL_DESCRIPTION: libField("Description") || libField("ki_description"),
       SYMBOL_KEYWORDS: libField("ki_keywords"),
+      DNP: yes(node, "dnp") ? "DNP" : "",
+      EXCLUDE_FROM_BOM: childByTag(node, "in_bom")?.[1] === "no" ? "Excluded from BOM" : "",
+      EXCLUDE_FROM_BOARD: childByTag(node, "on_board")?.[1] === "no" ? "Excluded from board" : "",
+      EXCLUDE_FROM_SIM: yes(node, "exclude_from_sim") ? "Excluded from simulation" : "",
     };
     if (Object.hasOwn(special, token)) return special[token];
     for (const [name, value] of fields)
@@ -612,6 +616,7 @@ export function wrapText(
         }
         if (word === " ") spaces += word;
         else {
+          // As KiCad's own breaker does, spaces dropped after a break still count in the width.
           if (bury) bury = false;
           else out += spaces;
           out += word;
@@ -635,7 +640,7 @@ function tableSvg(table: Node, resolve: (text: string) => string): string[] {
   };
   const border = childByTag(table, "border");
   const separators = childByTag(table, "separators");
-  const yes = (node: Node | undefined, tag: string) => str(childByTag(node, tag)?.[1]) === "yes";
+  const on = (node: Node | undefined, tag: string) => str(childByTag(node, tag)?.[1]) === "yes";
   const columns = childByTag(table, "column_widths")?.slice(1).map(num) ?? [];
   const rows = childByTag(table, "row_heights")?.slice(1).map(num) ?? [];
   const origin = at(childByTag(cells[0], "at"));
@@ -657,15 +662,15 @@ function tableSvg(table: Node, resolve: (text: string) => string): string[] {
       );
     }
     out.push(boxText(cell, resolve(str(cell[1])), p, size));
-    const header = p.y === origin.y && yes(border, "header");
-    if (p.x + size.x < right - 1e-6 && yes(separators, "cols"))
+    const header = p.y === origin.y && on(border, "header");
+    if (p.x + size.x < right - 1e-6 && on(separators, "cols"))
       out.push(segment(p.x + size.x, p.y, p.x + size.x, p.y + size.y, separators));
-    if (p.y + size.y < bottom - 1e-6 && (header || yes(separators, "rows")))
+    if (p.y + size.y < bottom - 1e-6 && (header || on(separators, "rows")))
       out.push(
         segment(p.x, p.y + size.y, p.x + size.x, p.y + size.y, header ? border : separators)
       );
   }
-  if (yes(border, "external"))
+  if (on(border, "external"))
     out.push(
       `<rect x="${n(origin.x)}" y="${n(origin.y)}" width="${n(right - origin.x)}" height="${n(bottom - origin.y)}" fill="none" ${line(border)}/>`
     );
@@ -763,7 +768,8 @@ export function renderKicadSheet(content: string, sheet: SheetContext): string {
       // A label's own fields: KiCad shows the page list of a global label when the project asks for it.
       for (const field of childrenByTag(label, "property")) {
         const name = str(field[1]);
-        const refs = name === "Intersheetrefs";
+        // KiCad 6 names the field "Intersheet References", KiCad 7 on "Intersheetrefs".
+        const refs = name === "Intersheetrefs" || name === "Intersheet References";
         if (refs ? sheet.intersheetRefs === undefined : hidden(field)) continue;
         const shown = refs ? sheet.intersheetRefs!(str(label[1])) : resolve(str(field[2]));
         if (!shown) continue;

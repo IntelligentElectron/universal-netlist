@@ -25,7 +25,7 @@ import {
   type SchematicSource,
 } from "./connectivity.js";
 import { buildKicadPageViews, orderedPages } from "./page-views.js";
-import { expand, PIN_SYMBOL_SIZE, renderKicadSheet } from "./page-render.js";
+import { expand, PIN_SYMBOL_SIZE, renderKicadSheet, subReference } from "./page-render.js";
 import type { DesignPages } from "../../../pages/page-view.js";
 import { writeKicadNetlist, type ResolvedSchematic } from "./netlist-writer.js";
 import { readKicadProjectSchematic, type KicadProjectSchematic } from "../discovery.js";
@@ -157,6 +157,10 @@ export const intersheetRefs =
     return `${style.prefix}${list}${style.suffix}`;
   };
 
+/** Today's date on this machine, as KiCad writes `${CURRENT_DATE}`: YYYY-MM-DD. */
+const localDate = (now = new Date()): string =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
 /** The title block fields KiCad's variables name, by the names the sheet file gives them. */
 const TITLE_BLOCK: Record<string, string> = {
   TITLE: "title",
@@ -180,6 +184,8 @@ export const sheetVariable =
       filePath: string;
       projectName: string;
       textVariables: Readonly<Record<string, string>>;
+      /** Each symbol uuid's unit mark (`B` of `U1B`), for `${<uuid>:REFERENCE}`. */
+      unitMarks?: ReadonlyMap<string, string>;
       /** The design's parts by reference and by each symbol uuid, for `${R1:VALUE}` and `${<uuid>:VALUE}`. */
       parts?: ReadonlyMap<string, SchematicComponent>;
     }
@@ -189,7 +195,8 @@ export const sheetVariable =
     const part = cross && design.parts?.get(cross[1]!);
     if (part) {
       const field = cross[2]!;
-      if (field === "REFERENCE") return part.reference;
+      // KiCad gives another part's reference with its unit's mark, as the part shows it.
+      if (field === "REFERENCE") return part.reference + (design.unitMarks?.get(cross[1]!) ?? "");
       if (field === "VALUE") return part.value;
       if (field === "FOOTPRINT") return part.footprint;
       return part.properties.find((p) => p.name === field || p.name.toUpperCase() === field)?.value;
@@ -199,12 +206,15 @@ export const sheetVariable =
     const own: Record<string, string> = {
       "#": design.pageNumber,
       "##": String(design.pageCount),
-      SHEETPATH: page.path,
-      SHEETNAME: page.name,
+      SHEETPATH: page.path.replace(/\{slash\}/g, "/"),
+      // A sheet's own name, as its sheet symbol gives it; the root sheet's is "Root".
+      SHEETNAME:
+        page.sheetFields.find((f) => /^Sheet ?name$/i.test(f.name))?.value ??
+        (page.path === "/" ? "Root" : page.name),
       FILENAME: path.basename(page.file),
       FILEPATH: design.filePath,
       PROJECTNAME: design.projectName,
-      CURRENT_DATE: new Date().toISOString().slice(0, 10),
+      CURRENT_DATE: localDate(),
       // The drawing as saved is no variant's.
       VARIANT: "",
       VARIANTNAME: "",
@@ -252,6 +262,20 @@ export const readKicadPages = async (
     parts.set(part.reference, part);
     for (const uuid of part.uuids) parts.set(uuid, part);
   }
+  // shortcut: a part counts as multi-unit when it places several units or a unit past the first;
+  // a part of several units that places only its first shows no mark here.
+  const subpart = project.subpart && {
+    separator: project.subpart.separator ? String.fromCharCode(project.subpart.separator) : "",
+    firstId: project.subpart.firstId,
+  };
+  const unitMarks = new Map<string, string>();
+  for (const page of ordered)
+    for (const [uuid, { reference, unit }] of page.symbols) {
+      const part = parts.get(reference);
+      if (part && (part.uuids.length > 1 || unit > 1)) {
+        unitMarks.set(uuid, subReference(unit, subpart));
+      }
+    }
   return {
     pages: buildKicadPageViews(design),
     svgs: draw
@@ -284,6 +308,7 @@ export const readKicadPages = async (
                 projectName: path.basename(projectPath).replace(/\.kicad_(pro|sch)$/i, ""),
                 textVariables: project.textVariables ?? {},
                 parts,
+                unitMarks,
               }),
             });
           } catch {
