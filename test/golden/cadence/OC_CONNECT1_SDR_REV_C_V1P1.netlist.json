@@ -1,8 +1,8 @@
 {
   "universalNetlistSchemaVersion": 4,
   "metadata": {
-    "generatedAt": "2026-11-25T22:58:47.620Z",
-    "netlistHash": "sha256:c23a637c30ed861e7044c2df743ba5e259bc9754bda596fecc81e1c9d1f4823f",
+    "generatedAt": "2026-12-10T22:18:11.989Z",
+    "netlistHash": "sha256:fd3fa6209573e5dcdcb0fd44b34d05c6a8b3ec52aa5c6304914deb3e454800f1",
     "origin": {
       "type": "vendor",
       "source": {
@@ -12409,10 +12409,26 @@
     "U13": {
       "value": "CYUSB3014",
       "pins": {
-        "C9": "NC",
-        "E10": "NC",
-        "D7": "NC",
-        "A11": "NC",
+        "C9": {
+          "name": "OTG_ID",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "E10": {
+          "name": "VBATT",
+          "net": "NC",
+          "type": "passive"
+        },
+        "D7": {
+          "name": "CLKIN",
+          "net": "NC",
+          "type": "input"
+        },
+        "A11": {
+          "name": "NC",
+          "net": "NC",
+          "type": "passive"
+        },
         "D9": {
           "name": "I2C_SCL",
           "net": "FX3_SCL",
@@ -12458,114 +12474,546 @@
           "net": "1P8V _FX3",
           "type": "power"
         },
-        "D4": "FX3_SCLK",
-        "C1": "FX3_CE",
-        "C2": "FX3_MISO",
-        "D5": "FX3_MOSI",
-        "C4": "USB_VBUS",
-        "B1": "1P8V _FX3",
-        "B5": "1P2V _FX3",
-        "A2": "1P2V _FX3",
-        "A4": "N3370776",
-        "A3": "N738545",
-        "A5": "N17105",
-        "A6": "N17156",
-        "A9": "FX3_USB2_DP",
-        "A10": "FX3_USB2_DN",
-        "E11": "N1469270",
-        "A1": "GND_SIGNAL",
-        "B3": "N13061",
-        "D6": "N17124549",
-        "B2": "GND_SIGNAL",
-        "B4": "GND_SIGNAL",
-        "E6": "GND_SIGNAL",
-        "C5": "N10018",
-        "C6": "N10516",
-        "C7": "N10530",
-        "B6": "1P8V _FX3",
-        "A7": "1P2V _FX3",
-        "B10": "1P2V _FX3",
-        "C3": "1P2V _FX3",
-        "E9": "1P2V _FX3",
-        "F11": "1P2V _FX3",
-        "H1": "1P2V _FX3",
-        "L7": "1P2V _FX3",
-        "J11": "1P2V _FX3",
-        "L5": "1P2V _FX3",
-        "B7": "GND_SIGNAL",
-        "B8": "GND_SIGNAL",
-        "B9": "GND_SIGNAL",
-        "K4": "GND_SIGNAL",
-        "L3": "GND_SIGNAL",
-        "K3": "GND_SIGNAL",
-        "L2": "GND_SIGNAL",
-        "A8": "GND_SIGNAL",
-        "D8": "GND_SIGNAL",
-        "E2": "GND_SIGNAL",
-        "G1": "GND_SIGNAL",
-        "G11": "GND_SIGNAL",
-        "L1": "GND_SIGNAL",
-        "L6": "GND_SIGNAL",
-        "L11": "GND_SIGNAL",
-        "C8": "N12811",
-        "F10": "GPIF_D00",
-        "F9": "GPIF_D01",
-        "F7": "GPIF_D02",
-        "G10": "GPIF_D03",
-        "G9": "GPIF_D04",
-        "F8": "GPIF_D05",
-        "H10": "GPIF_D06",
-        "H9": "GPIF_D07",
-        "J10": "GPIF_D08",
-        "J9": "GPIF_D09",
-        "K11": "GPIF_D10",
-        "L10": "GPIF_D11",
-        "K10": "GPIF_D12",
-        "K9": "GPIF_D13",
-        "J8": "GPIF_D14",
-        "G8": "GPIF_D15",
-        "J6": "IFCLK",
-        "K8": "GPIF_CTL0",
-        "K7": "GPIF_CTL1",
-        "J7": "GPIF_CTL2",
-        "H7": "GPIF_CTL3",
-        "G7": "GPIF_CTL4",
-        "G6": "GPIF_CTL5",
-        "K6": "GPIF_CTL6",
-        "H8": "GPIF_CTL7",
-        "G5": "GPIF_CTL8",
-        "H6": "GPIF_CTL9",
-        "K5": "FPGA_CFG_DONE",
-        "J5": "GPIF_CTL11",
-        "H5": "GPIF_CTL12",
-        "G4": "FX3_PMODE0",
-        "H4": "FX3_PMODE1",
-        "L4": "FX3_PMODE2",
-        "L8": "FX3_EXTINT",
-        "H11": "1P8V _FX3",
-        "L9": "1P8V _FX3",
-        "F5": "GPIF_D28",
-        "E1": "GPIF_D29",
-        "E5": "GPIF_D30",
-        "E4": "GPIF_D31",
-        "D1": "FPGA_CFG_INIT_B_R",
-        "D2": "AUX_PWR_ON_LV",
-        "D3": "N57267",
-        "E3": "1P8V _FX3",
-        "K2": "GPIF_D16",
-        "J4": "GPIF_D17",
-        "K1": "GPIF_D18",
-        "J2": "GPIF_D19",
-        "J3": "GPIF_D20",
-        "J1": "GPIF_D21",
-        "H2": "GPIF_D22",
-        "H3": "GPIF_D23",
-        "F4": "GPIF_D24",
-        "G2": "GPIF_D25",
-        "G3": "GPIF_D26",
-        "F3": "GPIF_D27",
-        "F2": "FPGA_CFG_PROG_B",
-        "F1": "1P8V _FX3"
+        "D4": {
+          "name": "GPIO[53]/SPI_SCK/UART_RTS",
+          "net": "FX3_SCLK",
+          "type": "bidirectional"
+        },
+        "C1": {
+          "name": "GPIO[54]/SPI_SSN/UART_CTS/I2S_CLK",
+          "net": "FX3_CE",
+          "type": "bidirectional"
+        },
+        "C2": {
+          "name": "GPIO[55]/SPI_MISO/UART_TX/I2S_SD",
+          "net": "FX3_MISO",
+          "type": "bidirectional"
+        },
+        "D5": {
+          "name": "GPIO[56]/SPI_MOSI/UART_RX/I2S_WS",
+          "net": "FX3_MOSI",
+          "type": "bidirectional"
+        },
+        "C4": {
+          "name": "GPIO[57]/I2S_MCLK",
+          "net": "USB_VBUS",
+          "type": "bidirectional"
+        },
+        "B1": {
+          "name": "VIO4",
+          "net": "1P8V _FX3",
+          "type": "power"
+        },
+        "B5": {
+          "name": "U3TXVDDQ",
+          "net": "1P2V _FX3",
+          "type": "power"
+        },
+        "A2": {
+          "name": "U3RXVDDQ",
+          "net": "1P2V _FX3",
+          "type": "power"
+        },
+        "A4": {
+          "name": "SSRX+",
+          "net": "N3370776",
+          "type": "input"
+        },
+        "A3": {
+          "name": "S\\S\\R\\X\\-\\",
+          "net": "N738545",
+          "type": "input"
+        },
+        "A5": {
+          "name": "SSTX+",
+          "net": "N17105",
+          "type": "output"
+        },
+        "A6": {
+          "name": "S\\S\\T\\X\\-\\",
+          "net": "N17156",
+          "type": "output"
+        },
+        "A9": {
+          "name": "D+",
+          "net": "FX3_USB2_DP",
+          "type": "bidirectional"
+        },
+        "A10": {
+          "name": "D\\-\\",
+          "net": "FX3_USB2_DN",
+          "type": "bidirectional"
+        },
+        "E11": {
+          "name": "VBUS",
+          "net": "N1469270",
+          "type": "power"
+        },
+        "A1": {
+          "name": "U3VSSQ",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "B3": {
+          "name": "R_USB3",
+          "net": "N13061",
+          "type": "bidirectional"
+        },
+        "D6": {
+          "name": "CLKIN_32",
+          "net": "N17124549",
+          "type": "input"
+        },
+        "B2": {
+          "name": "FSLC[0]",
+          "net": "GND_SIGNAL",
+          "type": "input"
+        },
+        "B4": {
+          "name": "FSLC[1]",
+          "net": "GND_SIGNAL",
+          "type": "input"
+        },
+        "E6": {
+          "name": "FSLC[2]",
+          "net": "GND_SIGNAL",
+          "type": "input"
+        },
+        "C5": {
+          "name": "R\\E\\S\\E\\T\\#\\",
+          "net": "N10018",
+          "type": "input"
+        },
+        "C6": {
+          "name": "XTALIN",
+          "net": "N10516",
+          "type": "bidirectional"
+        },
+        "C7": {
+          "name": "XTALOUT",
+          "net": "N10530",
+          "type": "bidirectional"
+        },
+        "B6": {
+          "name": "CVDDQ",
+          "net": "1P8V _FX3",
+          "type": "power"
+        },
+        "A7": {
+          "name": "AVDD",
+          "net": "1P2V _FX3",
+          "type": "power"
+        },
+        "B10": {
+          "name": "VDD_1",
+          "net": "1P2V _FX3",
+          "type": "power"
+        },
+        "C3": {
+          "name": "VDD_2",
+          "net": "1P2V _FX3",
+          "type": "power"
+        },
+        "E9": {
+          "name": "VDD_3",
+          "net": "1P2V _FX3",
+          "type": "power"
+        },
+        "F11": {
+          "name": "VDD_4",
+          "net": "1P2V _FX3",
+          "type": "power"
+        },
+        "H1": {
+          "name": "VDD_5",
+          "net": "1P2V _FX3",
+          "type": "power"
+        },
+        "L7": {
+          "name": "VDD_6",
+          "net": "1P2V _FX3",
+          "type": "power"
+        },
+        "J11": {
+          "name": "VDD_7",
+          "net": "1P2V _FX3",
+          "type": "power"
+        },
+        "L5": {
+          "name": "VDD_8",
+          "net": "1P2V _FX3",
+          "type": "power"
+        },
+        "B7": {
+          "name": "AVSS",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "B8": {
+          "name": "VSS_1",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "B9": {
+          "name": "VSS_2",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "K4": {
+          "name": "VSS_3",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "L3": {
+          "name": "VSS_4",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "K3": {
+          "name": "VSS_5",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "L2": {
+          "name": "VSS_6",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "A8": {
+          "name": "VSS_7",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "D8": {
+          "name": "VSS_8",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "E2": {
+          "name": "VSS_9",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "G1": {
+          "name": "VSS_10",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "G11": {
+          "name": "VSS_11",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "L1": {
+          "name": "VSS_12",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "L6": {
+          "name": "VSS_13",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "L11": {
+          "name": "VSS_14",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "C8": {
+          "name": "R_USB2",
+          "net": "N12811",
+          "type": "bidirectional"
+        },
+        "F10": {
+          "name": "DQ[0]",
+          "net": "GPIF_D00",
+          "type": "bidirectional"
+        },
+        "F9": {
+          "name": "DQ[1]",
+          "net": "GPIF_D01",
+          "type": "bidirectional"
+        },
+        "F7": {
+          "name": "DQ[2]",
+          "net": "GPIF_D02",
+          "type": "bidirectional"
+        },
+        "G10": {
+          "name": "DQ[3]",
+          "net": "GPIF_D03",
+          "type": "bidirectional"
+        },
+        "G9": {
+          "name": "DQ[4]",
+          "net": "GPIF_D04",
+          "type": "bidirectional"
+        },
+        "F8": {
+          "name": "DQ[5]",
+          "net": "GPIF_D05",
+          "type": "bidirectional"
+        },
+        "H10": {
+          "name": "DQ[6]",
+          "net": "GPIF_D06",
+          "type": "bidirectional"
+        },
+        "H9": {
+          "name": "DQ[7]",
+          "net": "GPIF_D07",
+          "type": "bidirectional"
+        },
+        "J10": {
+          "name": "DQ[8]",
+          "net": "GPIF_D08",
+          "type": "bidirectional"
+        },
+        "J9": {
+          "name": "DQ[9]",
+          "net": "GPIF_D09",
+          "type": "bidirectional"
+        },
+        "K11": {
+          "name": "DQ[10]",
+          "net": "GPIF_D10",
+          "type": "bidirectional"
+        },
+        "L10": {
+          "name": "DQ[11]",
+          "net": "GPIF_D11",
+          "type": "bidirectional"
+        },
+        "K10": {
+          "name": "DQ[12]",
+          "net": "GPIF_D12",
+          "type": "bidirectional"
+        },
+        "K9": {
+          "name": "DQ[13]",
+          "net": "GPIF_D13",
+          "type": "bidirectional"
+        },
+        "J8": {
+          "name": "DQ[14]",
+          "net": "GPIF_D14",
+          "type": "bidirectional"
+        },
+        "G8": {
+          "name": "DQ[15]",
+          "net": "GPIF_D15",
+          "type": "bidirectional"
+        },
+        "J6": {
+          "name": "PCLK/CLK",
+          "net": "IFCLK",
+          "type": "bidirectional"
+        },
+        "K8": {
+          "name": "CTL[0]/S\\L\\C\\S\\#\\",
+          "net": "GPIF_CTL0",
+          "type": "bidirectional"
+        },
+        "K7": {
+          "name": "CTL[1]/S\\L\\W\\R\\#\\",
+          "net": "GPIF_CTL1",
+          "type": "bidirectional"
+        },
+        "J7": {
+          "name": "CTL[2]/S\\L\\O\\E\\#\\",
+          "net": "GPIF_CTL2",
+          "type": "bidirectional"
+        },
+        "H7": {
+          "name": "CTL[3]/S\\L\\R\\D\\#\\",
+          "net": "GPIF_CTL3",
+          "type": "bidirectional"
+        },
+        "G7": {
+          "name": "CTL[4]/FLAGA",
+          "net": "GPIF_CTL4",
+          "type": "bidirectional"
+        },
+        "G6": {
+          "name": "CTL[5]/FLAGB",
+          "net": "GPIF_CTL5",
+          "type": "bidirectional"
+        },
+        "K6": {
+          "name": "CTL[6]/GPIO",
+          "net": "GPIF_CTL6",
+          "type": "bidirectional"
+        },
+        "H8": {
+          "name": "CTL[7]/P\\K\\T\\E\\N\\D\\#\\",
+          "net": "GPIF_CTL7",
+          "type": "bidirectional"
+        },
+        "G5": {
+          "name": "CTL[8]/GPIO",
+          "net": "GPIF_CTL8",
+          "type": "bidirectional"
+        },
+        "H6": {
+          "name": "CTL[9]/GPIO",
+          "net": "GPIF_CTL9",
+          "type": "bidirectional"
+        },
+        "K5": {
+          "name": "CTL[10]/GPIO",
+          "net": "FPGA_CFG_DONE",
+          "type": "bidirectional"
+        },
+        "J5": {
+          "name": "CTL[11]/A1",
+          "net": "GPIF_CTL11",
+          "type": "bidirectional"
+        },
+        "H5": {
+          "name": "CTL[12]/A0",
+          "net": "GPIF_CTL12",
+          "type": "bidirectional"
+        },
+        "G4": {
+          "name": "PMODE[0]",
+          "net": "FX3_PMODE0",
+          "type": "bidirectional"
+        },
+        "H4": {
+          "name": "PMODE[1]",
+          "net": "FX3_PMODE1",
+          "type": "bidirectional"
+        },
+        "L4": {
+          "name": "PMODE[2]",
+          "net": "FX3_PMODE2",
+          "type": "bidirectional"
+        },
+        "L8": {
+          "name": "CTL[15]/I\\N\\T\\#\\",
+          "net": "FX3_EXTINT",
+          "type": "bidirectional"
+        },
+        "H11": {
+          "name": "VIO1_1",
+          "net": "1P8V _FX3",
+          "type": "power"
+        },
+        "L9": {
+          "name": "VIO1_2",
+          "net": "1P8V _FX3",
+          "type": "power"
+        },
+        "F5": {
+          "name": "DQ[28]/UART_RTS",
+          "net": "GPIF_D28",
+          "type": "bidirectional"
+        },
+        "E1": {
+          "name": "DQ[29]/UART_CTS",
+          "net": "GPIF_D29",
+          "type": "bidirectional"
+        },
+        "E5": {
+          "name": "DQ[30]/UART_TX",
+          "net": "GPIF_D30",
+          "type": "bidirectional"
+        },
+        "E4": {
+          "name": "DQ[31]/UART_RX",
+          "net": "GPIF_D31",
+          "type": "bidirectional"
+        },
+        "D1": {
+          "name": "GPIO[50]/I2S_CLK",
+          "net": "FPGA_CFG_INIT_B_R",
+          "type": "bidirectional"
+        },
+        "D2": {
+          "name": "GPIO[51]/I2S_SD",
+          "net": "AUX_PWR_ON_LV",
+          "type": "bidirectional"
+        },
+        "D3": {
+          "name": "GPIO[52]/I2S_WS",
+          "net": "N57267",
+          "type": "bidirectional"
+        },
+        "E3": {
+          "name": "VIO3",
+          "net": "1P8V _FX3",
+          "type": "power"
+        },
+        "K2": {
+          "name": "DQ[16]",
+          "net": "GPIF_D16",
+          "type": "bidirectional"
+        },
+        "J4": {
+          "name": "DQ[17]",
+          "net": "GPIF_D17",
+          "type": "bidirectional"
+        },
+        "K1": {
+          "name": "DQ[18]",
+          "net": "GPIF_D18",
+          "type": "bidirectional"
+        },
+        "J2": {
+          "name": "DQ[19]",
+          "net": "GPIF_D19",
+          "type": "bidirectional"
+        },
+        "J3": {
+          "name": "DQ[20]",
+          "net": "GPIF_D20",
+          "type": "bidirectional"
+        },
+        "J1": {
+          "name": "DQ[21]",
+          "net": "GPIF_D21",
+          "type": "bidirectional"
+        },
+        "H2": {
+          "name": "DQ[22]",
+          "net": "GPIF_D22",
+          "type": "bidirectional"
+        },
+        "H3": {
+          "name": "DQ[23]",
+          "net": "GPIF_D23",
+          "type": "bidirectional"
+        },
+        "F4": {
+          "name": "DQ[24]",
+          "net": "GPIF_D24",
+          "type": "bidirectional"
+        },
+        "G2": {
+          "name": "DQ[25]",
+          "net": "GPIF_D25",
+          "type": "bidirectional"
+        },
+        "G3": {
+          "name": "DQ[26]",
+          "net": "GPIF_D26",
+          "type": "bidirectional"
+        },
+        "F3": {
+          "name": "DQ[27]",
+          "net": "GPIF_D27",
+          "type": "bidirectional"
+        },
+        "F2": {
+          "name": "GPIO[45]",
+          "net": "FPGA_CFG_PROG_B",
+          "type": "bidirectional"
+        },
+        "F1": {
+          "name": "VIO2",
+          "net": "1P8V _FX3",
+          "type": "power"
+        }
       }
     },
     "R11344": {
@@ -15004,78 +15452,366 @@
           "net": "NC",
           "type": "bidirectional"
         },
-        "G4": "NC",
-        "D1": "NC",
-        "D2": "NC",
-        "E1": "NC",
-        "E2": "NC",
-        "J6": "NC",
-        "K3": "NC",
-        "K6": "NC",
-        "L1": "NC",
-        "L4": "NC",
-        "L5": "NC",
-        "M1": "NC",
-        "M2": "NC",
-        "M3": "NC",
-        "M5": "NC",
-        "N3": "NC",
-        "N5": "NC",
-        "P6": "NC",
-        "F3": "NC",
-        "P1": "NC",
-        "P5": "NC",
-        "P4": "NC",
-        "P2": "NC",
-        "N2": "NC",
-        "M6": "NC",
-        "AA18": "NC",
-        "AA19": "NC",
-        "AA21": "NC",
-        "AB18": "NC",
-        "AB21": "NC",
-        "AB22": "NC",
-        "N13": "NC",
-        "N14": "NC",
-        "N15": "NC",
-        "K2": "NC",
-        "N17": "NC",
-        "P14": "NC",
-        "P17": "NC",
-        "R14": "NC",
-        "H5": "NC",
-        "J5": "NC",
-        "H2": "NC",
-        "J2": "NC",
-        "R16": "NC",
-        "R17": "NC",
-        "R18": "NC",
-        "T18": "NC",
-        "T20": "NC",
-        "U17": "NC",
-        "U18": "NC",
-        "U20": "NC",
-        "V19": "NC",
-        "V20": "NC",
-        "G2": "NC",
-        "W17": "NC",
-        "W19": "NC",
-        "W20": "NC",
-        "Y18": "NC",
-        "Y19": "NC",
-        "H15": "NC",
-        "K16": "NC",
-        "M15": "NC",
-        "M16": "NC",
-        "M17": "NC",
-        "AB2": "NC",
-        "Y3": "NC",
-        "AA3": "NC",
-        "T3": "NC",
-        "A19": "NC",
-        "Y1": "NC",
-        "U3": "NC",
-        "U1": "NC",
+        "G4": {
+          "name": "IO_L12N_T1_MRCC_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "D1": {
+          "name": "IO_L3N_T0_DQS_AD5N_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "D2": {
+          "name": "IO_L4N_T0_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "E1": {
+          "name": "IO_L3P_T0_DQS_AD5P_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "E2": {
+          "name": "IO_L4P_T0_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "J6": {
+          "name": "IO_L17N_T2_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "K3": {
+          "name": "IO_L14N_T2_SRCC_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "K6": {
+          "name": "IO_L17P_T2_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "L1": {
+          "name": "IO_L15N_T2_DQS_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "L4": {
+          "name": "IO_L18N_T2_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "L5": {
+          "name": "IO_L18P_T2_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "M1": {
+          "name": "IO_L15P_T2_DQS_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "M2": {
+          "name": "IO_L16N_T2_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "M3": {
+          "name": "IO_L16P_T2_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "M5": {
+          "name": "IO_L23N_T3_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "N3": {
+          "name": "IO_L19N_T3_VREF_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "N5": {
+          "name": "IO_L24N_T3_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "P6": {
+          "name": "IO_L24P_T3_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "F3": {
+          "name": "IO_L6P_T0_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "P1": {
+          "name": "IO_L20N_T3_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "P5": {
+          "name": "IO_L21P_T3_DQS_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "P4": {
+          "name": "IO_L21N_T3_DQS_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "P2": {
+          "name": "IO_L22P_T3_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "N2": {
+          "name": "IO_L22N_T3_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "M6": {
+          "name": "IO_L23P_T3_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "AA18": {
+          "name": "IO_L17P_T2_A14_D30_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "AA19": {
+          "name": "IO_L15P_T2_DQS_RDWR_B_1",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "AA21": {
+          "name": "IO_L8N_T1_D12_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "AB18": {
+          "name": "IO_L17N_T2_A13_D29_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "AB21": {
+          "name": "IO_L10P_T1_D14_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "AB22": {
+          "name": "IO_L10N_T1_D15_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "N13": {
+          "name": "IO_L23P_T3_A03_D19_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "N14": {
+          "name": "IO_L23N_T3_A02_D18_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "N15": {
+          "name": "IO_25_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "K2": {
+          "name": "IO_L9P_T1_DQS_AD7P_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "N17": {
+          "name": "IO_L21P_T3_DQS_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "P14": {
+          "name": "IO_L19P_T3_A10_D26_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "P17": {
+          "name": "IO_L21N_T3_DQS_A06_D22_",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "R14": {
+          "name": "IO_L19N_T3_A09_D25_VREF",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "H5": {
+          "name": "IO_L10N_T1_AD15N_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "J5": {
+          "name": "IO_L10P_T1_AD15P_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "H2": {
+          "name": "IO_L8P_T1_AD14P_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "J2": {
+          "name": "IO_L9N_T1_DQS_AD7N_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "R16": {
+          "name": "IO_L22N_T3_A04_D20_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "R17": {
+          "name": "IO_L24N_T3_A00_D16_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "R18": {
+          "name": "IO_L20P_T3_A08_D24_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "T18": {
+          "name": "IO_L20N_T3_A07_D23_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "T20": {
+          "name": "IO_L6N_T0_D08_VREF_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "U17": {
+          "name": "IO_L18P_T2_A12_D28_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "U18": {
+          "name": "IO_L18N_T2_A11_D27_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "U20": {
+          "name": "IO_L11P_T1_SRCC_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "V19": {
+          "name": "IO_L14N_T2_SRCC_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "V20": {
+          "name": "IO_L11N_T1_SRCC_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "G2": {
+          "name": "IO_L8N_T1_AD14N_35",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "W17": {
+          "name": "IO_L16N_T2_A15_D31_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "W19": {
+          "name": "IO_L12P_T1_MRCC_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "W20": {
+          "name": "IO_L12N_T1_MRCC_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "Y18": {
+          "name": "IO_L13P_T2_MRCC_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "Y19": {
+          "name": "IO_L13N_T2_MRCC_14",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "H15": {
+          "name": "IO_L5N_T0_AD9N_15",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "K16": {
+          "name": "IO_L23N_T3_FWE_B_15",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "M15": {
+          "name": "IO_L24P_T3_RS1_15",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "M16": {
+          "name": "IO_L24N_T3_RS0_15",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "M17": {
+          "name": "IO_25_15",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "AB2": {
+          "name": "IO_L8N_T1_34",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "Y3": {
+          "name": "IO_L9P_T1_DQS_34",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "AA3": {
+          "name": "IO_L9N_T1_DQS_34",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "T3": {
+          "name": "IO_0_34",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "A19": {
+          "name": "IO_L17N_T2_16",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "Y1": {
+          "name": "IO_L5N_T0_34",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "U3": {
+          "name": "IO_L6P_T0_34",
+          "net": "NC",
+          "type": "bidirectional"
+        },
+        "U1": {
+          "name": "IO_L1N_T0_34",
+          "net": "NC",
+          "type": "bidirectional"
+        },
         "F4": {
           "name": "IO_0_35",
           "net": "CAT_CE",
@@ -15401,338 +16137,1666 @@
           "net": "1.8VD_FPGA",
           "type": "power"
         },
-        "D6": "VCCINT+VCCBRAM_FB",
-        "D10": "VCCINT+VCCBRAM_FB",
-        "F7": "VCCINT+VCCBRAM_FB",
-        "F9": "VCCINT+VCCBRAM_FB",
-        "E8": "VCCINT+VCCBRAM_FB",
-        "B5": "VCC_MGTAVTT_FB",
-        "B7": "VCC_MGTAVTT_FB",
-        "B9": "VCC_MGTAVTT_FB",
-        "B11": "VCC_MGTAVTT_FB",
-        "C4": "VCC_MGTAVTT_FB",
-        "C8": "VCC_MGTAVTT_FB",
-        "D8": "GND_SIGNAL",
-        "A2": "GND_SIGNAL",
-        "A3": "GND_SIGNAL",
-        "A5": "GND_SIGNAL",
-        "A7": "GND_SIGNAL",
-        "A9": "GND_SIGNAL",
-        "A11": "GND_SIGNAL",
-        "A12": "GND_SIGNAL",
-        "A22": "GND_SIGNAL",
-        "AA2": "GND_SIGNAL",
-        "AA12": "GND_SIGNAL",
-        "AA22": "GND_SIGNAL",
-        "AB9": "GND_SIGNAL",
-        "AB19": "GND_SIGNAL",
-        "B3": "GND_SIGNAL",
-        "B12": "GND_SIGNAL",
-        "B19": "GND_SIGNAL",
-        "C3": "GND_SIGNAL",
-        "C6": "GND_SIGNAL",
-        "C10": "GND_SIGNAL",
-        "C12": "GND_SIGNAL",
-        "C16": "GND_SIGNAL",
-        "D3": "GND_SIGNAL",
-        "D4": "GND_SIGNAL",
-        "D12": "GND_SIGNAL",
-        "D13": "GND_SIGNAL",
-        "E4": "GND_SIGNAL",
-        "E5": "GND_SIGNAL",
-        "E7": "GND_SIGNAL",
-        "E9": "GND_SIGNAL",
-        "H1": "GND_SIGNAL",
-        "G14": "GND_SIGNAL",
-        "G12": "GND_SIGNAL",
-        "G10": "GND_SIGNAL",
-        "G9": "GND_SIGNAL",
-        "G8": "GND_SIGNAL",
-        "G7": "GND_SIGNAL",
-        "G6": "GND_SIGNAL",
-        "G5": "GND_SIGNAL",
-        "F17": "GND_SIGNAL",
-        "F11": "GND_SIGNAL",
-        "F5": "GND_SIGNAL",
-        "E20": "GND_SIGNAL",
-        "E11": "GND_SIGNAL",
-        "H9": "GND_SIGNAL",
-        "H11": "GND_SIGNAL",
-        "H21": "GND_SIGNAL",
-        "J8": "GND_SIGNAL",
-        "J10": "GND_SIGNAL",
-        "J12": "GND_SIGNAL",
-        "J18": "GND_SIGNAL",
-        "K5": "GND_SIGNAL",
-        "K7": "GND_SIGNAL",
-        "K11": "GND_SIGNAL",
-        "K15": "GND_SIGNAL",
-        "L2": "GND_SIGNAL",
-        "L8": "GND_SIGNAL",
-        "L22": "GND_SIGNAL",
-        "M7": "GND_SIGNAL",
-        "N8": "GND_SIGNAL",
-        "N16": "GND_SIGNAL",
-        "P3": "GND_SIGNAL",
-        "P7": "GND_SIGNAL",
-        "P9": "GND_SIGNAL",
-        "P11": "GND_SIGNAL",
-        "P13": "GND_SIGNAL",
-        "R12": "GND_SIGNAL",
-        "T7": "GND_SIGNAL",
-        "T11": "GND_SIGNAL",
-        "T17": "GND_SIGNAL",
-        "U4": "GND_SIGNAL",
-        "U14": "GND_SIGNAL",
-        "V1": "GND_SIGNAL",
-        "V11": "GND_SIGNAL",
-        "V21": "GND_SIGNAL",
-        "W8": "GND_SIGNAL",
-        "W18": "GND_SIGNAL",
-        "Y5": "GND_SIGNAL",
-        "Y15": "GND_SIGNAL",
-        "M11": "GND_SIGNAL",
-        "M19": "GND_SIGNAL",
-        "N6": "GND_SIGNAL",
-        "R8": "GND_SIGNAL",
-        "R20": "GND_SIGNAL",
-        "T9": "GND_SIGNAL",
-        "R10": "GND_SIGNAL",
-        "H7": "GND_SIGNAL",
-        "H8": "VCCINT+VCCBRAM",
-        "H10": "VCCINT+VCCBRAM",
-        "J7": "VCCINT+VCCBRAM",
-        "J9": "VCCINT+VCCBRAM",
-        "K8": "VCCINT+VCCBRAM",
-        "L7": "VCCINT+VCCBRAM",
-        "M8": "VCCINT+VCCBRAM",
-        "N7": "VCCINT+VCCBRAM",
-        "P8": "VCCINT+VCCBRAM",
-        "P10": "VCCINT+VCCBRAM",
-        "R7": "VCCINT+VCCBRAM",
-        "R9": "VCCINT+VCCBRAM",
-        "T8": "VCCINT+VCCBRAM",
-        "T10": "VCCINT+VCCBRAM",
-        "H12": "VCCAUX18",
-        "K12": "VCCAUX18",
-        "M12": "VCCAUX18",
-        "P12": "VCCAUX18",
-        "R11": "VCCAUX18",
-        "J11": "VCCINT+VCCBRAM",
-        "L11": "VCCINT+VCCBRAM",
-        "N11": "VCCINT+VCCBRAM",
-        "U12": "N3365568",
-        "G11": "FPGA_CFG_DONE",
-        "V12": "FPGA_TCK",
-        "E12": "VBAT",
-        "M9": "N3363833",
-        "M10": "N1570921",
-        "K9": "N1570921",
-        "K10": "N3365071",
-        "N10": "GND_SIGNAL",
-        "L12": "FPGA_SCLK",
-        "L10": "N3363845",
-        "L9": "GND_SIGNAL",
-        "F12": "1.8VD_FPGA",
-        "T12": "1.8VD_FPGA",
-        "U9": "FPGA_CFG_M2",
-        "U8": "GND_SIGNAL",
-        "N12": "FPGA_CFG_PROG_B",
-        "T13": "FPGA_TMS",
-        "U11": "FPGA_CFG_M0",
-        "U10": "FPGA_CFG_M1",
-        "R13": "FPGA_TDI",
-        "U13": "FPGA_TDO",
-        "N9": "GND_SIGNAL",
-        "N4": "N16984467",
-        "J22": "GPIF_D00",
-        "G17": "GPIF_CTL7",
-        "H20": "GPIF_D02",
-        "H22": "GPIF_D01",
-        "G15": "GPIF_CTL3",
-        "G13": "GPIF_CTL2",
-        "E3": "PLL_LOCK",
-        "G1": "PLL_CE",
-        "K1": "FPGA_RXD0",
-        "J1": "FPGA_TXD0",
-        "K21": "GPIF_D04",
-        "G20": "GPIF_D03",
-        "L21": "GPIF_D07",
-        "M21": "GPIF_D06",
-        "K22": "GPIF_D05",
-        "K4": "SIN_CLK_BUFF_OUT3",
-        "J21": "GPIF_D09",
-        "J14": "GPIF_CTL5",
-        "H4": "CAT_CLKOUT_FPGA",
-        "L3": "PLL_SCLK",
-        "L6": "TX_ENABLE1",
-        "N22": "GPIF_D16",
-        "L20": "GPIF_D15",
-        "L19": "GPIF_D14",
-        "F1": "PLL_MOSI",
-        "C1": "1.8VD_FPGA",
-        "F2": "1.8VD_FPGA",
-        "H6": "1.8VD_FPGA",
-        "J3": "1.8VD_FPGA",
-        "M4": "1.8VD_FPGA",
-        "N1": "1.8VD_FPGA",
-        "R1": "N16984481",
-        "AA20": "FX3_EXTINT",
-        "AB20": "FX3_MISO",
-        "P15": "CODEC_CTRL_OUT5",
-        "P16": "CODEC_CTRL_IN1",
-        "R22": "FPGA_MOSI_DIN",
-        "L15": "GPIF_D31",
-        "U22": "FPGA_PUDC_B",
-        "V17": "FX3_CE",
-        "L14": "GPIF_D30",
-        "K14": "GPIF_D25",
-        "V18": "FX3_SCLK",
-        "M13": "GPIF_D26",
-        "L13": "GPIF_D27",
-        "H14": "GPIF_CTL6",
-        "H17": "GPIF_CTL11",
-        "H13": "GPIF_CTL1",
-        "M22": "GPIF_D17",
-        "J16": "GPIF_CTL0",
-        "K19": "GPIF_D13",
-        "J15": "GPIF_CTL9",
-        "H19": "GPIF_D11",
-        "M18": "GPIF_D18",
-        "K18": "GPIF_D12",
-        "J19": "IFCLK",
-        "K13": "GPIF_D24",
-        "G18": "GPIF_CTL8",
-        "G16": "GPIF_CTL4",
-        "L18": "GPIF_D19",
-        "J20": "GPIF_D08",
-        "J4": "TX_ENABLE2",
-        "Y21": "CODEC_EN_AGC",
-        "Y22": "CODEC_RESET",
-        "N20": "GPIF_D22",
-        "J17": "GPIF_D29",
-        "N18": "GPIF_D20",
-        "L16": "GPIF_D10",
-        "M20": "GPIF_D23",
-        "H18": "GPIF_CTL12",
-        "K17": "GPIF_D28",
-        "N19": "GPIF_D21",
-        "G19": "1.8VD_FPGA",
-        "H16": "1.8VD_FPGA",
-        "J13": "1.8VD_FPGA",
-        "K20": "1.8VD_FPGA",
-        "L17": "1.8VD_FPGA",
-        "N21": "1.8VD_FPGA",
-        "M14": "1.8VD_FPGA",
-        "P18": "1.8VD_FPGA",
-        "R15": "1.8VD_FPGA",
-        "T22": "1.8VD_FPGA",
-        "U19": "1.8VD_FPGA",
-        "Y20": "1.8VD_FPGA",
-        "Y9": "N19268253",
-        "D19": "N18996570",
-        "W1": "N18744166",
-        "AA5": "N18996032",
-        "AB6": "N18560396",
-        "U5": "N18623302",
-        "W5": "N18998877",
-        "R3": "N18744296",
-        "D17": "N18995659",
-        "AB5": "N18996054",
-        "Y7": "N18553819",
-        "AB7": "N18560393",
-        "A21": "N19009826",
-        "Y8": "N18553822",
-        "W7": "N18560390",
-        "R2": "N18744265",
-        "W4": "N18996158",
-        "T4": "N18623261",
-        "U7": "N19268308",
-        "C17": "N18996297",
-        "AB8": "N18553825",
-        "V7": "N18560695",
-        "B21": "N19009831",
-        "W2": "N18744234",
-        "AA6": "N18560684",
-        "T1": "N18744389",
-        "W9": "N18553814",
-        "B15": "DEBUG13",
-        "C13": "DEBUG15",
-        "D15": "DEBUG12",
-        "B16": "DEBUG14",
-        "D16": "DEBUG10",
-        "D14": "DEBUG11",
-        "E14": "DEBUG08",
-        "E16": "DEBUG09",
-        "C15": "DEBUG06",
-        "F16": "DEBUG03",
-        "E17": "DEBUG04",
-        "F13": "DEBUG01",
-        "G21": "FPGA_SOC_IO_6",
-        "C14": "DEBUG05",
-        "E13": "DEBUG07",
-        "B18": "DEBUG22",
-        "F15": "DEBUG00",
-        "G22": "FPGA_SOC_IO_5",
-        "B17": "DEBUG21",
-        "E18": "DEBUG30",
-        "E19": "N18996558",
-        "F18": "DEBUG29",
-        "B20": "DEBUG31",
-        "C19": "N18996442",
-        "C18": "N18996457",
-        "A14": "DEBUG20",
-        "B22": "DEBUG27",
-        "F20": "DEBUG28",
-        "F19": "SYNC_FPGA_OUT",
-        "D20": "DEBUG23",
-        "D22": "DEBUG24",
-        "E22": "DEBUG26",
-        "C22": "DEBUG25",
-        "C20": "AUX_PWR_ON",
-        "A16": "DEBUG18",
-        "A13": "DEBUG19",
-        "B13": "DEBUG16",
-        "A15": "DEBUG17",
-        "F21": "N18744358",
-        "V2": "N18744327",
-        "Y2": "N18744203",
-        "V3": "N19268352",
-        "AA1": "FPGA_SOC_IO_2",
-        "AB1": "FPGA_SOC_IO_3",
-        "AB3": "FPGA_SOC_IO_4",
-        "U2": "RF_TEMP_CS_ALERT_FPGA",
-        "A18": "DEBUG_CLK1",
-        "D21": "N19009836",
-        "A20": "DEBUG_CLK0",
-        "E21": "N19009841",
-        "A17": "3.3VD_FPGA",
-        "B14": "3.3VD_FPGA",
-        "C21": "3.3VD_FPGA",
-        "D18": "3.3VD_FPGA",
-        "E15": "3.3VD_FPGA",
-        "F22": "3.3VD_FPGA",
-        "AA7": "3.3VD_FPGA",
-        "AB4": "3.3VD_FPGA",
-        "R5": "3.3VD_FPGA",
-        "T2": "3.3VD_FPGA",
-        "V6": "3.3VD_FPGA",
-        "W3": "3.3VD_FPGA",
-        "Y4": "RF_PGOOD_LDO_FPGA",
-        "AA4": "FPGA_SOC_IO_1",
-        "V4": "LTE_MODULE_1_PPS_OUT",
-        "R4": "WTDG_SYS_ALERT_FPGA",
-        "T5": "SDR_RF_FRAME_SYNC_R",
-        "W6": "SDR_TEMP_CS_ALERT_FPGA",
-        "U6": "RF_FE_IO_RESET_FPGA",
-        "V5": "N18560670",
-        "R6": "N18560673",
-        "T6": "N18560676",
-        "Y6": "N18560679",
-        "V9": "N18560399",
-        "V8": "N18560402",
-        "AA8": "N18560413",
-        "F14": "DEBUG02"
+        "D6": {
+          "name": "MGTAVCC_1",
+          "net": "VCCINT+VCCBRAM_FB",
+          "type": "power"
+        },
+        "D10": {
+          "name": "MGTAVCC_2",
+          "net": "VCCINT+VCCBRAM_FB",
+          "type": "power"
+        },
+        "F7": {
+          "name": "MGTAVCC_3",
+          "net": "VCCINT+VCCBRAM_FB",
+          "type": "power"
+        },
+        "F9": {
+          "name": "MGTAVCC_4",
+          "net": "VCCINT+VCCBRAM_FB",
+          "type": "power"
+        },
+        "E8": {
+          "name": "MGTAVCC_5",
+          "net": "VCCINT+VCCBRAM_FB",
+          "type": "power"
+        },
+        "B5": {
+          "name": "MGTAVTT_1",
+          "net": "VCC_MGTAVTT_FB",
+          "type": "power"
+        },
+        "B7": {
+          "name": "MGTAVTT_2",
+          "net": "VCC_MGTAVTT_FB",
+          "type": "power"
+        },
+        "B9": {
+          "name": "MGTAVTT_3",
+          "net": "VCC_MGTAVTT_FB",
+          "type": "power"
+        },
+        "B11": {
+          "name": "MGTAVTT_4",
+          "net": "VCC_MGTAVTT_FB",
+          "type": "power"
+        },
+        "C4": {
+          "name": "MGTAVTT_5",
+          "net": "VCC_MGTAVTT_FB",
+          "type": "power"
+        },
+        "C8": {
+          "name": "MGTAVTT_6",
+          "net": "VCC_MGTAVTT_FB",
+          "type": "power"
+        },
+        "D8": {
+          "name": "GND_1",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "A2": {
+          "name": "GND_2",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "A3": {
+          "name": "GND_3",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "A5": {
+          "name": "GND_4",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "A7": {
+          "name": "GND_5",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "A9": {
+          "name": "GND_6",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "A11": {
+          "name": "GND_7",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "A12": {
+          "name": "GND_8",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "A22": {
+          "name": "GND_9",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "AA2": {
+          "name": "GND_10",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "AA12": {
+          "name": "GND_11",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "AA22": {
+          "name": "GND_12",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "AB9": {
+          "name": "GND_13",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "AB19": {
+          "name": "GND_14",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "B3": {
+          "name": "GND_15",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "B12": {
+          "name": "GND_16",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "B19": {
+          "name": "GND_17",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "C3": {
+          "name": "GND_18",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "C6": {
+          "name": "GND_19",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "C10": {
+          "name": "GND_20",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "C12": {
+          "name": "GND_21",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "C16": {
+          "name": "GND_22",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "D3": {
+          "name": "GND_23",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "D4": {
+          "name": "GND_24",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "D12": {
+          "name": "GND_25",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "D13": {
+          "name": "GND_26",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "E4": {
+          "name": "GND_27",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "E5": {
+          "name": "GND_28",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "E7": {
+          "name": "GND_29",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "E9": {
+          "name": "GND_30",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "H1": {
+          "name": "GND_44",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "G14": {
+          "name": "GND_43",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "G12": {
+          "name": "GND_42",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "G10": {
+          "name": "GND_41",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "G9": {
+          "name": "GND_40",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "G8": {
+          "name": "GND_39",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "G7": {
+          "name": "GND_38",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "G6": {
+          "name": "GND_37",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "G5": {
+          "name": "GND_36",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "F17": {
+          "name": "GND_35",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "F11": {
+          "name": "GND_34",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "F5": {
+          "name": "GND_33",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "E20": {
+          "name": "GND_32",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "E11": {
+          "name": "GND_31",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "H9": {
+          "name": "GND_46",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "H11": {
+          "name": "GND_47",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "H21": {
+          "name": "GND_48",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "J8": {
+          "name": "GND_49",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "J10": {
+          "name": "GND_50",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "J12": {
+          "name": "GND_51",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "J18": {
+          "name": "GND_52",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "K5": {
+          "name": "GND_53",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "K7": {
+          "name": "GND_54",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "K11": {
+          "name": "GND_55",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "K15": {
+          "name": "GND_56",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "L2": {
+          "name": "GND_57",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "L8": {
+          "name": "GND_58",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "L22": {
+          "name": "GND_59",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "M7": {
+          "name": "GND_60",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "N8": {
+          "name": "GND_64",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "N16": {
+          "name": "GND_65",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "P3": {
+          "name": "GND_66",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "P7": {
+          "name": "GND_67",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "P9": {
+          "name": "GND_68",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "P11": {
+          "name": "GND_69",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "P13": {
+          "name": "GND_70",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "R12": {
+          "name": "GND_73",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "T7": {
+          "name": "GND_75",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "T11": {
+          "name": "GND_77",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "T17": {
+          "name": "GND_78",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "U4": {
+          "name": "GND_79",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "U14": {
+          "name": "GND_80",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "V1": {
+          "name": "GND_81",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "V11": {
+          "name": "GND_82",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "V21": {
+          "name": "GND_83",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "W8": {
+          "name": "GND_84",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "W18": {
+          "name": "GND_85",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "Y5": {
+          "name": "GND_86",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "Y15": {
+          "name": "GND_87",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "M11": {
+          "name": "GND_61",
+          "net": "GND_SIGNAL",
+          "type": "passive"
+        },
+        "M19": {
+          "name": "GND_62",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "N6": {
+          "name": "GND_63",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "R8": {
+          "name": "GND_71",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "R20": {
+          "name": "GND_74",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "T9": {
+          "name": "GND_76",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "R10": {
+          "name": "GND_72",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "H7": {
+          "name": "GND_45",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "H8": {
+          "name": "VCCINT_1",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "H10": {
+          "name": "VCCINT_2",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "J7": {
+          "name": "VCCINT_3",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "J9": {
+          "name": "VCCINT_4",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "K8": {
+          "name": "VCCINT_5",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "L7": {
+          "name": "VCCINT_6",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "M8": {
+          "name": "VCCINT_7",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "N7": {
+          "name": "VCCINT_8",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "P8": {
+          "name": "VCCINT_9",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "P10": {
+          "name": "VCCINT_10",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "R7": {
+          "name": "VCCINT_11",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "R9": {
+          "name": "VCCINT_12",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "T8": {
+          "name": "VCCINT_13",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "T10": {
+          "name": "VCCINT_14",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "H12": {
+          "name": "VCCAUX_1",
+          "net": "VCCAUX18",
+          "type": "power"
+        },
+        "K12": {
+          "name": "VCCAUX_2",
+          "net": "VCCAUX18",
+          "type": "power"
+        },
+        "M12": {
+          "name": "VCCAUX_3",
+          "net": "VCCAUX18",
+          "type": "power"
+        },
+        "P12": {
+          "name": "VCCAUX_4",
+          "net": "VCCAUX18",
+          "type": "power"
+        },
+        "R11": {
+          "name": "VCCAUX_5",
+          "net": "VCCAUX18",
+          "type": "power"
+        },
+        "J11": {
+          "name": "VCCBRAM_1",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "L11": {
+          "name": "VCCBRAM_2",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "N11": {
+          "name": "VCCBRAM_3",
+          "net": "VCCINT+VCCBRAM",
+          "type": "power"
+        },
+        "U12": {
+          "name": "INIT_B_0",
+          "net": "N3365568",
+          "type": "bidirectional"
+        },
+        "G11": {
+          "name": "DONE_0",
+          "net": "FPGA_CFG_DONE",
+          "type": "bidirectional"
+        },
+        "V12": {
+          "name": "TCK_0",
+          "net": "FPGA_TCK",
+          "type": "input"
+        },
+        "E12": {
+          "name": "VCCBATT_0",
+          "net": "VBAT",
+          "type": "bidirectional"
+        },
+        "M9": {
+          "name": "VN_0",
+          "net": "N3363833",
+          "type": "input"
+        },
+        "M10": {
+          "name": "VREFP_0",
+          "net": "N1570921",
+          "type": "power"
+        },
+        "K9": {
+          "name": "GNDADC_0",
+          "net": "N1570921",
+          "type": "power"
+        },
+        "K10": {
+          "name": "VCCADC_0",
+          "net": "N3365071",
+          "type": "power"
+        },
+        "N10": {
+          "name": "DXP_0",
+          "net": "GND_SIGNAL",
+          "type": "input"
+        },
+        "L12": {
+          "name": "CCLK_0",
+          "net": "FPGA_SCLK",
+          "type": "bidirectional"
+        },
+        "L10": {
+          "name": "VP_0",
+          "net": "N3363845",
+          "type": "input"
+        },
+        "L9": {
+          "name": "VREFN_0",
+          "net": "GND_SIGNAL",
+          "type": "power"
+        },
+        "F12": {
+          "name": "VCCO_0_1",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "T12": {
+          "name": "VCCO_0_2",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "U9": {
+          "name": "M2_0",
+          "net": "FPGA_CFG_M2",
+          "type": "input"
+        },
+        "U8": {
+          "name": "CFGBVS_0",
+          "net": "GND_SIGNAL",
+          "type": "input"
+        },
+        "N12": {
+          "name": "PROGRAM_B_0",
+          "net": "FPGA_CFG_PROG_B",
+          "type": "input"
+        },
+        "T13": {
+          "name": "TMS_0",
+          "net": "FPGA_TMS",
+          "type": "input"
+        },
+        "U11": {
+          "name": "M0_0",
+          "net": "FPGA_CFG_M0",
+          "type": "input"
+        },
+        "U10": {
+          "name": "M1_0",
+          "net": "FPGA_CFG_M1",
+          "type": "input"
+        },
+        "R13": {
+          "name": "TDI_0",
+          "net": "FPGA_TDI",
+          "type": "input"
+        },
+        "U13": {
+          "name": "TDO_0",
+          "net": "FPGA_TDO",
+          "type": "output"
+        },
+        "N9": {
+          "name": "DXN_0",
+          "net": "GND_SIGNAL",
+          "type": "input"
+        },
+        "N4": {
+          "name": "IO_L19P_T3_35",
+          "net": "N16984467",
+          "type": "bidirectional"
+        },
+        "J22": {
+          "name": "IO_L7P_T1_AD2P_15",
+          "net": "GPIF_D00",
+          "type": "bidirectional"
+        },
+        "G17": {
+          "name": "IO_L4P_T0_15",
+          "net": "GPIF_CTL7",
+          "type": "bidirectional"
+        },
+        "H20": {
+          "name": "IO_L8P_T1_AD10P_15",
+          "net": "GPIF_D02",
+          "type": "bidirectional"
+        },
+        "H22": {
+          "name": "IO_L7N_T1_AD2N_15",
+          "net": "GPIF_D01",
+          "type": "bidirectional"
+        },
+        "G15": {
+          "name": "IO_L2P_T0_AD8P_15",
+          "net": "GPIF_CTL3",
+          "type": "bidirectional"
+        },
+        "G13": {
+          "name": "IO_L1N_T0_AD0N_15",
+          "net": "GPIF_CTL2",
+          "type": "bidirectional"
+        },
+        "E3": {
+          "name": "IO_L6N_T0_VREF_35",
+          "net": "PLL_LOCK",
+          "type": "bidirectional"
+        },
+        "G1": {
+          "name": "IO_L5P_T0_AD13P_35",
+          "net": "PLL_CE",
+          "type": "bidirectional"
+        },
+        "K1": {
+          "name": "IO_L7P_T1_AD6P_35",
+          "net": "FPGA_RXD0",
+          "type": "bidirectional"
+        },
+        "J1": {
+          "name": "IO_L7N_T1_AD6N_35",
+          "net": "FPGA_TXD0",
+          "type": "bidirectional"
+        },
+        "K21": {
+          "name": "IO_L9P_T1_DQS_AD3P_15",
+          "net": "GPIF_D04",
+          "type": "bidirectional"
+        },
+        "G20": {
+          "name": "IO_L8N_T1_AD10N_15",
+          "net": "GPIF_D03",
+          "type": "bidirectional"
+        },
+        "L21": {
+          "name": "IO_L10N_T1_AD11N_15",
+          "net": "GPIF_D07",
+          "type": "bidirectional"
+        },
+        "M21": {
+          "name": "IO_L10P_T1_AD11P_15",
+          "net": "GPIF_D06",
+          "type": "bidirectional"
+        },
+        "K22": {
+          "name": "IO_L9N_T1_DQS_AD3N_15",
+          "net": "GPIF_D05",
+          "type": "bidirectional"
+        },
+        "K4": {
+          "name": "IO_L13P_T2_MRCC_35",
+          "net": "SIN_CLK_BUFF_OUT3",
+          "type": "bidirectional"
+        },
+        "J21": {
+          "name": "IO_L11N_T1_SRCC_15",
+          "net": "GPIF_D09",
+          "type": "bidirectional"
+        },
+        "J14": {
+          "name": "IO_L3P_T0_DQS_AD1P_15",
+          "net": "GPIF_CTL5",
+          "type": "bidirectional"
+        },
+        "H4": {
+          "name": "IO_L12P_T1_MRCC_35",
+          "net": "CAT_CLKOUT_FPGA",
+          "type": "bidirectional"
+        },
+        "L3": {
+          "name": "IO_L14P_T2_SRCC_35",
+          "net": "PLL_SCLK",
+          "type": "bidirectional"
+        },
+        "L6": {
+          "name": "IO_25_35",
+          "net": "TX_ENABLE1",
+          "type": "bidirectional"
+        },
+        "N22": {
+          "name": "IO_L15P_T2_DQS_15",
+          "net": "GPIF_D16",
+          "type": "bidirectional"
+        },
+        "L20": {
+          "name": "IO_L14N_T2_SRCC_15",
+          "net": "GPIF_D15",
+          "type": "bidirectional"
+        },
+        "L19": {
+          "name": "IO_L14P_T2_SRCC_15",
+          "net": "GPIF_D14",
+          "type": "bidirectional"
+        },
+        "F1": {
+          "name": "IO_L5N_T0_AD13N_35",
+          "net": "PLL_MOSI",
+          "type": "bidirectional"
+        },
+        "C1": {
+          "name": "VCCO_35_1",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "F2": {
+          "name": "VCCO_35_2",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "H6": {
+          "name": "VCCO_35_3",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "J3": {
+          "name": "VCCO_35_4",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "M4": {
+          "name": "VCCO_35_5",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "N1": {
+          "name": "VCCO_35_6",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "R1": {
+          "name": "IO_L20P_T3_35",
+          "net": "N16984481",
+          "type": "bidirectional"
+        },
+        "AA20": {
+          "name": "IO_L8P_T1_D11_14",
+          "net": "FX3_EXTINT",
+          "type": "bidirectional"
+        },
+        "AB20": {
+          "name": "IO_L15N_T2_DQS_DOUT_CSO",
+          "net": "FX3_MISO",
+          "type": "bidirectional"
+        },
+        "P15": {
+          "name": "IO_L22P_T3_A05_D21_14",
+          "net": "CODEC_CTRL_OUT5",
+          "type": "bidirectional"
+        },
+        "P16": {
+          "name": "IO_L24P_T3_A01_D17_14",
+          "net": "CODEC_CTRL_IN1",
+          "type": "bidirectional"
+        },
+        "R22": {
+          "name": "IO_L1N_T0_D01_DIN_14",
+          "net": "FPGA_MOSI_DIN",
+          "type": "bidirectional"
+        },
+        "L15": {
+          "name": "IO_L22N_T3_A16_15",
+          "net": "GPIF_D31",
+          "type": "bidirectional"
+        },
+        "U22": {
+          "name": "IO_L3P_T0_DQS_PUDC_B_14",
+          "net": "FPGA_PUDC_B",
+          "type": "bidirectional"
+        },
+        "V17": {
+          "name": "IO_L16P_T2_CSI_B_14",
+          "net": "FX3_CE",
+          "type": "bidirectional"
+        },
+        "L14": {
+          "name": "IO_L22P_T3_A17_15",
+          "net": "GPIF_D30",
+          "type": "bidirectional"
+        },
+        "K14": {
+          "name": "IO_L19N_T3_A21_VREF_15",
+          "net": "GPIF_D25",
+          "type": "bidirectional"
+        },
+        "V18": {
+          "name": "IO_L14P_T2_SRCC_14",
+          "net": "FX3_SCLK",
+          "type": "bidirectional"
+        },
+        "M13": {
+          "name": "IO_L20P_T3_A20_15",
+          "net": "GPIF_D26",
+          "type": "bidirectional"
+        },
+        "L13": {
+          "name": "IO_L20N_T3_A19_15",
+          "net": "GPIF_D27",
+          "type": "bidirectional"
+        },
+        "H14": {
+          "name": "IO_L3N_T0_DQS_AD1N_15",
+          "net": "GPIF_CTL6",
+          "type": "bidirectional"
+        },
+        "H17": {
+          "name": "IO_L6P_T0_15",
+          "net": "GPIF_CTL11",
+          "type": "bidirectional"
+        },
+        "H13": {
+          "name": "IO_L1P_T0_AD0P_15",
+          "net": "GPIF_CTL1",
+          "type": "bidirectional"
+        },
+        "M22": {
+          "name": "IO_L15N_T2_DQS_ADV_B_15",
+          "net": "GPIF_D17",
+          "type": "bidirectional"
+        },
+        "J16": {
+          "name": "IO_0_15",
+          "net": "GPIF_CTL0",
+          "type": "bidirectional"
+        },
+        "K19": {
+          "name": "IO_L13N_T2_MRCC_15",
+          "net": "GPIF_D13",
+          "type": "bidirectional"
+        },
+        "J15": {
+          "name": "IO_L5P_T0_AD9P_15",
+          "net": "GPIF_CTL9",
+          "type": "bidirectional"
+        },
+        "H19": {
+          "name": "IO_L12N_T1_MRCC_15",
+          "net": "GPIF_D11",
+          "type": "bidirectional"
+        },
+        "M18": {
+          "name": "IO_L16P_T2_A28_15",
+          "net": "GPIF_D18",
+          "type": "bidirectional"
+        },
+        "K18": {
+          "name": "IO_L13P_T2_MRCC_15",
+          "net": "GPIF_D12",
+          "type": "bidirectional"
+        },
+        "J19": {
+          "name": "IO_L12P_T1_MRCC_15",
+          "net": "IFCLK",
+          "type": "bidirectional"
+        },
+        "K13": {
+          "name": "IO_L19P_T3_A22_15",
+          "net": "GPIF_D24",
+          "type": "bidirectional"
+        },
+        "G18": {
+          "name": "IO_L4N_T0_15",
+          "net": "GPIF_CTL8",
+          "type": "bidirectional"
+        },
+        "G16": {
+          "name": "IO_L2N_T0_AD8N_15",
+          "net": "GPIF_CTL4",
+          "type": "bidirectional"
+        },
+        "L18": {
+          "name": "IO_L16N_T2_A27_15",
+          "net": "GPIF_D19",
+          "type": "bidirectional"
+        },
+        "J20": {
+          "name": "IO_L11P_T1_SRCC_15",
+          "net": "GPIF_D08",
+          "type": "bidirectional"
+        },
+        "J4": {
+          "name": "IO_L13N_T2_MRCC_35",
+          "net": "TX_ENABLE2",
+          "type": "bidirectional"
+        },
+        "Y21": {
+          "name": "IO_L9P_T1_DQS_14",
+          "net": "CODEC_EN_AGC",
+          "type": "bidirectional"
+        },
+        "Y22": {
+          "name": "IO_L9N_T1_DQS_D13_14",
+          "net": "CODEC_RESET",
+          "type": "bidirectional"
+        },
+        "N20": {
+          "name": "IO_L18P_T2_A24_15",
+          "net": "GPIF_D22",
+          "type": "bidirectional"
+        },
+        "J17": {
+          "name": "IO_L21N_T3_DQS_A18_15",
+          "net": "GPIF_D29",
+          "type": "bidirectional"
+        },
+        "N18": {
+          "name": "IO_L17P_T2_A26_15",
+          "net": "GPIF_D20",
+          "type": "bidirectional"
+        },
+        "L16": {
+          "name": "IO_L23P_T3_FOE_B_15",
+          "net": "GPIF_D10",
+          "type": "bidirectional"
+        },
+        "M20": {
+          "name": "IO_L18N_T2_A23_15",
+          "net": "GPIF_D23",
+          "type": "bidirectional"
+        },
+        "H18": {
+          "name": "IO_L6N_T0_VREF_15",
+          "net": "GPIF_CTL12",
+          "type": "bidirectional"
+        },
+        "K17": {
+          "name": "IO_L21P_T3_DQS_15",
+          "net": "GPIF_D28",
+          "type": "bidirectional"
+        },
+        "N19": {
+          "name": "IO_L17N_T2_A25_15",
+          "net": "GPIF_D21",
+          "type": "bidirectional"
+        },
+        "G19": {
+          "name": "VCCO_15_1",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "H16": {
+          "name": "VCCO_15_2",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "J13": {
+          "name": "VCCO_15_3",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "K20": {
+          "name": "VCCO_15_4",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "L17": {
+          "name": "VCCO_15_5",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "N21": {
+          "name": "VCCO_15_6",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "M14": {
+          "name": "VCCO_14_1",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "P18": {
+          "name": "VCCO_14_2",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "R15": {
+          "name": "VCCO_14_3",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "T22": {
+          "name": "VCCO_14_4",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "U19": {
+          "name": "VCCO_14_5",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "Y20": {
+          "name": "VCCO_14_6",
+          "net": "1.8VD_FPGA",
+          "type": "power"
+        },
+        "Y9": {
+          "name": "IO_L24N_T3_34",
+          "net": "N19268253",
+          "type": "bidirectional"
+        },
+        "D19": {
+          "name": "IO_L14N_T2_SRCC_16",
+          "net": "N18996570",
+          "type": "bidirectional"
+        },
+        "W1": {
+          "name": "IO_L5P_T0_34",
+          "net": "N18744166",
+          "type": "bidirectional"
+        },
+        "AA5": {
+          "name": "IO_L10P_T1_34",
+          "net": "N18996032",
+          "type": "bidirectional"
+        },
+        "AB6": {
+          "name": "IO_L20N_T3_34",
+          "net": "N18560396",
+          "type": "bidirectional"
+        },
+        "U5": {
+          "name": "IO_L14N_T2_SRCC_34",
+          "net": "N18623302",
+          "type": "bidirectional"
+        },
+        "W5": {
+          "name": "IO_L15N_T2_DQS_34",
+          "net": "N18998877",
+          "type": "bidirectional"
+        },
+        "R3": {
+          "name": "IO_L3P_T0_DQS_34",
+          "net": "N18744296",
+          "type": "bidirectional"
+        },
+        "D17": {
+          "name": "IO_L12P_T1_MRCC_16",
+          "net": "N18995659",
+          "type": "bidirectional"
+        },
+        "AB5": {
+          "name": "IO_L10N_T1_34",
+          "net": "N18996054",
+          "type": "bidirectional"
+        },
+        "Y7": {
+          "name": "IO_L23N_T3_34",
+          "net": "N18553819",
+          "type": "bidirectional"
+        },
+        "AB7": {
+          "name": "IO_L20P_T3_34",
+          "net": "N18560393",
+          "type": "bidirectional"
+        },
+        "A21": {
+          "name": "IO_L21N_T3_DQS_16",
+          "net": "N19009826",
+          "type": "bidirectional"
+        },
+        "Y8": {
+          "name": "IO_L23P_T3_34",
+          "net": "N18553822",
+          "type": "bidirectional"
+        },
+        "W7": {
+          "name": "IO_L19N_T3_VREF_34",
+          "net": "N18560390",
+          "type": "bidirectional"
+        },
+        "R2": {
+          "name": "IO_L3N_T0_DQS_34",
+          "net": "N18744265",
+          "type": "bidirectional"
+        },
+        "W4": {
+          "name": "IO_L12N_T1_MRCC_34",
+          "net": "N18996158",
+          "type": "bidirectional"
+        },
+        "T4": {
+          "name": "IO_L13N_T2_MRCC_34",
+          "net": "N18623261",
+          "type": "bidirectional"
+        },
+        "U7": {
+          "name": "IO_25_34",
+          "net": "N19268308",
+          "type": "bidirectional"
+        },
+        "C17": {
+          "name": "IO_L12N_T1_MRCC_16",
+          "net": "N18996297",
+          "type": "bidirectional"
+        },
+        "AB8": {
+          "name": "IO_L22N_T3_34",
+          "net": "N18553825",
+          "type": "bidirectional"
+        },
+        "V7": {
+          "name": "IO_L19P_T3_34",
+          "net": "N18560695",
+          "type": "bidirectional"
+        },
+        "B21": {
+          "name": "IO_L21P_T3_DQS_16",
+          "net": "N19009831",
+          "type": "bidirectional"
+        },
+        "W2": {
+          "name": "IO_L4P_T0_34",
+          "net": "N18744234",
+          "type": "bidirectional"
+        },
+        "AA6": {
+          "name": "IO_L18N_T2_34",
+          "net": "N18560684",
+          "type": "bidirectional"
+        },
+        "T1": {
+          "name": "IO_L1P_T0_34",
+          "net": "N18744389",
+          "type": "bidirectional"
+        },
+        "W9": {
+          "name": "IO_L24P_T3_34",
+          "net": "N18553814",
+          "type": "bidirectional"
+        },
+        "B15": {
+          "name": "IO_L7P_T1_16",
+          "net": "DEBUG13",
+          "type": "bidirectional"
+        },
+        "C13": {
+          "name": "IO_L8P_T1_16",
+          "net": "DEBUG15",
+          "type": "bidirectional"
+        },
+        "D15": {
+          "name": "IO_L6N_T0_VREF_16",
+          "net": "DEBUG12",
+          "type": "bidirectional"
+        },
+        "B16": {
+          "name": "IO_L7N_T1_16",
+          "net": "DEBUG14",
+          "type": "bidirectional"
+        },
+        "D16": {
+          "name": "IO_L5N_T0_16",
+          "net": "DEBUG10",
+          "type": "bidirectional"
+        },
+        "D14": {
+          "name": "IO_L6P_T0_16",
+          "net": "DEBUG11",
+          "type": "bidirectional"
+        },
+        "E14": {
+          "name": "IO_L4N_T0_16",
+          "net": "DEBUG08",
+          "type": "bidirectional"
+        },
+        "E16": {
+          "name": "IO_L5P_T0_16",
+          "net": "DEBUG09",
+          "type": "bidirectional"
+        },
+        "C15": {
+          "name": "IO_L3N_T0_DQS_16",
+          "net": "DEBUG06",
+          "type": "bidirectional"
+        },
+        "F16": {
+          "name": "IO_L2P_T0_16",
+          "net": "DEBUG03",
+          "type": "bidirectional"
+        },
+        "E17": {
+          "name": "IO_L2N_T0_16",
+          "net": "DEBUG04",
+          "type": "bidirectional"
+        },
+        "F13": {
+          "name": "IO_L1P_T0_16",
+          "net": "DEBUG01",
+          "type": "bidirectional"
+        },
+        "G21": {
+          "name": "IO_L24P_T3_16",
+          "net": "FPGA_SOC_IO_6",
+          "type": "bidirectional"
+        },
+        "C14": {
+          "name": "IO_L3P_T0_DQS_16",
+          "net": "DEBUG05",
+          "type": "bidirectional"
+        },
+        "E13": {
+          "name": "IO_L4P_T0_16",
+          "net": "DEBUG07",
+          "type": "bidirectional"
+        },
+        "B18": {
+          "name": "IO_L11N_T1_SRCC_16",
+          "net": "DEBUG22",
+          "type": "bidirectional"
+        },
+        "F15": {
+          "name": "IO_0_16",
+          "net": "DEBUG00",
+          "type": "bidirectional"
+        },
+        "G22": {
+          "name": "IO_L24N_T3_16",
+          "net": "FPGA_SOC_IO_5",
+          "type": "bidirectional"
+        },
+        "B17": {
+          "name": "IO_L11P_T1_SRCC_16",
+          "net": "DEBUG21",
+          "type": "bidirectional"
+        },
+        "E18": {
+          "name": "IO_L15N_T2_DQS_16",
+          "net": "DEBUG30",
+          "type": "bidirectional"
+        },
+        "E19": {
+          "name": "IO_L14P_T2_SRCC_16",
+          "net": "N18996558",
+          "type": "bidirectional"
+        },
+        "F18": {
+          "name": "IO_L15P_T2_DQS_16",
+          "net": "DEBUG29",
+          "type": "bidirectional"
+        },
+        "B20": {
+          "name": "IO_L16P_T2_16",
+          "net": "DEBUG31",
+          "type": "bidirectional"
+        },
+        "C19": {
+          "name": "IO_L13N_T2_MRCC_16",
+          "net": "N18996442",
+          "type": "bidirectional"
+        },
+        "C18": {
+          "name": "IO_L13P_T2_MRCC_16",
+          "net": "N18996457",
+          "type": "bidirectional"
+        },
+        "A14": {
+          "name": "IO_L10N_T1_16",
+          "net": "DEBUG20",
+          "type": "bidirectional"
+        },
+        "B22": {
+          "name": "IO_L20N_T3_16",
+          "net": "DEBUG27",
+          "type": "bidirectional"
+        },
+        "F20": {
+          "name": "IO_L18N_T2_16",
+          "net": "DEBUG28",
+          "type": "bidirectional"
+        },
+        "F19": {
+          "name": "IO_L18P_T2_16",
+          "net": "SYNC_FPGA_OUT",
+          "type": "bidirectional"
+        },
+        "D20": {
+          "name": "IO_L19P_T3_16",
+          "net": "DEBUG23",
+          "type": "bidirectional"
+        },
+        "D22": {
+          "name": "IO_L22N_T3_16",
+          "net": "DEBUG24",
+          "type": "bidirectional"
+        },
+        "E22": {
+          "name": "IO_L22P_T3_16",
+          "net": "DEBUG26",
+          "type": "bidirectional"
+        },
+        "C22": {
+          "name": "IO_L20P_T3_16",
+          "net": "DEBUG25",
+          "type": "bidirectional"
+        },
+        "C20": {
+          "name": "IO_L19N_T3_VREF_16",
+          "net": "AUX_PWR_ON",
+          "type": "bidirectional"
+        },
+        "A16": {
+          "name": "IO_L9N_T1_DQS_16",
+          "net": "DEBUG18",
+          "type": "bidirectional"
+        },
+        "A13": {
+          "name": "IO_L10P_T1_16",
+          "net": "DEBUG19",
+          "type": "bidirectional"
+        },
+        "B13": {
+          "name": "IO_L8N_T1_16",
+          "net": "DEBUG16",
+          "type": "bidirectional"
+        },
+        "A15": {
+          "name": "IO_L9P_T1_DQS_16",
+          "net": "DEBUG17",
+          "type": "bidirectional"
+        },
+        "F21": {
+          "name": "IO_25_16",
+          "net": "N18744358",
+          "type": "bidirectional"
+        },
+        "V2": {
+          "name": "IO_L2N_T0_34",
+          "net": "N18744327",
+          "type": "bidirectional"
+        },
+        "Y2": {
+          "name": "IO_L4N_T0_34",
+          "net": "N18744203",
+          "type": "bidirectional"
+        },
+        "V3": {
+          "name": "IO_L6N_T0_VREF_34",
+          "net": "N19268352",
+          "type": "bidirectional"
+        },
+        "AA1": {
+          "name": "IO_L7P_T1_34",
+          "net": "FPGA_SOC_IO_2",
+          "type": "bidirectional"
+        },
+        "AB1": {
+          "name": "IO_L7N_T1_34",
+          "net": "FPGA_SOC_IO_3",
+          "type": "bidirectional"
+        },
+        "AB3": {
+          "name": "IO_L8P_T1_34",
+          "net": "FPGA_SOC_IO_4",
+          "type": "bidirectional"
+        },
+        "U2": {
+          "name": "IO_L2P_T0_34",
+          "net": "RF_TEMP_CS_ALERT_FPGA",
+          "type": "bidirectional"
+        },
+        "A18": {
+          "name": "IO_L17P_T2_16",
+          "net": "DEBUG_CLK1",
+          "type": "bidirectional"
+        },
+        "D21": {
+          "name": "IO_L23N_T3_16",
+          "net": "N19009836",
+          "type": "bidirectional"
+        },
+        "A20": {
+          "name": "IO_L16N_T2_16",
+          "net": "DEBUG_CLK0",
+          "type": "bidirectional"
+        },
+        "E21": {
+          "name": "IO_L23P_T3_16",
+          "net": "N19009841",
+          "type": "bidirectional"
+        },
+        "A17": {
+          "name": "VCCO_16_1",
+          "net": "3.3VD_FPGA",
+          "type": "power"
+        },
+        "B14": {
+          "name": "VCCO_16_2",
+          "net": "3.3VD_FPGA",
+          "type": "power"
+        },
+        "C21": {
+          "name": "VCCO_16_3",
+          "net": "3.3VD_FPGA",
+          "type": "power"
+        },
+        "D18": {
+          "name": "VCCO_16_4",
+          "net": "3.3VD_FPGA",
+          "type": "power"
+        },
+        "E15": {
+          "name": "VCCO_16_5",
+          "net": "3.3VD_FPGA",
+          "type": "power"
+        },
+        "F22": {
+          "name": "VCCO_16_6",
+          "net": "3.3VD_FPGA",
+          "type": "power"
+        },
+        "AA7": {
+          "name": "VCCO_34_1",
+          "net": "3.3VD_FPGA",
+          "type": "power"
+        },
+        "AB4": {
+          "name": "VCCO_34_2",
+          "net": "3.3VD_FPGA",
+          "type": "power"
+        },
+        "R5": {
+          "name": "VCCO_34_3",
+          "net": "3.3VD_FPGA",
+          "type": "power"
+        },
+        "T2": {
+          "name": "VCCO_34_4",
+          "net": "3.3VD_FPGA",
+          "type": "power"
+        },
+        "V6": {
+          "name": "VCCO_34_5",
+          "net": "3.3VD_FPGA",
+          "type": "power"
+        },
+        "W3": {
+          "name": "VCCO_34_6",
+          "net": "3.3VD_FPGA",
+          "type": "power"
+        },
+        "Y4": {
+          "name": "IO_L11P_T1_SRCC_34",
+          "net": "RF_PGOOD_LDO_FPGA",
+          "type": "bidirectional"
+        },
+        "AA4": {
+          "name": "IO_L11N_T1_SRCC_34",
+          "net": "FPGA_SOC_IO_1",
+          "type": "bidirectional"
+        },
+        "V4": {
+          "name": "IO_L12P_T1_MRCC_34",
+          "net": "LTE_MODULE_1_PPS_OUT",
+          "type": "bidirectional"
+        },
+        "R4": {
+          "name": "IO_L13P_T2_MRCC_34",
+          "net": "WTDG_SYS_ALERT_FPGA",
+          "type": "bidirectional"
+        },
+        "T5": {
+          "name": "IO_L14P_T2_SRCC_34",
+          "net": "SDR_RF_FRAME_SYNC_R",
+          "type": "bidirectional"
+        },
+        "W6": {
+          "name": "IO_L15P_T2_DQS_34",
+          "net": "SDR_TEMP_CS_ALERT_FPGA",
+          "type": "bidirectional"
+        },
+        "U6": {
+          "name": "IO_L16P_T2_34",
+          "net": "RF_FE_IO_RESET_FPGA",
+          "type": "bidirectional"
+        },
+        "V5": {
+          "name": "IO_L16N_T2_34",
+          "net": "N18560670",
+          "type": "bidirectional"
+        },
+        "R6": {
+          "name": "IO_L17P_T2_34",
+          "net": "N18560673",
+          "type": "bidirectional"
+        },
+        "T6": {
+          "name": "IO_L17N_T2_34",
+          "net": "N18560676",
+          "type": "bidirectional"
+        },
+        "Y6": {
+          "name": "IO_L18P_T2_34",
+          "net": "N18560679",
+          "type": "bidirectional"
+        },
+        "V9": {
+          "name": "IO_L21P_T3_DQS_34",
+          "net": "N18560399",
+          "type": "bidirectional"
+        },
+        "V8": {
+          "name": "IO_L21N_T3_DQS_34",
+          "net": "N18560402",
+          "type": "bidirectional"
+        },
+        "AA8": {
+          "name": "IO_L22P_T3_34",
+          "net": "N18560413",
+          "type": "bidirectional"
+        },
+        "F14": {
+          "name": "IO_L1N_T0_16",
+          "net": "DEBUG02",
+          "type": "bidirectional"
+        }
       },
       "internal_pn": "XC7A100T-2FGG484I7006"
     },
@@ -18115,10 +20179,26 @@
     "U1400": {
       "value": "AD9361",
       "pins": {
-        "M3": "NC",
-        "A3": "NC",
-        "G7": "NC",
-        "H11": "NC",
+        "M3": {
+          "name": "NC_1",
+          "net": "NC",
+          "type": "input"
+        },
+        "A3": {
+          "name": "NC_2",
+          "net": "NC",
+          "type": "passive"
+        },
+        "G7": {
+          "name": "R\\X\\_\\F\\R\\A\\M\\E\\_\\N\\",
+          "net": "NC",
+          "type": "output"
+        },
+        "H11": {
+          "name": "D\\A\\T\\A\\_\\C\\L\\K\\_\\N\\",
+          "net": "NC",
+          "type": "output"
+        },
         "J4": {
           "name": "SPI_MOSI",
           "net": "N18921752",
@@ -18229,124 +20309,596 @@
           "net": "N16361948",
           "type": "output"
         },
-        "A11": "N3686966",
-        "B8": "VDDA_GPO",
-        "B9": "V1P3_ADI_A",
-        "B10": "V1P3_ADI_A",
-        "B11": "N3686966",
-        "D2": "V1P3_ADI_B",
-        "D3": "V1P3_ADI_B",
-        "E2": "V1P3_ADI_A",
-        "E3": "V1P3_ADI_B",
-        "F2": "V1P3_ADI_A",
-        "F12": "V1P3_ADI_B",
-        "G2": "N3687951",
-        "G3": "N3687951",
-        "H12": "VDD_INTERFACE",
-        "J3": "V1P3_ADI_A",
-        "K3": "V1P3_ADI_A",
-        "K4": "V1P3_ADI_B",
-        "D12": "GND",
-        "F7": "GND",
-        "F9": "GND",
-        "F11": "GND",
-        "G12": "GND",
-        "H7": "GND",
-        "H10": "GND",
-        "K12": "GND",
-        "A6": "GND",
-        "B1": "GND",
-        "B2": "GND",
-        "B12": "GND",
-        "C2": "GND",
-        "C7": "GND",
-        "C8": "GND",
-        "C9": "GND",
-        "C10": "GND",
-        "C11": "GND",
-        "C12": "GND",
-        "F3": "GND",
-        "H2": "GND",
-        "H3": "GND",
-        "J2": "GND",
-        "K2": "GND",
-        "L2": "GND",
-        "L3": "GND",
-        "L7": "GND",
-        "L8": "GND",
-        "L9": "GND",
-        "L10": "GND",
-        "L11": "GND",
-        "L12": "GND",
-        "M6": "GND",
-        "M7": "N3378459",
-        "M8": "N3378439",
-        "M9": "N2495196",
-        "M10": "N2495200",
-        "M5": "GND",
-        "A12": "TX_EXT_LO_IN",
-        "A8": "N3790330",
-        "A7": "N2496538",
-        "A10": "N2495312",
-        "A9": "N3790300",
-        "A5": "GND",
-        "A1": "N3688753",
-        "M1": "ADI_RX1A_P",
-        "M2": "N18093945",
-        "H1": "GND",
-        "J1": "GND",
-        "K1": "GND",
-        "L1": "GND",
-        "M4": "GND",
-        "G1": "N18932476",
-        "H6": "GND",
-        "A2": "N2497231",
-        "E1": "GND",
-        "F1": "GND",
-        "C1": "GND",
-        "D1": "GND",
-        "A4": "GND",
-        "J12": "N19161631",
-        "G8": "N16363103",
-        "K7": "N19161834",
-        "D11": "N16362547",
-        "F8": "N19161544",
-        "K9": "N19161747",
-        "E9": "N16362523",
-        "E10": "N16362535",
-        "H8": "N19161921",
-        "J7": "N19161892",
-        "J8": "N19161863",
-        "J9": "N19161805",
-        "K8": "N19161776",
-        "J10": "N19161718",
-        "J11": "N19161689",
-        "K10": "N19161660",
-        "K11": "N19161602",
-        "E7": "N19161573",
-        "E8": "N19161486",
-        "D8": "N16362517",
-        "D9": "N16362529",
-        "D10": "N16362541",
-        "E11": "N16362565",
-        "E12": "N16362433",
-        "F10": "N16362571",
-        "G10": "GND",
-        "G9": "N16363281",
-        "H9": "GND",
-        "G11": "N16363297",
-        "D7": "N19161515",
-        "B7": "ADI_GPO_0",
-        "B6": "ADI_GPO_1",
-        "B5": "ADI_GPO_2",
-        "B4": "ADI_GPO_3",
-        "B3": "ADI_AUXDAC1",
-        "C3": "RPDIF_AUXDAC",
-        "L5": "N18653435",
-        "J6": "N16980507",
-        "L4": "N3789732",
-        "M11": "ADI_XTALP",
-        "M12": "N5129672"
+        "A11": {
+          "name": "VDDA1P1_TX_VCO",
+          "net": "N3686966",
+          "type": "power"
+        },
+        "B8": {
+          "name": "VDDA_GPO",
+          "net": "VDDA_GPO",
+          "type": "power"
+        },
+        "B9": {
+          "name": "VDDA1P3_TX_LO",
+          "net": "V1P3_ADI_A",
+          "type": "power"
+        },
+        "B10": {
+          "name": "VDDA1P3_TX_VCO_LDO",
+          "net": "V1P3_ADI_A",
+          "type": "power"
+        },
+        "B11": {
+          "name": "TX_VCO_LDO_OUT",
+          "net": "N3686966",
+          "type": "output"
+        },
+        "D2": {
+          "name": "VDDA1P3_RX_RF",
+          "net": "V1P3_ADI_B",
+          "type": "power"
+        },
+        "D3": {
+          "name": "VDDA1P3_RX_TX",
+          "net": "V1P3_ADI_B",
+          "type": "power"
+        },
+        "E2": {
+          "name": "VDDA1P3_RX_LO",
+          "net": "V1P3_ADI_A",
+          "type": "power"
+        },
+        "E3": {
+          "name": "VDDA1P3_TX_LO_BUFFER",
+          "net": "V1P3_ADI_B",
+          "type": "power"
+        },
+        "F2": {
+          "name": "VDDA1P3_RX_VCO_LDO",
+          "net": "V1P3_ADI_A",
+          "type": "power"
+        },
+        "F12": {
+          "name": "VDDD1P3_DIG",
+          "net": "V1P3_ADI_B",
+          "type": "power"
+        },
+        "G2": {
+          "name": "RX_VCO_LDO_OUT",
+          "net": "N3687951",
+          "type": "output"
+        },
+        "G3": {
+          "name": "VDDA1P1_RX_VCO",
+          "net": "N3687951",
+          "type": "power"
+        },
+        "H12": {
+          "name": "VDD_INTERFACE",
+          "net": "VDD_INTERFACE",
+          "type": "power"
+        },
+        "J3": {
+          "name": "VDDA1P3_RX_SYNTH",
+          "net": "V1P3_ADI_A",
+          "type": "power"
+        },
+        "K3": {
+          "name": "VDDA1P3_TX_SYNTH",
+          "net": "V1P3_ADI_A",
+          "type": "power"
+        },
+        "K4": {
+          "name": "VDDA1P3_BB",
+          "net": "V1P3_ADI_B",
+          "type": "power"
+        },
+        "D12": {
+          "name": "VSSD_1",
+          "net": "GND",
+          "type": "power"
+        },
+        "F7": {
+          "name": "VSSD_2",
+          "net": "GND",
+          "type": "power"
+        },
+        "F9": {
+          "name": "VSSD_3",
+          "net": "GND",
+          "type": "power"
+        },
+        "F11": {
+          "name": "VSSD_4",
+          "net": "GND",
+          "type": "power"
+        },
+        "G12": {
+          "name": "VSSD_5",
+          "net": "GND",
+          "type": "power"
+        },
+        "H7": {
+          "name": "VSSD_6",
+          "net": "GND",
+          "type": "power"
+        },
+        "H10": {
+          "name": "VSSD_7",
+          "net": "GND",
+          "type": "power"
+        },
+        "K12": {
+          "name": "VSSD_8",
+          "net": "GND",
+          "type": "power"
+        },
+        "A6": {
+          "name": "VSSA_1",
+          "net": "GND",
+          "type": "power"
+        },
+        "B1": {
+          "name": "VSSA_2",
+          "net": "GND",
+          "type": "power"
+        },
+        "B2": {
+          "name": "VSSA_3",
+          "net": "GND",
+          "type": "power"
+        },
+        "B12": {
+          "name": "VSSA_4",
+          "net": "GND",
+          "type": "power"
+        },
+        "C2": {
+          "name": "VSSA_5",
+          "net": "GND",
+          "type": "power"
+        },
+        "C7": {
+          "name": "VSSA_6",
+          "net": "GND",
+          "type": "power"
+        },
+        "C8": {
+          "name": "VSSA_7",
+          "net": "GND",
+          "type": "power"
+        },
+        "C9": {
+          "name": "VSSA_8",
+          "net": "GND",
+          "type": "power"
+        },
+        "C10": {
+          "name": "VSSA_9",
+          "net": "GND",
+          "type": "power"
+        },
+        "C11": {
+          "name": "VSSA_10",
+          "net": "GND",
+          "type": "power"
+        },
+        "C12": {
+          "name": "VSSA_11",
+          "net": "GND",
+          "type": "power"
+        },
+        "F3": {
+          "name": "VSSA_12",
+          "net": "GND",
+          "type": "power"
+        },
+        "H2": {
+          "name": "VSSA_13",
+          "net": "GND",
+          "type": "power"
+        },
+        "H3": {
+          "name": "VSSA_14",
+          "net": "GND",
+          "type": "power"
+        },
+        "J2": {
+          "name": "VSSA_15",
+          "net": "GND",
+          "type": "power"
+        },
+        "K2": {
+          "name": "VSSA_16",
+          "net": "GND",
+          "type": "power"
+        },
+        "L2": {
+          "name": "VSSA_17",
+          "net": "GND",
+          "type": "power"
+        },
+        "L3": {
+          "name": "VSSA_18",
+          "net": "GND",
+          "type": "power"
+        },
+        "L7": {
+          "name": "VSSA_19",
+          "net": "GND",
+          "type": "power"
+        },
+        "L8": {
+          "name": "VSSA_20",
+          "net": "GND",
+          "type": "power"
+        },
+        "L9": {
+          "name": "VSSA_21",
+          "net": "GND",
+          "type": "power"
+        },
+        "L10": {
+          "name": "VSSA_22",
+          "net": "GND",
+          "type": "power"
+        },
+        "L11": {
+          "name": "VSSA_23",
+          "net": "GND",
+          "type": "power"
+        },
+        "L12": {
+          "name": "VSSA_24",
+          "net": "GND",
+          "type": "power"
+        },
+        "M6": {
+          "name": "VSSA_25",
+          "net": "GND",
+          "type": "power"
+        },
+        "M7": {
+          "name": "TX1A_P",
+          "net": "N3378459",
+          "type": "output"
+        },
+        "M8": {
+          "name": "T\\X\\1\\A\\_\\N\\",
+          "net": "N3378439",
+          "type": "output"
+        },
+        "M9": {
+          "name": "TX1B_P",
+          "net": "N2495196",
+          "type": "output"
+        },
+        "M10": {
+          "name": "T\\X\\1\\B\\_\\N\\",
+          "net": "N2495200",
+          "type": "output"
+        },
+        "M5": {
+          "name": "TX_MON1",
+          "net": "GND",
+          "type": "input"
+        },
+        "A12": {
+          "name": "TX_EXT_LO_IN",
+          "net": "TX_EXT_LO_IN",
+          "type": "input"
+        },
+        "A8": {
+          "name": "TX2A_P",
+          "net": "N3790330",
+          "type": "output"
+        },
+        "A7": {
+          "name": "T\\X\\2\\A\\_\\N\\",
+          "net": "N2496538",
+          "type": "output"
+        },
+        "A10": {
+          "name": "TX2B_P",
+          "net": "N2495312",
+          "type": "output"
+        },
+        "A9": {
+          "name": "T\\X\\2\\B\\_\\N\\",
+          "net": "N3790300",
+          "type": "output"
+        },
+        "A5": {
+          "name": "TX_MON2",
+          "net": "GND",
+          "type": "input"
+        },
+        "A1": {
+          "name": "R\\X\\2\\A\\_\\N\\",
+          "net": "N3688753",
+          "type": "input"
+        },
+        "M1": {
+          "name": "RX1A_P",
+          "net": "ADI_RX1A_P",
+          "type": "input"
+        },
+        "M2": {
+          "name": "R\\X\\1\\A\\_\\N\\",
+          "net": "N18093945",
+          "type": "input"
+        },
+        "H1": {
+          "name": "RX1B_P",
+          "net": "GND",
+          "type": "input"
+        },
+        "J1": {
+          "name": "R\\X\\1\\B\\_\\N\\",
+          "net": "GND",
+          "type": "input"
+        },
+        "K1": {
+          "name": "RX1C_P",
+          "net": "GND",
+          "type": "input"
+        },
+        "L1": {
+          "name": "R\\X\\1\\C\\_\\N\\",
+          "net": "GND",
+          "type": "input"
+        },
+        "M4": {
+          "name": "VSSA_26",
+          "net": "GND",
+          "type": "power"
+        },
+        "G1": {
+          "name": "RX_EXT_LO_IN",
+          "net": "N18932476",
+          "type": "input"
+        },
+        "H6": {
+          "name": "VSSA_27",
+          "net": "GND",
+          "type": "power"
+        },
+        "A2": {
+          "name": "RX2A_P",
+          "net": "N2497231",
+          "type": "input"
+        },
+        "E1": {
+          "name": "RX2B_P",
+          "net": "GND",
+          "type": "input"
+        },
+        "F1": {
+          "name": "R\\X\\2\\B\\_\\N\\",
+          "net": "GND",
+          "type": "input"
+        },
+        "C1": {
+          "name": "RX2C_P",
+          "net": "GND",
+          "type": "input"
+        },
+        "D1": {
+          "name": "R\\X\\2\\C\\_\\N\\",
+          "net": "GND",
+          "type": "input"
+        },
+        "A4": {
+          "name": "VSSA_28",
+          "net": "GND",
+          "type": "power"
+        },
+        "J12": {
+          "name": "P1_D1/RX_D0_P",
+          "net": "N19161631",
+          "type": "bidirectional"
+        },
+        "G8": {
+          "name": "RX_FRAME_P",
+          "net": "N16363103",
+          "type": "output"
+        },
+        "K7": {
+          "name": "P1_D8/R\\X\\_\\D\\4\\_\\N\\",
+          "net": "N19161834",
+          "type": "bidirectional"
+        },
+        "D11": {
+          "name": "P0_D1/TX_D0_P",
+          "net": "N16362547",
+          "type": "bidirectional"
+        },
+        "F8": {
+          "name": "P0_D10/T\\X\\_\\D\\5\\_\\N\\",
+          "net": "N19161544",
+          "type": "bidirectional"
+        },
+        "K9": {
+          "name": "P1_D4/R\\X\\_\\D\\2\\_\\N\\",
+          "net": "N19161747",
+          "type": "bidirectional"
+        },
+        "E9": {
+          "name": "P0_D6/T\\X\\_\\D\\3\\_\\N\\",
+          "net": "N16362523",
+          "type": "bidirectional"
+        },
+        "E10": {
+          "name": "P0_D4/T\\X\\_\\D\\2\\_\\N\\",
+          "net": "N16362535",
+          "type": "bidirectional"
+        },
+        "H8": {
+          "name": "P1_D11/RX_D5_P",
+          "net": "N19161921",
+          "type": "bidirectional"
+        },
+        "J7": {
+          "name": "P1_D10/R\\X\\_\\D\\5\\_\\N\\",
+          "net": "N19161892",
+          "type": "bidirectional"
+        },
+        "J8": {
+          "name": "P1_D9/RX_D4_P",
+          "net": "N19161863",
+          "type": "bidirectional"
+        },
+        "J9": {
+          "name": "P1_D7/RX_D3_P",
+          "net": "N19161805",
+          "type": "bidirectional"
+        },
+        "K8": {
+          "name": "P1_D6/R\\X\\_\\D\\3\\_\\N\\",
+          "net": "N19161776",
+          "type": "bidirectional"
+        },
+        "J10": {
+          "name": "P1_D5/RX_D2_P",
+          "net": "N19161718",
+          "type": "bidirectional"
+        },
+        "J11": {
+          "name": "P1_D3/RX_D1_P",
+          "net": "N19161689",
+          "type": "bidirectional"
+        },
+        "K10": {
+          "name": "P1_D2/R\\X\\_\\D\\1\\_\\N\\",
+          "net": "N19161660",
+          "type": "bidirectional"
+        },
+        "K11": {
+          "name": "P1_D0/R\\X\\_\\D\\0\\_\\N\\",
+          "net": "N19161602",
+          "type": "bidirectional"
+        },
+        "E7": {
+          "name": "P0_D11/TX_D5_P",
+          "net": "N19161573",
+          "type": "bidirectional"
+        },
+        "E8": {
+          "name": "P0_D8/T\\X\\_\\D\\4\\_\\N\\",
+          "net": "N19161486",
+          "type": "bidirectional"
+        },
+        "D8": {
+          "name": "P0_D7/TX_D3_P",
+          "net": "N16362517",
+          "type": "bidirectional"
+        },
+        "D9": {
+          "name": "P0_D5/TX_D2_P",
+          "net": "N16362529",
+          "type": "bidirectional"
+        },
+        "D10": {
+          "name": "P0_D3/TX_D1_P",
+          "net": "N16362541",
+          "type": "bidirectional"
+        },
+        "E11": {
+          "name": "P0_D2/T\\X\\_\\D\\1\\_\\N\\",
+          "net": "N16362565",
+          "type": "bidirectional"
+        },
+        "E12": {
+          "name": "P0_D0/T\\X\\_\\D\\0\\_\\N\\",
+          "net": "N16362433",
+          "type": "bidirectional"
+        },
+        "F10": {
+          "name": "FB_CLK_P",
+          "net": "N16362571",
+          "type": "input"
+        },
+        "G10": {
+          "name": "F\\B\\_\\C\\L\\K\\_\\N\\",
+          "net": "GND",
+          "type": "input"
+        },
+        "G9": {
+          "name": "TX_FRAME_P",
+          "net": "N16363281",
+          "type": "input"
+        },
+        "H9": {
+          "name": "T\\X\\_\\F\\R\\A\\M\\E\\_\\N\\",
+          "net": "GND",
+          "type": "input"
+        },
+        "G11": {
+          "name": "DATA_CLK_P",
+          "net": "N16363297",
+          "type": "output"
+        },
+        "D7": {
+          "name": "P0_D9/TX_D4_P",
+          "net": "N19161515",
+          "type": "bidirectional"
+        },
+        "B7": {
+          "name": "GPO_0",
+          "net": "ADI_GPO_0",
+          "type": "output"
+        },
+        "B6": {
+          "name": "GPO_1",
+          "net": "ADI_GPO_1",
+          "type": "output"
+        },
+        "B5": {
+          "name": "GPO_2",
+          "net": "ADI_GPO_2",
+          "type": "output"
+        },
+        "B4": {
+          "name": "GPO_3",
+          "net": "ADI_GPO_3",
+          "type": "output"
+        },
+        "B3": {
+          "name": "AUXDAC1",
+          "net": "ADI_AUXDAC1",
+          "type": "output"
+        },
+        "C3": {
+          "name": "AUXDAC2",
+          "net": "RPDIF_AUXDAC",
+          "type": "output"
+        },
+        "L5": {
+          "name": "AUXADC",
+          "net": "N18653435",
+          "type": "input"
+        },
+        "J6": {
+          "name": "CLOCK_OUT",
+          "net": "N16980507",
+          "type": "output"
+        },
+        "L4": {
+          "name": "RBIAS",
+          "net": "N3789732",
+          "type": "input"
+        },
+        "M11": {
+          "name": "XTALP",
+          "net": "ADI_XTALP",
+          "type": "input"
+        },
+        "M12": {
+          "name": "XTALN",
+          "net": "N5129672",
+          "type": "input"
+        }
       },
       "internal_pn": "AD9361BBCZ"
     },
@@ -19374,26 +21926,86 @@
     "J4": {
       "value": "HDAM-11-17-S-13-2",
       "pins": {
-        "J3": "NC",
-        "C1": "NC",
-        "C3": "NC",
-        "C5": "NC",
-        "C7": "NC",
-        "I5": "NC",
-        "I9": "NC",
-        "L11": "NC",
-        "G10": "NC",
-        "G11": "NC",
-        "B1": "NC",
-        "B3": "NC",
-        "B5": "NC",
-        "B7": "NC",
-        "K5": "NC",
-        "M10": "NC",
-        "M11": "NC",
-        "SH2": "NC",
-        "SH1": "NC",
-        "H1": "N19335807",
+        "J3": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "C1": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "C3": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "C5": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "C7": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "I5": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "I9": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "L11": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "G10": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "G11": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "B1": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "B3": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "B5": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "B7": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "K5": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "M10": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "M11": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "SH2": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "SH1": {
+          "net": "NC",
+          "type": "passive"
+        },
+        "H1": {
+          "net": "N19335807",
+          "type": "passive"
+        },
         "F1": {
           "net": "N3373504",
           "type": "passive"
@@ -19438,120 +22050,462 @@
           "net": "GND",
           "type": "passive"
         },
-        "E7": "N3374408",
-        "J1": "SDR_RESET_IN",
-        "J2": "SDR_REG_LDO_PGOOD",
-        "J4": "IRQ_INT",
-        "J5": "SYNC_RESET",
-        "J6": "V3P3",
-        "J7": "V3P3",
-        "J8": "V3P3",
-        "J9": "N19317101",
-        "J10": "VCC_IN_12V",
-        "J11": "VCC_IN_12V",
-        "C2": "GND",
-        "C4": "GND",
-        "C6": "GND",
-        "C8": "GND",
-        "C9": "N3373966",
-        "C10": "GND",
-        "C11": "N19166908",
-        "H2": "N19335021",
-        "H3": "3P3VD_TIVA",
-        "H4": "3P3VD_TIVA",
-        "H5": "3P3VD_TIVA",
-        "H6": "3P3VD_TIVA",
-        "H7": "SDR_TEMP_THERM",
-        "H8": "FE_12V_PWR_CTRL",
-        "H9": "2G_MODULE_POWER_OFF",
-        "H10": "VCC_IN_12V",
-        "H11": "VCC_IN_12V",
-        "B9": "N3373944",
-        "I1": "GND",
-        "I2": "GND",
-        "I3": "TIVA_2G_MODULE_POWER_ON",
-        "I4": "SYNCCONN_GPIO1",
-        "I6": "V3P3",
-        "I7": "V3P3",
-        "I8": "V3P3",
-        "I10": "VCC_IN_12V",
-        "I11": "VCC_IN_12V",
-        "L1": "N3373448",
-        "L2": "N16857345",
-        "L3": "GND",
-        "L4": "PCIE0_TXP",
-        "L5": "GND",
-        "L6": "PCIE0_RXP",
-        "L7": "GND",
-        "L8": "N18612043",
-        "L9": "GND",
-        "L10": "GND",
-        "K1": "N19334136",
-        "G1": "GND",
-        "G2": "GND",
-        "G3": "GND",
-        "G4": "GND",
-        "G5": "GND",
-        "G6": "GND",
-        "G7": "GND",
-        "G8": "GND",
-        "G9": "GND",
-        "B2": "GND",
-        "B4": "GND",
-        "B6": "GND",
-        "B8": "GND",
-        "B10": "GND",
-        "B11": "N19166763",
-        "E9": "N3374572",
-        "K2": "N19334828",
-        "K3": "UART_RX",
-        "K4": "GND",
-        "K6": "GND",
-        "K7": "I2C_SDA",
-        "K8": "GND",
-        "K9": "I2C_SCL",
-        "K10": "VCC_IN_12V",
-        "K11": "VCC_IN_12V",
-        "M1": "N3373454",
-        "M2": "N3373460",
-        "M3": "GND",
-        "M4": "PCIE0_TXN",
-        "M5": "GND",
-        "M6": "PCIE0_RXN",
-        "M7": "GND",
-        "M8": "N18612081",
-        "M9": "GND",
-        "E1": "N3373546",
-        "E2": "GND",
-        "E3": "TRXFE_USB3_TX0_P",
-        "E4": "GND",
-        "E5": "USB_DP0",
-        "E6": "GND",
-        "E8": "GND",
-        "E10": "L_TRXFE_RESET",
-        "E11": "SYNC_INT#",
-        "D1": "GND",
-        "D2": "GND",
-        "D3": "GND",
-        "D4": "GND",
-        "D5": "GND",
-        "D6": "GND",
-        "D7": "GND",
-        "D8": "GND",
-        "D9": "GND",
-        "D10": "GND",
-        "D11": "GND",
-        "A1": "GND",
-        "A2": "2G_SIM_PRESENCE",
-        "A3": "GND",
-        "A4": "TIVA_MODULE_UART1_RIN",
-        "A5": "GND",
-        "A6": "TIVA_MODULE_UART1_RXD",
-        "A7": "GND",
-        "A8": "TIVA_MODULE_UART1_RTS",
-        "A9": "GND",
-        "A10": "TIVA_MODULE_UART1_TXD",
-        "A11": "TIVA_MODULE_UART1_CTS"
+        "E7": {
+          "net": "N3374408",
+          "type": "passive"
+        },
+        "J1": {
+          "net": "SDR_RESET_IN",
+          "type": "passive"
+        },
+        "J2": {
+          "net": "SDR_REG_LDO_PGOOD",
+          "type": "passive"
+        },
+        "J4": {
+          "net": "IRQ_INT",
+          "type": "passive"
+        },
+        "J5": {
+          "net": "SYNC_RESET",
+          "type": "passive"
+        },
+        "J6": {
+          "net": "V3P3",
+          "type": "passive"
+        },
+        "J7": {
+          "net": "V3P3",
+          "type": "passive"
+        },
+        "J8": {
+          "net": "V3P3",
+          "type": "passive"
+        },
+        "J9": {
+          "net": "N19317101",
+          "type": "passive"
+        },
+        "J10": {
+          "net": "VCC_IN_12V",
+          "type": "passive"
+        },
+        "J11": {
+          "net": "VCC_IN_12V",
+          "type": "passive"
+        },
+        "C2": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "C4": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "C6": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "C8": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "C9": {
+          "net": "N3373966",
+          "type": "passive"
+        },
+        "C10": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "C11": {
+          "net": "N19166908",
+          "type": "passive"
+        },
+        "H2": {
+          "net": "N19335021",
+          "type": "passive"
+        },
+        "H3": {
+          "net": "3P3VD_TIVA",
+          "type": "passive"
+        },
+        "H4": {
+          "net": "3P3VD_TIVA",
+          "type": "passive"
+        },
+        "H5": {
+          "net": "3P3VD_TIVA",
+          "type": "passive"
+        },
+        "H6": {
+          "net": "3P3VD_TIVA",
+          "type": "passive"
+        },
+        "H7": {
+          "net": "SDR_TEMP_THERM",
+          "type": "passive"
+        },
+        "H8": {
+          "net": "FE_12V_PWR_CTRL",
+          "type": "passive"
+        },
+        "H9": {
+          "net": "2G_MODULE_POWER_OFF",
+          "type": "passive"
+        },
+        "H10": {
+          "net": "VCC_IN_12V",
+          "type": "passive"
+        },
+        "H11": {
+          "net": "VCC_IN_12V",
+          "type": "passive"
+        },
+        "B9": {
+          "net": "N3373944",
+          "type": "passive"
+        },
+        "I1": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "I2": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "I3": {
+          "net": "TIVA_2G_MODULE_POWER_ON",
+          "type": "passive"
+        },
+        "I4": {
+          "net": "SYNCCONN_GPIO1",
+          "type": "passive"
+        },
+        "I6": {
+          "net": "V3P3",
+          "type": "passive"
+        },
+        "I7": {
+          "net": "V3P3",
+          "type": "passive"
+        },
+        "I8": {
+          "net": "V3P3",
+          "type": "passive"
+        },
+        "I10": {
+          "net": "VCC_IN_12V",
+          "type": "passive"
+        },
+        "I11": {
+          "net": "VCC_IN_12V",
+          "type": "passive"
+        },
+        "L1": {
+          "net": "N3373448",
+          "type": "passive"
+        },
+        "L2": {
+          "net": "N16857345",
+          "type": "passive"
+        },
+        "L3": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "L4": {
+          "net": "PCIE0_TXP",
+          "type": "passive"
+        },
+        "L5": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "L6": {
+          "net": "PCIE0_RXP",
+          "type": "passive"
+        },
+        "L7": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "L8": {
+          "net": "N18612043",
+          "type": "passive"
+        },
+        "L9": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "L10": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "K1": {
+          "net": "N19334136",
+          "type": "passive"
+        },
+        "G1": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "G2": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "G3": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "G4": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "G5": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "G6": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "G7": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "G8": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "G9": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "B2": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "B4": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "B6": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "B8": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "B10": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "B11": {
+          "net": "N19166763",
+          "type": "passive"
+        },
+        "E9": {
+          "net": "N3374572",
+          "type": "passive"
+        },
+        "K2": {
+          "net": "N19334828",
+          "type": "passive"
+        },
+        "K3": {
+          "net": "UART_RX",
+          "type": "passive"
+        },
+        "K4": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "K6": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "K7": {
+          "net": "I2C_SDA",
+          "type": "passive"
+        },
+        "K8": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "K9": {
+          "net": "I2C_SCL",
+          "type": "passive"
+        },
+        "K10": {
+          "net": "VCC_IN_12V",
+          "type": "passive"
+        },
+        "K11": {
+          "net": "VCC_IN_12V",
+          "type": "passive"
+        },
+        "M1": {
+          "net": "N3373454",
+          "type": "passive"
+        },
+        "M2": {
+          "net": "N3373460",
+          "type": "passive"
+        },
+        "M3": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "M4": {
+          "net": "PCIE0_TXN",
+          "type": "passive"
+        },
+        "M5": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "M6": {
+          "net": "PCIE0_RXN",
+          "type": "passive"
+        },
+        "M7": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "M8": {
+          "net": "N18612081",
+          "type": "passive"
+        },
+        "M9": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "E1": {
+          "net": "N3373546",
+          "type": "passive"
+        },
+        "E2": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "E3": {
+          "net": "TRXFE_USB3_TX0_P",
+          "type": "passive"
+        },
+        "E4": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "E5": {
+          "net": "USB_DP0",
+          "type": "passive"
+        },
+        "E6": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "E8": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "E10": {
+          "net": "L_TRXFE_RESET",
+          "type": "passive"
+        },
+        "E11": {
+          "net": "SYNC_INT#",
+          "type": "passive"
+        },
+        "D1": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "D2": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "D3": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "D4": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "D5": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "D6": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "D7": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "D8": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "D9": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "D10": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "D11": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "A1": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "A2": {
+          "net": "2G_SIM_PRESENCE",
+          "type": "passive"
+        },
+        "A3": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "A4": {
+          "net": "TIVA_MODULE_UART1_RIN",
+          "type": "passive"
+        },
+        "A5": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "A6": {
+          "net": "TIVA_MODULE_UART1_RXD",
+          "type": "passive"
+        },
+        "A7": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "A8": {
+          "net": "TIVA_MODULE_UART1_RTS",
+          "type": "passive"
+        },
+        "A9": {
+          "net": "GND",
+          "type": "passive"
+        },
+        "A10": {
+          "net": "TIVA_MODULE_UART1_TXD",
+          "type": "passive"
+        },
+        "A11": {
+          "net": "TIVA_MODULE_UART1_CTS",
+          "type": "passive"
+        }
       }
     },
     "R752": {
@@ -30923,86 +33877,326 @@
           "net": "FGA_CH2_RX_ATTN_2DB",
           "type": "bidirectional"
         },
-        "D13": "N19245765",
-        "D1": "GND_SIGNAL",
-        "D2": "PA_CNTRL2",
-        "D3": "GND_SIGNAL",
-        "D4": "TIVA_MODULE_UART1_CTS",
-        "D5": "GND_SIGNAL",
-        "D6": "CH2_RF_DET_LB_F_DET_OUT",
-        "D7": "ADT_THERMTRIP",
-        "D8": "N19245500",
-        "D9": "N19245544",
-        "D10": "FGA_CH2_TX_ATTN_P5DB",
-        "D11": "GND_SIGNAL",
-        "D12": "FGA_CH2_TX_ATTN_1DB",
-        "D14": "FGA_CH2_RX_ATTN_1DB",
-        "D15": "GND_SIGNAL",
-        "D16": "FGA_CH1_RX_ATTN_1DB",
-        "F1": "GND_SIGNAL",
-        "F2": "GND_SIGNAL",
-        "F3": "TIVA_2G_MODULE_POWER_ON",
-        "F4": "GND_SIGNAL",
-        "F5": "3P3VD_TIVA",
-        "F6": "GND_SIGNAL",
-        "F7": "3P3VD_TIVA",
-        "F8": "GND_SIGNAL",
-        "F9": "N19248503",
-        "F10": "CH2_RF_DET_HB_F_DET_OUT",
-        "F11": "FGA_CH1_RX_ATTN_8DB",
-        "F12": "GND_SIGNAL",
-        "F13": "FGA_CH1_RX_ATTN_4DB",
-        "F14": "GND_SIGNAL",
-        "F15": "FGA_CH1_RX_ATTN_2DB",
-        "F16": "GND_SIGNAL",
-        "B12": "N19242757",
-        "B1": "FGA_CH1_TX_ATTN_2DB",
-        "B2": "FGA_CH1_TX_ATTN_4DB",
-        "B3": "FGA_CH1_TX_ATTN_8DB",
-        "B4": "TIVA_MODULE_UART1_RIN",
-        "B5": "TIVA_MODULE_UART1_RTS",
-        "B6": "2G_SIM_PRESENCE",
-        "B7": "SHDN_SW",
-        "B8": "RF_IN_12V",
-        "B9": "RF_IN_12V",
-        "B10": "RF_IN_12V",
-        "B11": "PA_CNTRL3",
-        "B13": "GND_SIGNAL",
-        "B14": "GND_SIGNAL",
-        "B15": "CLK_OUT_10MHZ",
-        "B16": "GND_SIGNAL",
-        "A1": "GND_SIGNAL",
-        "A2": "FGA_CH1_TX_ATTN_P5DB",
-        "A3": "GND_SIGNAL",
-        "A4": "FGA_CH1_TX_ATTN_1DB",
-        "A5": "GND_SIGNAL",
-        "A6": "V3P3",
-        "A7": "GND_SIGNAL",
-        "A8": "V3P3",
-        "A9": "GND_SIGNAL",
-        "A10": "GBC_SYNC_RESET",
-        "A11": "GND_SIGNAL",
-        "A12": "L_TRXFE_RESET",
-        "A13": "GND_SIGNAL",
-        "A14": "SDR_RF_FRAME_SYNC",
-        "A15": "GND_SIGNAL",
-        "A16": "GND_SIGNAL",
-        "C1": "FGA_CH1_TX_ATTN_P16DB",
-        "C2": "GND_SIGNAL",
-        "C3": "PA_CNTRL1",
-        "C4": "GND_SIGNAL",
-        "C5": "TIVA_MODULE_UART1_TXD",
-        "C6": "GND_SIGNAL",
-        "C7": "RF_IN_12V",
-        "C8": "RF_IN_12V",
-        "C9": "RF_IN_12V",
-        "C10": "RF_IN_12V",
-        "C11": "PA_CNTRL4",
-        "C12": "GND_SIGNAL",
-        "C13": "FGA_CH2_TX_ATTN_8DB",
-        "C14": "GND_SIGNAL",
-        "C15": "FGA_CH2_TX_ATTN_P16DB",
-        "C16": "GND_SIGNAL"
+        "D13": {
+          "net": "N19245765",
+          "type": "bidirectional"
+        },
+        "D1": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "D2": {
+          "net": "PA_CNTRL2",
+          "type": "bidirectional"
+        },
+        "D3": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "D4": {
+          "net": "TIVA_MODULE_UART1_CTS",
+          "type": "bidirectional"
+        },
+        "D5": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "D6": {
+          "net": "CH2_RF_DET_LB_F_DET_OUT",
+          "type": "bidirectional"
+        },
+        "D7": {
+          "net": "ADT_THERMTRIP",
+          "type": "bidirectional"
+        },
+        "D8": {
+          "net": "N19245500",
+          "type": "bidirectional"
+        },
+        "D9": {
+          "net": "N19245544",
+          "type": "bidirectional"
+        },
+        "D10": {
+          "net": "FGA_CH2_TX_ATTN_P5DB",
+          "type": "bidirectional"
+        },
+        "D11": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "D12": {
+          "net": "FGA_CH2_TX_ATTN_1DB",
+          "type": "bidirectional"
+        },
+        "D14": {
+          "net": "FGA_CH2_RX_ATTN_1DB",
+          "type": "bidirectional"
+        },
+        "D15": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "D16": {
+          "net": "FGA_CH1_RX_ATTN_1DB",
+          "type": "bidirectional"
+        },
+        "F1": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "F2": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "F3": {
+          "net": "TIVA_2G_MODULE_POWER_ON",
+          "type": "bidirectional"
+        },
+        "F4": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "F5": {
+          "net": "3P3VD_TIVA",
+          "type": "bidirectional"
+        },
+        "F6": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "F7": {
+          "net": "3P3VD_TIVA",
+          "type": "bidirectional"
+        },
+        "F8": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "F9": {
+          "net": "N19248503",
+          "type": "bidirectional"
+        },
+        "F10": {
+          "net": "CH2_RF_DET_HB_F_DET_OUT",
+          "type": "bidirectional"
+        },
+        "F11": {
+          "net": "FGA_CH1_RX_ATTN_8DB",
+          "type": "bidirectional"
+        },
+        "F12": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "F13": {
+          "net": "FGA_CH1_RX_ATTN_4DB",
+          "type": "bidirectional"
+        },
+        "F14": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "F15": {
+          "net": "FGA_CH1_RX_ATTN_2DB",
+          "type": "bidirectional"
+        },
+        "F16": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "B12": {
+          "net": "N19242757",
+          "type": "bidirectional"
+        },
+        "B1": {
+          "net": "FGA_CH1_TX_ATTN_2DB",
+          "type": "bidirectional"
+        },
+        "B2": {
+          "net": "FGA_CH1_TX_ATTN_4DB",
+          "type": "bidirectional"
+        },
+        "B3": {
+          "net": "FGA_CH1_TX_ATTN_8DB",
+          "type": "bidirectional"
+        },
+        "B4": {
+          "net": "TIVA_MODULE_UART1_RIN",
+          "type": "bidirectional"
+        },
+        "B5": {
+          "net": "TIVA_MODULE_UART1_RTS",
+          "type": "bidirectional"
+        },
+        "B6": {
+          "net": "2G_SIM_PRESENCE",
+          "type": "bidirectional"
+        },
+        "B7": {
+          "net": "SHDN_SW",
+          "type": "bidirectional"
+        },
+        "B8": {
+          "net": "RF_IN_12V",
+          "type": "bidirectional"
+        },
+        "B9": {
+          "net": "RF_IN_12V",
+          "type": "bidirectional"
+        },
+        "B10": {
+          "net": "RF_IN_12V",
+          "type": "bidirectional"
+        },
+        "B11": {
+          "net": "PA_CNTRL3",
+          "type": "bidirectional"
+        },
+        "B13": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "B14": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "B15": {
+          "net": "CLK_OUT_10MHZ",
+          "type": "bidirectional"
+        },
+        "B16": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "A1": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "A2": {
+          "net": "FGA_CH1_TX_ATTN_P5DB",
+          "type": "bidirectional"
+        },
+        "A3": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "A4": {
+          "net": "FGA_CH1_TX_ATTN_1DB",
+          "type": "bidirectional"
+        },
+        "A5": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "A6": {
+          "net": "V3P3",
+          "type": "bidirectional"
+        },
+        "A7": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "A8": {
+          "net": "V3P3",
+          "type": "bidirectional"
+        },
+        "A9": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "A10": {
+          "net": "GBC_SYNC_RESET",
+          "type": "bidirectional"
+        },
+        "A11": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "A12": {
+          "net": "L_TRXFE_RESET",
+          "type": "bidirectional"
+        },
+        "A13": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "A14": {
+          "net": "SDR_RF_FRAME_SYNC",
+          "type": "bidirectional"
+        },
+        "A15": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "A16": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "C1": {
+          "net": "FGA_CH1_TX_ATTN_P16DB",
+          "type": "bidirectional"
+        },
+        "C2": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "C3": {
+          "net": "PA_CNTRL1",
+          "type": "bidirectional"
+        },
+        "C4": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "C5": {
+          "net": "TIVA_MODULE_UART1_TXD",
+          "type": "bidirectional"
+        },
+        "C6": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "C7": {
+          "net": "RF_IN_12V",
+          "type": "bidirectional"
+        },
+        "C8": {
+          "net": "RF_IN_12V",
+          "type": "bidirectional"
+        },
+        "C9": {
+          "net": "RF_IN_12V",
+          "type": "bidirectional"
+        },
+        "C10": {
+          "net": "RF_IN_12V",
+          "type": "bidirectional"
+        },
+        "C11": {
+          "net": "PA_CNTRL4",
+          "type": "bidirectional"
+        },
+        "C12": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "C13": {
+          "net": "FGA_CH2_TX_ATTN_8DB",
+          "type": "bidirectional"
+        },
+        "C14": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        },
+        "C15": {
+          "net": "FGA_CH2_TX_ATTN_P16DB",
+          "type": "bidirectional"
+        },
+        "C16": {
+          "net": "GND_SIGNAL",
+          "type": "bidirectional"
+        }
       },
       "internal_pn": "76460-5016"
     },
