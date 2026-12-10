@@ -17,6 +17,7 @@ const read = (board: string) => /\.(brd|xml)$/.test(board);
 /** Keys whose object value is keyed by a name the file gives: a net, a layer, a property. */
 const NAMED = new Set<string>([
   "nets",
+  "layers",
   "pins",
   "pads",
   "properties",
@@ -73,6 +74,20 @@ describe("board tool results on every fixture board", () => {
       const loaded = await loadBoard(board, nodeFileReader);
       if (typeof loaded === "string") throw new Error(loaded);
       const doc = loaded.board;
+
+      const parts = (await callTool("list_board_components", { board, detail: "full" })) as {
+        componentCount: number;
+        matchCount: number;
+        components: unknown[];
+        nextOffset?: number;
+      };
+      expect(parts.componentCount).toBe(Object.keys(doc.components).length);
+      expect(parts.matchCount).toBe(parts.componentCount);
+      expect(parts.components.length).toBeLessThanOrEqual(50);
+      expect(JSON.stringify(parts).length).toBeLessThan(100_000);
+      expect(parts.nextOffset).toBe(
+        parts.components.length < parts.matchCount ? parts.components.length : undefined
+      );
 
       const layer = (await callTool("query_board_layer", {
         board,

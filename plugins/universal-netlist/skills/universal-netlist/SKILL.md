@@ -57,7 +57,7 @@ Parsing a large design takes a second or two; a query on a parsed design takes m
 3. `query_component` and `query_xnet_by_*` give detail and connectivity.
 4. `run_erc` runs the electrical rule checks.
 5. `list_pages` and `query_page` read a Cadence, KiCad or Altium page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).
-6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, then `query_board_component`, `query_board_net`, `query_board_layer` and `query_board_footprint` look things up by name, and `get_board_rules` reads its design rules.
+6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, `list_board_components` lists its parts, then `query_board_component`, `query_board_net`, `query_board_layer` and `query_board_footprint` look things up by name, and `get_board_rules` reads its design rules.
 
 Answer questions about a design with these query tools. `export_schematic` writes a whole design as a `.netlist.json` file and `export_board` a whole board as a `.board.json` file; each is only for a program that post-processes the file in that format; see [Command-line-only tools](#command-line-only-tools).
 
@@ -81,7 +81,7 @@ universal-netlist query_xnet_by_net hardware/board.DSN --net SPI_CLK --skip_pref
 
 Each description is the MCP tool's own.
 
-Every tool but `list_schematics`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules` and `get_board_stackup` also takes `--schematic`, and every tool but `list_schematics`, `list_pages`, `query_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules` and `get_board_stackup` also takes `--design_variant`; neither is repeated below, and `--schematic` may be the first argument instead:
+Every tool but `list_schematics`, `list_boards`, `get_board_overview`, `list_board_components`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules` and `get_board_stackup` also takes `--schematic`, and every tool but `list_schematics`, `list_pages`, `query_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `list_board_components`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules` and `get_board_stackup` also takes `--design_variant`; neither is repeated below, and `--schematic` may be the first argument instead:
 
 - `--schematic` (required; string). Path to the schematic design, as returned by list_schematics.
 - `--design_variant` (string). Design variant name from list_schematics' design_variants. Required when the design records named variants, which are its only builds. <Default> (alias: default) is the one build of a design that records none.
@@ -240,6 +240,18 @@ Each board gives its `name`, `path` and `format` (`Cadence Allegro`, `IPC-2581`,
 Get an overview of a board: where the file comes from (origin), the board's size, its component and net counts, its layers in order with each one's type and how many items it holds, and its outline. Lengths are in micrometres. A long outline is cut and marked truncated.
 
 - `--board` (required; string). Path to the board, as returned by list_boards.
+
+### list_board_components
+
+List the components a board places, in natural reference designator order (C2 before C10). pattern is a case-insensitive regular expression on reference designators, side is 'top' or 'bottom', and within is a box 'minX,minY,maxX,maxY' that a component's pads overlap (a component with no pad by its placement point); the filters combine. Each component gives its footprint, layer, position and rotation, its pad count and the bounds of its pads on the board, pad shapes included. componentCount is every component on the board, matchCount the true number that pass the filters, and layers the matches per layer, over all of them. The list is paged: max_results from offset, with nextOffset the next page. detail='full' adds each component's properties where the board states them, up to 300 property values a page. No match answers matchCount 0. Positions are in micrometres, rotation in degrees counterclockwise seen from the top.
+
+- `--board` (required; string). Path to the board, as returned by list_boards.
+- `--pattern` (string). Case-insensitive regex on reference designators (e.g. '^C', '^U13$'). Omit for every component.
+- `--side` (string). Only components mounted on this side. Omit for both.
+- `--within` (string). Only components whose pads overlap this box: 'minX,minY,maxX,maxY' in micrometres.
+- `--detail` (string; default "summary"). 'summary' (default) gives each component's placement, pad count and bounds. 'full' adds its properties; a page holds up to 300 property values.
+- `--max_results` (number; default 50). Max components entries to return. Default: 50.
+- `--offset` (number; default 0). Index of the first components entry to return, from nextOffset. Default: 0.
 
 ### query_board_component
 

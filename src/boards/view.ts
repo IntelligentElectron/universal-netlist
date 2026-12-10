@@ -175,3 +175,21 @@ export const cut = <T>(rows: readonly T[], cap: number): { rows: T[]; truncated:
   rows: rows.slice(0, cap),
   truncated: rows.length > cap,
 });
+
+/** A `within` argument as a box, or the one sentence that refuses it. */
+export const parseWithin = (within: string): Bounds | { error: string } => {
+  const parts = within.split(",");
+  const box = parts.map(Number);
+  if (
+    box.length !== 4 ||
+    parts.some((part, k) => !part.trim() || !Number.isFinite(box[k])) ||
+    box[0] > box[2] ||
+    box[1] > box[3]
+  )
+    return { error: `'within' must be minX,minY,maxX,maxY in micrometres, not '${within}'` };
+  return { minX: box[0], minY: box[1], maxX: box[2], maxY: box[3] };
+};
+
+/** Whether two boxes overlap, edges included. */
+export const overlaps = (a: Bounds, b: Bounds): boolean =>
+  a.maxX >= b.minX && a.minX <= b.maxX && a.maxY >= b.minY && a.minY <= b.maxY;
