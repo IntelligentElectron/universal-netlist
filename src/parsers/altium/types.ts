@@ -17,6 +17,7 @@ export const RECORD_TYPES = {
   DESIGNATOR: "34",
   BUS_ENTRY: "37",
   PARAMETER: "41",
+  IMAGE: "30",
   PARAMETER_SET: "43",
   HARNESS_CONNECTOR: "215",
   HARNESS_ENTRY: "216",
@@ -30,6 +31,8 @@ export interface RecordFields {
   harnessSignal?: string;
   /** The net name a labelled signal harness gives a harness entry's net. */
   harnessNetName?: string;
+  /** An embedded image's zlib-compressed bitmap, a view into the `Storage` stream; decoded only to draw. */
+  embeddedImage?: Buffer;
   [key: string]: unknown;
 }
 
