@@ -232,7 +232,10 @@ export function renderPageSvg(page: PageData, view: PageView, ctx: RenderContext
     if (shape)
       drawSymbol(shape, placement(shape.box, sym.locX, sym.locY, sym.rotation, sym.mirrored), PART);
     const net = strLst[sym.pairingId] ?? "";
-    for (const d of sym.symbolDisplayProps) display(d, sym.locX, sym.locY, () => net);
+    // IREF holds the intersheet page references, which the page record does not give us; only
+    // the other displays show the net name.
+    for (const d of sym.symbolDisplayProps)
+      display(d, sym.locX, sym.locY, (name) => (/^iref$/i.test(name) ? undefined : net));
   };
   for (const sym of [...page.globals, ...page.ports, ...page.offPageConnectors]) connector(sym);
 
