@@ -60,16 +60,20 @@ describe("server identity", () => {
 
 describe("bad arguments", () => {
   it("refuses arguments that are no object with the arguments the tool takes", async () => {
-    for (const args of [null, [], "str", 5]) {
-      const result = (await client.request(
-        { method: "tools/call", params: { name: "get_board_overview", arguments: args as never } },
-        CallToolResultSchema
-      )) as ToolResult;
-      expect(result.isError, JSON.stringify(args)).toBe(true);
-      const text = result.content?.[0]?.text ?? "";
-      expect(text).toContain("The arguments are: board (required)");
-      expect(text).not.toMatch(/"code"|"expected"/);
-    }
+    for (const [name, takes] of [
+      ["get_board_overview", "board (required)"],
+      ["list_boards", "path, pattern"],
+    ])
+      for (const args of [null, [], "str", 5]) {
+        const result = (await client.request(
+          { method: "tools/call", params: { name, arguments: args as never } },
+          CallToolResultSchema
+        )) as ToolResult;
+        expect(result.isError, `${name} ${JSON.stringify(args)}`).toBe(true);
+        const text = result.content?.[0]?.text ?? "";
+        expect(text).toContain(`The arguments are: ${takes}`);
+        expect(text).not.toMatch(/"code"|"expected"/);
+      }
   });
 
   it("refuses a missing or mistyped argument with the arguments the tool takes", async () => {

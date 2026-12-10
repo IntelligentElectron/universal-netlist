@@ -112,7 +112,9 @@ const refuseBadArguments = (server: McpServer): void => {
   handlers.set("tools/call", async (request, extra) => {
     const name = String(request.params?.name ?? "");
     const tool = TOOLS.find((t) => t.name === name);
-    const parsed = tool?.inputSchema.safeParse(request.params?.arguments ?? {});
+    // absent arguments are no arguments, as the SDK reads them; null is refused
+    const args = request.params?.arguments;
+    const parsed = tool?.inputSchema.safeParse(args === undefined ? {} : args);
     if (!tool || !parsed || parsed.success) return registered(request, extra);
     const result = {
       content: [

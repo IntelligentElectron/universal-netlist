@@ -243,7 +243,7 @@ export const searchBoundedReader = (
 
 /** The note a search cut by `searchBoundedReader` carries. */
 export const searchCutNote = (found: string): string =>
-  `The search stopped after ${SEARCH_SECONDS} seconds, with folders left unread, and lists the ${found} found by then. Name a narrower folder to search all of it.`;
+  `The search stopped after ${SEARCH_SECONDS} seconds, with folders left unread, and lists the ${found} found by then; one whose files sit in an unread folder may show as incomplete. Name a narrower folder to search all of it.`;
 
 /** A directory's entries, or an error saying this reader cannot list one. */
 export const listDir = (files: FileReader, path: string): Promise<DirEntry[]> => {

@@ -3,6 +3,8 @@
  * Extracted from server.ts for easier maintenance.
  */
 
+import { SEARCH_SECONDS } from "./parsers/context.js";
+
 // =============================================================================
 // Server Instructions
 // =============================================================================
@@ -57,7 +59,7 @@ tool instead of searching the filesystem.
 
 \`path\` is optional. Omitted or blank, it searches the server's working directory, so \
 check \`root\` for the directory actually searched. A misspelled argument name is refused \
-with an error naming it. A subfolder that cannot be listed is skipped. The search walks folders for at most 30 seconds, \
+with an error naming it. A subfolder that cannot be listed is skipped. The search walks folders for at most ${SEARCH_SECONDS} seconds, \
 then answers with what it found and a note saying it stopped; name a narrower folder to search all of it. ${paged("schematics")}
 
 \`design_variants\` lists each design's builds: its native variants (Altium, Cadence CIS, \
@@ -284,7 +286,7 @@ An ODB++ job in a folder is listed as that folder, and the folders inside it are
 
 \`path\` is optional. Omitted or blank, it searches the server's working directory, so \
 check \`root\` for the directory actually searched. \`pattern\` is a regex on board names. \
-A subfolder that cannot be listed is skipped. The search walks folders for at most 30 seconds, \
+A subfolder that cannot be listed is skipped. The search walks folders for at most ${SEARCH_SECONDS} seconds, \
 then answers with what it found and a note saying it stopped; name a narrower folder to search all of it. \
 \`boards\` is paged: \`max_results\` entries (default 50) from \`offset\`, and \
 \`nextOffset\` is set when there are more.
