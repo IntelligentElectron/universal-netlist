@@ -10,6 +10,7 @@ import { RENDER_PAGE_DESCRIPTION } from "../descriptions.js";
 import { renderPage } from "../service/tools/render-page.js";
 import { defineTool, READ_ONLY, RENDER_PAGE_ARGUMENTS, toolArguments } from "../tools/index.js";
 import { resolvePath } from "../paths.js";
+import { errorMessage } from "../file-errors.js";
 
 /** A file name from a page name: the characters a file system takes, with `_` for the rest. */
 export const fileNameOf = (page: string): string =>
@@ -37,7 +38,11 @@ export const renderPageCliTool = defineTool({
     if ("error" in result) return result;
     const { image, ...rest } = result;
     const file = path.resolve(output ? resolvePath(output, context.root) : fileNameOf(result.page));
-    await writeFile(file, Buffer.from(image.data, "base64"));
+    try {
+      await writeFile(file, Buffer.from(image.data, "base64"));
+    } catch (error) {
+      return { error: errorMessage(error, file, "write") };
+    }
     return { ...rest, output: file };
   },
 });

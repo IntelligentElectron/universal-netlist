@@ -39,7 +39,7 @@ describe("classifyToolError", () => {
       "internal",
     ],
     [
-      "Design 'A.DSN' defines design variants ['Standard']. Pass design_variant as one of those names; they are the only builds it records. list_schematics() reports them under design_variants.",
+      "Design 'A.DSN' defines design variants ['Standard']. Pass design_variant as one of those names; they are the only builds it records. list_schematics reports them under design_variants.",
       "invalid_argument",
     ],
     [

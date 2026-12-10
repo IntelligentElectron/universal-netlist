@@ -913,7 +913,16 @@ export function analyzeSchematic(
     if (!parsed.has(name)) {
       const source = sources.find((s) => s.name === name);
       if (!source) return null;
-      parsed.set(name, parseSheetFile(source.content));
+      try {
+        parsed.set(name, parseSheetFile(source.content));
+      } catch (cause) {
+        // the offset the S-expression reader names is for telemetry, not for the result
+        throw new Error(
+          `${name} could not be read as a KiCad schematic: it is cut short or damaged, or it ` +
+            "is not a KiCad schematic. Open it in KiCad and save it again, or get a fresh copy.",
+          { cause }
+        );
+      }
     }
     return parsed.get(name)!;
   };

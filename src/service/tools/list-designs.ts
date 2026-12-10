@@ -6,6 +6,7 @@ import { parseRegexPattern } from "../regex-helpers.js";
 import { pageEntries } from "../pagination.js";
 import type { DesignVariantInfo, ErrorResult, ListDesignsResult } from "../../types.js";
 import type { ServiceContext } from "../context.js";
+import { errorMessage, fileErrorMessage } from "../../file-errors.js";
 
 /**
  * Options for listDesigns.
@@ -45,8 +46,10 @@ const listDesignVariants = async (
     if (error instanceof UnsupportedDesignError) {
       return { design_variants: [base], unsupported: true, error: error.message };
     }
-    const message = error instanceof Error ? error.message : "Unknown error occurred";
-    return { design_variants: [base], error: `Could not read design variants: ${message}` };
+    return {
+      design_variants: [base],
+      error: `Could not read design variants: ${errorMessage(error, sourcePath)}`,
+    };
   }
 };
 
@@ -75,8 +78,12 @@ export const listDesigns = async (
   try {
     designs = await discoverDesigns(resolvedPath, { maxDepth, context: context.parser });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error occurred";
-    return { error: `Failed to search '${resolvedPath}': ${message}` };
+    const message = errorMessage(error, resolvedPath, "search");
+    return {
+      error: fileErrorMessage(error, resolvedPath)
+        ? message
+        : `Failed to search '${resolvedPath}': ${message}`,
+    };
   }
 
   const filtered = designs.filter((design) => regex.test(design.name));

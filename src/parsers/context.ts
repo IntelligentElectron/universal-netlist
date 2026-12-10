@@ -14,7 +14,7 @@
  */
 
 import { constants, readFileSync } from "node:fs";
-import { access, open, readdir, readFile } from "node:fs/promises";
+import { access, open, readdir, readFile, stat } from "node:fs/promises";
 
 // =============================================================================
 // File reader
@@ -55,9 +55,28 @@ export interface FileReader {
   readSuffix?(path: string, length: number): Promise<Uint8Array>;
 }
 
+/**
+ * Refuse a path that is no regular file before opening it: a folder fails with
+ * `EISDIR`, and a pipe or a device, which would block the open or never end,
+ * with `ENOTREG`. Both errors carry the path.
+ */
+const regularFile = async (path: string): Promise<void> => {
+  const info = await stat(path);
+  if (info.isFile()) return;
+  const code = info.isDirectory() ? "EISDIR" : "ENOTREG";
+  throw Object.assign(new Error(`${code}: not a regular file, open '${path}'`), {
+    code,
+    path,
+    syscall: "open",
+  });
+};
+
 /** The local disk, through Node's `fs`. */
 export const nodeFileReader: FileReader = Object.freeze({
-  readFile: (path: string) => readFile(path),
+  readFile: async (path: string) => {
+    await regularFile(path);
+    return readFile(path);
+  },
   exists: async (path: string) => {
     try {
       await access(path, constants.R_OK);
@@ -68,6 +87,7 @@ export const nodeFileReader: FileReader = Object.freeze({
   },
   listDir: (path: string) => readdir(path, { withFileTypes: true }),
   readPrefix: async (path: string, length: number) => {
+    await regularFile(path);
     const handle = await open(path, "r");
     try {
       const buffer = Buffer.alloc(length);
@@ -78,6 +98,7 @@ export const nodeFileReader: FileReader = Object.freeze({
     }
   },
   readSuffix: async (path: string, length: number) => {
+    await regularFile(path);
     const handle = await open(path, "r");
     try {
       const { size } = await handle.stat();
@@ -156,6 +177,18 @@ export const readOnce = (files: FileReader): FileReader => {
 };
 
 /** A directory's entries, or an error saying this reader cannot list one. */
+/**
+ * Whether a design or board search skips a subfolder that failed to list: one
+ * it may not read, one that vanished or was replaced by a file mid-walk, or a
+ * link loop. The folder the search starts at is never skipped, so its failure
+ * reaches the caller.
+ */
+export const skipsFolder = (error: unknown, depth: number): boolean =>
+  depth > 0 &&
+  ["EACCES", "EPERM", "ENOENT", "ENOTDIR", "ELOOP"].includes(
+    String((error as { code?: unknown } | null)?.code)
+  );
+
 export const listDir = (files: FileReader, path: string): Promise<DirEntry[]> => {
   if (!files.listDir) {
     return Promise.reject(

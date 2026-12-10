@@ -19,6 +19,7 @@ import {
   resolveVariantSelector,
   type VariantSelection,
 } from "../parsers/variants.js";
+import { errorMessage, openError } from "../file-errors.js";
 
 /**
  * Normalize unconnected pins to "NC" (No Connect), in place. It runs on a
@@ -76,7 +77,7 @@ const selectDesignVariant = (
       error:
         `Design '${designName}' defines design variants ${quoteVariantNames(variants)}. ` +
         `Pass design_variant as one of those names; they are the only builds it records. ` +
-        `list_schematics() reports them under design_variants.`,
+        `list_schematics reports them under design_variants.`,
     };
   }
   const selection = trimmed
@@ -128,9 +129,10 @@ export const loadNetlist = async (
   const parser = { ...context.parser, files: readOnce(context.parser.files) };
   const handler = findHandler(normalizedPath);
   if (!handler) {
-    const ext = path.extname(normalizedPath);
     return {
-      error: `Unsupported design file format '${ext}'. Use list_schematics() first.`,
+      error:
+        (await openError(parser.files, normalizedPath)) ??
+        `'${path.basename(normalizedPath)}' is not a schematic file. A schematic is a Cadence .DSN, an Altium .PrjPcb, a KiCad .kicad_pro or root .kicad_sch, or a Universal Netlist .netlist.json; list_schematics finds them in a folder.`,
     };
   }
 
@@ -155,7 +157,9 @@ export const loadNetlist = async (
     return { ...parsed, design_variant: selection.selected, format: handler.name };
   } catch (error) {
     noteFailureCause(error);
-    const message = error instanceof Error ? error.message : "Unknown error occurred";
-    return { error: message };
+    // a missing or unopenable path is named as such, whatever the reader made of it
+    return {
+      error: (await openError(parser.files, normalizedPath)) ?? errorMessage(error, normalizedPath),
+    };
   }
 };

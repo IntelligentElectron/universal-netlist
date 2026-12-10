@@ -182,7 +182,7 @@ describe("a Universal Netlist file as a design", () => {
     })) as {
       error?: string;
     };
-    expect(ordinary.error).toContain("Unsupported design file format '.json'");
+    expect(ordinary.error).toContain("'not-a-netlist.json' is not a schematic file.");
 
     const unsigned = (await call("run_erc", {
       schematic: path.join(UNIVERSAL, "unsigned.netlist.json"),

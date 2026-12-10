@@ -21,11 +21,12 @@
 import { renderPageCliTool } from "./render-page.js";
 import { z } from "zod";
 import { BINARY_NAME } from "../version.js";
-import { TOOLS, findTool, type AnyToolDefinition } from "../tools/index.js";
+import { TOOLS, findTool, runTool, type AnyToolDefinition } from "../tools/index.js";
 import { exportBoardTool } from "./export-board.js";
 import { exportDesignTool } from "./export-design.js";
 import type { ServiceContext } from "../service/context.js";
 import { isErrorResult } from "../types.js";
+import { shown } from "../file-errors.js";
 
 // =============================================================================
 // Flags from a schema
@@ -125,14 +126,14 @@ export const parseQueryArgs = (tool: AnyToolDefinition, tokens: readonly string[
       }
       return usage(
         first
-          ? `Unexpected argument '${token}'. Only the ${first} may be given without a flag, and only first.`
-          : `Unexpected argument '${token}'. ${tool.name} takes only flags.`
+          ? `Unexpected argument '${shown(token)}'. Only the ${first} may be given without a flag, and only first.`
+          : `Unexpected argument '${shown(token)}'. ${tool.name} takes only flags.`
       );
     }
 
     if (!token.startsWith("--")) {
       return usage(
-        `Unknown flag '${token}'. Flags are spelled --name, as the tool's arguments are.`
+        `Unknown flag '${shown(token)}'. Flags are spelled --name, as the tool's arguments are.`
       );
     }
 
@@ -140,7 +141,9 @@ export const parseQueryArgs = (tool: AnyToolDefinition, tokens: readonly string[
     const name = token.slice(2, equals === -1 ? undefined : equals);
     const inline = equals === -1 ? undefined : token.slice(equals + 1);
 
-    if (GLOBAL_FLAGS.has(name) && inline === undefined) {
+    if (GLOBAL_FLAGS.has(name)) {
+      if (inline !== undefined) return usage(`--${name} takes no value.`);
+      if (cache) return usage(`--${name} is given twice.`);
       cache = true;
       continue;
     }
@@ -150,7 +153,7 @@ export const parseQueryArgs = (tool: AnyToolDefinition, tokens: readonly string[
       const suggestion = flags.has(name.replace(/-/g, "_"))
         ? ` Did you mean --${name.replace(/-/g, "_")}?`
         : "";
-      return usage(`Unknown flag '--${name}'.${suggestion}`);
+      return usage(`Unknown flag '--${shown(name)}'.${suggestion}`);
     }
     if (flag.kind !== "array" && name in args) {
       return usage(
@@ -176,7 +179,7 @@ export const parseQueryArgs = (tool: AnyToolDefinition, tokens: readonly string[
       if (next === undefined) return usage(`--${name} needs a value.`);
       if (next.startsWith("-")) {
         return usage(
-          `--${name} needs a value, and '${next}' starts with a dash. Write --${name}=${next} for a value that does.`
+          `--${name} needs a value, and '${shown(next)}' starts with a dash. Write --${name}=${shown(next)} for a value that does.`
         );
       }
       text = next;
@@ -185,17 +188,21 @@ export const parseQueryArgs = (tool: AnyToolDefinition, tokens: readonly string[
 
     switch (flag.kind) {
       case "boolean":
-        if (!(text in BOOLEAN_WORDS)) return usage(`--${name} takes true or false, not '${text}'.`);
+        if (!(text in BOOLEAN_WORDS))
+          return usage(`--${name} takes true or false, not '${shown(text)}'.`);
         args[name] = BOOLEAN_WORDS[text];
         break;
       case "number":
-        if (!NUMBER.test(text)) return usage(`--${name} takes a number, not '${text}'.`);
+        if (!NUMBER.test(text)) return usage(`--${name} takes a number, not '${shown(text)}'.`);
         args[name] = Number(text);
         break;
       case "array":
         args[name] = [...((args[name] as string[] | undefined) ?? []), text];
         break;
       default:
+        // an empty value of a required flag is no value: refused as a missing one is
+        if (text === "" && flag.required)
+          return usage(`--${name} takes a value, not an empty one.`);
         args[name] = text;
     }
   }
@@ -221,6 +228,7 @@ export const usageLine = (tool: AnyToolDefinition): string => {
     const text = `--${flag.name}${placeholder(flag)}${flag.kind === "array" ? " ..." : ""}`;
     parts.push(flag.required ? text : `[${text}]`);
   }
+  parts.push("[--cache]");
   return parts.join(" ");
 };
 
@@ -304,20 +312,20 @@ export const runQuery = async (
       checked.error.issues
         .map((issue) => {
           const at = issue.path.length > 0 ? `--${issue.path.join(".")}: ` : "";
-          return issue.code === "invalid_type" && issue.input === undefined
-            ? `${at}required`
-            : `${at}${issue.message}`;
+          // zod's issues carry no input, so the value is looked up in the arguments
+          const value = parsed.args[String(issue.path[0])];
+          if (issue.code === "invalid_type" && value === undefined) return `${at}required`;
+          if (issue.code === "too_small" && value === "")
+            return `${at}takes a value, not an empty one`;
+          if (issue.code === "invalid_type" && issue.expected === "int")
+            return `${at}takes a whole number, not ${value}`;
+          return `${at}${issue.message}`;
         })
         .join("; ")
     );
   }
 
-  let result: unknown;
-  try {
-    result = await tool.run(checked.data, await options.context(parsed.cache));
-  } catch (error) {
-    result = { error: error instanceof Error ? error.message : String(error) };
-  }
+  const result = await runTool(tool, checked.data, await options.context(parsed.cache));
   const json = options.isTTY ? JSON.stringify(result, null, 2) : JSON.stringify(result);
   return {
     exitCode: isErrorResult(result) ? 1 : 0,

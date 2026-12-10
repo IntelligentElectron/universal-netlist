@@ -5,7 +5,7 @@ string,eq_number,first,text,,draft,"src/cli/query.ts parseQueryArgs: the text as
 string,eq_number,repeat,usage: given twice,,draft,src/cli/query.ts parseQueryArgs: only an array flag repeats
 string,eq_text,first,text,,draft,"src/cli/query.ts parseQueryArgs: the text as written, empty included"
 string,eq_text,repeat,usage: given twice,,draft,src/cli/query.ts parseQueryArgs: only an array flag repeats
-string,eq_empty,first,text,,draft,"src/cli/query.ts parseQueryArgs: the text as written, empty included"
+string,eq_empty,first,text,,draft,"src/cli/query.ts parseQueryArgs: the empty text, for an optional flag; an empty value of a required flag is refused as a missing one is (query.test.ts)"
 string,eq_empty,repeat,usage: given twice,,draft,src/cli/query.ts parseQueryArgs: only an array flag repeats
 string,next_word,first,text,,draft,"src/cli/query.ts parseQueryArgs: the text as written, empty included"
 string,next_word,repeat,usage: given twice,,draft,src/cli/query.ts parseQueryArgs: only an array flag repeats

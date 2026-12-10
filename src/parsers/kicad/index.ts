@@ -55,7 +55,9 @@ export interface KicadNetlistSources {
   readonly kicadCli?: () => Promise<ParsedNetlist>;
 }
 
-const reason = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+/** A failure's message as a sentence of its own, ending in one full stop. */
+const reason = (error: unknown): string =>
+  `${(error instanceof Error ? error.message : String(error)).replace(/\.+$/, "")}.`;
 
 /**
  * A KiCad design's netlist: a saved `.net` export when there is one, KiCad's
@@ -81,7 +83,7 @@ export const resolveKicadNetlist = async (sources: KicadNetlistSources): Promise
   }
   if (!sources.kicadCli) {
     throw new Error(
-      `Could not read ${sources.design}: the schematic reader failed (${reason(rawError)}), and ` +
+      `Could not read ${sources.design}. ${reason(rawError)} ` +
         `kicad-cli is turned off (the kicadCli option; off by default for a file reader other ` +
         `than the local disk). Commit "${stem}.net" beside the project, or turn kicad-cli on.`
     );
@@ -90,8 +92,8 @@ export const resolveKicadNetlist = async (sources: KicadNetlistSources): Promise
     return await sources.kicadCli();
   } catch (error) {
     throw new Error(
-      `Could not read ${sources.design}: the schematic reader failed (${reason(rawError)}), and ` +
-        `so did kicad-cli: ${reason(error)}`
+      `Could not read ${sources.design}. ${reason(rawError)} Next, ${reason(error)}`,
+      { cause: error instanceof Error && error.cause !== undefined ? error.cause : error }
     );
   }
 };

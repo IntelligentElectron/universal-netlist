@@ -52,7 +52,7 @@ describe("golden table: resolve", () => {
           expect(ran).toEqual([]);
           break;
         case "error: raw and kicad-cli":
-          await expect(result).rejects.toThrow(/raw broke.*so did kicad-cli: cli broke/);
+          await expect(result).rejects.toThrow(/raw broke\. Next, cli broke\.$/);
           break;
         case "error: raw, kicad-cli off":
           await expect(result).rejects.toThrow(/raw broke.*kicad-cli is turned off/);

@@ -44,6 +44,15 @@ describe("query command line", () => {
     expect(stderr).toContain("search_nets");
   });
 
+  it("refuses a first word that starts with a dash and is no flag, instead of starting the server", () => {
+    for (const word of ["--list_nets", "--foo", "-", "--"]) {
+      const { code, stderr } = cli([word, "board.DSN"]);
+      expect(code, word).toBe(2);
+      expect(stderr).toContain(`'${word}' is not a command or a tool`);
+      expect(stderr).toContain("search_nets");
+    }
+  });
+
   it("lists export_schematic in --help and on an unknown word, as a command-line tool", () => {
     const help = cli(["--help"]);
     expect(help.stdout).toContain("Command-line tools (not offered over MCP):");
@@ -81,6 +90,31 @@ describe("query command line", () => {
     expect(stdout).toBe("");
     expect(stderr).toContain("--schematic: required");
     expect(stderr).toContain("usage: universal-netlist query_component");
+  });
+
+  it("refuses a fractional number, an empty value and a valued --cache as usage errors", () => {
+    const cases: [string[], string][] = [
+      [
+        ["search_nets", "a.DSN", "--pattern=0", "--max_results=1.5"],
+        "--max_results: takes a whole number, not 1.5",
+      ],
+      [["list_components", "a.DSN", "--prefix="], "--prefix takes a value, not an empty one."],
+      [
+        ["list_nets", "a.DSN", "--design_variant="],
+        "--design_variant: takes a value, not an empty one",
+      ],
+      [["list_nets", "a.DSN", "--cache=false"], "--cache takes no value."],
+      [["list_nets", "a.DSN", "--cache", "--cache"], "--cache is given twice."],
+      [["list_nets", "a.DSN", `--${"x".repeat(5000)}`], "Unknown flag '--xxx"],
+    ];
+    for (const [args, message] of cases) {
+      const { code, stdout, stderr } = cli(args);
+      expect(code, args.join(" ")).toBe(2);
+      expect(stdout).toBe("");
+      expect(stderr).toContain(message);
+      expect(stderr).toContain("[--cache]");
+      expect(stderr.length).toBeLessThan(1000);
+    }
   });
 });
 

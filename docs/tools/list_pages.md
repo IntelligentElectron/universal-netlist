@@ -48,5 +48,5 @@ Pages do not depend on a design variant, so the tool takes none.
 
 **Error (not a Cadence, KiCad or Altium design):**
 ```json
-{ "error": "Pages are read from Cadence .DSN, KiCad and Altium .PrjPcb designs only. Use list_schematics() first." }
+{ "error": "Pages are read from Cadence .DSN, KiCad and Altium .PrjPcb designs only. Use list_schematics first." }
 ```

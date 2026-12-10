@@ -202,7 +202,7 @@ describe("list_boards", () => {
 
   it("names a directory it cannot search and an invalid pattern", async () => {
     expect(await list("/no/such/dir")).toEqual({
-      error: expect.stringMatching(/^Failed to search '\/no\/such\/dir'/),
+      error: "Folder not found: '/no/such/dir'.",
     });
     expect(await list(CADENCE, { pattern: "(" })).toHaveProperty("error");
   });

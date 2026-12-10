@@ -10,7 +10,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { VERSION } from "./version.js";
 import { withTelemetry, instrumentMcpToolCalls, initOtel } from "./telemetry/index.js";
 import { SERVER_INSTRUCTIONS } from "./descriptions.js";
-import { TOOLS } from "./tools/index.js";
+import { TOOLS, runTool } from "./tools/index.js";
 import { serviceContextFromEnvironment, type ServiceContext } from "./service/context.js";
 
 // =============================================================================
@@ -53,7 +53,7 @@ export const createServer = (
 ): McpServer => {
   const server = new McpServer(
     {
-      name: "netlist-mcp-server",
+      name: "universal-netlist",
       version: VERSION,
     },
     {
@@ -79,13 +79,51 @@ export const createServer = (
         inputSchema: tool.inputSchema,
       },
       withTelemetry(tool.name, async (args: Record<string, unknown>) =>
-        formatResult(await tool.run(args, context))
+        formatResult(await runTool(tool, args, context))
       )
     );
   }
   assertToolCallsInstrumented();
+  refuseNonObjectArguments(server);
 
   return server;
+};
+
+type RequestHandler = (
+  request: { params?: { name?: unknown; arguments?: unknown } },
+  extra: { requestId: string | number; sessionId?: string }
+) => Promise<unknown>;
+
+/**
+ * A tools/call whose `arguments` is no object (null, a list, a text, a number)
+ * fails the SDK's request schema before any tool runs, and the SDK answers with
+ * an internal error carrying its raw issue list. Such a call is answered here
+ * instead, as any other bad argument is: an error result naming the arguments
+ * the tool takes, recorded by telemetry like a call the SDK refuses.
+ */
+const refuseNonObjectArguments = (server: McpServer): void => {
+  // shortcut: the SDK offers no hook ahead of its request schema, so its private
+  // handler map is wrapped; recheck on an SDK upgrade (server.test.ts covers it).
+  const handlers = (server.server as unknown as { _requestHandlers: Map<string, RequestHandler> })
+    ._requestHandlers;
+  const registered = handlers.get("tools/call");
+  if (!registered) return;
+  handlers.set("tools/call", async (request, extra) => {
+    const args = request.params?.arguments;
+    if (args === undefined || (typeof args === "object" && args !== null && !Array.isArray(args)))
+      return registered(request, extra);
+    const name = String(request.params?.name ?? "");
+    const parsed = TOOLS.find((tool) => tool.name === name)?.inputSchema.safeParse(args);
+    const message = parsed?.error?.issues[0]?.message ?? `Tool ${name} not found`;
+    const result = {
+      content: [{ type: "text" as const, text: `MCP error -32602: ${message}` }],
+      isError: true,
+    };
+    return withTelemetry(name, async () => result, {
+      id: String(extra.requestId),
+      ...(extra.sessionId ? { sessionId: extra.sessionId } : {}),
+    })({});
+  });
 };
 
 /**

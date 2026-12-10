@@ -23,7 +23,7 @@ const write = (name: string, text: string) => {
 describe("file validation", () => {
   it("returns error for non-existent file", async () => {
     expect(await getDesignOverview("/nonexistent/file.xml")).toEqual({
-      error: "File not found: '/nonexistent/file.xml'",
+      error: "File not found: '/nonexistent/file.xml'.",
     });
   });
 

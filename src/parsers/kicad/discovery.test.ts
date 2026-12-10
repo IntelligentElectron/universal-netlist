@@ -17,16 +17,20 @@ describe("discoverKicadDesigns walker error handling", () => {
     mockedReaddir.mockReset();
   });
 
-  it("skips a directory that throws EACCES (returns no designs)", async () => {
-    mockedReaddir.mockRejectedValueOnce(withCode("EACCES"));
-    await expect(discoverKicadDesigns("/some/protected/dir")).resolves.toEqual([]);
+  const folder = (name: string) => ({ name, isDirectory: () => true, isFile: () => false });
+
+  it("skips a subfolder it may not read, or one removed or replaced mid-walk", async () => {
+    for (const code of ["EACCES", "EPERM", "ENOENT", "ENOTDIR", "ELOOP"]) {
+      mockedReaddir
+        .mockResolvedValueOnce([folder("sub")] as never)
+        .mockRejectedValueOnce(withCode(code));
+      await expect(discoverKicadDesigns("/root"), code).resolves.toEqual([]);
+    }
   });
 
-  it("skips a directory removed or replaced mid-walk (ENOENT / ENOTDIR)", async () => {
+  it("passes on the failure of the folder the search starts at", async () => {
     mockedReaddir.mockRejectedValueOnce(withCode("ENOENT"));
-    await expect(discoverKicadDesigns("/gone")).resolves.toEqual([]);
-    mockedReaddir.mockRejectedValueOnce(withCode("ENOTDIR"));
-    await expect(discoverKicadDesigns("/not-a-dir")).resolves.toEqual([]);
+    await expect(discoverKicadDesigns("/gone")).rejects.toThrow(/ENOENT/);
   });
 
   it("re-throws non-skippable readdir errors (e.g. EIO)", async () => {

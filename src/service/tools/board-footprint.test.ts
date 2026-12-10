@@ -135,7 +135,7 @@ describe.skipIf(!existsSync(BBB))("query_board_footprint on an Allegro .brd", ()
 describe("query_board_footprint errors", () => {
   it("names a missing file and a pattern with no match", async () => {
     expect(await queryFootprint("/no/such/board.xml", "X")).toEqual({
-      error: "File not found: '/no/such/board.xml'",
+      error: "File not found: '/no/such/board.xml'.",
     });
     if (existsSync(BBB))
       expect(await queryFootprint(BBB, "NO_SUCH_FOOTPRINT")).toHaveProperty("error");

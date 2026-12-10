@@ -117,7 +117,7 @@ export const parseSexpr = (input: string): SExpr[] => {
   }
 
   if (stack.length !== 1) {
-    throw new Error("Unbalanced '(' — unexpected end of input");
+    throw new Error("Unbalanced '(': the input ends before the list closes");
   }
 
   return top;

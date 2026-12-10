@@ -15,6 +15,7 @@ import { confirm } from "./prompts.js";
 import { removeFromPath } from "./shell.js";
 import { getCurrentExecutablePath, isCompiledBinary } from "./executable.js";
 import { cliOnlyToolList, runQuery, toolList } from "./query.js";
+import { shown } from "../file-errors.js";
 import type { AnyToolDefinition } from "../tools/index.js";
 import { serviceContextFromEnvironment, type ServiceContext } from "../service/context.js";
 import { TieredCacheStore } from "../service/cache.js";
@@ -298,7 +299,7 @@ export const handleQueryCommand = async (
 /** A first word that is neither a command nor a tool: say what is, and exit 2. */
 export const handleUnknownCommand = (word: string): CommandReport => {
   process.stderr.write(
-    `error: '${word}' is not a command or a tool.\n` +
+    `error: '${shown(word)}' is not a command or a tool.\n` +
       `Tools (run '${BINARY_NAME} <tool> --help' for one's flags):\n${toolList()}\n` +
       `${cliOnlyToolList()}\n` +
       `Run '${BINARY_NAME} help' for the other commands.\n`

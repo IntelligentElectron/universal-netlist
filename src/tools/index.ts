@@ -17,6 +17,7 @@
 
 import { z } from "zod";
 import type { ErrorResult } from "../types.js";
+import { errorMessage, shown } from "../file-errors.js";
 import {
   LIST_COMPONENTS_DESCRIPTION,
   LIST_DESIGNS_DESCRIPTION,
@@ -145,9 +146,49 @@ export const WRITES_TO_DISK: ToolAnnotations = Object.freeze({
   openWorldHint: false,
 });
 
+/** What an argument takes, in words. */
+const KINDS: Record<string, string> = {
+  int: "a whole number",
+  number: "a number",
+  string: "a text",
+  boolean: "true or false",
+  array: "a list",
+  object: "an object",
+};
+
+/** A value given in the place of another kind, in words; a number or a boolean as it is. */
+const given = (value: unknown): string =>
+  typeof value === "number" || typeof value === "boolean"
+    ? String(value)
+    : value === null
+      ? "null"
+      : Array.isArray(value)
+        ? "a list"
+        : (KINDS[typeof value] ?? `a ${typeof value}`);
+
 /**
- * A tool's arguments as a strict object: an argument the tool does not define is refused
- * with the arguments it does take, the required ones marked.
+ * The same argument type, with `error` saying what a missing or mistyped value
+ * should be. The wrappers an optional or defaulted argument adds are relabelled
+ * too, since the issue comes from the type inside them; the description stays.
+ */
+const relabel = (
+  type: z.ZodType,
+  error: (issue: z.core.$ZodRawIssue) => string | undefined
+): z.ZodType => {
+  const def = type._zod.def as z.core.$ZodTypeDef & { innerType?: z.ZodType };
+  const innerType: z.ZodType | undefined = def.innerType
+    ? relabel(def.innerType, error)
+    : undefined;
+  return type.clone(
+    { ...def, ...(innerType ? { innerType } : {}), error: def.error ?? error } as typeof def,
+    { parent: true }
+  );
+};
+
+/**
+ * A tool's arguments as a strict object: an argument the tool does not define, a
+ * missing one and one of the wrong type are refused with the arguments it does
+ * take, the required ones marked.
  */
 export const toolArguments = <S extends z.ZodRawShape>(shape: S) => {
   const takes = Object.entries(shape)
@@ -155,8 +196,23 @@ export const toolArguments = <S extends z.ZodRawShape>(shape: S) => {
       (type as z.ZodType).safeParse(undefined).success ? name : `${name} (required)`
     )
     .join(", ");
-  return z.strictObject(shape, {
+  const labelled = Object.fromEntries(
+    Object.entries(shape).map(([name, type]) => [
+      name,
+      relabel(type as z.ZodType, (issue) => {
+        if (issue.code !== "invalid_type") return undefined;
+        const what =
+          issue.input === undefined
+            ? `Missing argument "${name}".`
+            : `"${name}" takes ${KINDS[issue.expected] ?? issue.expected}, not ${given(issue.input)}.`;
+        return `${what} The arguments are: ${takes}.`;
+      }),
+    ])
+  ) as unknown as S;
+  return z.strictObject(labelled, {
     error: (issue) => {
+      if (issue.code === "invalid_type")
+        return `The arguments are an object of named values, not ${given(issue.input)}. The arguments are: ${takes}.`;
       if (issue.code !== "unrecognized_keys") return undefined;
       const keys = (issue.keys as string[]).map((key) => `"${key}"`);
       return `Unrecognized key${keys.length > 1 ? "s" : ""}: ${keys.join(", ")}. The arguments are: ${takes}.`;
@@ -769,9 +825,44 @@ export const callTool = async (
   if (!parsed.success) {
     return { error: `Invalid arguments for ${name}: ${z.prettifyError(parsed.error)}` };
   }
+  return runTool(tool, parsed.data, context);
+};
+
+/**
+ * Run a tool on arguments its schema has parsed. An exception it throws comes
+ * back as an `{ error }` result, a file-system failure in plain words naming
+ * the path, so the MCP server and the command line report it alike.
+ */
+export const runTool = async (
+  tool: AnyToolDefinition,
+  args: Record<string, unknown>,
+  context: ServiceContext
+): Promise<unknown> => {
+  let result: unknown;
   try {
-    return await tool.run(parsed.data, context);
+    result = await tool.run(args, context);
   } catch (error) {
-    return { error: error instanceof Error ? error.message : String(error) };
+    const named = [args.schematic, args.board, args.path].find((p) => typeof p === "string");
+    result = { error: errorMessage(error, (named as string | undefined) ?? "") };
   }
+  return withShortEchoes(result);
+};
+
+/** A quoted value of any length in a message, as an argument echoed back. */
+const LONG_QUOTE = /'([^'\n]{201,})'/g;
+const shortEchoes = (text: string): string =>
+  text.replace(LONG_QUOTE, (_, value: string) => `'${shown(value)}'`);
+
+/** The result with every long value its error or notes quote shortened to its ends. */
+const withShortEchoes = (result: unknown): unknown => {
+  if (typeof result !== "object" || result === null) return result;
+  const { error, notes } = result as { error?: unknown; notes?: unknown };
+  if (typeof error !== "string" && !Array.isArray(notes)) return result;
+  return {
+    ...result,
+    ...(typeof error === "string" ? { error: shortEchoes(error) } : {}),
+    ...(Array.isArray(notes)
+      ? { notes: notes.map((note) => (typeof note === "string" ? shortEchoes(note) : note)) }
+      : {}),
+  };
 };

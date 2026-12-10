@@ -163,7 +163,7 @@ describe.skipIf(!existsSync(BBB))("copper with more points than an answer holds"
 describe("query_board_layer errors", () => {
   it("names a missing file and a layer pattern with no items", async () => {
     expect(await queryLayer("/no/such/board.xml", "TOP")).toEqual({
-      error: "File not found: '/no/such/board.xml'",
+      error: "File not found: '/no/such/board.xml'.",
     });
     if (existsSync(BBB)) expect(await queryLayer(BBB, "NO_SUCH_LAYER")).toHaveProperty("error");
   });

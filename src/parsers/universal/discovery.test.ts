@@ -79,7 +79,7 @@ describe("discoverUniversalDesigns", () => {
     }
   });
 
-  it("returns nothing for a missing directory", async () => {
-    expect(await discoverUniversalDesigns("/nonexistent-on-purpose")).toEqual([]);
+  it("passes on the failure of a missing folder", async () => {
+    await expect(discoverUniversalDesigns("/nonexistent-on-purpose")).rejects.toThrow(/ENOENT/);
   });
 });

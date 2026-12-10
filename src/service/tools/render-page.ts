@@ -75,15 +75,14 @@ export const renderPage = async (
   const view = findPage(loaded.pages, page);
   if ("error" in view) return view;
   let svg = loaded.svgs[loaded.pages.indexOf(view)];
-  if (!svg)
-    return { error: `Page '${view.page}' could not be drawn. query_page() still reads it.` };
+  if (!svg) return { error: `Page '${view.page}' could not be drawn. query_page still reads it.` };
   // A whole sheet at about 180 pixels per inch; a crop at least 1000 pixels wide.
   let width = Math.round((view.size.width_mil / 1000) * 180);
   if (focus !== undefined) {
     const box = focusBox(view, focus);
     if (!box) {
       return {
-        error: `'${focus}' is neither a part nor a net on page '${view.page}'. Use query_page() to see what the page holds.`,
+        error: `'${focus}' is neither a part nor a net on page '${view.page}'. Use query_page to see what the page holds.`,
       };
     }
     svg = cropSvg(svg, box);

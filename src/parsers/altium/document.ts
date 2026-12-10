@@ -39,6 +39,20 @@ export interface ReadDocument {
  * is shifted past the `FileHeader` records the two lists are joined after.
  */
 export const readDocument = (schdocPath: string, bytes: Uint8Array): ReadDocument => {
+  try {
+    return readDocumentRecords(schdocPath, bytes);
+  } catch (cause) {
+    // the stream and offset the reader stopped at are for telemetry, not for the result
+    throw new Error(
+      `'${path.basename(schdocPath)}' could not be read as an Altium schematic document: it is ` +
+        "incomplete or damaged, or written in a way this reader does not know. Open it in " +
+        "Altium Designer and save it again, or get a fresh copy of the file.",
+      { cause }
+    );
+  }
+};
+
+const readDocumentRecords = (schdocPath: string, bytes: Uint8Array): ReadDocument => {
   const ole = new OleReader(bytes);
   const schematic = parseRecords(ole.readStream("FileHeader"));
   const additional = readOptionalOleStream(ole, "Additional");

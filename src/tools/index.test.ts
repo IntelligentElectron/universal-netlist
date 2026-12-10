@@ -117,11 +117,28 @@ describe("tool registry", () => {
     });
   });
 
+  it("echoes a long argument in an error or a note by its ends only", async () => {
+    const design = path.resolve(__dirname, "../../test/fixtures/cadence/multio/MULTIO.DSN");
+    const long = "A".repeat(200_000);
+    const error = (
+      (await callTool("query_component", { schematic: design, refdes: long })) as {
+        error: string;
+      }
+    ).error;
+    expect(error).toMatch(/^Component 'A{100}…A{100}' not found/);
+    const notes = (
+      (await callTool("search_nets", { schematic: design, pattern: "B".repeat(300) })) as {
+        notes: string[];
+      }
+    ).notes;
+    expect(notes).toEqual([`No nets matched pattern '${"B".repeat(100)}…${"B".repeat(100)}'`]);
+  });
+
   it("runs a tool whose arguments parse", async () => {
     const result = (await callTool("list_schematics", { path: "/nonexistent-on-purpose" })) as {
       error?: string;
     };
-    expect(result.error).toContain("Failed to search");
+    expect(result.error).toBe("Folder not found: '/nonexistent-on-purpose'.");
   });
 
   it("loads neither the MCP SDK nor OpenTelemetry, and neither does ./service", () => {

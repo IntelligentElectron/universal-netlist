@@ -21,6 +21,7 @@ import { isUniversalBoardFile, serializeUniversalBoard } from "../boards/univers
 import { resolvePath } from "../paths.js";
 import { BOARD, WRITES_TO_DISK, defineTool, toolArguments } from "../tools/index.js";
 import type { ErrorResult } from "../types.js";
+import { errorMessage } from "../file-errors.js";
 
 export const EXPORT_BOARD_DESCRIPTION =
   "Write a board as a Universal Board JSON file (.board.json), for a program that " +
@@ -74,7 +75,11 @@ export const exportBoardTool = defineTool({
       const why = error instanceof Error ? error.message : String(error);
       return { error: `'${boardPath}' cannot be written as a Universal Board: ${why}` };
     }
-    writeFileSync(output, text);
+    try {
+      writeFileSync(output, text);
+    } catch (error) {
+      return { error: errorMessage(error, output, "write") };
+    }
     return { board: boardPath, output };
   },
 });
