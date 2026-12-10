@@ -28,6 +28,24 @@ export interface PageSummary {
   off_page_connectors: number;
 }
 
+/** Page names compared as `findPage` compares them: trimmed, any case. */
+const norm = (text: string) => text.trim().toLowerCase();
+
+/**
+ * Pages with labels `findPage` tells apart: an empty label becomes the page's
+ * file name, and labels several pages share each gain their place in the list.
+ */
+export const uniqueLabels = (pages: PageView[]): PageView[] => {
+  const named = pages.map((p) => (norm(p.page) ? p.page : p.schematic));
+  const count = new Map<string, number>();
+  for (const label of named) count.set(norm(label), (count.get(norm(label)) ?? 0) + 1);
+  return pages.map((p, i) => {
+    const label =
+      count.get(norm(named[i]!))! > 1 ? `${named[i]!.trim()} (page ${i + 1})` : named[i]!;
+    return label === p.page ? p : { ...p, page: label };
+  });
+};
+
 export const loadPages = async (
   design: string,
   context: ServiceContext,
@@ -57,7 +75,7 @@ export const loadPages = async (
             ? await parseAltiumPages(designPath, { context: p }, draw)
             : parseDsnPages(await p.files.readFile(designPath), p.dsnPasswords, draw)
     );
-    return { designPath, ...design };
+    return { designPath, svgs: design.svgs, pages: uniqueLabels(design.pages) };
   } catch (error) {
     noteFailureCause(error);
     return {
@@ -103,7 +121,6 @@ export const listPages = async (
 /** The page `page` names: its label, or its plain name when only one page has it. */
 export const findPage = (pages: PageView[], page: string): PageView | ErrorResult => {
   // Page names may carry spaces at either end, so both sides are compared trimmed.
-  const norm = (text: string) => text.trim().toLowerCase();
   const wanted = norm(page);
   const byLabel = pages.filter((p) => norm(p.page) === wanted);
   if (byLabel.length === 1) return byLabel[0];

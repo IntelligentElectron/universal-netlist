@@ -49,6 +49,17 @@ A library pin may define alternate functions, each with its own name and electri
 
 Open: whether a chosen alternate's type also decides what the pin joins (a `no_connect` alternate, a hidden `power_in` alternate). The reader uses the library pin's type there. No fixture has such a pin, so this is unverified.
 
+## Drawing
+
+`render_page` draws a sheet from the file as kicad-cli's SVG export draws it, in the sheet's millimetres:
+
+- An arc runs from its start through its mid point to its end.
+- Every unit of a symbol that the placed unit draws (its own, and the shared unit 0) has its body drawn before any pin, so a filled body never covers a pin name, whatever order the units come in the file.
+- A pin carries the graphic its shape names. With `r` the outer size and `c` the inner size, measured from the pin's root (its end at the body), toward the tip: `inverted` is a circle of radius `r` touching the root, the pin line starting past it; `clock` is a wedge into the body, `c` to each side of the root and `2c` deep; `inverted_clock` is both; `input_low` is a right triangle `2r` along the pin and `2r` up (left, on a vertical pin) from the root; `clock_low` is the clock wedge and that triangle; `output_low` is a line from `2r` up (left) of the root to `2r` along the pin; `edge_clock_high` is a wedge `2c` out along the pin, the pin line starting at its point; `non_logic` is a cross of half-size `r` on the root.
+- `r` and `c` are the project's `schematic.drawing.pin_symbol_size`, in mils, 25 when the project file states none. A size of 0 makes `r` half the pin number's text size and `c` half the pin name's.
+
+Evidence: kicad-cli 10.0.8's SVG export of a sheet holding one pin of each shape, horizontal and vertical, in five placements (turned 0, 90 and 270, mirrored about each axis), with the pin symbol size 25 and 0 and with the name and number at different text sizes; every line, circle and arc the reader draws for them is one kicad-cli draws. Across the fixture designs, every arc the reader draws matches one of kicad-cli's to within 0.05 mm.
+
 ## Parity with kicad-cli
 
 `src/parsers/kicad/schematic/parity.test.ts` reads every KiCad design in `test/fixtures/kicad` with the reader alone and compares the result with KiCad's export, net by net and part by part. Every design that ships whole matches exactly. One fixture ships without one of its sheets and is refused, naming the sheet. Where a fixture's saved export comes from an older KiCad whose netlister differs (yddraig-68k, saved by 10.0.0), `test/golden/kicad-cli/` holds the export of kicad-cli 10.0.5, which the reader follows. With KiCad installed, `KICAD_PARITY=live npm test` compares each design with a fresh export as well.

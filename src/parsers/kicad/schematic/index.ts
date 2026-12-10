@@ -23,7 +23,7 @@ import {
   type SchematicSource,
 } from "./connectivity.js";
 import { buildKicadPageViews, orderedPages } from "./page-views.js";
-import { renderKicadSheet } from "./page-render.js";
+import { PIN_SYMBOL_SIZE, renderKicadSheet } from "./page-render.js";
 import type { DesignPages } from "../../../pages/page-view.js";
 import { writeKicadNetlist, type ResolvedSchematic } from "./netlist-writer.js";
 import { readKicadProjectSchematic } from "../discovery.js";
@@ -143,13 +143,20 @@ export const readKicadPages = async (
 ): Promise<DesignPages> => {
   const [sources, options] = await readDesignSources(rootSchematic, files, projectPath);
   const design = analyzeSchematic(sources, options);
+  const { pinSymbolSize } = await readKicadProjectSchematic(projectPath, files);
+  const pinSize = pinSymbolSize === undefined ? PIN_SYMBOL_SIZE : pinSymbolSize * 0.0254;
   const content = new Map(sources.map((s) => [s.name, s.content]));
   return {
     pages: buildKicadPageViews(design),
     svgs: draw
       ? orderedPages(design).map((page) => {
           try {
-            return renderKicadSheet(content.get(page.file) ?? "", page.uuidPath, page.paper);
+            return renderKicadSheet(
+              content.get(page.file) ?? "",
+              page.uuidPath,
+              page.paper,
+              pinSize
+            );
           } catch {
             // Drawing is best-effort: a failure costs that drawing, never the page views.
             return "";

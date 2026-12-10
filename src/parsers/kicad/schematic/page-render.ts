@@ -31,6 +31,9 @@ const MIN_TEXT_MM = 0.1;
 /** Millimetres per mil. */
 const MM_PER_MIL = 0.0254;
 
+/** The size of a pin's graphic, in millimetres, when a project states none: KiCad's 25 mil. */
+export const PIN_SYMBOL_SIZE = 25 * MM_PER_MIL;
+
 const num = (node: SExpr | undefined): number => {
   const value = typeof node === "string" ? Number(node) : NaN;
   return Number.isFinite(value) ? value : 0;
@@ -115,7 +118,8 @@ function arcPath(a: Point, m: Point, b: Point): string {
   // The mid point decides the side: the arc through it is the long one when it lies past the chord's centre.
   const chordMid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   const large = Math.hypot(m.x - chordMid.x, m.y - chordMid.y) > r ? 1 : 0;
-  const sweep = cross < 0 ? 1 : 0;
+  // SVG sweeps clockwise on the page (y down) with flag 1: the turn from a through m to b.
+  const sweep = cross > 0 ? 1 : 0;
   return `M${n(a.x)} ${n(a.y)}A${n(r)} ${n(r)} 0 ${large} ${sweep} ${n(b.x)} ${n(b.y)}`;
 }
 
@@ -178,6 +182,57 @@ function shapesSvg(owner: Node, place: (p: Point) => Point, colour = BODY, texts
   return out;
 }
 
+/**
+ * A pin's line from its outer `tip` to its inner `root`, with the graphic its
+ * `shape` names, as KiCad draws it: `outer` sizes the bubble and the low
+ * markers outside the body, `inner` the clock wedge.
+ */
+function pinSvg(
+  shape: string,
+  tip: Point,
+  root: Point,
+  { outer: r, inner: c }: { outer: number; inner: number }
+): string[] {
+  // d runs from the root out to the tip; p across the pin; u up a horizontal pin, left of a vertical one.
+  const d = { x: Math.sign(tip.x - root.x), y: Math.sign(tip.y - root.y) };
+  const p = { x: d.y, y: d.x };
+  const u = d.y === 0 ? { x: 0, y: -1 } : { x: -1, y: 0 };
+  const at = (...steps: [Point, number][]): Point =>
+    steps.reduce((q, [v, k]) => ({ x: q.x + v.x * k, y: q.y + v.y * k }), root);
+  const line = (...pts: Point[]) =>
+    `<path d="M${pts.map((q) => `${n(q.x)} ${n(q.y)}`).join("L")}" fill="none" stroke="${BODY}" stroke-width="0.1524"/>`;
+  const bubble = `<circle cx="${n(at([d, r]).x)}" cy="${n(at([d, r]).y)}" r="${n(r)}" fill="none" stroke="${BODY}" stroke-width="0.1524"/>`;
+  const wedge = line(at([p, c]), at([d, -2 * c]), at([p, -c]));
+  const low = line(at([d, 2 * r]), at([d, 2 * r], [u, 2 * r]), root);
+  // The pin's own line starts at its tip, where query_page puts the pin.
+  const from = (start: Point) =>
+    `<line x1="${n(tip.x)}" y1="${n(tip.y)}" x2="${n(start.x)}" y2="${n(start.y)}" stroke="${BODY}" stroke-width="0.1524"/>`;
+  switch (shape) {
+    case "inverted":
+      return [bubble, from(at([d, 2 * r]))];
+    case "clock":
+      return [from(root), wedge];
+    case "inverted_clock":
+      return [bubble, from(at([d, 2 * r])), wedge];
+    case "input_low":
+      return [from(root), low];
+    case "clock_low":
+      return [from(root), wedge, low];
+    case "output_low":
+      return [from(root), line(at([u, 2 * r]), at([d, 2 * r]))];
+    case "edge_clock_high":
+      return [from(at([d, 2 * c])), line(at([p, c]), at([d, 2 * c]), at([p, -c]))];
+    case "non_logic":
+      return [
+        from(root),
+        line(at([d, r], [p, -r]), at([d, -r], [p, r])),
+        line(at([d, r], [p, r]), at([d, -r], [p, -r])),
+      ];
+    default:
+      return [from(root)];
+  }
+}
+
 interface Placed {
   at: Point;
   transform: ReturnType<typeof symbolTransform>;
@@ -189,7 +244,7 @@ const apply = ({ at: o, transform: t }: Placed, p: Point): Point => ({
 });
 
 /** One placed symbol: its unit's shapes, pins and visible fields. */
-function symbolSvg(node: Node, lib: Node, uuidPath: string): string[] {
+function symbolSvg(node: Node, lib: Node, uuidPath: string, pinSymbolSize: number): string[] {
   const out: string[] = [];
   const atNode = childByTag(node, "at");
   const placed: Placed = {
@@ -217,8 +272,9 @@ function symbolSvg(node: Node, lib: Node, uuidPath: string): string[] {
     const s = match ? Number(match[2]) : 0;
     return (u === 0 || u === unit) && (s === 0 || s === bodyStyle);
   });
+  // Every unit's body first, then the pins, so a filled body drawn after a pin's unit covers no pin text.
+  for (const owner of owners) out.push(...shapesSvg(owner, place));
   for (const owner of owners) {
-    out.push(...shapesSvg(owner, place));
     for (const pin of childrenByTag(owner, "pin")) {
       if (hidden(pin)) continue;
       const pinAt = childByTag(pin, "at");
@@ -228,9 +284,6 @@ function symbolSvg(node: Node, lib: Node, uuidPath: string): string[] {
       const dir = { x: Math.round(Math.cos(rad)), y: Math.round(Math.sin(rad)) };
       const tip = place(p);
       const end = place({ x: p.x + dir.x * length, y: p.y + dir.y * length });
-      out.push(
-        `<line x1="${n(tip.x)}" y1="${n(tip.y)}" x2="${n(end.x)}" y2="${n(end.y)}" stroke="${BODY}" stroke-width="0.1524"/>`
-      );
       // The pin's direction on the sheet, from its outer tip to its inner end.
       const dx = Math.sign(end.x - tip.x);
       const dy = Math.sign(end.y - tip.y);
@@ -238,6 +291,13 @@ function symbolSvg(node: Node, lib: Node, uuidPath: string): string[] {
       const angle = vertical ? 90 : 0;
       const name = str(childByTag(pin, "name")?.[1]);
       const nameNode = childByTag(pin, "name") ?? [];
+      const numberNode = childByTag(pin, "number") ?? [];
+      out.push(
+        ...pinSvg(str(pin[2]), tip, end, {
+          outer: pinSymbolSize || style(numberNode).size / 2,
+          inner: pinSymbolSize || (style(nameNode).size || style(numberNode).size) / 2,
+        })
+      );
       if (!namesHidden && name && name !== "~" && !hidden(nameNode)) {
         const s = style(nameNode);
         if (nameOffset > 0) {
@@ -254,7 +314,6 @@ function symbolSvg(node: Node, lib: Node, uuidPath: string): string[] {
         }
       }
       const number = str(childByTag(pin, "number")?.[1]);
-      const numberNode = childByTag(pin, "number") ?? [];
       if (!numbersHidden && number && !hidden(numberNode)) {
         const q = {
           x: (tip.x + end.x) / 2 - (vertical ? 0.3 : 0),
@@ -327,12 +386,14 @@ function labelShape(p: Point, angle: number, text: string, size: number, global:
 /**
  * Draw a sheet file as one instance of it, `uuidPath` being the instance path
  * (`/<root>/<sheet>`) that picks each symbol's reference and unit. `paper` is
- * the sheet size in millimetres.
+ * the sheet size in millimetres, `pinSymbolSize` the project's size for pin
+ * graphics in millimetres (0: sized from each pin's text).
  */
 export function renderKicadSheet(
   content: string,
   uuidPath: string,
-  paper: { width: number; height: number }
+  paper: { width: number; height: number },
+  pinSymbolSize = PIN_SYMBOL_SIZE
 ): string {
   const root = parseSexpr(content)[0];
   if (!Array.isArray(root)) return "";
@@ -383,7 +444,7 @@ export function renderKicadSheet(
   for (const node of childrenByTag(root, "symbol")) {
     const libName = str(childByTag(node, "lib_name")?.[1]) || str(childByTag(node, "lib_id")?.[1]);
     const lib = libs.get(libName) ?? libs.get(str(childByTag(node, "lib_id")?.[1]));
-    if (lib) out.push(...symbolSvg(node, lib, uuidPath));
+    if (lib) out.push(...symbolSvg(node, lib, uuidPath, pinSymbolSize));
   }
 
   for (const [kind, colour] of [
