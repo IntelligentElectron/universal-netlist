@@ -60,6 +60,31 @@ Open: whether a chosen alternate's type also decides what the pin joins (a `no_c
 
 Evidence: kicad-cli 10.0.8's SVG export of a sheet holding one pin of each shape, horizontal and vertical, in five placements (turned 0, 90 and 270, mirrored about each axis), with the pin symbol size 25 and 0 and with the name and number at different text sizes; every line, circle and arc the reader draws for them is one kicad-cli draws. Across the fixture designs, every arc the reader draws matches one of kicad-cli's to within 0.05 mm.
 
+### Text
+
+- A text variable `${NAME}` is resolved as KiCad resolves it. In a symbol's field or its library text: the symbol's own variables (`REFERENCE`, `VALUE`, `FOOTPRINT`, `DATASHEET`, `SHORT_REFERENCE`, `UNIT`, `FOOTPRINT_LIBRARY`, `FOOTPRINT_NAME`, `SYMBOL_LIBRARY`, `SYMBOL_NAME`, `SYMBOL_DESCRIPTION`, `SYMBOL_KEYWORDS`), then its fields by name (as written, or the name in capitals). Everywhere: the fields of the sheet symbol that places the sheet, the page's own (`#`, `##`, `SHEETPATH`, `SHEETNAME`, `FILENAME`, `FILEPATH`, `PROJECTNAME`, `CURRENT_DATE`), the sheet's title block (`TITLE`, `ISSUE_DATE`, `REVISION`, `COMPANY`, `COMMENT1` to `COMMENT9`), then the project's `text_variables`. `${R1:VALUE}` and `${<symbol uuid>:VALUE}` read another part's field. `VARIANT` and `VARIANTNAME` are empty, the drawing as saved being no variant's, and an ERC directive (`${ERC_ERROR ...}`, `${ERC_WARNING ...}`) shows nothing. A variable nothing resolves stays as written.
+- A `SIM.*` variable reads the field of that name, empty when the part states none. KiCad infers some of these from the simulation model: open for a part whose model states no such field.
+- A field with `show_name` shows `Name: value`; a sheet's file field shows `File: name`.
+- A field of `~` is empty in a file before format 20250318 and a tilde from it on; a pin name of `~` likewise. Free text of `~` is always a tilde. A file before format 20210606 marks overbars with `~` toggles, which KiCad reads as `~{...}`. KiCad reads a space in a pin name as an underscore.
+- Free text turned 180 or 270 is drawn as if turned 0 or 90, its justification kept.
+- Text sized 0 is not drawn.
+- A text box's and a table cell's text sits against the margins on the sides it is justified to and at the box's centre on an axis it is centred on. A box with no margins has three quarters of the text size plus half the stroke width on each side. A box with a negative size runs left or up from its point.
+- KiCad breaks a text box's and a table cell's text to the box's width less its margins and less the text's pen width (its stated thickness, or a fifth of the size for bold text and an eighth otherwise): at spaces, the spaces a break falls on dropped, a word wider than the column kept whole. Words are measured in the stroke font, or with Arial's advances in a TrueType face, whose em is 1.4 times the text size.
+- A table draws each shown cell's text and fill, the rules between cells where `separators` ask for them, the header rule and the outer border; a cell another cell's span covers draws nothing.
+- A placed symbol's chosen alternate names its pin.
+- A unit's mark after the reference follows the project's `subpart_id_separator` and `subpart_first_id` (`U1A` by default, `U1-1` with a separator `-` and a first mark `1`); a unit the library names (`unit_name`) shows its name.
+- A power symbol shows its net's name as its value.
+- A global label shows its other pages when the project's `intersheets_ref_show` is on: their page numbers in order, comma-joined, or `first..last` in the short form, between `intersheets_ref_prefix` and `intersheets_ref_suffix`, its own page included only with `intersheets_ref_own_page`. A label's other fields are drawn like a symbol's.
+- The root sheet's page number is the one its `sheet_instances` give the path `/`.
+
+Evidence: kicad-cli 10.0.8's SVG export of test sheets for each rule (the version cut-overs bracketed to the day, the line breaks to 0.01 mm of column width), and of the fixture designs and a sample of KiCad designs, compared string for string with what the reader draws.
+
+Open:
+
+- Two sheets that state the same page number: kicad-cli gives one of them another, free number. Which sheet, and which number, is not settled; the reader keeps the numbers the file states.
+- A sheet copied from another project, whose symbols record no instance under this design's paths: kicad-cli takes the instance recorded under the project's own name. The reader takes the symbol's own reference.
+- Legacy simulation fields (`Spice_*`) that KiCad converts to `Sim.*` values on reading are drawn as written.
+
 ## Parity with kicad-cli
 
 `src/parsers/kicad/schematic/parity.test.ts` reads every KiCad design in `test/fixtures/kicad` with the reader alone and compares the result with KiCad's export, net by net and part by part. Every design that ships whole matches exactly. One fixture ships without one of its sheets and is refused, naming the sheet. Where a fixture's saved export comes from an older KiCad whose netlister differs (yddraig-68k, saved by 10.0.0), `test/golden/kicad-cli/` holds the export of kicad-cli 10.0.5, which the reader follows. With KiCad installed, `KICAD_PARITY=live npm test` compares each design with a fresh export as well.

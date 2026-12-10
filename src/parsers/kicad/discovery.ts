@@ -88,6 +88,15 @@ export interface KicadProjectSchematic {
    * when the project states it; 0 sizes it from the pin's text.
    */
   readonly pinSymbolSize?: number;
+  /** How the project marks a unit after its reference: the separator's and the first mark's character codes. */
+  readonly subpart?: { readonly separator: number; readonly firstId: number };
+  /** How the project shows a global label's other pages, when it shows them (`intersheets_ref_*`). */
+  readonly intersheetRefs?: {
+    readonly ownPage: boolean;
+    readonly short: boolean;
+    readonly prefix: string;
+    readonly suffix: string;
+  };
   /** The project's text variables (`text_variables`), which `${NAME}` in a sheet resolves to. */
   readonly textVariables?: Readonly<Record<string, string>>;
 }
@@ -114,7 +123,20 @@ export const readKicadProjectSchematic = async (
   if (ext === ".kicad_sch" && !(await files.exists(projectPath))) return NO_PROJECT_SCHEMATIC;
   let textVariables: unknown;
   let schematic:
-    | { bus_aliases?: unknown; top_level_sheets?: unknown; drawing?: { pin_symbol_size?: unknown } }
+    | {
+        bus_aliases?: unknown;
+        top_level_sheets?: unknown;
+        drawing?: {
+          pin_symbol_size?: unknown;
+          intersheets_ref_show?: unknown;
+          intersheets_ref_own_page?: unknown;
+          intersheets_ref_short?: unknown;
+          intersheets_ref_prefix?: unknown;
+          intersheets_ref_suffix?: unknown;
+        };
+        subpart_id_separator?: unknown;
+        subpart_first_id?: unknown;
+      }
     | undefined;
   try {
     const project = JSON.parse(await readText(files, projectPath)) as {
@@ -140,10 +162,26 @@ export const readKicadProjectSchematic = async (
   // Two or more listed make every one a root, so an entry that cannot be read
   // drops only itself, never the project's other pages.
   const pinSymbolSize = schematic?.drawing?.pin_symbol_size;
+  const { subpart_id_separator: separator, subpart_first_id: firstId } = schematic ?? {};
+  const drawing = schematic?.drawing;
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
   return {
     busAliases,
     topLevelSheets: listed.length > 1 ? sheets : [],
     ...(typeof pinSymbolSize === "number" && pinSymbolSize >= 0 ? { pinSymbolSize } : {}),
+    ...(drawing?.intersheets_ref_show === true
+      ? {
+          intersheetRefs: {
+            ownPage: drawing.intersheets_ref_own_page === true,
+            short: drawing.intersheets_ref_short === true,
+            prefix: text(drawing.intersheets_ref_prefix),
+            suffix: text(drawing.intersheets_ref_suffix),
+          },
+        }
+      : {}),
+    ...(typeof separator === "number" && typeof firstId === "number" && firstId > 0
+      ? { subpart: { separator, firstId } }
+      : {}),
     ...(textVariables && typeof textVariables === "object"
       ? {
           textVariables: Object.fromEntries(

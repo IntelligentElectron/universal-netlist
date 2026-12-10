@@ -225,8 +225,9 @@ interface Label {
 interface LegacyInstance {
   reference: string;
   unit: number;
-  value: string;
-  footprint: string;
+  /** Absent in the earliest KiCad 6 files, whose instances keep the symbol's own. */
+  value?: string;
+  footprint?: string;
 }
 
 /**
@@ -244,6 +245,8 @@ interface SheetFile {
   version: number;
   /** KiCad 6 root sheets: each instance by its path below the root, `/<sheet>/.../<symbol>`. */
   legacyInstances: Map<string, LegacyInstance>;
+  /** The page number a root sheet gives itself (`sheet_instances`, path "/"), if any. */
+  rootPage: string;
   /** Bus aliases (`bus_alias`) defined in this file. */
   aliases: Map<string, string[]>;
   title: string;
@@ -602,11 +605,13 @@ function parseSheetFile(content: string): SheetFile {
 
   const legacyInstances = new Map<string, LegacyInstance>();
   for (const path of findAll(findNode(root, "symbol_instances") ?? [], "path")) {
+    const value = getAttr(path, "value");
+    const footprint = getAttr(path, "footprint");
     legacyInstances.set(str(path[1]), {
       reference: str(getAttr(path, "reference") ?? ""),
       unit: num(getAttr(path, "unit") ?? 0),
-      value: str(getAttr(path, "value") ?? ""),
-      footprint: str(getAttr(path, "footprint") ?? ""),
+      ...(value == null ? {} : { value: str(value) }),
+      ...(footprint == null ? {} : { footprint: str(footprint) }),
     });
   }
 
@@ -615,10 +620,14 @@ function parseSheetFile(content: string): SheetFile {
     aliases.set(str(alias[1]), (findNode(alias, "members") ?? []).slice(1).map(str));
   }
 
+  const rootInstance = findAll(findNode(root, "sheet_instances") ?? [], "path").find(
+    (path) => str(path[1]) === "/"
+  );
   return {
     uuid: str(getAttr(root, "uuid") ?? ""),
     version: num(getAttr(root, "version") ?? 0),
     legacyInstances,
+    rootPage: str(getAttr(rootInstance ?? [], "page") ?? ""),
     aliases,
     title: str(getAttr(findNode(root, "title_block") ?? [], "title") ?? ""),
     paper: paperOf(findNode(root, "paper")),
@@ -1057,17 +1066,18 @@ export function analyzeSchematic(
     }
 
     const grouped = new Map<string, SchematicComponent>();
+    // The instance's path below the root. The earliest KiCad 6 root sheets have
+    // no uuid, so their instances' paths start at "/" itself.
+    const below = root.uuid ? uuidPath.slice(root.uuid.length + 1) : uuidPath.replace(/^\/$/, "");
     for (const symbol of file.symbols) {
       // A KiCad 6 design records each instance in the root sheet, by its path
       // below the root; its value and footprint there are the instance's own.
-      const legacy = root.legacyInstances.get(
-        `${uuidPath.slice(`/${root.uuid}`.length)}/${symbol.uuid}`
-      );
+      const legacy = root.legacyInstances.get(`${below}/${symbol.uuid}`);
       const own = (name: string) => symbol.properties.find((p) => p.name === name)?.value ?? "";
       const field = (name: string) =>
-        legacy && name === "Value"
+        name === "Value" && legacy?.value !== undefined
           ? legacy.value
-          : legacy && name === "Footprint"
+          : name === "Footprint" && legacy?.footprint !== undefined
             ? legacy.footprint
             : own(name);
       const instance = symbol.references.get(uuidPath) ?? legacy;
@@ -1096,6 +1106,8 @@ export function analyzeSchematic(
           if (pin.type !== "power_in") continue;
           const value = field("Value");
           const name = powerNetName(file.version, value, pin.name, pin.hidden);
+          // KiCad shows a power symbol's net name as its value.
+          page.symbols.get(symbol.uuid)!.value = name;
           page.powers.push(onNet({ name, at }, node));
           if (lib.power === "local") {
             addDriver(node, {
@@ -1366,7 +1378,7 @@ export function analyzeSchematic(
         }
       }
     }
-    if (depth === 0) self.page = "1";
+    if (depth === 0) self.page = file.rootPage || "1";
     return { hier: hierNodes, local: localNames, hierBus };
   };
 

@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { renderKicadSheet } from "./page-render.js";
+import {
+  type SheetContext,
+  expand,
+  newOverbar,
+  renderKicadSheet,
+  subReference,
+  wrapText,
+} from "./page-render.js";
 
-const sheet = (body: string) =>
-  renderKicadSheet(`(kicad_sch (version 20231120) (uuid "r") ${body})`, {
+const sheet = (body: string, context: Partial<SheetContext> = {}, version = 20231120) =>
+  renderKicadSheet(`(kicad_sch (version ${version}) (uuid "r") ${body})`, {
     uuidPath: "/r",
     paper: { width: 297, height: 210 },
+    ...context,
   });
 
 describe("renderKicadSheet", () => {
@@ -77,5 +85,98 @@ describe("renderKicadSheet", () => {
   ])("draws a %s pin as KiCad does", (shape, parts) => {
     const svg = pinned(shape);
     for (const part of parts) expect(svg).toContain(part);
+  });
+
+  it("draws free text turned 180 or 270 as KiCad does, as if turned 0 or 90", () => {
+    expect(sheet(`(text "A" (at 10 10 180))`)).not.toContain("rotate");
+    expect(sheet(`(text "A" (at 10 10 270))`)).toContain(`rotate(-90 10 10)`);
+  });
+
+  it("draws no pin name or number sized 0", () => {
+    const svg = pinned(
+      "line",
+      `(symbol "S_1_1" (pin input line (at -10.16 0 0) (length 5.08) (name "ZERO" (effects (font (size 0 0)))) (number "99" (effects (font (size 0 0))))))`
+    );
+    expect(svg).not.toContain("ZERO");
+    expect(svg).not.toContain(">99<");
+  });
+
+  it("resolves text variables: a symbol's fields, then the sheet's", () => {
+    const vars: Record<string, string> = { TITLE: "Board", REVISION: "${VERSION}", VERSION: "3" };
+    const variable = (t: string) => vars[t];
+    expect(expand("${TITLE} rev ${REVISION}", variable)).toBe("Board rev 3");
+    expect(expand("${UNKNOWN}", variable)).toBe("${UNKNOWN}");
+    expect(expand("${ERC_WARNING check}note", variable)).toBe("note");
+    const svg = sheet(
+      `(lib_symbols (symbol "T:S" (property "Reference" "U" (at 0 0 0)) (symbol "S_1_1" (text "\${MPN} \${TITLE}" (at 0 0 0)))))` +
+        `(symbol (lib_id "T:S") (at 100 100 0) (unit 1) (uuid "u") (property "Reference" "U1" (at 0 0 0) (effects (hide yes)))` +
+        ` (property "MPN" "X-1" (at 0 0 0) (effects (hide yes))) (property "Value" "\${MPN}" (at 50 50 0))` +
+        ` (instances (project "p" (path "/r" (reference "U1") (unit 1)))))`,
+      { variable }
+    );
+    expect(svg).toContain(">X-1 Board<");
+    expect(svg).toContain(">X-1<");
+  });
+
+  it("takes a KiCad 6 instance's value and reference from the design", () => {
+    const svg = sheet(
+      `(lib_symbols (symbol "T:S" (property "Reference" "U" (at 0 0 0)) (symbol "S_1_1")))` +
+        `(symbol (lib_id "T:S") (at 100 100 0) (unit 1) (uuid "u") (property "Reference" "U?" (at 50 40 0)) (property "Value" "stale" (at 50 50 0)))`,
+      { symbols: new Map([["u", { reference: "U7", unit: 1, value: "10k", footprint: "" }]]) }
+    );
+    expect(svg).toContain(">U7<");
+    expect(svg).toContain(">10k<");
+    expect(svg).not.toContain("stale");
+  });
+
+  it("reads a field of a tilde as empty before format 20250318 and as a tilde from it", () => {
+    const body = (v: number) =>
+      sheet(
+        `(lib_symbols (symbol "T:S" (property "Reference" "U" (at 0 0 0)) (symbol "S_1_1")))` +
+          `(symbol (lib_id "T:S") (at 100 100 0) (unit 1) (uuid "u") (property "Value" "~" (at 50 50 0)))`,
+        {},
+        v
+      );
+    expect(body(20250317)).not.toContain(">~<");
+    expect(body(20250318)).toContain(">~<");
+  });
+
+  it("converts the overbar markup of files before format 20210606", () => {
+    expect(newOverbar("~RESET~")).toBe("~{RESET}");
+    expect(newOverbar("~CS/RD")).toBe("~{CS/RD}");
+    expect(newOverbar("A~~B")).toBe("A~B");
+    expect(newOverbar("~")).toBe("~");
+  });
+
+  it("marks units as the project says", () => {
+    expect(subReference(1)).toBe("A");
+    expect(subReference(27)).toBe("AA");
+    expect(subReference(7, { separator: "-", firstId: 49 })).toBe("-7");
+  });
+
+  it("draws a table's cells and rules", () => {
+    const svg = sheet(
+      `(table (column_count 2) (border (external yes) (header yes) (stroke (width 0))) (separators (rows yes) (cols yes) (stroke (width 0)))` +
+        ` (column_widths 10 10) (row_heights 5 5) (cells` +
+        ` (table_cell "H" (at 0 0 0) (size 20 5) (margins 1 1 1 1) (span 2 1) (effects (font (size 1.27 1.27)) (justify top)))` +
+        ` (table_cell "" (at 10 0 0) (size 10 5) (margins 1 1 1 1) (span 0 0))` +
+        ` (table_cell "a" (at 0 5 0) (size 10 5) (margins 1 1 1 1) (span 1 1) (effects (font (size 1.27 1.27)) (justify left top)))` +
+        ` (table_cell "b" (at 10 5 0) (size 10 5) (margins 1 1 1 1) (span 1 1) (effects (font (size 1.27 1.27)) (justify left top)))))`
+    );
+    for (const text of [">H<", ">a<", ">b<"]) expect(svg).toContain(text);
+    expect(svg).toContain(`<line x1="0" y1="5" x2="20" y2="5"`);
+    expect(svg).toContain(`<line x1="10" y1="5" x2="10" y2="10"`);
+  });
+
+  // Column widths at which kicad-cli 10 first keeps a line whole (1.27 mm text).
+  it.each([
+    ["H HHHHHHHHHH", 15.77, 15.75, {}],
+    ["H HHHHHHHHHH", 14.79, 14.75, { face: true }],
+    ["H iiiiiiiiiiiiiiiiiiii", 9.84, 9.82, { face: true }],
+    ["H iiiiiiiiiiiiiiiiiiii", 11.92, 11.9, { face: true, bold: true }],
+    ["H HHHHHHHHHH", 15.86, 15.84, { bold: true }],
+  ])("breaks %s as KiCad does (%s)", (text, fits, breaks, style) => {
+    expect(wrapText(text, fits, 1.27, style)).toBe(text);
+    expect(wrapText(text, breaks, 1.27, style)).toContain("\n");
   });
 });

@@ -8,6 +8,8 @@
  */
 
 import { childByTag, childrenByTag, parseSexpr, type SExpr } from "../sexpr.js";
+import { kicadAdvance } from "../../../boards/kicad/glyphs.js";
+import { arialAdvance, FACE_EM } from "./arial-widths.js";
 import { symbolTransform, type Point } from "./connectivity.js";
 
 type Node = SExpr[];
@@ -52,6 +54,8 @@ export const expand = (
 ): string =>
   text.includes("${")
     ? text.replace(/\$\{([^${}]+)\}/g, (raw, token: string) => {
+        // An ERC directive (`${ERC_ERROR ...}`, `${ERC_WARNING ...}`) shows nothing.
+        if (/^ERC_(ERROR|WARNING)\b/.test(token)) return "";
         const value = variable(token);
         return value === undefined ? raw : depth < 10 ? expand(value, variable, depth + 1) : value;
       })
@@ -72,7 +76,18 @@ export interface SheetContext {
   >;
   /** A text variable outside any symbol: the sheet's, the page's, the title block's, the project's. */
   variable?: (token: string) => string | undefined;
+  /**
+   * When the project shows intersheet references, the text a global label of
+   * this name shows: the other pages it is on.
+   */
+  intersheetRefs?: (label: string) => string;
+  /** How the project marks a unit after its reference (`subpart_id_separator`, `subpart_first_id`). */
+  subpart?: { separator?: string; firstId?: number };
 }
+
+/** `(tag)`, `(tag yes)` or a bare `tag` among a node's children. */
+const yes = (node: Node, tag: string): boolean =>
+  node.some((c) => c === tag || (Array.isArray(c) && c[0] === tag && c[1] !== "no"));
 
 /** `hide`, `(hide)` or `(hide yes)` among a node's children, or in its `effects`. */
 const hidden = (node: Node): boolean => {
@@ -105,10 +120,46 @@ const style = (
   };
 };
 
+/**
+ * `text` in today's overbar markup, `~{...}`, from the markup of files before
+ * format 20210606, where each `~` turns the overbar on or off, a space, `}` or
+ * `)` ends it, and `~~` is a tilde: KiCad's own conversion on reading them.
+ */
+export function newOverbar(text: string): string {
+  if (text === "~") return text;
+  let out = "";
+  let over = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!;
+    if (c === "~") {
+      if (text[i + 1] === "~") {
+        out += text[i + 2] === "{" ? "~~{}" : "~";
+        i++;
+      } else if (text[i + 1] === "{") {
+        return text;
+      } else {
+        out += over ? "}" : "~{";
+        over = !over;
+      }
+      continue;
+    }
+    if (over && (c === " " || c === "}" || c === ")")) {
+      out += "}";
+      over = false;
+    }
+    out += c;
+  }
+  return over ? `${out}}` : out;
+}
+
+/** Set while drawing a file older than format 20210606, whose texts use the old overbar markup. */
+let oldOverbars = false;
+
 /** One text, possibly several lines, drawn at `p` turned `angle` degrees counterclockwise. */
 function textSvg(text: string, p: Point, angle: number, s: TextStyle, colour: string): string {
   // Libraries hide pin names and numbers by sizing them to a mil or so; KiCad shows nothing.
   if (!text || s.size < MIN_TEXT_MM) return "";
+  if (oldOverbars) text = newOverbar(text);
   // KiCad markup: _{sub} and ^{super} are drawn as plain text, ~{name} with an overbar.
   const lines = text.replace(/[_^]\{([^}]*)\}/g, "$1").split("\n");
   const marked = (line: string) =>
@@ -174,7 +225,12 @@ function paint(node: Node, colour: string): string {
 }
 
 /** The library shapes of one drawn unit, through `place`, which maps library to sheet points. */
-function shapesSvg(owner: Node, place: (p: Point) => Point, colour = BODY, texts = true): string[] {
+function shapesSvg(
+  owner: Node,
+  place: (p: Point) => Point,
+  colour = BODY,
+  resolve?: (text: string) => string
+): string[] {
   const out: string[] = [];
   for (const shape of owner) {
     if (!Array.isArray(shape)) continue;
@@ -206,9 +262,9 @@ function shapesSvg(owner: Node, place: (p: Point) => Point, colour = BODY, texts
       out.push(
         `<path d="${arcPath(place(at(childByTag(shape, "start"))), place(at(mid)), place(at(childByTag(shape, "end"))))}" ${paint(shape, colour)}/>`
       );
-    } else if (texts && kind === "text" && !hidden(shape)) {
+    } else if (resolve && kind === "text" && !hidden(shape)) {
       const p = place(at(childByTag(shape, "at")));
-      out.push(textSvg(str(shape[1]), p, 0, style(shape), BODY));
+      out.push(textSvg(resolve(str(shape[1])), p, 0, style(shape), BODY));
     }
   }
   return out;
@@ -278,7 +334,25 @@ const apply = ({ at: o, transform: t }: Placed, p: Point): Point => ({
 });
 
 /** One placed symbol: its unit's shapes, pins and visible fields. */
-function symbolSvg(node: Node, lib: Node, sheet: SheetContext): string[] {
+/**
+ * A unit's mark after its reference, as the project's `subpart_id_separator`
+ * and `subpart_first_id` set it: a letter from A (AA after Z) or a number from 1,
+ * after the separator, none by default.
+ */
+export function subReference(
+  unit: number,
+  { separator = "", firstId = 65 }: { separator?: string; firstId?: number } = {}
+): string {
+  if (firstId >= 48 && firstId <= 57) return `${separator}${unit}`;
+  const u = unit - 1;
+  const letters =
+    u >= 26
+      ? String.fromCharCode(firstId + Math.floor(u / 26) - 1, firstId + (u % 26))
+      : String.fromCharCode(firstId + u);
+  return `${separator}${letters}`;
+}
+
+function symbolSvg(node: Node, lib: Node, sheet: SheetContext, version: number): string[] {
   const { uuidPath, pinSymbolSize = PIN_SYMBOL_SIZE } = sheet;
   const out: string[] = [];
   const atNode = childByTag(node, "at");
@@ -301,82 +375,21 @@ function symbolSvg(node: Node, lib: Node, sheet: SheetContext): string[] {
     num(childByTag(node, "body_style")?.[1] ?? childByTag(node, "convert")?.[1]) || 1;
   const reference = str(childByTag(instance, "reference")?.[1]) || known?.reference || "";
 
-  const pinNames = childByTag(lib, "pin_names");
-  const namesHidden = !!pinNames && hidden(pinNames);
-  const nameOffset = pinNames ? num(childByTag(pinNames, "offset")?.[1] ?? "0.508") : 0.508;
-  const numbersHidden = !!childByTag(lib, "pin_numbers") && hidden(childByTag(lib, "pin_numbers")!);
-
-  const owners: Node[] = [lib, ...childrenByTag(lib, "symbol")].filter((owner) => {
-    if (owner === lib) return true;
-    const match = /_(\d+)_(\d+)$/.exec(str(owner[1]));
-    const u = match ? Number(match[1]) : 0;
-    const s = match ? Number(match[2]) : 0;
-    return (u === 0 || u === unit) && (s === 0 || s === bodyStyle);
-  });
-  // Every unit's body first, then the pins, so a filled body drawn after a pin's unit covers no pin text.
-  for (const owner of owners) out.push(...shapesSvg(owner, place));
-  for (const owner of owners) {
-    for (const pin of childrenByTag(owner, "pin")) {
-      if (hidden(pin)) continue;
-      const pinAt = childByTag(pin, "at");
-      const p = at(pinAt);
-      const length = num(childByTag(pin, "length")?.[1]);
-      const rad = (num(pinAt?.[3]) * Math.PI) / 180;
-      const dir = { x: Math.round(Math.cos(rad)), y: Math.round(Math.sin(rad)) };
-      const tip = place(p);
-      const end = place({ x: p.x + dir.x * length, y: p.y + dir.y * length });
-      // The pin's direction on the sheet, from its outer tip to its inner end.
-      const dx = Math.sign(end.x - tip.x);
-      const dy = Math.sign(end.y - tip.y);
-      const vertical = dx === 0;
-      const angle = vertical ? 90 : 0;
-      const name = str(childByTag(pin, "name")?.[1]);
-      const nameNode = childByTag(pin, "name") ?? [];
-      const numberNode = childByTag(pin, "number") ?? [];
-      out.push(
-        ...pinSvg(str(pin[2]), tip, end, place({ x: p.x - dir.x, y: p.y - dir.y }), {
-          outer: pinSymbolSize || style(numberNode).size / 2,
-          inner: pinSymbolSize || (style(nameNode).size || style(numberNode).size) / 2,
-        })
-      );
-      if (!namesHidden && name && name !== "~" && !hidden(nameNode)) {
-        const s = style(nameNode);
-        if (nameOffset > 0) {
-          // Inside the body, past the pin's inner end.
-          const q = { x: end.x + dx * nameOffset, y: end.y + dy * nameOffset };
-          const toward = vertical ? (dy < 0 ? "start" : "end") : dx > 0 ? "start" : "end";
-          out.push(textSvg(name, q, angle, { ...s, h: toward, v: "middle" }, PIN_NAME));
-        } else {
-          const q = {
-            x: (tip.x + end.x) / 2 - (vertical ? 0.4 : 0),
-            y: (tip.y + end.y) / 2 - (vertical ? 0 : 0.4),
-          };
-          out.push(textSvg(name, q, angle, { ...s, h: "middle", v: "bottom" }, PIN_NAME));
-        }
-      }
-      const number = str(childByTag(pin, "number")?.[1]);
-      if (!numbersHidden && number && !hidden(numberNode)) {
-        const q = {
-          x: (tip.x + end.x) / 2 - (vertical ? 0.3 : 0),
-          y: (tip.y + end.y) / 2 - (vertical ? 0 : 0.3),
-        };
-        out.push(
-          textSvg(number, q, angle, { ...style(numberNode), h: "middle", v: "bottom" }, PIN_NUMBER)
-        );
-      }
-    }
-  }
-
-  // A field's angle and justification are the symbol's: KiCad turns them with
-  // it, then keeps the text readable by turning it half round and swapping its
-  // justification when it would read upside down or downwards.
   const units = Math.max(
     1,
     ...childrenByTag(lib, "symbol").map((sub) => Number(/_(\d+)_\d+$/.exec(str(sub[1]))?.[1] ?? 0))
   );
   const symbolAngle = Math.round(num(atNode?.[3]) / 90) * 90;
   const mirror = str(childByTag(node, "mirror")?.[1]);
-  const letter = units > 1 && unit <= 26 ? String.fromCharCode(64 + unit) : "";
+  const unitName = str(
+    childByTag(
+      childrenByTag(lib, "symbol").find(
+        (sub) => new RegExp(`_${unit}_\\d+$`).test(str(sub[1])) && childByTag(sub, "unit_name")
+      ),
+      "unit_name"
+    )?.[1]
+  );
+  const letter = units > 1 ? unitName || subReference(unit, sheet.subpart) : "";
   const fields = new Map(
     childrenByTag(node, "property").map((field) => {
       const name = str(field[1]);
@@ -415,13 +428,97 @@ function symbolSvg(node: Node, lib: Node, sheet: SheetContext): string[] {
     if (Object.hasOwn(special, token)) return special[token];
     for (const [name, value] of fields)
       if (name === token || name.toUpperCase() === token) return value;
+    // shortcut: KiCad infers a SIM.* value from the simulation model; a model no field states reads empty.
+    if (token.startsWith("SIM.")) return "";
     return sheet.variable?.(token);
   };
+  const alternates = new Map(
+    childrenByTag(node, "pin").flatMap((p) => {
+      const alternate = childByTag(p, "alternate");
+      return alternate ? [[str(p[1]), str(alternate[1])] as const] : [];
+    })
+  );
+  const pinNames = childByTag(lib, "pin_names");
+  const namesHidden = !!pinNames && hidden(pinNames);
+  const nameOffset = pinNames ? num(childByTag(pinNames, "offset")?.[1] ?? "0.508") : 0.508;
+  const numbersHidden = !!childByTag(lib, "pin_numbers") && hidden(childByTag(lib, "pin_numbers")!);
+
+  const owners: Node[] = [lib, ...childrenByTag(lib, "symbol")].filter((owner) => {
+    if (owner === lib) return true;
+    const match = /_(\d+)_(\d+)$/.exec(str(owner[1]));
+    const u = match ? Number(match[1]) : 0;
+    const s = match ? Number(match[2]) : 0;
+    return (u === 0 || u === unit) && (s === 0 || s === bodyStyle);
+  });
+  // Every unit's body first, then the pins, so a filled body drawn after a pin's unit covers no pin text.
+  for (const owner of owners)
+    out.push(...shapesSvg(owner, place, BODY, (t) => expand(t, variable)));
+  for (const owner of owners) {
+    for (const pin of childrenByTag(owner, "pin")) {
+      if (hidden(pin)) continue;
+      const pinAt = childByTag(pin, "at");
+      const p = at(pinAt);
+      const length = num(childByTag(pin, "length")?.[1]);
+      const rad = (num(pinAt?.[3]) * Math.PI) / 180;
+      const dir = { x: Math.round(Math.cos(rad)), y: Math.round(Math.sin(rad)) };
+      const tip = place(p);
+      const end = place({ x: p.x + dir.x * length, y: p.y + dir.y * length });
+      // The pin's direction on the sheet, from its outer tip to its inner end.
+      const dx = Math.sign(end.x - tip.x);
+      const dy = Math.sign(end.y - tip.y);
+      const vertical = dx === 0;
+      const angle = vertical ? 90 : 0;
+      // A placed symbol may choose an alternate function for a pin; KiCad shows its name.
+      // KiCad keeps no spaces in a pin's name: it reads each as an underscore.
+      const name = (
+        alternates.get(str(childByTag(pin, "number")?.[1])) ?? str(childByTag(pin, "name")?.[1])
+      ).replace(/ /g, "_");
+      const nameNode = childByTag(pin, "name") ?? [];
+      const numberNode = childByTag(pin, "number") ?? [];
+      out.push(
+        ...pinSvg(str(pin[2]), tip, end, place({ x: p.x - dir.x, y: p.y - dir.y }), {
+          outer: pinSymbolSize || style(numberNode).size / 2,
+          inner: pinSymbolSize || (style(nameNode).size || style(numberNode).size) / 2,
+        })
+      );
+      if (!namesHidden && name && (name !== "~" || version >= 20250318) && !hidden(nameNode)) {
+        const s = style(nameNode);
+        if (nameOffset > 0) {
+          // Inside the body, past the pin's inner end.
+          const q = { x: end.x + dx * nameOffset, y: end.y + dy * nameOffset };
+          const toward = vertical ? (dy < 0 ? "start" : "end") : dx > 0 ? "start" : "end";
+          out.push(textSvg(name, q, angle, { ...s, h: toward, v: "middle" }, PIN_NAME));
+        } else {
+          const q = {
+            x: (tip.x + end.x) / 2 - (vertical ? 0.4 : 0),
+            y: (tip.y + end.y) / 2 - (vertical ? 0 : 0.4),
+          };
+          out.push(textSvg(name, q, angle, { ...s, h: "middle", v: "bottom" }, PIN_NAME));
+        }
+      }
+      const number = str(childByTag(pin, "number")?.[1]);
+      if (!numbersHidden && number && !hidden(numberNode)) {
+        const q = {
+          x: (tip.x + end.x) / 2 - (vertical ? 0.3 : 0),
+          y: (tip.y + end.y) / 2 - (vertical ? 0 : 0.3),
+        };
+        out.push(
+          textSvg(number, q, angle, { ...style(numberNode), h: "middle", v: "bottom" }, PIN_NUMBER)
+        );
+      }
+    }
+  }
+
+  // A field's angle and justification are the symbol's: KiCad turns them with
+  // it, then keeps the text readable by turning it half round and swapping its
+  // justification when it would read upside down or downwards.
   for (const field of childrenByTag(node, "property")) {
     if (hidden(field)) continue;
     const name = str(field[1]);
-    const value = expand(fields.get(name) ?? "", variable);
-    if (!value || value === "~") continue;
+    const shown = expand(fields.get(name) ?? "", variable);
+    // Before format 20250318 a field of "~" is empty; from it on, a tilde (kicad-cli 10).
+    if (!shown || (shown === "~" && version < 20250318)) continue;
+    const value = yes(field, "show_name") ? `${name}: ${shown}` : shown;
     const fieldAt = childByTag(field, "at");
     let angle = (((Math.round(num(fieldAt?.[3]) / 90) * 90 + symbolAngle) % 360) + 360) % 360;
     const s = style(field);
@@ -450,13 +547,82 @@ function symbolSvg(node: Node, lib: Node, sheet: SheetContext): string[] {
  */
 function boxText(node: Node, text: string, p: Point, size: Point): string {
   const margins = childByTag(node, "margins");
+  const s = style(node);
+  // A box that states no margins has KiCad's: three quarters of the text size, and half the stroke.
+  const stroke = Math.max(0, num(childByTag(childByTag(node, "stroke"), "width")?.[1]));
   const [ml, mt, mr, mb] = margins
     ? [1, 2, 3, 4].map((i) => num(margins[i]))
-    : [0.5, 0.5, 0.5, 0.5];
-  const s = style(node);
+    : Array<number>(4).fill(0.75 * s.size + stroke / 2);
+  const font = childByTag(childByTag(node, "effects"), "font");
+  const sizeX = num(childByTag(font, "size")?.[2]) || s.size;
+  const thickness = num(childByTag(font, "thickness")?.[1]);
+  text = wrapText(text, size.x - ml! - mr!, sizeX, {
+    thickness,
+    face: !!childByTag(font, "face"),
+    bold: yes(font ?? [], "bold"),
+  });
   const x = s.h === "start" ? p.x + ml! : s.h === "end" ? p.x + size.x - mr! : p.x + size.x / 2;
   const y = s.v === "top" ? p.y + mt! : s.v === "bottom" ? p.y + size.y - mb! : p.y + size.y / 2;
   return textSvg(text, { x, y }, 0, s, TEXT);
+}
+
+/**
+ * A line's width as KiCad measures it, its markup drawn as plain text: in its
+ * stroke font, or with Arial's widths in a TrueType `face`, the face scaled so a
+ * capital is `size` high.
+ */
+const lineWidth = (line: string, size: number, face: boolean, bold: boolean): number => {
+  const chars = [...line.replace(/[~_^]\{([^}]*)\}/g, "$1")];
+  return face
+    ? chars.reduce((a, c) => a + arialAdvance(c, bold), 0) * size * FACE_EM
+    : (chars.reduce((a, c) => a + (kicadAdvance(c) ?? 16), 0) * size) / 21;
+};
+
+/**
+ * `text` broken into lines no wider than `column`, as KiCad breaks a text box's
+ * text: at spaces, the spaces a break falls on dropped, a word wider than the
+ * column left whole on its own line, and its own line breaks kept.
+ */
+export function wrapText(
+  text: string,
+  column: number,
+  size: number,
+  {
+    thickness = 0,
+    face = false,
+    bold = false,
+  }: { thickness?: number; face?: boolean; bold?: boolean } = {}
+): string {
+  // A text that states no pen width is drawn with KiCad's default for its size.
+  const pen = thickness || size * (bold ? 1 / 5 : 1 / 8);
+  const space = lineWidth(" ", size, face, bold);
+  return text
+    .split("\n")
+    .map((line) => {
+      let out = "";
+      let width = 0;
+      let spaces = "";
+      let bury = false;
+      for (const word of line.split(/( )/).filter(Boolean)) {
+        const wordWidth = word === " " ? 0 : lineWidth(word, size, face, bold);
+        if (width + spaces.length * space + wordWidth > column - pen && spaces) {
+          out += "\n";
+          width = 0;
+          spaces = "";
+          bury = true;
+        }
+        if (word === " ") spaces += word;
+        else {
+          if (bury) bury = false;
+          else out += spaces;
+          out += word;
+          width += spaces.length * space + wordWidth;
+          spaces = "";
+        }
+      }
+      return out;
+    })
+    .join("\n");
 }
 
 /** A table: each shown cell's fill and text, its outer border and header rule, and the rules between cells. */
@@ -532,6 +698,8 @@ export function renderKicadSheet(content: string, sheet: SheetContext): string {
   const resolve = (text: string) => (sheet.variable ? expand(text, sheet.variable) : text);
   const root = parseSexpr(content)[0];
   if (!Array.isArray(root)) return "";
+  const version = num(childByTag(root, "version")?.[1]);
+  oldOverbars = version < 20210606;
   const libs = new Map<string, Node>();
   for (const lib of childrenByTag(childByTag(root, "lib_symbols"), "symbol"))
     libs.set(str(lib[1]), lib);
@@ -541,7 +709,7 @@ export function renderKicadSheet(content: string, sheet: SheetContext): string {
   ];
 
   // Graphic lines and shapes drawn on the sheet itself; its text items come below.
-  out.push(...shapesSvg(root, (p) => p, "#0000c2", false));
+  out.push(...shapesSvg(root, (p) => p, "#0000c2"));
 
   for (const [kind, colour, width] of [
     ["wire", WIRE, 0.1524],
@@ -579,7 +747,7 @@ export function renderKicadSheet(content: string, sheet: SheetContext): string {
   for (const node of childrenByTag(root, "symbol")) {
     const libName = str(childByTag(node, "lib_name")?.[1]) || str(childByTag(node, "lib_id")?.[1]);
     const lib = libs.get(libName) ?? libs.get(str(childByTag(node, "lib_id")?.[1]));
-    if (lib) out.push(...symbolSvg(node, lib, sheet));
+    if (lib) out.push(...symbolSvg(node, lib, sheet, version));
   }
 
   for (const [kind, colour] of [
@@ -593,6 +761,24 @@ export function renderKicadSheet(content: string, sheet: SheetContext): string {
       const angle = num(atNode?.[3]);
       const s = style(label, "start", "bottom");
       const text = resolve(str(label[1]));
+      // A label's own fields: KiCad shows the page list of a global label when the project asks for it.
+      for (const field of childrenByTag(label, "property")) {
+        const name = str(field[1]);
+        const refs = name === "Intersheetrefs";
+        if (refs ? sheet.intersheetRefs === undefined : hidden(field)) continue;
+        const shown = refs ? sheet.intersheetRefs!(str(label[1])) : resolve(str(field[2]));
+        if (!shown) continue;
+        const fieldAt = childByTag(field, "at");
+        out.push(
+          textSvg(
+            yes(field, "show_name") ? `${name}: ${shown}` : shown,
+            at(fieldAt),
+            num(fieldAt?.[3]) % 180,
+            style(field, "start", "bottom"),
+            colour
+          )
+        );
+      }
       if (kind === "label") {
         out.push(
           textSvg(
@@ -629,8 +815,12 @@ export function renderKicadSheet(content: string, sheet: SheetContext): string {
       const fieldAt = childByTag(field, "at");
       out.push(
         textSvg(
-          // KiCad shows a sheet's file field after "File: ".
-          (/^Sheet ?file$/i.test(str(field[1])) ? "File: " : "") + resolve(str(field[2])),
+          // KiCad shows a sheet's file field after "File: ", and a field after its name when told to.
+          (/^Sheet ?file$/i.test(str(field[1]))
+            ? "File: "
+            : yes(field, "show_name")
+              ? `${str(field[1])}: `
+              : "") + resolve(str(field[2])),
           at(fieldAt),
           num(fieldAt?.[3]),
           style(field, "start", "bottom"),
@@ -661,7 +851,10 @@ export function renderKicadSheet(content: string, sheet: SheetContext): string {
     const atNode = childByTag(t, "at");
     const p = at(atNode);
     if (t[0] === "text_box") {
-      const size = at(childByTag(t, "size"));
+      // A box may be stored with a negative size, running left or up from its point.
+      const stored = at(childByTag(t, "size"));
+      const size = { x: Math.abs(stored.x), y: Math.abs(stored.y) };
+      Object.assign(p, { x: Math.min(p.x, p.x + stored.x), y: Math.min(p.y, p.y + stored.y) });
       out.push(
         `<rect x="${n(p.x)}" y="${n(p.y)}" width="${n(size.x)}" height="${n(size.y)}" ${paint(t, TEXT)}/>`
       );

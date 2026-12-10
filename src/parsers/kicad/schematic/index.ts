@@ -21,6 +21,7 @@ import {
   resolveSchematic,
   type SchematicOptions,
   type KicadPage,
+  type SchematicComponent,
   type SchematicSource,
 } from "./connectivity.js";
 import { buildKicadPageViews, orderedPages } from "./page-views.js";
@@ -136,6 +137,26 @@ export const readKicadSchematic = async (
   return resolveSchematic(sources, options);
 };
 
+/**
+ * The text a global label shows for its other pages, as KiCad writes it: their
+ * numbers in order, comma-joined (or `first..last` in the short form), between
+ * the project's prefix and suffix; nothing when no other page has it.
+ */
+export const intersheetRefs =
+  (
+    labelPages: ReadonlyMap<string, ReadonlySet<string>>,
+    own: string,
+    style: { ownPage: boolean; short: boolean; prefix: string; suffix: string }
+  ) =>
+  (label: string): string => {
+    const pages = [...(labelPages.get(label) ?? [])]
+      .filter((p) => style.ownPage || p !== own)
+      .sort((a, b) => (Number(a) || 0) - (Number(b) || 0) || a.localeCompare(b));
+    if (!pages.length) return "";
+    const list = style.short && pages.length > 1 ? `${pages[0]}..${pages.at(-1)}` : pages.join(",");
+    return `${style.prefix}${list}${style.suffix}`;
+  };
+
 /** The title block fields KiCad's variables name, by the names the sheet file gives them. */
 const TITLE_BLOCK: Record<string, string> = {
   TITLE: "title",
@@ -159,9 +180,20 @@ export const sheetVariable =
       filePath: string;
       projectName: string;
       textVariables: Readonly<Record<string, string>>;
+      /** The design's parts by reference and by each symbol uuid, for `${R1:VALUE}` and `${<uuid>:VALUE}`. */
+      parts?: ReadonlyMap<string, SchematicComponent>;
     }
   ) =>
   (token: string): string | undefined => {
+    const cross = /^([^:]+):(.+)$/.exec(token);
+    const part = cross && design.parts?.get(cross[1]!);
+    if (part) {
+      const field = cross[2]!;
+      if (field === "REFERENCE") return part.reference;
+      if (field === "VALUE") return part.value;
+      if (field === "FOOTPRINT") return part.footprint;
+      return part.properties.find((p) => p.name === field || p.name.toUpperCase() === field)?.value;
+    }
     for (const { name, value } of page.sheetFields)
       if (name === token || name.toUpperCase() === token) return value;
     const own: Record<string, string> = {
@@ -173,6 +205,8 @@ export const sheetVariable =
       FILEPATH: design.filePath,
       PROJECTNAME: design.projectName,
       CURRENT_DATE: new Date().toISOString().slice(0, 10),
+      // The drawing as saved is no variant's.
+      VARIANTNAME: "",
     };
     if (Object.hasOwn(own, token)) return own[token];
     const titleField =
@@ -197,6 +231,21 @@ export const readKicadPages = async (
     project.pinSymbolSize === undefined ? PIN_SYMBOL_SIZE : project.pinSymbolSize * 0.0254;
   const content = new Map(sources.map((s) => [s.name, s.content]));
   const ordered = orderedPages(design);
+  // Each global label's pages, by page number, for intersheet references.
+  const labelPages = new Map<string, Set<string>>();
+  ordered.forEach((page, i) => {
+    for (const label of page.labels)
+      if (label.kind === "global") {
+        const pages = labelPages.get(label.name) ?? new Set<string>();
+        pages.add(page.page ?? String(i + 1));
+        labelPages.set(label.name, pages);
+      }
+  });
+  const parts = new Map<string, SchematicComponent>();
+  for (const part of design.components) {
+    parts.set(part.reference, part);
+    for (const uuid of part.uuids) parts.set(uuid, part);
+  }
   return {
     pages: buildKicadPageViews(design),
     svgs: draw
@@ -207,12 +256,28 @@ export const readKicadPages = async (
               paper: page.paper,
               pinSymbolSize,
               symbols: page.symbols,
+              ...(project.intersheetRefs && {
+                intersheetRefs: intersheetRefs(
+                  labelPages,
+                  page.page ?? String(i + 1),
+                  project.intersheetRefs
+                ),
+              }),
+              ...(project.subpart && {
+                subpart: {
+                  separator: project.subpart.separator
+                    ? String.fromCharCode(project.subpart.separator)
+                    : "",
+                  firstId: project.subpart.firstId,
+                },
+              }),
               variable: sheetVariable(page, {
                 pageNumber: page.page ?? String(i + 1),
                 pageCount: ordered.length,
                 filePath: path.resolve(path.dirname(rootSchematic), page.file),
                 projectName: path.basename(projectPath).replace(/\.kicad_(pro|sch)$/i, ""),
                 textVariables: project.textVariables ?? {},
+                parts,
               }),
             });
           } catch {
