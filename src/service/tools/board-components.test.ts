@@ -78,7 +78,11 @@ describe("list_board_components on every fixture board", () => {
         const inside = await list(board, {
           within: `${box.minX},${box.minY},${box.maxX},${box.maxY}`,
         });
-        expect(inside.matchCount).toBeGreaterThanOrEqual(padded.length);
+        const contains = (c: (typeof walked)[number]) =>
+          c.x >= box.minX && c.x <= box.maxX && c.y >= box.minY && c.y <= box.maxY;
+        expect(inside.matchCount).toBe(
+          padded.length + walked.filter((c) => !c.bounds && contains(c)).length
+        );
       }
 
       // each listed part is the one query_board_component finds, with the same pads
@@ -142,6 +146,34 @@ describe("list_board_components pad bounds", () => {
     expect(by.P1.bounds).toBeUndefined();
     expect(by.P1.padCount).toBe(0);
     expect(result.layers).toEqual({ TOP: 3, BOTTOM: 1 });
+  });
+
+  it("counts a layer named like an object key as any other", async () => {
+    const odd = path.join(dir, "odd.board.json");
+    const named: UniversalBoard = {
+      layers: [
+        { name: "constructor", type: "copper", opposite: "__proto__" },
+        { name: "__proto__", type: "copper", opposite: "constructor" },
+      ],
+      nets: {},
+      components: {
+        A1: { footprint: "E", layer: "constructor", x: 0, y: 0, rotation: 0 },
+        A2: { footprint: "E", layer: "__proto__", x: 0, y: 0, rotation: 0 },
+      },
+      footprints: { E: { pads: [] } },
+    };
+    writeFileSync(odd, serializeUniversalBoard(named, { generatedAt: new Date(0) }));
+    const result = await list(odd);
+    expect(Object.entries(result.layers)).toEqual([
+      ["constructor", 1],
+      ["__proto__", 1],
+    ]);
+  });
+
+  it("refuses a blank within", async () => {
+    expect(await listComponents(file, { within: "" }, context)).toEqual({
+      error: "'within' must be minX,minY,maxX,maxY in micrometres, not ''",
+    });
   });
 
   it("finds a part with no pad by its placement point", async () => {

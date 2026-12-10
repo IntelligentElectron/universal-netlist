@@ -118,7 +118,7 @@ export const queryLayer = async (
   const v = validatePattern(pattern);
   if ("error" in v) return v;
   let box: Bounds | undefined;
-  if (opts.within) {
+  if (opts.within !== undefined) {
     const parsed = parseWithin(opts.within);
     if ("error" in parsed) return parsed;
     box = parsed;

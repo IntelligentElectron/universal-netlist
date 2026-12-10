@@ -8,7 +8,7 @@ import type { ErrorResult } from "../../types.js";
 import { loadBoard } from "../../boards/load.js";
 import { validatePattern, type Detail } from "../../boards/detail.js";
 import { boundsOf, joinBounds, type Bounds } from "../../boards/measure.js";
-import { placePoints, placer } from "../../boards/placement.js";
+import { placePoints } from "../../boards/placement.js";
 import type {
   BoardComponent,
   BoardPad,
@@ -77,10 +77,10 @@ const outline = (pad: BoardPad): BoardPoint[][] => {
 const padBounds = (
   board: UniversalBoard,
   refdes: string,
-  pads: ReturnType<typeof placedPads>
+  pads: ReturnType<typeof placedPads>,
+  copper: ReadonlySet<string>
 ): Bounds | undefined => {
   const mirrored = isBottom(board, board.components[refdes].layer);
-  const copper = new Set(board.layers.filter((l) => l.type === "copper").map((l) => l.name));
   let box: Bounds | undefined;
   for (const pad of pads) {
     const stack = board.padstacks?.[pad.padstack];
@@ -94,7 +94,7 @@ const padBounds = (
     const placed = shapes.length
       ? boundsOf(shapes.map((path) => placePoints(path, at, mirrored)))
       : // a pad whose padstack states no shape is its point
-        boundsOf([[placer(at, mirrored)(0, 0)]]);
+        { minX: pad.x, minY: pad.y, maxX: pad.x, maxY: pad.y };
     box = joinBounds(box, placed);
   }
   return box;
@@ -120,7 +120,7 @@ export const listComponents = async (
     regex = v.regex;
   }
   let box: Bounds | undefined;
-  if (opts.within) {
+  if (opts.within !== undefined) {
     const parsed = parseWithin(opts.within);
     if ("error" in parsed) return parsed;
     box = parsed;
@@ -140,13 +140,14 @@ export const listComponents = async (
     };
 
   const nets = netsByPin(document);
+  const copper = new Set(document.layers.filter((l) => l.type === "copper").map((l) => l.name));
   const matches: ListedComponent[] = [];
   for (const refdes of names.sort(byRefdes)) {
     if (regex && !regex.test(refdes)) continue;
     const component = document.components[refdes];
     if (opts.side && isBottom(document, component.layer) !== (opts.side === "bottom")) continue;
     const pads = placedPads(document, refdes, nets);
-    const bounds = padBounds(document, refdes, pads);
+    const bounds = padBounds(document, refdes, pads, copper);
     if (box) {
       // a part with no pad is where it is placed
       const at = bounds ?? {
@@ -171,8 +172,9 @@ export const listComponents = async (
     });
   }
 
-  const layers: Record<string, number> = {};
-  for (const { layer } of matches) layers[layer] = (layers[layer] ?? 0) + 1;
+  // a Map, since a layer may be named like an object's own key
+  const perLayer = new Map<string, number>();
+  for (const { layer } of matches) perLayer.set(layer, (perLayer.get(layer) ?? 0) + 1);
 
   // a page is whole components: as many as asked for, and with "full" as many as the property budget holds
   const { maxResults = 50, offset = 0 } = opts;
@@ -189,7 +191,7 @@ export const listComponents = async (
   return {
     componentCount: names.length,
     matchCount: matches.length,
-    layers,
+    layers: Object.fromEntries(perLayer),
     components: page,
     ...(end < matches.length ? { nextOffset: end } : {}),
   };
