@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyzeSchematic } from "./connectivity.js";
+import { intersheetRefs, sheetVariable } from "./index.js";
 
 // A KiCad 6 design whose root sheet records every instance in `symbol_instances`.
 const lib = `(lib_symbols (symbol "T:R" (property "Reference" "R" (at 0 0 0)) (symbol "R_1_1"
@@ -44,5 +45,41 @@ describe("KiCad 6 symbol instances", () => {
       ["R1", "own"],
       ["R2", "own"],
     ]);
+  });
+});
+
+describe("page variables", () => {
+  const base = { titleBlock: [], sheetFields: [], file: "child.kicad_sch" };
+  const design = {
+    pageNumber: "2",
+    pageCount: 3,
+    filePath: "/p/child.kicad_sch",
+    projectName: "p",
+    textVariables: {},
+  };
+
+  it("names the root sheet Root and a sheet by its own name, its path unescaped (kicad-cli 10)", () => {
+    expect(sheetVariable({ ...base, path: "/", name: "Title" }, design)("SHEETNAME")).toBe("Root");
+    const child = sheetVariable(
+      {
+        ...base,
+        path: "/A{slash}B/",
+        name: "A{slash}B",
+        sheetFields: [{ name: "Sheetname", value: "A/B" }],
+      },
+      design
+    );
+    expect(child("SHEETNAME")).toBe("A/B");
+    expect(child("SHEETPATH")).toBe("/A/B/");
+  });
+
+  it("gives intersheet references in page order, without the label's own page", () => {
+    const pages = new Map([["CLK", new Set(["4", "1", "2"])]]);
+    const style = { ownPage: false, short: false, prefix: "[", suffix: "]" };
+    expect(intersheetRefs(pages, "2", style)("CLK")).toBe("[1,4]");
+    expect(intersheetRefs(pages, "2", { ...style, short: true, ownPage: true })("CLK")).toBe(
+      "[1..4]"
+    );
+    expect(intersheetRefs(pages, "2", style)("NONE")).toBe("");
   });
 });
