@@ -6,7 +6,7 @@ import { parseRegexPattern } from "../regex-helpers.js";
 import { pageEntries } from "../pagination.js";
 import type { DesignVariantInfo, ErrorResult, ListDesignsResult } from "../../types.js";
 import type { ServiceContext } from "../context.js";
-import { errorMessage, fileErrorMessage } from "../../file-errors.js";
+import { errorMessage, searchFailure } from "../../file-errors.js";
 
 /**
  * Options for listDesigns.
@@ -78,12 +78,7 @@ export const listDesigns = async (
   try {
     designs = await discoverDesigns(resolvedPath, { maxDepth, context: context.parser });
   } catch (error) {
-    const message = errorMessage(error, resolvedPath, "search");
-    return {
-      error: fileErrorMessage(error, resolvedPath)
-        ? message
-        : `Failed to search '${resolvedPath}': ${message}`,
-    };
+    return { error: searchFailure(error, resolvedPath) };
   }
 
   const filtered = designs.filter((design) => regex.test(design.name));

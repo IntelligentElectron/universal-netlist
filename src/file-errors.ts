@@ -66,7 +66,10 @@ export const fileErrorMessage = (
     case "ENOTREG":
       return `${p} is not a regular file: it is a pipe, a socket or a device.`;
     case "ERR_INVALID_ARG_VALUE":
-      return `'${shown(fallbackPath.replace(/\0/g, "\\0"))}' is not a path: it holds a NUL character.`;
+      // Node raises this code for any bad argument; only a NUL makes it the path's fault
+      return fallbackPath.includes("\0")
+        ? `'${shown(fallbackPath.replace(/\0/g, "\\0"))}' is not a path: it holds a NUL character.`
+        : undefined;
     case "EROFS":
       return `${p} is on a read-only file system.`;
     case "ENOSPC":
@@ -89,6 +92,12 @@ export const openError = async (files: FileReader, path: string): Promise<string
   } catch (error) {
     return fileErrorMessage(error, path);
   }
+};
+
+/** Why a search of the folder `path` failed: the plain sentence for a file-system failure. */
+export const searchFailure = (error: unknown, path: string): string => {
+  const message = errorMessage(error, path, "search");
+  return fileErrorMessage(error, path) ? message : `Failed to search '${path}': ${message}`;
 };
 
 /** The message for any failure on `path`: the plain sentence for a file-system one, else its own. */

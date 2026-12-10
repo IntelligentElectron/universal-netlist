@@ -104,6 +104,7 @@ describe("query command line", () => {
         "--design_variant: takes a value, not an empty one",
       ],
       [["list_nets", "a.DSN", "--cache=false"], "--cache takes no value."],
+      [["list_nets", ""], "The schematic takes a value, not an empty one."],
       [["list_nets", "a.DSN", "--cache", "--cache"], "--cache is given twice."],
       [["list_nets", "a.DSN", `--${"x".repeat(5000)}`], "Unknown flag '--xxx"],
     ];

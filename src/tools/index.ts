@@ -175,6 +175,7 @@ const relabel = (
   type: z.ZodType,
   error: (issue: z.core.$ZodRawIssue) => string | undefined
 ): z.ZodType => {
+  // shortcut: reads zod's internal def and clone(); server.test.ts fails if an upgrade drops the messages or descriptions
   const def = type._zod.def as z.core.$ZodTypeDef & { innerType?: z.ZodType };
   const innerType: z.ZodType | undefined = def.innerType
     ? relabel(def.innerType, error)
@@ -845,24 +846,27 @@ export const runTool = async (
     const named = [args.schematic, args.board, args.path].find((p) => typeof p === "string");
     result = { error: errorMessage(error, (named as string | undefined) ?? "") };
   }
-  return withShortEchoes(result);
+  return withShortEchoes(result, args);
 };
 
-/** A quoted value of any length in a message, as an argument echoed back. */
-const LONG_QUOTE = /'([^'\n]{201,})'/g;
-const shortEchoes = (text: string): string =>
-  text.replace(LONG_QUOTE, (_, value: string) => `'${shown(value)}'`);
+/** The text with every long argument value in it shortened to its ends. */
+const shortEchoes = (text: string, long: string[]): string =>
+  long.reduce((out, value) => out.split(value).join(shown(value)), text);
 
-/** The result with every long value its error or notes quote shortened to its ends. */
-const withShortEchoes = (result: unknown): unknown => {
+/** The result with every long argument its error or notes echo shortened to its ends. */
+const withShortEchoes = (result: unknown, args: Record<string, unknown>): unknown => {
   if (typeof result !== "object" || result === null) return result;
+  const long = Object.values(args)
+    .flat()
+    .filter((value): value is string => typeof value === "string" && value.length > 200);
+  if (long.length === 0) return result;
   const { error, notes } = result as { error?: unknown; notes?: unknown };
   if (typeof error !== "string" && !Array.isArray(notes)) return result;
   return {
     ...result,
-    ...(typeof error === "string" ? { error: shortEchoes(error) } : {}),
+    ...(typeof error === "string" ? { error: shortEchoes(error, long) } : {}),
     ...(Array.isArray(notes)
-      ? { notes: notes.map((note) => (typeof note === "string" ? shortEchoes(note) : note)) }
+      ? { notes: notes.map((note) => (typeof note === "string" ? shortEchoes(note, long) : note)) }
       : {}),
   };
 };

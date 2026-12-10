@@ -10,7 +10,7 @@ import type { ErrorResult } from "../../types.js";
 import type { ServiceContext } from "../context.js";
 import { pageEntries } from "../pagination.js";
 import { parseRegexPattern } from "../regex-helpers.js";
-import { errorMessage, fileErrorMessage } from "../../file-errors.js";
+import { searchFailure } from "../../file-errors.js";
 
 export interface ListBoardsOptions {
   searchPath?: string;
@@ -36,12 +36,7 @@ export const listBoards = async (
   try {
     boards = await discoverBoards(context.parser.files, resolvedPath, maxDepth);
   } catch (error) {
-    const message = errorMessage(error, resolvedPath, "search");
-    return {
-      error: fileErrorMessage(error, resolvedPath)
-        ? message
-        : `Failed to search '${resolvedPath}': ${message}`,
-    };
+    return { error: searchFailure(error, resolvedPath) };
   }
 
   const matched = boards.filter((board) => parsed.regex.test(board.name));

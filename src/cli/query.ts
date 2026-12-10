@@ -121,6 +121,7 @@ export const parseQueryArgs = (tool: AnyToolDefinition, tokens: readonly string[
     if (!token.startsWith("-") || token === "-") {
       // The one positional argument is the design or board, and only in first place.
       if (i === 0 && first) {
+        if (token === "") return usage(`The ${first} takes a value, not an empty one.`);
         args[first] = token;
         continue;
       }

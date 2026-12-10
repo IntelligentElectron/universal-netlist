@@ -176,7 +176,6 @@ export const readOnce = (files: FileReader): FileReader => {
   };
 };
 
-/** A directory's entries, or an error saying this reader cannot list one. */
 /**
  * Whether a design or board search skips a subfolder that failed to list: one
  * it may not read, one that vanished or was replaced by a file mid-walk, or a
@@ -189,6 +188,7 @@ export const skipsFolder = (error: unknown, depth: number): boolean =>
     String((error as { code?: unknown } | null)?.code)
   );
 
+/** A directory's entries, or an error saying this reader cannot list one. */
 export const listDir = (files: FileReader, path: string): Promise<DirEntry[]> => {
   if (!files.listDir) {
     return Promise.reject(
