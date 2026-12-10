@@ -22,7 +22,9 @@ const byPrefix = (netlist: { components: Record<string, unknown> }): string => {
       .map((refdes) => getRefdesPrefix(displayRefdes(refdes)))
       .filter((prefix) => /^[A-Z]+$/.test(prefix))
   );
-  return `list_components lists them by prefix: ${[...prefixes].sort().join(", ")}`;
+  return prefixes.size > 0
+    ? `list_components lists them by prefix: ${[...prefixes].sort().join(", ")}`
+    : "list_components lists them by prefix";
 };
 
 export const searchComponentsByRefdes = async (

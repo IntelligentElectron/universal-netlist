@@ -415,7 +415,7 @@ export const runErc = async (
   const dsn = design.toLowerCase().endsWith(".dsn");
   const selected = asked.filter((r) => dsn || !r.id.startsWith("capture."));
   // A rule asked for by name that does not run is named in a note.
-  const notRun = (inc ?? []).filter((id) => !selected.some((r) => r.id === id));
+  const notRun = asked.filter((r) => inc?.includes(r.id) && !selected.includes(r)).map((r) => r.id);
 
   const markers = selected.some((r) => r.id.startsWith("capture."))
     ? await ercMarkers(design, context)
