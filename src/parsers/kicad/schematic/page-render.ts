@@ -44,6 +44,36 @@ const n = (v: number): string => String(Math.round(v * 1000) / 1000);
 const esc = (s: string): string =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/** `text` with each `${NAME}` KiCad resolves replaced, as deep as KiCad goes; others stay as written. */
+export const expand = (
+  text: string,
+  variable: (token: string) => string | undefined,
+  depth = 0
+): string =>
+  text.includes("${")
+    ? text.replace(/\$\{([^${}]+)\}/g, (raw, token: string) => {
+        const value = variable(token);
+        return value === undefined ? raw : depth < 10 ? expand(value, variable, depth + 1) : value;
+      })
+    : text;
+
+/** One sheet instance, as the design gives it. */
+export interface SheetContext {
+  /** The instance path by uuids (`/<root>/<sheet>`), which picks each symbol's reference and unit. */
+  uuidPath: string;
+  /** The sheet size in millimetres. */
+  paper: { width: number; height: number };
+  /** The project's size for pin graphics in millimetres; 0 sizes them from each pin's text. */
+  pinSymbolSize?: number;
+  /** Each symbol's reference, unit, value and footprint on this instance, by uuid. */
+  symbols?: ReadonlyMap<
+    string,
+    { reference: string; unit: number; value: string; footprint: string }
+  >;
+  /** A text variable outside any symbol: the sheet's, the page's, the title block's, the project's. */
+  variable?: (token: string) => string | undefined;
+}
+
 /** `hide`, `(hide)` or `(hide yes)` among a node's children, or in its `effects`. */
 const hidden = (node: Node): boolean => {
   const own = (n: Node) =>
@@ -64,7 +94,9 @@ const style = (
   v: TextStyle["v"] = "middle"
 ): TextStyle => {
   const effects = childByTag(node, "effects");
-  const size = num(childByTag(childByTag(effects, "font"), "size")?.[1]) || 1.27;
+  // A size of 0 is a size: KiCad draws such text not at all, and only a missing size is 1.27.
+  const sized = childByTag(childByTag(effects, "font"), "size");
+  const size = sized ? num(sized[1]) : 1.27;
   const justify = childByTag(effects, "justify") ?? [];
   return {
     size,
@@ -246,7 +278,8 @@ const apply = ({ at: o, transform: t }: Placed, p: Point): Point => ({
 });
 
 /** One placed symbol: its unit's shapes, pins and visible fields. */
-function symbolSvg(node: Node, lib: Node, uuidPath: string, pinSymbolSize: number): string[] {
+function symbolSvg(node: Node, lib: Node, sheet: SheetContext): string[] {
+  const { uuidPath, pinSymbolSize = PIN_SYMBOL_SIZE } = sheet;
   const out: string[] = [];
   const atNode = childByTag(node, "at");
   const placed: Placed = {
@@ -257,10 +290,16 @@ function symbolSvg(node: Node, lib: Node, uuidPath: string, pinSymbolSize: numbe
   const instance = childrenByTag(childByTag(node, "instances"), "project")
     .flatMap((project) => childrenByTag(project, "path"))
     .find((path) => str(path[1]) === uuidPath);
-  const unit = num(childByTag(instance, "unit")?.[1]) || num(childByTag(node, "unit")?.[1]) || 1;
+  // The instance as the design has it: a KiCad 6 file keeps it in its root sheet.
+  const known = sheet.symbols?.get(str(childByTag(node, "uuid")?.[1]));
+  const unit =
+    num(childByTag(instance, "unit")?.[1]) ||
+    known?.unit ||
+    num(childByTag(node, "unit")?.[1]) ||
+    1;
   const bodyStyle =
     num(childByTag(node, "body_style")?.[1] ?? childByTag(node, "convert")?.[1]) || 1;
-  const reference = str(childByTag(instance, "reference")?.[1]);
+  const reference = str(childByTag(instance, "reference")?.[1]) || known?.reference || "";
 
   const pinNames = childByTag(lib, "pin_names");
   const namesHidden = !!pinNames && hidden(pinNames);
@@ -337,13 +376,51 @@ function symbolSvg(node: Node, lib: Node, uuidPath: string, pinSymbolSize: numbe
   );
   const symbolAngle = Math.round(num(atNode?.[3]) / 90) * 90;
   const mirror = str(childByTag(node, "mirror")?.[1]);
+  const letter = units > 1 && unit <= 26 ? String.fromCharCode(64 + unit) : "";
+  const fields = new Map(
+    childrenByTag(node, "property").map((field) => {
+      const name = str(field[1]);
+      const own = str(field[2]);
+      const value =
+        name === "Reference" && reference
+          ? `${reference}${letter}`
+          : name === "Value" && known
+            ? known.value
+            : name === "Footprint" && known
+              ? known.footprint
+              : own;
+      return [name, value] as const;
+    })
+  );
+  const libId = str(childByTag(node, "lib_id")?.[1]);
+  const footprint = fields.get("Footprint") ?? "";
+  const libField = (name: string) =>
+    str(childrenByTag(lib, "property").find((p) => str(p[1]) === name)?.[2]);
+  // KiCad's symbol variables, then its fields by name, then the sheet's.
+  const variable = (token: string): string | undefined => {
+    const special: Record<string, string> = {
+      REFERENCE: fields.get("Reference") ?? "",
+      VALUE: fields.get("Value") ?? "",
+      FOOTPRINT: footprint,
+      DATASHEET: fields.get("Datasheet") ?? "",
+      SHORT_REFERENCE: reference || (fields.get("Reference") ?? ""),
+      UNIT: letter,
+      FOOTPRINT_LIBRARY: footprint.includes(":") ? footprint.split(":")[0]! : "",
+      FOOTPRINT_NAME: footprint.split(":").at(-1)!,
+      SYMBOL_LIBRARY: libId.includes(":") ? libId.split(":")[0]! : "",
+      SYMBOL_NAME: libId.split(":").at(-1)!,
+      SYMBOL_DESCRIPTION: libField("Description") || libField("ki_description"),
+      SYMBOL_KEYWORDS: libField("ki_keywords"),
+    };
+    if (Object.hasOwn(special, token)) return special[token];
+    for (const [name, value] of fields)
+      if (name === token || name.toUpperCase() === token) return value;
+    return sheet.variable?.(token);
+  };
   for (const field of childrenByTag(node, "property")) {
     if (hidden(field)) continue;
     const name = str(field[1]);
-    let value = str(field[2]);
-    if (name === "Reference" && reference) {
-      value = units > 1 && unit <= 26 ? `${reference}${String.fromCharCode(64 + unit)}` : reference;
-    }
+    const value = expand(fields.get(name) ?? "", variable);
     if (!value || value === "~") continue;
     const fieldAt = childByTag(field, "at");
     let angle = (((Math.round(num(fieldAt?.[3]) / 90) * 90 + symbolAngle) % 360) + 360) % 360;
@@ -366,6 +443,70 @@ function symbolSvg(node: Node, lib: Node, uuidPath: string, pinSymbolSize: numbe
   return out;
 }
 
+/**
+ * A text box's or table cell's text in the box at `p` of `size`: against its
+ * margins (left, top, right, bottom) on a side it is justified to, at the
+ * box's centre on an axis it is centred on, as kicad-cli places it.
+ */
+function boxText(node: Node, text: string, p: Point, size: Point): string {
+  const margins = childByTag(node, "margins");
+  const [ml, mt, mr, mb] = margins
+    ? [1, 2, 3, 4].map((i) => num(margins[i]))
+    : [0.5, 0.5, 0.5, 0.5];
+  const s = style(node);
+  const x = s.h === "start" ? p.x + ml! : s.h === "end" ? p.x + size.x - mr! : p.x + size.x / 2;
+  const y = s.v === "top" ? p.y + mt! : s.v === "bottom" ? p.y + size.y - mb! : p.y + size.y / 2;
+  return textSvg(text, { x, y }, 0, s, TEXT);
+}
+
+/** A table: each shown cell's fill and text, its outer border and header rule, and the rules between cells. */
+function tableSvg(table: Node, resolve: (text: string) => string): string[] {
+  const out: string[] = [];
+  const cells = childrenByTag(childByTag(table, "cells"), "table_cell");
+  const line = (node: Node | undefined) => {
+    const stroke = childByTag(node, "stroke");
+    const width = num(childByTag(stroke, "width")?.[1]) || 0.1524;
+    return `stroke="${TEXT}" stroke-width="${n(width)}"`;
+  };
+  const border = childByTag(table, "border");
+  const separators = childByTag(table, "separators");
+  const yes = (node: Node | undefined, tag: string) => str(childByTag(node, tag)?.[1]) === "yes";
+  const columns = childByTag(table, "column_widths")?.slice(1).map(num) ?? [];
+  const rows = childByTag(table, "row_heights")?.slice(1).map(num) ?? [];
+  const origin = at(childByTag(cells[0], "at"));
+  const right = origin.x + columns.reduce((a, b) => a + b, 0);
+  const bottom = origin.y + rows.reduce((a, b) => a + b, 0);
+  const segment = (x1: number, y1: number, x2: number, y2: number, node: Node | undefined) =>
+    `<line x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}" ${line(node)}/>`;
+  for (const cell of cells) {
+    const span = childByTag(cell, "span");
+    // A cell another cell's span covers is drawn by that cell.
+    if (span && num(span[1]) === 0 && num(span[2]) === 0) continue;
+    const p = at(childByTag(cell, "at"));
+    const size = at(childByTag(cell, "size"));
+    const fill = childByTag(cell, "fill");
+    if (str(childByTag(fill, "type")?.[1]) === "color") {
+      const c = childByTag(fill, "color") ?? [];
+      out.push(
+        `<rect x="${n(p.x)}" y="${n(p.y)}" width="${n(size.x)}" height="${n(size.y)}" fill="rgb(${[1, 2, 3].map((i) => Math.round(num(c[i]))).join(",")})" stroke="none"/>`
+      );
+    }
+    out.push(boxText(cell, resolve(str(cell[1])), p, size));
+    const header = p.y === origin.y && yes(border, "header");
+    if (p.x + size.x < right - 1e-6 && yes(separators, "cols"))
+      out.push(segment(p.x + size.x, p.y, p.x + size.x, p.y + size.y, separators));
+    if (p.y + size.y < bottom - 1e-6 && (header || yes(separators, "rows")))
+      out.push(
+        segment(p.x, p.y + size.y, p.x + size.x, p.y + size.y, header ? border : separators)
+      );
+  }
+  if (yes(border, "external"))
+    out.push(
+      `<rect x="${n(origin.x)}" y="${n(origin.y)}" width="${n(right - origin.x)}" height="${n(bottom - origin.y)}" fill="none" ${line(border)}/>`
+    );
+  return out;
+}
+
 /** A global or hierarchical label's outline, drawn around its text. */
 function labelShape(p: Point, angle: number, text: string, size: number, global: boolean): string {
   // Liberation Sans runs about 0.9 of the cap height per character.
@@ -385,18 +526,10 @@ function labelShape(p: Point, angle: number, text: string, size: number, global:
   return `<path d="${d}" fill="none" stroke="${global ? GLOBAL : LABEL}" stroke-width="0.1524"${rotate}/>`;
 }
 
-/**
- * Draw a sheet file as one instance of it, `uuidPath` being the instance path
- * (`/<root>/<sheet>`) that picks each symbol's reference and unit. `paper` is
- * the sheet size in millimetres, `pinSymbolSize` the project's size for pin
- * graphics in millimetres (0: sized from each pin's text).
- */
-export function renderKicadSheet(
-  content: string,
-  uuidPath: string,
-  paper: { width: number; height: number },
-  pinSymbolSize = PIN_SYMBOL_SIZE
-): string {
+/** Draw a sheet file as one instance of it. */
+export function renderKicadSheet(content: string, sheet: SheetContext): string {
+  const { paper } = sheet;
+  const resolve = (text: string) => (sheet.variable ? expand(text, sheet.variable) : text);
   const root = parseSexpr(content)[0];
   if (!Array.isArray(root)) return "";
   const libs = new Map<string, Node>();
@@ -446,7 +579,7 @@ export function renderKicadSheet(
   for (const node of childrenByTag(root, "symbol")) {
     const libName = str(childByTag(node, "lib_name")?.[1]) || str(childByTag(node, "lib_id")?.[1]);
     const lib = libs.get(libName) ?? libs.get(str(childByTag(node, "lib_id")?.[1]));
-    if (lib) out.push(...symbolSvg(node, lib, uuidPath, pinSymbolSize));
+    if (lib) out.push(...symbolSvg(node, lib, sheet));
   }
 
   for (const [kind, colour] of [
@@ -459,7 +592,7 @@ export function renderKicadSheet(
       const p = at(atNode);
       const angle = num(atNode?.[3]);
       const s = style(label, "start", "bottom");
-      const text = str(label[1]);
+      const text = resolve(str(label[1]));
       if (kind === "label") {
         out.push(
           textSvg(
@@ -496,7 +629,8 @@ export function renderKicadSheet(
       const fieldAt = childByTag(field, "at");
       out.push(
         textSvg(
-          str(field[2]),
+          // KiCad shows a sheet's file field after "File: ".
+          (/^Sheet ?file$/i.test(str(field[1])) ? "File: " : "") + resolve(str(field[2])),
           at(fieldAt),
           num(fieldAt?.[3]),
           style(field, "start", "bottom"),
@@ -531,14 +665,15 @@ export function renderKicadSheet(
       out.push(
         `<rect x="${n(p.x)}" y="${n(p.y)}" width="${n(size.x)}" height="${n(size.y)}" ${paint(t, TEXT)}/>`
       );
-      out.push(
-        textSvg(str(t[1]), { x: p.x + 0.5, y: p.y + 0.5 }, 0, { ...style(t, "start", "top") }, TEXT)
-      );
+      out.push(boxText(t, resolve(str(t[1])), p, size));
     } else {
-      // KiCad centres a text item that states no justification.
-      out.push(textSvg(str(t[1]), p, num(atNode?.[3]), style(t), TEXT));
+      // KiCad centres a text item that states no justification, and draws one
+      // turned 180 or 270 as it draws one turned 0 or 90, its justification kept.
+      out.push(textSvg(resolve(str(t[1])), p, num(atNode?.[3]) % 180, style(t), TEXT));
     }
   }
+
+  for (const table of childrenByTag(root, "table")) out.push(...tableSvg(table, resolve));
 
   const width = Math.round(paper.width / MM_PER_MIL);
   const height = Math.round(paper.height / MM_PER_MIL);

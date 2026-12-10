@@ -140,6 +140,13 @@ export interface KicadPage {
   sheets: { name: string; at: Point }[];
   busEntries: { at: Point; size: Point }[];
   texts: { text: string; at: Point }[];
+  /** The fields of the sheet symbol that places this instance; none for a root. */
+  sheetFields: { name: string; value: string }[];
+  /**
+   * Each symbol on the instance by its uuid, as this instance has it: its
+   * reference, unit, and value and footprint (a KiCad 6 root sheet's own).
+   */
+  symbols: Map<string, { reference: string; unit: number; value: string; footprint: string }>;
 }
 
 // ---------------------------------------------------------------------------
@@ -203,6 +210,7 @@ interface SheetSymbol {
   file: string;
   pins: { name: string; at: Point }[];
   pages: Map<string, string>;
+  fields: { name: string; value: string }[];
 }
 
 interface Label {
@@ -572,6 +580,7 @@ function parseSheetFile(content: string): SheetFile {
         at: pointOf(findNode(pin, "at")),
       })),
       pages,
+      fields: props,
     };
   });
 
@@ -969,7 +978,8 @@ export function analyzeSchematic(
     visiting: Set<string>,
     // a sheet symbol above this sheet is marked do-not-populate, or excluded from the board
     dnp = false,
-    offBoard = false
+    offBoard = false,
+    sheetFields: { name: string; value: string }[] = []
   ): {
     hier: Map<string, number>;
     local: Map<string, number>;
@@ -997,6 +1007,8 @@ export function analyzeSchematic(
       sheets: file.sheets.map((sheet) => ({ name: sheet.name, at: sheet.at })),
       busEntries: file.busEntries,
       texts: file.texts,
+      sheetFields,
+      symbols: new Map(),
     };
     // Where a pin tip or a no-connect flag sits (see connectGeometry).
     const blockers = new Set<string>();
@@ -1061,6 +1073,12 @@ export function analyzeSchematic(
       const instance = symbol.references.get(uuidPath) ?? legacy;
       const reference = instance?.reference || field("Reference");
       const unit = instance?.unit || symbol.unit;
+      page.symbols.set(symbol.uuid, {
+        reference,
+        unit,
+        value: field("Value"),
+        footprint: field("Footprint"),
+      });
       const lib = symbol.lib;
       const unitPins = (lib?.pins ?? []).filter(
         (p) => (p.unit === 0 || p.unit === unit) && (p.style === 0 || p.style === symbol.style)
@@ -1333,7 +1351,8 @@ export function analyzeSchematic(
         depth + 1,
         new Set([...visiting, sheet.file]),
         dnp || sheet.dnp,
-        offBoard || !sheet.onBoard
+        offBoard || !sheet.onBoard,
+        sheet.fields
       );
       sheets[index]!.page = sheet.pages.get(uuidPath) ?? null;
       for (const [name, node] of pinNodes) {

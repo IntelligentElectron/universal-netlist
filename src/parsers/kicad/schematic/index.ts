@@ -20,13 +20,14 @@ import {
   analyzeSchematic,
   resolveSchematic,
   type SchematicOptions,
+  type KicadPage,
   type SchematicSource,
 } from "./connectivity.js";
 import { buildKicadPageViews, orderedPages } from "./page-views.js";
 import { PIN_SYMBOL_SIZE, renderKicadSheet } from "./page-render.js";
 import type { DesignPages } from "../../../pages/page-view.js";
 import { writeKicadNetlist, type ResolvedSchematic } from "./netlist-writer.js";
-import { readKicadProjectSchematic } from "../discovery.js";
+import { readKicadProjectSchematic, type KicadProjectSchematic } from "../discovery.js";
 
 /**
  * The files a schematic's sheets name, from their `Sheetfile` property
@@ -99,14 +100,12 @@ const readDesignSources = async (
   rootSchematic: string,
   files: FileReader,
   projectPath: string
-): Promise<[SchematicSource[], SchematicOptions, number | undefined]> => {
+): Promise<[SchematicSource[], SchematicOptions, KicadProjectSchematic]> => {
   // The project file's bus aliases, where KiCad 10 keeps them, and its
   // top-level sheets when it lists several. None without a readable project
   // file. A design given as its root .kicad_sch reads the project beside it.
-  const { busAliases, topLevelSheets, pinSymbolSize } = await readKicadProjectSchematic(
-    projectPath,
-    files
-  );
+  const project = await readKicadProjectSchematic(projectPath, files);
+  const { busAliases, topLevelSheets } = project;
   const roots = topLevelSheets.length
     ? topLevelSheets.map((sheet) => ({
         name: sheet.filename,
@@ -123,7 +122,7 @@ const readDesignSources = async (
         file: sheet.filename,
       })),
     },
-    pinSymbolSize,
+    project,
   ];
 };
 
@@ -137,6 +136,51 @@ export const readKicadSchematic = async (
   return resolveSchematic(sources, options);
 };
 
+/** The title block fields KiCad's variables name, by the names the sheet file gives them. */
+const TITLE_BLOCK: Record<string, string> = {
+  TITLE: "title",
+  ISSUE_DATE: "date",
+  REVISION: "rev",
+  COMPANY: "company",
+};
+
+/**
+ * A text variable as KiCad resolves it on one sheet instance, outside any
+ * symbol: the sheet symbol's fields, the page's own variables, the sheet's
+ * title block, then the project's text variables. Undefined for one KiCad
+ * leaves as written.
+ */
+export const sheetVariable =
+  (
+    page: Pick<KicadPage, "path" | "name" | "file" | "titleBlock" | "sheetFields">,
+    design: {
+      pageNumber: string;
+      pageCount: number;
+      filePath: string;
+      projectName: string;
+      textVariables: Readonly<Record<string, string>>;
+    }
+  ) =>
+  (token: string): string | undefined => {
+    for (const { name, value } of page.sheetFields)
+      if (name === token || name.toUpperCase() === token) return value;
+    const own: Record<string, string> = {
+      "#": design.pageNumber,
+      "##": String(design.pageCount),
+      SHEETPATH: page.path,
+      SHEETNAME: page.name,
+      FILENAME: path.basename(page.file),
+      FILEPATH: design.filePath,
+      PROJECTNAME: design.projectName,
+      CURRENT_DATE: new Date().toISOString().slice(0, 10),
+    };
+    if (Object.hasOwn(own, token)) return own[token];
+    const titleField =
+      TITLE_BLOCK[token] ?? (/^COMMENT[1-9]$/.test(token) ? `Comment${token.slice(7)}` : "");
+    if (titleField) return page.titleBlock.find((f) => f.name === titleField)?.value ?? "";
+    return Object.hasOwn(design.textVariables, token) ? design.textVariables[token] : undefined;
+  };
+
 /**
  * A KiCad design's sheet instances as drawn, for the page tools, and, when
  * `draw` is set, one SVG per page in the same order ("" for one that fails).
@@ -147,25 +191,30 @@ export const readKicadPages = async (
   projectPath: string,
   draw = false
 ): Promise<DesignPages> => {
-  const [sources, options, pinSymbolSize] = await readDesignSources(
-    rootSchematic,
-    files,
-    projectPath
-  );
+  const [sources, options, project] = await readDesignSources(rootSchematic, files, projectPath);
   const design = analyzeSchematic(sources, options);
-  const pinSize = pinSymbolSize === undefined ? PIN_SYMBOL_SIZE : pinSymbolSize * 0.0254;
+  const pinSymbolSize =
+    project.pinSymbolSize === undefined ? PIN_SYMBOL_SIZE : project.pinSymbolSize * 0.0254;
   const content = new Map(sources.map((s) => [s.name, s.content]));
+  const ordered = orderedPages(design);
   return {
     pages: buildKicadPageViews(design),
     svgs: draw
-      ? orderedPages(design).map((page) => {
+      ? ordered.map((page, i) => {
           try {
-            return renderKicadSheet(
-              content.get(page.file) ?? "",
-              page.uuidPath,
-              page.paper,
-              pinSize
-            );
+            return renderKicadSheet(content.get(page.file) ?? "", {
+              uuidPath: page.uuidPath,
+              paper: page.paper,
+              pinSymbolSize,
+              symbols: page.symbols,
+              variable: sheetVariable(page, {
+                pageNumber: page.page ?? String(i + 1),
+                pageCount: ordered.length,
+                filePath: path.resolve(path.dirname(rootSchematic), page.file),
+                projectName: path.basename(projectPath).replace(/\.kicad_(pro|sch)$/i, ""),
+                textVariables: project.textVariables ?? {},
+              }),
+            });
           } catch {
             // Drawing is best-effort: a failure costs that drawing, never the page views.
             return "";

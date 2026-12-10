@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { renderKicadSheet } from "./page-render.js";
 
 const sheet = (body: string) =>
-  renderKicadSheet(`(kicad_sch (version 20231120) (uuid "r") ${body})`, "/r", {
-    width: 297,
-    height: 210,
+  renderKicadSheet(`(kicad_sch (version 20231120) (uuid "r") ${body})`, {
+    uuidPath: "/r",
+    paper: { width: 297, height: 210 },
   });
 
 describe("renderKicadSheet", () => {

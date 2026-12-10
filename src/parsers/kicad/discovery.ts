@@ -88,6 +88,8 @@ export interface KicadProjectSchematic {
    * when the project states it; 0 sizes it from the pin's text.
    */
   readonly pinSymbolSize?: number;
+  /** The project's text variables (`text_variables`), which `${NAME}` in a sheet resolves to. */
+  readonly textVariables?: Readonly<Record<string, string>>;
 }
 
 const NO_PROJECT_SCHEMATIC: KicadProjectSchematic = { busAliases: {}, topLevelSheets: [] };
@@ -110,12 +112,17 @@ export const readKicadProjectSchematic = async (
       ? designPath
       : path.join(path.dirname(designPath), `${path.basename(designPath, rawExt)}.kicad_pro`);
   if (ext === ".kicad_sch" && !(await files.exists(projectPath))) return NO_PROJECT_SCHEMATIC;
+  let textVariables: unknown;
   let schematic:
     | { bus_aliases?: unknown; top_level_sheets?: unknown; drawing?: { pin_symbol_size?: unknown } }
     | undefined;
   try {
-    schematic = (JSON.parse(await readText(files, projectPath)) as { schematic?: typeof schematic })
-      .schematic;
+    const project = JSON.parse(await readText(files, projectPath)) as {
+      schematic?: typeof schematic;
+      text_variables?: unknown;
+    };
+    schematic = project.schematic;
+    textVariables = project.text_variables;
   } catch {
     return NO_PROJECT_SCHEMATIC;
   }
@@ -137,6 +144,13 @@ export const readKicadProjectSchematic = async (
     busAliases,
     topLevelSheets: listed.length > 1 ? sheets : [],
     ...(typeof pinSymbolSize === "number" && pinSymbolSize >= 0 ? { pinSymbolSize } : {}),
+    ...(textVariables && typeof textVariables === "object"
+      ? {
+          textVariables: Object.fromEntries(
+            Object.entries(textVariables).filter(([, v]) => typeof v === "string")
+          ) as Record<string, string>,
+        }
+      : {}),
   };
 };
 
