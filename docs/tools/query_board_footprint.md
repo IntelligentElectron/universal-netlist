@@ -97,3 +97,4 @@ type Pad =
 ## Notes
 
 - A footprint placed on the bottom of the board is the same definition mirrored; [`query_board_component`](query_board_component.md) with `detail: "full"` gives a component's pads where they land.
+- A board that defines no footprint and no padstack answers empty lists, both counts 0, and a note that says so. A pattern that matches no definition on a board that has some is refused.

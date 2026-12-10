@@ -55,6 +55,70 @@ describe("loadBoard", () => {
     expect(await width()).toBe(500);
   });
 
+  it("answers a repeat query of an unchanged file from its stamp, without reading the file", async () => {
+    const file = path.join(mkdtempSync(path.join(tmpdir(), "board-")), "board.brd");
+    writeFileSync(file, readFileSync(SMALL));
+    const reads: string[] = [];
+    const counting = {
+      ...nodeFileReader,
+      readFile: (p: string) => (reads.push(p), nodeFileReader.readFile(p)),
+    };
+    const first = await loadBoard(file, counting);
+    expect(reads).toEqual([file]);
+    expect(await loadBoard(file, counting)).toBe(first);
+    expect(reads).toEqual([file]);
+
+    // a reader without stamps compares the bytes, and so reads the file again
+    const { stamp: _stamp, ...stampless } = counting;
+    expect(await loadBoard(file, stampless)).not.toBe(first);
+    expect(await loadBoard(file, stampless)).toBeDefined();
+    expect(reads.length).toBe(3);
+  });
+
+  it("names an Eagle board, a file that is no Allegro board, and a damaged one, in plain words", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "board-"));
+    const write = (name: string, bytes: Buffer | string) => {
+      writeFileSync(path.join(dir, name), bytes);
+      return path.join(dir, name);
+    };
+    const eagleXml = write(
+      "x.brd",
+      `<?xml version="1.0"?>\n<!DOCTYPE eagle SYSTEM "eagle.dtd">\n<eagle version="9.6.2"><drawing><board>${" ".repeat(9000)}</board></drawing></eagle>`
+    );
+    const eagleBinary = write(
+      "b.brd",
+      Buffer.concat([Buffer.from([0x10, 0x80, 0x6a, 0]), Buffer.alloc(9000)])
+    );
+    const other = write("o.brd", "PCB layout from another tool\n".repeat(400));
+    const damaged = write("d.brd", readFileSync(SMALL).subarray(0, 100_000));
+    for (const [file, name] of [
+      [eagleXml, "x.brd"],
+      [eagleBinary, "b.brd"],
+    ])
+      expect(await loadBoard(file, nodeFileReader)).toBe(
+        `'${name}' is an Eagle board, not a Cadence Allegro board. Universal Netlist reads Allegro .brd files; export the Eagle board to KiCad or IPC-2581 to read it here.`
+      );
+    expect(await loadBoard(other, nodeFileReader)).toBe(
+      "'o.brd' is not a Cadence Allegro board: it does not begin as an Allegro database does."
+    );
+    expect(await loadBoard(damaged, nodeFileReader)).toBe(
+      "'d.brd' could not be read as a Cadence Allegro board: it is incomplete or damaged, or written in a way this reader does not know. Open it in Allegro and save it again, or get a fresh copy of the file."
+    );
+  });
+
+  it("reads a board cut short inside its attachments, and says so", async () => {
+    const source = readFileSync(SMALL);
+    const file = path.join(mkdtempSync(path.join(tmpdir(), "board-")), "cut.brd");
+    // the attachments of this board take its last 2,916 bytes; cut inside them
+    writeFileSync(file, source.subarray(0, source.length - 1000));
+    const cut = await loadBoard(file, nodeFileReader);
+    const whole = await loadBoard(SMALL, nodeFileReader);
+    if (typeof cut === "string" || typeof whole === "string") throw new Error("not loaded");
+    expect(cut.note).toMatch(/^'cut\.brd' is cut short: it ends \d+ bytes before the attachments/);
+    expect(whole.note).toBeUndefined();
+    expect(Object.keys(cut.board.components)).toEqual(Object.keys(whole.board.components));
+  });
+
   it("names a missing file and a directory", async () => {
     expect(await loadBoard("/no/such/board.brd", nodeFileReader)).toMatch(/File not found/);
     const dir = path.join(mkdtempSync(path.join(tmpdir(), "board-")), "dir.brd");

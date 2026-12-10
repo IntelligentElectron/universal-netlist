@@ -146,7 +146,14 @@ export const queryLayer = async (
       bounds.minY <= box[3]
     );
   });
-  if (!matched.length)
+  // A layer the board has answers with its counts, nothing on it included; only a pattern
+  // that names no layer, or a part or an area with nothing on the layers, is refused.
+  const named = document.layers.filter((layer) => v.regex.test(layer.name));
+  if (!named.length)
+    return {
+      error: `No layer is named like '${pattern}'. get_board_overview lists the layers and how much each holds.`,
+    };
+  if (!matched.length && (opts.refdes || box))
     return {
       error: `Nothing on layers matching '${pattern}'${opts.refdes ? ` drawn by ${opts.refdes}` : ""}${box ? " in that area" : ""}. get_board_overview lists the layers and how much each holds.`,
     };
@@ -166,7 +173,9 @@ export const queryLayer = async (
   }
   const result: LayerQueryResult = {
     // the board's layer order
-    layers: [...byLayer.values()].filter((l) => Object.values(l.counts).some(Boolean)),
+    layers: [...byLayer.values()].filter(
+      (l) => Object.values(l.counts).some(Boolean) || (!matched.length && v.regex.test(l.name))
+    ),
     itemCount: matched.length,
   };
   if (opts.detail === "full") {

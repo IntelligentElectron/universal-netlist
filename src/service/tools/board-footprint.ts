@@ -75,6 +75,18 @@ export const queryFootprint = async (
 
   const footprintNames = Object.keys(document.footprints ?? {}).filter((n) => v.regex.test(n));
   const padstackNames = Object.keys(document.padstacks ?? {}).filter((n) => v.regex.test(n));
+  const none =
+    !Object.keys(document.footprints ?? {}).length && !Object.keys(document.padstacks ?? {}).length;
+  // a board that defines no footprint and no padstack answers that, whatever the pattern
+  if (none)
+    return {
+      pattern,
+      footprints: [],
+      footprintCount: 0,
+      padstacks: [],
+      padstackCount: 0,
+      notes: ["The board defines no footprint and no padstack."],
+    };
   if (!footprintNames.length && !padstackNames.length)
     return {
       error: `No footprint or padstack named like '${pattern}'. query_board_component gives a component's footprint.`,

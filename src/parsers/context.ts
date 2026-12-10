@@ -15,6 +15,7 @@
 
 import { constants, readFileSync } from "node:fs";
 import { access, open, readdir, readFile, stat } from "node:fs/promises";
+import { join } from "node:path";
 
 // =============================================================================
 // File reader
@@ -53,6 +54,12 @@ export interface FileReader {
    * without it the whole file is read.
    */
   readSuffix?(path: string, length: number): Promise<Uint8Array>;
+  /**
+   * A stamp that changes whenever the file does (its size, modification time and
+   * inode on the local disk). A cache compares it instead of reading the whole
+   * file again; without it the cache compares the bytes.
+   */
+  stamp?(path: string): Promise<string>;
 }
 
 /**
@@ -85,7 +92,23 @@ export const nodeFileReader: FileReader = Object.freeze({
       return false;
     }
   },
-  listDir: (path: string) => readdir(path, { withFileTypes: true }),
+  // A link to a file lists as that file, so a search finds a design or board linked
+  // into a folder. A link to a folder is not followed: with no depth limit a link back
+  // up the tree would never end.
+  listDir: async (path: string) =>
+    Promise.all(
+      (await readdir(path, { withFileTypes: true })).map(async (entry): Promise<DirEntry> => {
+        if (!entry.isSymbolicLink?.()) return entry;
+        const target = await stat(join(path, entry.name)).catch(() => undefined);
+        return target?.isFile()
+          ? { name: entry.name, isFile: () => true, isDirectory: () => false }
+          : entry;
+      })
+    ),
+  stamp: async (path: string) => {
+    const info = await stat(path);
+    return `${info.size}:${info.mtimeMs}:${info.ino}`;
+  },
   readPrefix: async (path: string, length: number) => {
     await regularFile(path);
     const handle = await open(path, "r");
@@ -173,6 +196,7 @@ export const readOnce = (files: FileReader): FileReader => {
     ...(files.readSuffix
       ? { readSuffix: (path: string, length: number) => files.readSuffix!(path, length) }
       : {}),
+    ...(files.stamp ? { stamp: (path: string) => files.stamp!(path) } : {}),
   };
 };
 

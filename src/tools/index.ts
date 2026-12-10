@@ -601,7 +601,13 @@ export const renderPageTool = defineTool({
 // Board tools
 // =============================================================================
 
-export const BOARD = z.string().describe("Path to the board, as returned by list_boards");
+export const BOARD = z
+  .string()
+  .refine(
+    (path) => path.trim() !== "",
+    "board takes the path of a board file or an ODB++ job folder"
+  )
+  .describe("Path to the board, as returned by list_boards");
 
 export const listBoardsTool = defineTool({
   name: "list_boards",
