@@ -1,10 +1,17 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { zstdCompressSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { nodeFileReader } from "../../context.js";
 import {
   DEFAULT_DRAWING_SHEET,
   layoutDrawingSheet,
   parseDrawingSheet,
+  type DrawingSheet,
   type DrawingSheetShape,
 } from "./drawing-sheet.js";
+import { readDrawingSheet } from "./index.js";
 
 const r = (v: number) => Math.round(v * 10000) / 10000;
 const lines = (shapes: DrawingSheetShape[]) =>
@@ -112,8 +119,52 @@ describe("a project's drawing sheet", () => {
 
   it("reads a sheet older than KiCad 6 with its % codes as text variables", () => {
     const legacy = parseDrawingSheet(
-      `(page_layout (tbtext "T:%T C1:%C0 S:%S/%N 100%% %Q" (pos 100 10)))`
+      `(page_layout (tbtext "T:%T C1:%C0 S:%S/%N 100%% %Q L:%L:" (pos 100 10)))`
     );
-    expect(legacy.items[0]).toMatchObject({ text: "T:${TITLE} C1:${COMMENT1} S:${#}/${##} 100% " });
+    expect(legacy.items[0]).toMatchObject({
+      text: "T:${TITLE} C1:${COMMENT1} S:${#}/${##} 100%  L::",
+    });
+  });
+
+  // kicad-cli 10 draws a text that states no size at the setup's height (the second number),
+  // and takes a width or text size of 0 as the setup's.
+  it("takes the setup's text height, and its defaults for a size or width of 0", () => {
+    const zero = parseDrawingSheet(`(kicad_wks (version 20231118)
+      (setup (textsize 3 1.5) (linewidth 0.5))
+      (line (start 50 50 ltcorner) (end 100 50 ltcorner) (linewidth 0))
+      (tbtext "plain" (pos 50 80 ltcorner))
+      (tbtext "zero" (pos 50 90 ltcorner) (font (size 0 0))))`);
+    const shapes = layoutDrawingSheet(zero, { width: 297, height: 210 }, true);
+    expect(shapes[0]).toMatchObject({ kind: "line", width: 0.5 });
+    expect(shapes.slice(1).map((s) => s.kind === "text" && s.size)).toEqual([1.5, 1.5]);
+  });
+});
+
+describe("readDrawingSheet", () => {
+  const sheet = `(kicad_wks (version 20231118) (tbtext "MINE" (pos 50 20)))`;
+  const firstText = (s: DrawingSheet | undefined) =>
+    s?.items.find((i) => i.kind === "text") as { text: string } | undefined;
+
+  it("reads a file through ${KIPRJMOD} and the project's text variables", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "wks-"));
+    mkdirSync(join(dir, "sheets"));
+    writeFileSync(join(dir, "sheets", "x.kicad_wks"), sheet);
+    const project = join(dir, "p.kicad_pro");
+    const read = (file: string) =>
+      readDrawingSheet(file, project, "", nodeFileReader, { WKS: "sheets" });
+    expect(firstText(await read("${KIPRJMOD}/sheets/x.kicad_wks"))?.text).toBe("MINE");
+    expect(firstText(await read("${WKS}/x.kicad_wks"))?.text).toBe("MINE");
+    expect(firstText(await read("sheets/x.kicad_wks"))?.text).toBe("MINE");
+    // One through a variable nobody defines, or a missing file, draws KiCad's default.
+    expect(await read("${ELSEWHERE}/x.kicad_wks")).toBeUndefined();
+    expect(await read("missing.kicad_wks")).toBeUndefined();
+  });
+
+  it("reads a sheet the root schematic embeds, zstd-compressed in base64", async () => {
+    const data = zstdCompressSync(Buffer.from(sheet)).toString("base64");
+    const root = `(kicad_sch (embedded_files (file (name "v2.kicad_wks") (type worksheet) (data |${data}|))))`;
+    const read = (file: string) => readDrawingSheet(file, "/p/p.kicad_pro", root, nodeFileReader);
+    expect(firstText(await read("kicad-embed://v2.kicad_wks"))?.text).toBe("MINE");
+    expect(await read("kicad-embed://other.kicad_wks")).toBeUndefined();
   });
 });

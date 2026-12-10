@@ -51,7 +51,11 @@ function jpeg(data: Buffer): Raster | undefined {
   let cm = false;
   for (let at = 2; at + 9 < data.length && data[at] === 0xff;) {
     const marker = data[at + 1]!;
-    if (marker === 0xe0 && data.toString("latin1", at + 4, at + 9) === "JFIF\0") {
+    if (
+      marker === 0xe0 &&
+      at + 14 <= data.length &&
+      data.toString("latin1", at + 4, at + 9) === "JFIF\0"
+    ) {
       const unit = data[at + 11];
       if (unit === 1 || unit === 2) {
         resolution = data.readUInt16BE(at + 12);
@@ -60,6 +64,7 @@ function jpeg(data: Buffer): Raster | undefined {
     }
     // A start-of-frame marker (not DHT, JPG or DAC) carries the size.
     if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      if (at + 9 > data.length) return undefined;
       return {
         width: data.readUInt16BE(at + 7),
         height: data.readUInt16BE(at + 5),
@@ -139,19 +144,27 @@ function bmp(data: Buffer): Raster | undefined {
   };
 }
 
-/** An embedded image's pixel size, its resolution as KiCad reads it, and data an SVG image can show. */
-export function readImage(
-  base64: string
-): { width: number; height: number; ppi: number; mime: string; base64: string } | undefined {
-  const data = Buffer.from(base64, "base64");
-  const raster =
-    data.length > 8 && data.readUInt32BE(0) === 0x89504e47
+/** The raster of an image's bytes, or undefined for bytes it cannot read, a truncated file included. */
+function rasterOf(data: Buffer): Raster | undefined {
+  try {
+    return data.length > 8 && data.readUInt32BE(0) === 0x89504e47
       ? png(data)
       : data[0] === 0xff && data[1] === 0xd8
         ? jpeg(data)
         : data[0] === 0x42 && data[1] === 0x4d
           ? bmp(data)
           : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** An embedded image's pixel size, its resolution as KiCad reads it, and data an SVG image can show. */
+export function readImage(
+  base64: string
+): { width: number; height: number; ppi: number; mime: string; base64: string } | undefined {
+  const data = Buffer.from(base64, "base64");
+  const raster = rasterOf(data);
   if (!raster || !raster.width || !raster.height) return undefined;
   // KiCad keeps a resolution above 1, per centimetre turned to the nearest per inch.
   const ppi =

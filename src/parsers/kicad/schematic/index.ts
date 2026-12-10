@@ -235,17 +235,19 @@ export const sheetVariable =
   };
 
 /**
- * The drawing sheet a project names: a file beside the project (`${KIPRJMOD}`
- * is its folder) or one embedded in the root schematic (`kicad-embed://`).
+ * The drawing sheet a project names: a file beside the project, its path
+ * through `${KIPRJMOD}` (the project's folder) and the project's text
+ * variables, or one embedded in the root schematic (`kicad-embed://`).
  * Undefined, which draws KiCad's default as kicad-cli does, when it names
  * none, or one that cannot be found or read, such as a path through an
  * environment variable of the machine that made it.
  */
-const readDrawingSheet = async (
+export const readDrawingSheet = async (
   file: string | undefined,
   projectPath: string,
   rootContent: string,
-  files: FileReader
+  files: FileReader,
+  textVariables: Readonly<Record<string, string>> = {}
 ): Promise<DrawingSheet | undefined> => {
   if (!file) return undefined;
   try {
@@ -262,7 +264,15 @@ const readDrawingSheet = async (
       return undefined;
     }
     const projectDir = path.dirname(projectPath);
-    const resolved = file.replace(/\$\{KIPRJMOD\}|\$\(KIPRJMOD\)/g, projectDir);
+    const resolved = expand(
+      file.replace(/\$\(KIPRJMOD\)/g, () => projectDir),
+      (token) =>
+        token === "KIPRJMOD"
+          ? projectDir
+          : Object.hasOwn(textVariables, token)
+            ? textVariables[token]
+            : undefined
+    );
     if (resolved.includes("${")) return undefined;
     return parseDrawingSheet(await readText(files, path.resolve(projectDir, resolved)));
   } catch {
@@ -302,7 +312,13 @@ export const readKicadPages = async (
     for (const uuid of part.uuids) parts.set(uuid, part);
   }
   const drawingSheet = draw
-    ? await readDrawingSheet(project.drawingSheetFile, projectPath, sources[0].content, files)
+    ? await readDrawingSheet(
+        project.drawingSheetFile,
+        projectPath,
+        sources[0].content,
+        files,
+        project.textVariables
+      )
     : undefined;
   // shortcut: a part counts as multi-unit when it places several units or a unit past the first;
   // a part of several units that places only its first shows no mark here.

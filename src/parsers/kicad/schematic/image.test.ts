@@ -71,6 +71,15 @@ describe("KiCad images", () => {
     expect(Buffer.from(image.base64, "base64").readUInt32BE(0)).toBe(0x89504e47);
   });
 
+  it("reads nothing from a truncated image, rather than failing the page", () => {
+    const whole = Buffer.from(jpeg(40, 20, 1, 96), "base64");
+    for (const cut of [4, 10, 16, 22]) {
+      const part = whole.subarray(0, cut).toString("base64");
+      expect(readImage(part)).toBeUndefined();
+      expect(imageSvg(part, 0, 0, 1)).toBe("");
+    }
+  });
+
   it("centres an image on its position", () => {
     expect(imageSvg(png(40, 20, [3937, 1]), 90, 170, 1)).toContain(
       `x="84.8687" y="167.4343" width="10.2626" height="5.1313"`

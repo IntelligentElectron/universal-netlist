@@ -141,7 +141,11 @@ const position = (node: Node | undefined): Position => ({
   corner: CORNERS[String(node?.[3])] ?? "rb",
 });
 
-/** The `%` codes of a drawing sheet older than KiCad 6, as the text variables KiCad reads them as; KiCad drops any other. */
+/**
+ * The `%` codes of a drawing sheet older than KiCad 6, as the text variables
+ * KiCad reads them as. KiCad draws any other as nothing, `%L` (a board's
+ * layer) included.
+ */
 const LEGACY: Record<string, string> = {
   D: "ISSUE_DATE",
   R: "REVISION",
@@ -150,7 +154,6 @@ const LEGACY: Record<string, string> = {
   S: "#",
   N: "##",
   F: "FILENAME",
-  L: "LAYER",
   P: "SHEETPATH",
   Y: "COMPANY",
   T: "TITLE",
@@ -185,7 +188,8 @@ export function parseDrawingSheet(content: string): DrawingSheet {
   // Files before KiCad 6 (version 20210606) write their variables as % codes.
   const legacy = num(childByTag(root, "version")?.[1]) < 20210606;
   const setup = childByTag(root, "setup");
-  const setting = (tag: string, fallback: number) => num(childByTag(setup, tag)?.[1], fallback);
+  const setting = (tag: string, fallback: number, index = 1) =>
+    num(childByTag(setup, tag)?.[index] ?? childByTag(setup, tag)?.[1], fallback);
   const sheet: DrawingSheet = {
     margins: {
       left: setting("left_margin", 10),
@@ -193,7 +197,8 @@ export function parseDrawingSheet(content: string): DrawingSheet {
       top: setting("top_margin", 10),
       bottom: setting("bottom_margin", 10),
     },
-    textSize: setting("textsize", 1.5),
+    // `(textsize width height)`: the height sizes the text.
+    textSize: setting("textsize", 1.5, 2),
     lineWidth: setting("linewidth", 0.15),
     items: [],
   };
@@ -213,17 +218,18 @@ export function parseDrawingSheet(content: string): DrawingSheet {
         : undefined;
     const base = { repeat, option };
     if (item[0] === "line" || item[0] === "rect") {
-      const width = childByTag(item, "linewidth");
+      // A width or text size of 0 is the setup's, as KiCad reads it.
+      const width = num(childByTag(item, "linewidth")?.[1]);
       sheet.items.push({
         ...base,
         kind: item[0],
         start: position(childByTag(item, "start")),
         end: position(childByTag(item, "end")),
-        ...(width ? { width: num(width[1]) } : {}),
+        ...(width > 0 ? { width } : {}),
       });
     } else if (item[0] === "tbtext") {
       const font = childByTag(item, "font") ?? [];
-      const size = childByTag(font, "size");
+      const height = num(childByTag(font, "size")?.[2] ?? childByTag(font, "size")?.[1]);
       const justify = childByTag(item, "justify") ?? [];
       const raw = String(item[1] ?? "");
       sheet.items.push({
@@ -231,7 +237,7 @@ export function parseDrawingSheet(content: string): DrawingSheet {
         kind: "text",
         text: legacy ? legacyText(raw) : raw,
         pos: position(childByTag(item, "pos")),
-        ...(size ? { size: num(size[2] ?? size[1]) } : {}),
+        ...(height > 0 ? { size: height } : {}),
         bold: font.includes("bold"),
         italic: font.includes("italic"),
         h: justify.includes("center") ? "middle" : justify.includes("right") ? "end" : "start",

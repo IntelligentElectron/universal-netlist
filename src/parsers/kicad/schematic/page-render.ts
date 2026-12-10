@@ -713,14 +713,20 @@ function frameSvg(sheet: SheetContext, resolve: (text: string) => string): strin
     sheet.paper,
     sheet.firstPage ?? true
   );
-  return shapes.map((shape) => {
+  // A drawing-sheet text keeps a `~` as written whatever the schematic's age.
+  const old = oldOverbars;
+  oldOverbars = false;
+  const out = shapes.map((shape) => {
     if (shape.kind === "line")
       return `<path d="M${shape.points.map((p) => `${n(p.x)} ${n(p.y)}`).join("L")}" fill="none" stroke="${BORDER}" stroke-width="${n(shape.width)}"/>`;
     if (shape.kind === "bitmap") return imageSvg(shape.png, shape.x, shape.y, shape.scale);
     const { text, x, y, angle, ...s } = shape;
-    // A drawing-sheet text breaks its line at `\n`, one it holds or one a variable brings.
-    return textSvg(resolve(text).replace(/\\n/g, "\n"), { x, y }, angle, s, BORDER);
+    // `\n` breaks the line and `\\` is one backslash, in the text or in a value a variable brings.
+    const shown = resolve(text).replace(/\\([\\n])/g, (_, c: string) => (c === "n" ? "\n" : "\\"));
+    return textSvg(shown, { x, y }, angle, s, BORDER);
   });
+  oldOverbars = old;
+  return out;
 }
 
 /** Swap a justification end for end, as KiCad does to keep turned text readable. */
@@ -808,9 +814,15 @@ function flagSvg(node: Node, resolve: (text: string) => string): string[] {
       h = swapH(h);
       v = swapV(v);
     }
-    const italic = str(childByTag(childByTag(childByTag(field, "effects"), "font"), "italic")?.[1]);
+    const font = childByTag(childByTag(field, "effects"), "font") ?? [];
     out.push(
-      textSvg(shown, at(fieldAt), angle, { ...s, h, v, italic: italic === "yes" }, FLAG_FIELD)
+      textSvg(
+        shown,
+        at(fieldAt),
+        angle,
+        { ...s, h, v, bold: yes(font, "bold"), italic: yes(font, "italic") },
+        FLAG_FIELD
+      )
     );
   }
   return out;

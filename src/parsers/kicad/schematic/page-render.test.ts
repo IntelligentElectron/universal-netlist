@@ -62,6 +62,29 @@ describe("renderKicadSheet", () => {
     );
   });
 
+  it("reads a flag field's bold and a bare italic, as KiCad 6 writes it", () => {
+    const svg = sheet(
+      `(netclass_flag "" (length 2.54) (shape round) (at 150 40 0) (effects (font (size 1.27 1.27)))` +
+        ` (property "Netclass" "x" (at 152 36 0) (effects (font (size 1.27 1.27) bold italic))))`
+    );
+    expect(svg).toContain(
+      `font-weight="bold" font-style="italic"><tspan x="152" y="36.635">x</tspan>`
+    );
+  });
+
+  // kicad-cli 10 draws a drawing-sheet text's `\\` as one backslash, and a `~` as written
+  // even in a schematic older than KiCad 6's overbar markup.
+  it("draws drawing-sheet text with KiCad's escapes and no old overbars", () => {
+    const svg = (version: number) =>
+      renderKicadSheet(`(kicad_sch (version ${version}))`, {
+        uuidPath: "/r",
+        paper: { width: 297, height: 210 },
+        variable: (token) => (token === "TITLE" ? "~RST~ x \\\\ y" : undefined),
+      });
+    for (const version of [20200828, 20250114])
+      expect(svg(version)).toContain(">Title: ~RST~ x \\ y</tspan>");
+  });
+
   /** One symbol at (100, 100) with one pin of `shape` on its left, its root at x 94.92. */
   const pinned = (shape: string, units = `(symbol "S_1_1" ${pin(shape)})`) =>
     sheet(

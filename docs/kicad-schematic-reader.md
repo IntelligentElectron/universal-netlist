@@ -89,7 +89,7 @@ Open:
 
 Every page carries its drawing sheet (`src/parsers/kicad/schematic/drawing-sheet.ts`): the frame and title block of the `.kicad_wks` file the project names in `schematic.page_layout_descr_file`, or KiCad's default. The reader finds the file as kicad-cli does:
 
-- A path relative to the project's folder, `${KIPRJMOD}` naming that folder. A path through any other variable, an absolute path from another machine, or a file that is missing gives KiCad's default, as kicad-cli draws it.
+- A path relative to the project's folder, `${KIPRJMOD}` naming that folder and the project's text variables resolved in it. A path through any other variable, an absolute path from another machine, or a file that is missing gives KiCad's default, as kicad-cli draws it.
 - `kicad-embed://<name>`: the file of that name the root schematic embeds (`embedded_files`, zstd-compressed, in base64). One embedded only in the board gives the default.
 
 The default is held as this project's own data (`DEFAULT_DRAWING_SHEET`), measured from kicad-cli's plots: a double border 10 and 12 mm in, a tick every 50 mm numbered along the top and bottom and lettered down both sides, and the title block in the bottom right corner.
@@ -100,18 +100,19 @@ A `.kicad_wks` file is laid out as KiCad lays it:
 - A named page size (A4, A3, US Letter) is a whole number of mils, so an A3 page is 419.989 mm wide; a `User` size is kept as the file gives it.
 - `repeat` draws an item again `incrx` and `incry` further on each time, and leaves out a copy past the first whose start lies outside the margins. A repeated text's last digit counts up as a number (8, 9, 10), a last capital letter as columns are lettered (Y, Z, AA), by `incrlabel` each time.
 - `page1only` draws an item on the design's first page only, `notonpage1` on every other page.
-- A line or rectangle thinner than 0.1524 mm plots at 0.1524 mm, KiCad's thinnest schematic pen.
-- A text is justified left and centred on its line unless `justify` says otherwise; `(font (size x y))` gives its height as `y`; `rotate` turns it. `\n` in a text, or in a value a variable brings, breaks the line.
-- `${...}` variables resolve as on the page: title, date, revision, company, comments, file name, sheet path, sheet name, page number and count, paper size (`PAPER`) and the project's text variables. A file older than KiCad 6 (version before 20210606) writes them as `%` codes, read as KiCad reads them, an unknown code dropped.
+- A line or rectangle thinner than 0.1524 mm plots at 0.1524 mm, KiCad's thinnest schematic pen. A `linewidth` of 0 is the setup's.
+- A text is justified left and centred on its line unless `justify` says otherwise; `(font (size x y))` gives its height as `y`, as `(textsize x y)` does for a text that states none, and a size of 0 is the setup's; `rotate` turns it. `\n` in a text, or in a value a variable brings, breaks the line, and `\\` is one backslash. A `~` is drawn as written, in a schematic of any age: the old overbar markup does not reach the drawing sheet.
+- `${...}` variables resolve as on the page: title, date, revision, company, comments, file name, sheet path, sheet name, page number and count, paper size (`PAPER`) and the project's text variables. A file older than KiCad 6 (version before 20210606) writes them as `%` codes, read as KiCad reads them; any other code, `%L` (a board's layer) included, draws nothing.
 - A `bitmap` is drawn as an image, centred on its position.
 
-Evidence: kicad-cli 10.0.8's SVG export, with and without its drawing sheet, of every fixture design and of a sample of the corpus, the default sheet on each and seven projects naming their own (embedded, missing or on another machine): every line of every page's frame that kicad-cli draws, the reader draws at the same place, and every title block text at the same place with the same text, except the cases below. A sheet of this project's own making, exported by kicad-cli, settles the corners, margins, repeats, label steps, page options, justification, rotation, pen widths and bitmap that the corpus files do not reach; `drawing-sheet.test.ts` replays it.
+Evidence: kicad-cli 10.0.8's SVG export, with and without its drawing sheet, of every fixture design and of a sample of the corpus, the default sheet on most and, on the rest, a sheet the project names (embedded, missing or on another machine): every line of every page's frame that kicad-cli draws, the reader draws at the same place, and every title block text at the same place with the same text, except the cases below. A sheet of this project's own making, exported by kicad-cli, settles the corners, margins, repeats, label steps, page options, justification, rotation, pen widths, sizes and widths of 0, escapes, a text variable in the sheet's path and the bitmap, which the corpus files do not reach; `drawing-sheet.test.ts` replays it.
 
 Where the reader's drawing sheet differs from kicad-cli's:
 
 - `${KICAD_VERSION}` names the KiCad that plots the page. The reader names the KiCad that saved the file (`generator_version`), or `KiCad E.D.A.` alone for a file that does not say.
 - Open: a page's number (`${#}`). kicad-cli numbers a KiCad 6 design's pages from the root file's `sheet_instances`, and gives a page whose number is missing, or is another page's, a number of its own (in one design, the lowest number no page uses). The reader keeps the number each sheet's own instance gives and otherwise numbers by hierarchy order. Every sample page examined whose `Id` differs falls in one of these cases; KiCad's renumbering rule is not yet settled.
 - Open: `@{...}` text expressions (KiCad 10) are drawn as written; kicad-cli evaluates them.
+- Open: an environment variable in the sheet's path. KiCad may expand one from the machine that plots; the reader resolves only `${KIPRJMOD}` and the project's text variables, and draws the default otherwise.
 - Open: a sheet field whose value names its own variable (a field `REVISION` holding `${REVISION}`) is left unresolved; kicad-cli resolves it to the title block's value.
 - Not read: `polygon` items, a text's `maxlen` and `maxheight`, and a text's own colour. No sample file uses them.
 
@@ -137,7 +138,7 @@ A net class flag (`netclass_flag`, KiCad 6's name) or directive label (`directiv
 
 They are drawn in `#484848`, their fields in `#840084` at the field's own position, turned as it says and kept readable as a symbol's fields are, a shown name written as `Net Class: value`. A rule area (`rule_area`) is its polyline closed, in red, dashed unless its stroke names another type, in its stroke's colour when it gives one.
 
-Evidence: across the fixture designs and the sample, every line and circle of every flag kicad-cli draws the reader draws at the same place, and every red rule area outline; the sample holds round and diamond flags at all four angles. A synthetic sheet with each shape at each angle, two stem lengths and three text sizes, and fields with a shown name and at every angle, settles the dot and rectangle shapes and the field rules.
+Evidence: across the fixture designs and the sample, every line and circle of every flag kicad-cli draws the reader draws at the same place, and every red rule area outline; the sample holds round and diamond flags at all four angles. A synthetic sheet with each shape at each angle, at several stem lengths and text sizes, and fields with a shown name and at every angle, settles the dot and rectangle shapes and the field rules.
 
 Open: the label's own text, which no sample file sets; kicad-cli draws it beside the stem. A net class's colour, which kicad-cli gives the flag's fields and the class's wires, is not read.
 
