@@ -165,6 +165,40 @@ describe("render_page on KiCad", () => {
     );
   }, 60_000);
 
+  it("draws the text kicad-cli draws: values, variables, fields, wrapped boxes", async () => {
+    const strings = async (fixture: string) => {
+      const loaded = await loadPages(
+        join(FIXTURES, "../kicad", fixture),
+        { parser: parserContextFromEnvironment() },
+        true
+      );
+      if ("error" in loaded) throw new Error(loaded.error);
+      return loaded.svgs.join("");
+    };
+    // KiCad 6 instances keep their values in the root sheet; kicad-cli draws "0.1u" 50 times.
+    const lefty = await strings("leftymobo-ham-trx/trx_mobo_concept_2.kicad_pro");
+    expect(lefty.match(/>0\.1u</g)?.length).toBe(50);
+    // A text box broken into lines as kicad-cli breaks it.
+    const eink = await strings("e-ink-proto-one/proto_one.kicad_pro");
+    for (const line of ["I2C from power supply", "is 5v, need switching", "to 3v3 for ec."])
+      expect(eink).toContain(`>${line}<`);
+    // Fields shown with their names, ERC directives hidden, sheet files after "File: ".
+    const make = await strings("kicad-make-test-project/test_project.kicad_pro");
+    for (const text of [
+      "Component Class: CONNECTOR",
+      "Manual ERC error (sym field)",
+      "Field Additional: aaa",
+      "PROP: PROP_VAL",
+      "File: power.kicad_sch",
+    ])
+      expect(make).toContain(`${text}<`);
+    expect(make).not.toContain("${");
+    // Free text turned 180 or 270 reads as KiCad turns it.
+    expect(await strings("openmd-motordriver/OpenMD.kicad_pro")).not.toMatch(
+      /<text [^>]*rotate\(-(180|270) /
+    );
+  }, 120_000);
+
   it("returns a PNG of a KiCad page and of one part on it", async () => {
     for (const focus of [undefined, "R8"]) {
       const result = (await callTool("render_page", {

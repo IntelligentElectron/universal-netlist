@@ -140,6 +140,13 @@ export interface KicadPage {
   sheets: { name: string; at: Point }[];
   busEntries: { at: Point; size: Point }[];
   texts: { text: string; at: Point }[];
+  /** The fields of the sheet symbol that places this instance; none for a root. */
+  sheetFields: { name: string; value: string }[];
+  /**
+   * Each symbol on the instance by its uuid, as this instance has it: its
+   * reference, unit, and value and footprint (a KiCad 6 root sheet's own).
+   */
+  symbols: Map<string, { reference: string; unit: number; value: string; footprint: string }>;
 }
 
 // ---------------------------------------------------------------------------
@@ -203,6 +210,7 @@ interface SheetSymbol {
   file: string;
   pins: { name: string; at: Point }[];
   pages: Map<string, string>;
+  fields: { name: string; value: string }[];
 }
 
 interface Label {
@@ -217,8 +225,9 @@ interface Label {
 interface LegacyInstance {
   reference: string;
   unit: number;
-  value: string;
-  footprint: string;
+  /** Absent in the earliest KiCad 6 files, whose instances keep the symbol's own. */
+  value?: string;
+  footprint?: string;
 }
 
 /**
@@ -236,6 +245,8 @@ interface SheetFile {
   version: number;
   /** KiCad 6 root sheets: each instance by its path below the root, `/<sheet>/.../<symbol>`. */
   legacyInstances: Map<string, LegacyInstance>;
+  /** The page number a root sheet gives itself (`sheet_instances`, path "/"), if any. */
+  rootPage: string;
   /** Bus aliases (`bus_alias`) defined in this file. */
   aliases: Map<string, string[]>;
   title: string;
@@ -572,6 +583,7 @@ function parseSheetFile(content: string): SheetFile {
         at: pointOf(findNode(pin, "at")),
       })),
       pages,
+      fields: props,
     };
   });
 
@@ -593,11 +605,13 @@ function parseSheetFile(content: string): SheetFile {
 
   const legacyInstances = new Map<string, LegacyInstance>();
   for (const path of findAll(findNode(root, "symbol_instances") ?? [], "path")) {
+    const value = getAttr(path, "value");
+    const footprint = getAttr(path, "footprint");
     legacyInstances.set(str(path[1]), {
       reference: str(getAttr(path, "reference") ?? ""),
       unit: num(getAttr(path, "unit") ?? 0),
-      value: str(getAttr(path, "value") ?? ""),
-      footprint: str(getAttr(path, "footprint") ?? ""),
+      ...(value == null ? {} : { value: str(value) }),
+      ...(footprint == null ? {} : { footprint: str(footprint) }),
     });
   }
 
@@ -606,10 +620,14 @@ function parseSheetFile(content: string): SheetFile {
     aliases.set(str(alias[1]), (findNode(alias, "members") ?? []).slice(1).map(str));
   }
 
+  const rootInstance = findAll(findNode(root, "sheet_instances") ?? [], "path").find(
+    (path) => str(path[1]) === "/"
+  );
   return {
     uuid: str(getAttr(root, "uuid") ?? ""),
     version: num(getAttr(root, "version") ?? 0),
     legacyInstances,
+    rootPage: str(getAttr(rootInstance ?? [], "page") ?? ""),
     aliases,
     title: str(getAttr(findNode(root, "title_block") ?? [], "title") ?? ""),
     paper: paperOf(findNode(root, "paper")),
@@ -969,7 +987,8 @@ export function analyzeSchematic(
     visiting: Set<string>,
     // a sheet symbol above this sheet is marked do-not-populate, or excluded from the board
     dnp = false,
-    offBoard = false
+    offBoard = false,
+    sheetFields: { name: string; value: string }[] = []
   ): {
     hier: Map<string, number>;
     local: Map<string, number>;
@@ -997,6 +1016,8 @@ export function analyzeSchematic(
       sheets: file.sheets.map((sheet) => ({ name: sheet.name, at: sheet.at })),
       busEntries: file.busEntries,
       texts: file.texts,
+      sheetFields,
+      symbols: new Map(),
     };
     // Where a pin tip or a no-connect flag sits (see connectGeometry).
     const blockers = new Set<string>();
@@ -1045,22 +1066,29 @@ export function analyzeSchematic(
     }
 
     const grouped = new Map<string, SchematicComponent>();
+    // The instance's path below the root. The earliest KiCad 6 root sheets have
+    // no uuid, so their instances' paths start at "/" itself.
+    const below = root.uuid ? uuidPath.slice(root.uuid.length + 1) : uuidPath.replace(/^\/$/, "");
     for (const symbol of file.symbols) {
       // A KiCad 6 design records each instance in the root sheet, by its path
       // below the root; its value and footprint there are the instance's own.
-      const legacy = root.legacyInstances.get(
-        `${uuidPath.slice(`/${root.uuid}`.length)}/${symbol.uuid}`
-      );
+      const legacy = root.legacyInstances.get(`${below}/${symbol.uuid}`);
       const own = (name: string) => symbol.properties.find((p) => p.name === name)?.value ?? "";
       const field = (name: string) =>
-        legacy && name === "Value"
+        name === "Value" && legacy?.value !== undefined
           ? legacy.value
-          : legacy && name === "Footprint"
+          : name === "Footprint" && legacy?.footprint !== undefined
             ? legacy.footprint
             : own(name);
       const instance = symbol.references.get(uuidPath) ?? legacy;
       const reference = instance?.reference || field("Reference");
       const unit = instance?.unit || symbol.unit;
+      page.symbols.set(symbol.uuid, {
+        reference,
+        unit,
+        value: field("Value"),
+        footprint: field("Footprint"),
+      });
       const lib = symbol.lib;
       const unitPins = (lib?.pins ?? []).filter(
         (p) => (p.unit === 0 || p.unit === unit) && (p.style === 0 || p.style === symbol.style)
@@ -1078,6 +1106,8 @@ export function analyzeSchematic(
           if (pin.type !== "power_in") continue;
           const value = field("Value");
           const name = powerNetName(file.version, value, pin.name, pin.hidden);
+          // KiCad shows a power symbol's net name as its value.
+          page.symbols.get(symbol.uuid)!.value = name;
           page.powers.push(onNet({ name, at }, node));
           if (lib.power === "local") {
             addDriver(node, {
@@ -1333,7 +1363,8 @@ export function analyzeSchematic(
         depth + 1,
         new Set([...visiting, sheet.file]),
         dnp || sheet.dnp,
-        offBoard || !sheet.onBoard
+        offBoard || !sheet.onBoard,
+        sheet.fields
       );
       sheets[index]!.page = sheet.pages.get(uuidPath) ?? null;
       for (const [name, node] of pinNodes) {
@@ -1347,7 +1378,7 @@ export function analyzeSchematic(
         }
       }
     }
-    if (depth === 0) self.page = "1";
+    if (depth === 0) self.page = file.rootPage || "1";
     return { hier: hierNodes, local: localNames, hierBus };
   };
 
