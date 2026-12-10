@@ -105,6 +105,17 @@ describe("render_page", () => {
     }
   }, 60_000);
 
+  it("draws an off-page connector's name once, not again for its IREF property", async () => {
+    const design = join(FIXTURES, "BeagleBone-Black/ALLEGRO/BEAGLEBONEBLK_C3.DSN");
+    const loaded = await loadPages(design, { parser: parserContextFromEnvironment() }, true);
+    if ("error" in loaded) throw new Error(loaded.error);
+    const i = loaded.pages.findIndex((p) => /eMMC/.test(p.page));
+    // The connector at (250, 160) shows Name at x - 60; its IREF display sits at x - 94.
+    expect(loaded.svgs[i]!.match(/<text [^>]*>MMC1_DAT0<\/text>/g)).toEqual([
+      '<text x="190" y="165" font-size="9" fill="#1a1a1a">MMC1_DAT0</text>',
+    ]);
+  }, 60_000);
+
   it("says when the focus is on nothing on the page", async () => {
     const result = (await callTool("render_page", {
       schematic: MULTIO,
