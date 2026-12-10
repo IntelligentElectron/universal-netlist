@@ -89,7 +89,7 @@ function primitiveSvg(
     case "bezier":
       return line(p.points, false, "none");
     case "text":
-      return textSvg(p.text, t([p.x, p.y]), fontSize(p.font), p.rotation ?? 0, TEXT);
+      return boxTextSvg(p.text, t([p.x, p.y]), fontSize(p.font), p.rotation ?? 0, TEXT);
   }
 }
 
@@ -105,6 +105,39 @@ function textSvg(
   const turn = rotation & 3 ? ` transform="rotate(${-90 * (rotation & 3)} ${n(x)} ${n(y)})"` : "";
   const align = anchor === "end" ? ` text-anchor="end"` : "";
   return `<text x="${n(x)}" y="${n(y)}" font-size="${n(size)}" fill="${colour}"${align}${turn}>${esc(text)}</text>`;
+}
+
+// Liberation Sans, the face drawn, has Arial's ascent and descent, in font heights.
+const ASCENT = 0.905;
+const DESCENT = 0.212;
+
+/**
+ * Text the file places by its box: the stored point is the top-left corner of the
+ * text's box on the page, whatever the rotation, and each line of a multi-line
+ * text sits one font height below the last (§9.10).
+ */
+function boxTextSvg(
+  text: string,
+  [x, y]: Point,
+  size: number,
+  rotation: number,
+  colour: string
+): string {
+  const lines = text.split(/\r\n|\r|\n/);
+  const r = rotation & 3;
+  // Turned by r quarter turns, the box's top-left corner is a different corner of the unturned box.
+  const top = r >= 2 ? -((lines.length - 1 + ASCENT + DESCENT) * size) : 0;
+  // shortcut: a turned multi-line text aligns its lines at the stored end, not the start; text width is not measured.
+  const align = r === 1 || r === 2 ? ` text-anchor="end"` : "";
+  const turn = r ? ` transform="rotate(${-90 * r} ${n(x)} ${n(y)})"` : "";
+  const baseline = (i: number) => n(y + top + (ASCENT + i) * size);
+  const body =
+    lines.length === 1
+      ? esc(text)
+      : lines
+          .map((line, i) => `<tspan x="${n(x)}" y="${baseline(i)}">${esc(line)}</tspan>`)
+          .join("");
+  return `<text x="${n(x)}" y="${baseline(0)}" font-size="${n(size)}" fill="${colour}"${align}${turn}>${body}</text>`;
 }
 
 /** Draw one page. `view` supplies the parts' resolved refdes, values and pin numbers. */
@@ -133,7 +166,7 @@ export function renderPageSvg(page: PageData, view: PageView, ctx: RenderContext
     const text =
       d.displayMode === 3 ? name : d.displayMode === 2 ? `${name}=${value ?? ""}` : value;
     if (!text) return;
-    out.push(textSvg(text, [locX + d.x, locY + d.y], fontSize(d.textFontIdx), d.rotation, TEXT));
+    out.push(boxTextSvg(text, [locX + d.x, locY + d.y], fontSize(d.textFontIdx), d.rotation, TEXT));
   };
 
   const drawSymbol = (sym: SymbolGraphics | undefined, t: Transform, colour: string) => {
@@ -161,9 +194,24 @@ export function renderPageSvg(page: PageData, view: PageView, ctx: RenderContext
         if (!pin || (pin.shape & 0x20) === 0) continue; // hidden power pins are not drawn
         const s = t([pin.startX, pin.startY]);
         const h = t([pin.hotX, pin.hotY]);
+        // Unit vector from the body out along the pin; zero for a pin of no length.
+        const ux = Math.sign(h[0] - s[0]);
+        const uy = Math.sign(h[1] - s[1]);
+        // Shape bit 2 is the inversion bubble at the body end, bit 1 the clock wedge inside the body (§5.2.5).
+        const along = ux !== 0 || uy !== 0;
+        const dot = along && (pin.shape & 0x4) !== 0;
+        const line0: Point = dot ? [s[0] + 6 * ux, s[1] + 6 * uy] : s;
         out.push(
-          `<line x1="${n(s[0])}" y1="${n(s[1])}" x2="${n(h[0])}" y2="${n(h[1])}" stroke="${PART}"/>`
+          `<line x1="${n(line0[0])}" y1="${n(line0[1])}" x2="${n(h[0])}" y2="${n(h[1])}" stroke="${PART}"/>`
         );
+        if (dot)
+          out.push(
+            `<circle cx="${n(s[0] + 3 * ux)}" cy="${n(s[1] + 3 * uy)}" r="3" fill="#ffffff" stroke="${PART}"/>`
+          );
+        if (along && (pin.shape & 0x2) !== 0)
+          out.push(
+            `<polyline points="${n(s[0] + 3 * uy)},${n(s[1] + 3 * ux)} ${n(s[0] - 3 * ux)},${n(s[1] - 3 * uy)} ${n(s[0] - 3 * uy)},${n(s[1] - 3 * ux)}" fill="none" stroke="${PART}"/>`
+          );
         const resolved = numberAt.get(`${h[0]},${h[1]}`);
         const number = resolved?.number;
         // The name goes inside the body, just past the pin's inner end.
@@ -257,7 +305,8 @@ export function renderPageSvg(page: PageData, view: PageView, ctx: RenderContext
     if (w.junctions & 1)
       out.push(`<circle cx="${w.startX}" cy="${w.startY}" r="2.5" fill="${WIRE}"/>`);
     if (w.junctions & 2) out.push(`<circle cx="${w.endX}" cy="${w.endY}" r="2.5" fill="${WIRE}"/>`);
-    for (const a of w.aliases) out.push(textSvg(a.name, [a.locX, a.locY], 9, 0, TEXT));
+    // An alias stands on its point: Capture draws its baseline 3 units above it (§9.10).
+    for (const a of w.aliases) out.push(textSvg(a.name, [a.locX, a.locY - 3], 9, 0, TEXT));
   }
   for (const e of page.busEntries) {
     out.push(`<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" stroke="${WIRE}"/>`);

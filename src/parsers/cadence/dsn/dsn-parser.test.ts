@@ -109,6 +109,21 @@ describe.skipIf(!hasDsnFixture)("DSN Parser", () => {
     expect(netNames.length).toBeGreaterThan(0);
     expect(componentNames.length).toBeGreaterThan(0);
   });
+
+  it("names the pins of every section of a multi-section part", () => {
+    // U5 is drawn in three sections, on three pages; the first one read has none of the others' pins.
+    const u5 = parseDsnFile(DSN_FIXTURE).components.U5!.pins;
+    const pins = Object.entries(u5);
+    expect(pins).toHaveLength(324);
+    const unnamed = pins.filter(([, entry]) => typeof entry === "string" || !entry.name);
+    expect(unnamed).toEqual([]);
+    // pstchip names these pins of sections A, B and C.
+    const name = (pin: string) => {
+      const entry = u5[pin];
+      return typeof entry === "string" ? undefined : entry?.name;
+    };
+    expect([name("A6"), name("M15"), name("A1")]).toEqual(["OSC1_IN", "USB0_CE", "VSS1"]);
+  });
 });
 
 describe.skipIf(!hasDsnFixture || !hasDatFixtures)("DSN vs DAT comparison", () => {
