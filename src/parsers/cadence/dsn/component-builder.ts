@@ -240,6 +240,7 @@ export function buildComponents(
   deviceIndexMap: Map<number, number>
 ): ComponentDetails {
   const components: ComponentDetails = {};
+  const claimedPins = new Map<string, Set<string>>();
 
   for (const page of pages) {
     for (const inst of page.placedInstances) {
@@ -269,8 +270,15 @@ export function buildComponents(
               pinNumToIndex.set(resolvePinNumber(t0x10, inst, pmd, deviceIndex), t0x10.pinIndex);
             }
           }
+          const claimed = claimedPins.get(refdes)!;
           for (const [pinNumber, netName] of pinNets) {
-            if (existing.pins[pinNumber]) continue;
+            // An earlier section that has no such pin made a bare entry; this section's pin replaces it.
+            if (
+              existing.pins[pinNumber] &&
+              (claimed.has(pinNumber) || !pinNumToIndex.has(pinNumber))
+            )
+              continue;
+            if (pinNumToIndex.has(pinNumber)) claimed.add(pinNumber);
             let pinName: string | undefined;
             if (unitCachedPart) {
               const idx = pinNumToIndex.get(pinNumber);
@@ -337,6 +345,8 @@ export function buildComponents(
       const pinNets = componentPins.get(refdes);
       const pins: Record<string, PinEntry> = {};
       const cachedPart = findCachedPart(inst, cachedParts);
+      /** The pin numbers this section has; the others get bare entries a later section may replace. */
+      const claimed = new Set<string>();
 
       if (pinNets) {
         // Build pinNumber -> pinIndex map for pin name lookup
@@ -354,6 +364,7 @@ export function buildComponents(
         }
 
         for (const [pinNumber, netName] of pinNets) {
+          if (pinNumToIndex.has(pinNumber)) claimed.add(pinNumber);
           let pinName: string | undefined;
           if (cachedPart) {
             const idx = pinNumToIndex.get(pinNumber);
@@ -370,6 +381,7 @@ export function buildComponents(
         }
       }
 
+      claimedPins.set(refdes, claimed);
       components[refdes] = { value, pins };
       if (mpn) components[refdes].mpn = mpn;
       if (internalPn) components[refdes].internal_pn = internalPn;
