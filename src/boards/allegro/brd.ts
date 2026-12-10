@@ -41,11 +41,12 @@ export interface BrdInfo {
   listBase: number; // byte offset of the header list descriptors
   streamEnd: number; // byte offset where the blocks end and the attachment chain starts
   /**
-   * Bytes the file lacks to close its attachment chain: on every fixture board the chain ends
-   * exactly at the end of the file, and a copy cut inside the chain ends before it closes.
-   * Absent on a whole file.
+   * Bytes the file lacks: the file-size word less its length, or what its attachment chain
+   * lacks to close when that is more. Absent on a whole file.
    */
   cutShort?: number;
+  /** `version` is the database family's release: the file names no release that saved it. */
+  versionIsFamily?: true;
 }
 
 const UNITS: Record<number, [string, number]> = {
@@ -152,9 +153,14 @@ export const readBrdInfo = (buf: Buffer, layout?: Layout): BrdInfo | string => {
   const attachments = readAttachments(buf, streamEnd, layout);
   const last = attachments.at(-1);
   const chainEnd = last ? last.payload + ((last.bytes + 3) & ~3) : streamEnd;
+  const saved = lastSaved(buf, attachments);
   return {
-    ...(chainEnd > buf.length ? { cutShort: chainEnd - buf.length } : {}),
-    version: lastSaved(buf, attachments) ?? RELEASE[layout],
+    // the file-size word holds a whole file's length (§2.2); the chain's end also shows a cut inside it
+    ...(Math.max(buf.readUInt32LE(0x20), chainEnd) > buf.length
+      ? { cutShort: Math.max(buf.readUInt32LE(0x20), chainEnd) - buf.length }
+      : {}),
+    version: saved ?? RELEASE[layout],
+    ...(saved ? {} : { versionIsFamily: true as const }),
     layout,
     units,
     mmPerUnit: mmPer / divisor,

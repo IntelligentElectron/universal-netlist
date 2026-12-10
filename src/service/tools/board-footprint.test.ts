@@ -215,8 +215,30 @@ describe("a board file that states no board content", () => {
     expect(overview.notes?.[0]).toBe(
       "This board states no content: no components, no nets, no copper and no drawings."
     );
+    // each pattern tool says the board defines none of what it looks for, whatever the pattern
+    const kicad = path.join(path.dirname(file), "empty.kicad_pcb");
+    writeFileSync(kicad, "(kicad_pcb (version 20221018) (generator pcbnew))\n");
+    for (const board of [file, kicad]) {
+      expect(await callTool("query_board_layer", { board, pattern: "." })).toEqual({
+        layers: [],
+        itemCount: 0,
+        notes: ["The board defines no layer."],
+      });
+      expect(await callTool("query_board_net", { board, pattern: "x" })).toEqual({
+        pattern: "x",
+        matchCount: 0,
+        matches: [],
+        notes: ["The board defines no net."],
+      });
+      expect(
+        ((await callTool("query_board_footprint", { board, pattern: "." })) as { notes: string[] })
+          .notes
+      ).toEqual(["The board defines no footprint and no padstack."]);
+    }
     expect(await callTool("get_board_overview", { board: "   " })).toEqual({
-      error: expect.stringContaining("board takes the path of a board file or an ODB++ job folder"),
+      error: expect.stringContaining(
+        '"board" takes the path of a board file or an ODB++ job folder'
+      ),
     });
   });
 });

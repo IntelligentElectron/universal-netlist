@@ -157,3 +157,14 @@ export const childString = (node: SExpr | undefined, name: string): string | und
 /** True when `node` has at least one child list tagged `name`. */
 export const hasChild = (node: SExpr | undefined, name: string): boolean =>
   childByTag(node, name) !== undefined;
+
+/**
+ * The refusal for a KiCad schematic the S-expression reader cannot read, naming
+ * the file. The offset the reader names stays in `cause`, for telemetry.
+ */
+export const damagedSchematic = (name: string, cause: unknown): Error =>
+  new Error(
+    `${name} could not be read as a KiCad schematic: it is cut short or damaged, or it ` +
+      "is not a KiCad schematic. Open it in KiCad and save it again, or get a fresh copy.",
+    { cause }
+  );

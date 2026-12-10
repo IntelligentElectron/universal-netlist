@@ -9,6 +9,7 @@ import { cellName, readTable } from "../../test/helpers/decision-table.js";
 import { READ_ONLY, findTool, type AnyToolDefinition } from "../tools/index.js";
 import { parseQueryArgs, runQuery } from "./query.js";
 import type { ServiceContext } from "../service/context.js";
+import { nodeFileReader } from "../parsers/context.js";
 
 const TABLES = path.resolve(__dirname, "../../docs/decision-tables/query-cli");
 
@@ -144,7 +145,8 @@ describe("golden table: positional", () => {
 
 describe("golden table: exit", () => {
   const dims = ["help", "args", "result", "stdout"];
-  const context = async () => ({}) as ServiceContext;
+  // the fixture tool reads nothing; the reader serves the check on the paths it is given
+  const context = async () => ({ parser: { files: nodeFileReader } }) as ServiceContext;
   for (const row of readTable(TABLES, "exit")) {
     it(cellName(row, dims), async () => {
       const tool = fixture(async () => {

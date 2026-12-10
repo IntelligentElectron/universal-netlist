@@ -60,6 +60,18 @@ describe("classifyToolError", () => {
     ["Missing required parameter: prefix", "invalid_argument"],
     ["MCP error -32602: Tool list_variants not found", "not_found"],
     [
+      'MCP error -32602: "prefix" takes a value, not an empty one. The arguments are: prefix.',
+      "invalid_argument",
+    ],
+    [
+      `'file:///x/a.DSN' is a URL, and "schematic" takes a path. Pass the path itself, without "file://".`,
+      "invalid_argument",
+    ],
+    [
+      "'/x/a.DSN/' ends with a slash, which names a folder, but it is a file. Pass it without the slash.",
+      "invalid_argument",
+    ],
+    [
       'No netlist for A.kicad_pro. Expected a committed "A.net" beside the project, or a root .kicad_sch plus an installed kicad-cli (set KICAD_CLI_PATH if KiCad is in a non-standard location).',
       "not_found",
     ],

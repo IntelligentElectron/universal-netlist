@@ -108,3 +108,28 @@ export const errorMessage = (error: unknown, path: string, role: Role = "read"):
   noteFailureCause(new Error(plain, { cause: error }));
   return plain;
 };
+
+/**
+ * Why a path argument is refused before anything is read, or undefined when
+ * it is not: a URL, which would resolve as a relative path named `file:`, or a
+ * file named with a trailing slash, which names a folder. `resolved` is the
+ * path the argument resolves to.
+ */
+export const pathArgumentError = async (
+  name: string,
+  given: string,
+  resolved: string,
+  files: FileReader
+): Promise<string | undefined> => {
+  if (/^[a-z][a-z0-9+.-]+:\/\//i.test(given)) {
+    const local = /^file:\/\//i.test(given) ? ` Pass the path itself, without "file://".` : "";
+    return `'${shown(given)}' is a URL, and "${name}" takes a path.${local}`;
+  }
+  if (!/[\\/]$/.test(given) || given.replace(/[\\/]+$/, "") === "") return undefined;
+  try {
+    await readPrefix(files, resolved, 1);
+  } catch {
+    return undefined; // no file: a folder, or a failure the tool reports itself
+  }
+  return `'${shown(given)}' ends with a slash, which names a folder, but it is a file. Pass it without the slash.`;
+};

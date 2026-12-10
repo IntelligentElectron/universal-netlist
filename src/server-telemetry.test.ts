@@ -279,8 +279,15 @@ describe("tool failure categories", () => {
   });
 
   it("asks for a component prefix", async () => {
-    const args = { schematic: SAMPLES.schematic, prefix: "" };
-    expect(await categoryOf("list_components", args)).toBe("invalid_argument");
+    // an empty prefix is refused by the input schema, as any argument out of range is
+    const { failed, otel } = await call("list_components", {
+      schematic: SAMPLES.schematic,
+      prefix: "",
+    });
+    expect(failed).toBe(true);
+    expect(otel).toEqual([
+      expect.objectContaining({ "universal_netlist.error.category": "invalid_argument" }),
+    ]);
   });
 
   it("finds no design at a missing path", async () => {

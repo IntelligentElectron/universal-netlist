@@ -16,12 +16,12 @@ The page is the drawing as saved, the same in every design variant, so the tool 
 |-----------|------|----------|---------|-------------|
 | `schematic` | string | Yes | - | Path to the schematic design, as returned by `list_schematics` |
 | `page` | string | Yes | - | The page as `list_pages` names it. Its plain name, or `<schematic>/<page>`, also works when only one page has that name; matching ignores case and spaces at either end |
-| `max_results` | number | No | 300 | Max items to return, counted across `parts`, `blocks`, `wires`, `net_labels`, `ports`, `globals`, `off_page_connectors`, `bus_entries`, `text_notes` and `erc_markers` in that order |
+| `max_results` | number | No | 300 | Max items to return, counted across `parts`, `blocks`, `wires`, `net_labels`, `ports`, `globals`, `off_page_connectors`, `bus_entries`, `text_notes` and `erc_markers` in that order. An answer also ends before the item that would take it past 100,000 characters |
 | `offset` | number | No | 0 | Index of the first item to return, from `next_offset` |
 
 ### Paging
 
-A page whose items fit in `max_results` comes whole, as above. A denser page comes in parts: each list keeps the items that fall in this answer (an empty list when none does), `next_offset` is the offset of the next answer, and a note gives the page's true counts:
+A page whose items fit in `max_results` and whose answer fits in 100,000 characters, printed as indented JSON, comes whole, as above. A denser page comes in parts, each ending at `max_results` items or before the item that would take the answer past 100,000 characters, whichever comes first, and holding at least one item: each list keeps the items that fall in this answer (an empty list when none does), `next_offset` is the offset of the next answer, and a note gives the page's true counts:
 
 ```json
 {

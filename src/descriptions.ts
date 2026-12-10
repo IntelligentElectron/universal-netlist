@@ -3,6 +3,8 @@
  * Extracted from server.ts for easier maintenance.
  */
 
+import { SEARCH_SECONDS } from "./parsers/context.js";
+
 // =============================================================================
 // Server Instructions
 // =============================================================================
@@ -57,7 +59,8 @@ tool instead of searching the filesystem.
 
 \`path\` is optional. Omitted or blank, it searches the server's working directory, so \
 check \`root\` for the directory actually searched. A misspelled argument name is refused \
-with an error naming it. ${paged("schematics")}
+with an error naming it. A subfolder that cannot be listed is skipped. The search walks folders for at most ${SEARCH_SECONDS} seconds, \
+then answers with what it found and a note saying it stopped; name a narrower folder to search all of it. ${paged("schematics")}
 
 \`design_variants\` lists each design's builds: its native variants (Altium, Cadence CIS, \
 KiCad; \`fabrication\` where the vendor marks one a build assembly), or \`<Default>\` alone \
@@ -115,8 +118,9 @@ Name the page as list_pages reports it. The page is the drawing as saved, the sa
 design variant: a part shows the value drawn on the page and none is marked DNS. \
 A dense page is paged: max_results items (default 300) from offset, counted across parts, blocks, \
 wires, net_labels, ports, globals, off_page_connectors, bus_entries, text_notes and erc_markers in \
-that order. A page that fits comes whole; a cut one carries a note with each list's true count, and \
-next_offset.`;
+that order. An answer also ends before the item that would take it past 100,000 characters, \
+always holding at least one item. A page that fits comes whole; a cut one carries a note with each \
+list's true count, and next_offset.`;
 
 export const SEARCH_NOTES_DESCRIPTION = `\
 Search the notes on every schematic page of a Cadence .DSN, KiCad or Altium design: free text the designer \
@@ -282,6 +286,8 @@ An ODB++ job in a folder is listed as that folder, and the folders inside it are
 
 \`path\` is optional. Omitted or blank, it searches the server's working directory, so \
 check \`root\` for the directory actually searched. \`pattern\` is a regex on board names. \
+A subfolder that cannot be listed is skipped. The search walks folders for at most ${SEARCH_SECONDS} seconds, \
+then answers with what it found and a note saying it stopped; name a narrower folder to search all of it. \
 \`boards\` is paged: \`max_results\` entries (default 50) from \`offset\`, and \
 \`nextOffset\` is set when there are more.
 

@@ -26,8 +26,10 @@ export const resolvePath = (inputPath: string, root?: string): string => {
   if (process.platform === "win32") {
     return path.resolve(base, path.normalize(inputPath));
   }
-  // On Unix, convert backslashes to forward slashes before normalizing
-  return path.resolve(base, path.normalize(inputPath.replace(/\\/g, "/")));
+  // On Unix, convert backslashes to forward slashes before normalizing. A path of
+  // backslashes alone names no Windows folder but a file or folder of that name.
+  const unix = /^\\+$/.test(inputPath) ? inputPath : inputPath.replace(/\\/g, "/");
+  return path.resolve(base, path.normalize(unix));
 };
 
 /**

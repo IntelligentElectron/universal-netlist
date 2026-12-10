@@ -7,6 +7,7 @@ import { pageEntries } from "../pagination.js";
 import type { DesignVariantInfo, ErrorResult, ListDesignsResult } from "../../types.js";
 import type { ServiceContext } from "../context.js";
 import { errorMessage, searchFailure } from "../../file-errors.js";
+import { searchBoundedReader, searchCutNote } from "../../parsers/context.js";
 
 /**
  * Options for listDesigns.
@@ -17,6 +18,8 @@ export interface ListDesignsOptions {
   maxDepth?: number;
   maxResults?: number;
   offset?: number;
+  /** How long the walk may take; the default is `SEARCH_SECONDS`. */
+  searchSeconds?: number;
 }
 
 /**
@@ -74,9 +77,13 @@ export const listDesigns = async (
   if ("error" in parsed) return parsed;
   const regex = parsed.regex;
 
+  const bounded = searchBoundedReader(context.parser.files, options.searchSeconds);
   let designs;
   try {
-    designs = await discoverDesigns(resolvedPath, { maxDepth, context: context.parser });
+    designs = await discoverDesigns(resolvedPath, {
+      maxDepth,
+      context: { ...context.parser, files: bounded.files },
+    });
   } catch (error) {
     return { error: searchFailure(error, resolvedPath) };
   }
@@ -98,6 +105,7 @@ export const listDesigns = async (
         `Pass 'path' to search a directory you choose.`
     );
   }
+  if (bounded.cut()) notes.push(searchCutNote("schematics"));
   if (page.note) notes.push(page.note);
 
   const entries = await Promise.all(

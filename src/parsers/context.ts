@@ -203,16 +203,47 @@ export const readOnce = (files: FileReader): FileReader => {
 };
 
 /**
- * Whether a design or board search skips a subfolder that failed to list: one
- * it may not read, one that vanished or was replaced by a file mid-walk, or a
- * link loop. The folder the search starts at is never skipped, so its failure
- * reaches the caller.
+ * Whether a design or board search skips a subfolder that failed to list, for
+ * any reason: one it may not read, one that vanished mid-walk, a link loop, or
+ * a system folder that refuses listing. The folder the search starts at is
+ * never skipped, so its failure reaches the caller.
  */
-export const skipsFolder = (error: unknown, depth: number): boolean =>
-  depth > 0 &&
-  ["EACCES", "EPERM", "ENOENT", "ENOTDIR", "ELOOP"].includes(
-    String((error as { code?: unknown } | null)?.code)
-  );
+export const skipsFolder = (_error: unknown, depth: number): boolean => depth > 0;
+
+/** How long a design or board search walks folders before it answers with what it found. */
+export const SEARCH_SECONDS = 30;
+
+/**
+ * `files`, with a `listDir` that lists every folder as empty once `seconds`
+ * have passed, so a search of a whole disk ends with what it found by then.
+ * `cut()` says whether a folder went unlisted.
+ */
+export const searchBoundedReader = (
+  files: FileReader,
+  seconds = SEARCH_SECONDS,
+  now: () => number = Date.now
+): { files: FileReader; cut: () => boolean } => {
+  const deadline = now() + seconds * 1000;
+  let cut = false;
+  const listDir = files.listDir;
+  return {
+    files: {
+      ...files,
+      ...(listDir && {
+        listDir: async (path: string) => {
+          if (now() < deadline) return listDir(path);
+          cut = true;
+          return [];
+        },
+      }),
+    },
+    cut: () => cut,
+  };
+};
+
+/** The note a search cut by `searchBoundedReader` carries. */
+export const searchCutNote = (found: string): string =>
+  `The search stopped after ${SEARCH_SECONDS} seconds, with folders left unread, and lists the ${found} found by then; one whose files sit in an unread folder may show as incomplete. Name a narrower folder to search all of it.`;
 
 /** A directory's entries, or an error saying this reader cannot list one. */
 export const listDir = (files: FileReader, path: string): Promise<DirEntry[]> => {

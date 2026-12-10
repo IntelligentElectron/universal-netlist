@@ -13,6 +13,7 @@
 
 import path from "node:path";
 import { readText, type FileReader } from "../../context.js";
+import { errorMessage } from "../../../file-errors.js";
 import type { ParsedNetlist } from "../../../types.js";
 import { parseKicadNetlist } from "../netlist-parser.js";
 import {
@@ -84,7 +85,7 @@ const readSources = async (
       }
       if (!found) {
         throw new Error(
-          `Sheet "${sheetFile}" used by ${sources[i].name} cannot be read: ${(failure as Error).message}`
+          `Sheet "${sheetFile}", used by ${sources[i].name}, cannot be read. ${errorMessage(failure, candidates[0])}`
         );
       }
       sources.push({ name: sheetFile, ...found });

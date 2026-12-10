@@ -15,7 +15,8 @@
 
 import { describe, expect, it } from "vitest";
 import * as descriptions from "./descriptions.js";
-import { TOOLS } from "./tools/index.js";
+import { readFileSync } from "node:fs";
+import { PAGE_CHARS, TOOLS } from "./tools/index.js";
 
 const LIMIT = 2048;
 
@@ -32,4 +33,14 @@ describe("description lengths", () => {
       expect(tool.description.length).toBeLessThanOrEqual(LIMIT);
     });
   }
+});
+
+describe("limits the descriptions state", () => {
+  it("states query_page's character budget as the code applies it", () => {
+    const budget = PAGE_CHARS.toLocaleString("en-US");
+    expect(descriptions.GET_PAGE_DESCRIPTION).toContain(`past ${budget} characters`);
+    expect(readFileSync(new URL("../docs/tools/query_page.md", import.meta.url), "utf8")).toContain(
+      `past ${budget} characters`
+    );
+  });
 });

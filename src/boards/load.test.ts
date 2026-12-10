@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { nodeFileReader } from "../parsers/context.js";
 import { brdRulesNote, loadBoard } from "./load.js";
+import { readAttachments, readBrdInfo } from "./allegro/brd.js";
 
 const FIXTURES = path.resolve(import.meta.dirname, "../../test/fixtures/cadence");
 const SMALL = path.join(
@@ -114,9 +115,26 @@ describe("loadBoard", () => {
     const cut = await loadBoard(file, nodeFileReader);
     const whole = await loadBoard(SMALL, nodeFileReader);
     if (typeof cut === "string" || typeof whole === "string") throw new Error("not loaded");
-    expect(cut.note).toMatch(/^'cut\.brd' is cut short: it ends \d+ bytes before the attachments/);
+    expect(cut.note).toMatch(
+      /^'cut\.brd' is cut short: it is 1000 bytes shorter than its header says, and ends inside the attachments after its board records\./
+    );
     expect(whole.note).toBeUndefined();
     expect(Object.keys(cut.board.components)).toEqual(Object.keys(whole.board.components));
+
+    // the count is what is missing however far into the attachments the cut lands, and a cut
+    // on the boundary between two attachments, which leaves the chain closed, is seen too
+    const info = readBrdInfo(source);
+    if (typeof info === "string") throw new Error(info);
+    const before = readAttachments(source, info.streamEnd, info.layout).at(-2)!;
+    const boundary = before.payload + ((before.bytes + 3) & ~3);
+    for (const length of [source.length - 2500, boundary]) {
+      writeFileSync(file, source.subarray(0, length));
+      const short = await loadBoard(file, nodeFileReader);
+      if (typeof short === "string") throw new Error(short);
+      expect(short.note, String(length)).toContain(
+        `is ${source.length - length} bytes shorter than its header says`
+      );
+    }
   });
 
   it("answers a cached board while a concurrent call parses another", async () => {

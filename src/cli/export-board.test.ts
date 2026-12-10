@@ -111,7 +111,7 @@ describe("export_board", () => {
   it("refuses, as usage errors writing nothing, a missing board, a bad output path, a second path and an unknown flag", async () => {
     const out = path.join(dir, "x.board.json");
     const cases: Array<[string[], string]> = [
-      [[], "--board: required"],
+      [[], "--board is required."],
       [[DEMO, "--output", path.join(dir, "x.json")], "must end in .board.json"],
       [[DEMO, out], `Unexpected argument '${out}'`],
       [[DEMO, "--output", out, "--bogus-flag"], "Unknown flag '--bogus-flag'"],

@@ -10,7 +10,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { VERSION } from "./version.js";
 import { withTelemetry, instrumentMcpToolCalls, initOtel } from "./telemetry/index.js";
 import { SERVER_INSTRUCTIONS } from "./descriptions.js";
-import { TOOLS, runTool } from "./tools/index.js";
+import { TOOLS, argumentRefusal, runTool } from "./tools/index.js";
 import { serviceContextFromEnvironment, type ServiceContext } from "./service/context.js";
 
 // =============================================================================
@@ -84,7 +84,7 @@ export const createServer = (
     );
   }
   assertToolCallsInstrumented();
-  refuseNonObjectArguments(server);
+  refuseBadArguments(server);
 
   return server;
 };
@@ -95,13 +95,14 @@ type RequestHandler = (
 ) => Promise<unknown>;
 
 /**
- * A tools/call whose `arguments` is no object (null, a list, a text, a number)
- * fails the SDK's request schema before any tool runs, and the SDK answers with
- * an internal error carrying its raw issue list. Such a call is answered here
- * instead, as any other bad argument is: an error result naming the arguments
- * the tool takes, recorded by telemetry like a call the SDK refuses.
+ * A tools/call whose arguments the tool's schema refuses is answered here,
+ * before the SDK sees it, with `argumentRefusal`: one sentence per problem and
+ * the arguments the tool takes. The SDK's own answer appends zod's field path
+ * to each message, and an `arguments` that is no object (null, a list, a text,
+ * a number) fails its request schema with the raw issue list. The call is
+ * recorded by telemetry like any call the SDK refuses.
  */
-const refuseNonObjectArguments = (server: McpServer): void => {
+const refuseBadArguments = (server: McpServer): void => {
   // shortcut: the SDK offers no hook ahead of its request schema, so its private
   // handler map is wrapped; recheck on an SDK upgrade (server.test.ts covers it).
   const handlers = (server.server as unknown as { _requestHandlers: Map<string, RequestHandler> })
@@ -109,14 +110,19 @@ const refuseNonObjectArguments = (server: McpServer): void => {
   const registered = handlers.get("tools/call");
   if (!registered) return;
   handlers.set("tools/call", async (request, extra) => {
-    const args = request.params?.arguments;
-    if (args === undefined || (typeof args === "object" && args !== null && !Array.isArray(args)))
-      return registered(request, extra);
     const name = String(request.params?.name ?? "");
-    const parsed = TOOLS.find((tool) => tool.name === name)?.inputSchema.safeParse(args);
-    const message = parsed?.error?.issues[0]?.message ?? `Tool ${name} not found`;
+    const tool = TOOLS.find((t) => t.name === name);
+    // absent arguments are no arguments, as the SDK reads them; null is refused
+    const args = request.params?.arguments;
+    const parsed = tool?.inputSchema.safeParse(args === undefined ? {} : args);
+    if (!tool || !parsed || parsed.success) return registered(request, extra);
     const result = {
-      content: [{ type: "text" as const, text: `MCP error -32602: ${message}` }],
+      content: [
+        {
+          type: "text" as const,
+          text: `MCP error -32602: ${argumentRefusal(tool.inputSchema, parsed.error)}`,
+        },
+      ],
       isError: true,
     };
     return withTelemetry(name, async () => result, {

@@ -60,6 +60,13 @@ const SYSTEM_ERROR = /\b(E[A-Z]+): /g;
 const MESSAGE_SHAPES: ReadonlyArray<readonly [ToolErrorType, RegExp]> = [
   ["invalid_argument", /^[^\n]*\.netlist\.json: /i],
   ["not_found", /^(?:MCP error -?\d+: )?Tool .+ not found$/i],
+  // JSON-RPC's invalid-params code: the server refused the tool's arguments
+  ["invalid_argument", /^MCP error -32602: /],
+  // a path argument refused before anything is read (pathArgumentError)
+  [
+    "invalid_argument",
+    /' is a URL, and "\w+" takes a path\.|' ends with a slash, which names a folder, but it is a file\./,
+  ],
   ["invalid_argument", /^Unknown rule id\(s\): /i],
   ["not_found", /^No netlist for /],
   ["invalid_argument", /^No schematic documents found for project /],

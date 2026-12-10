@@ -56,8 +56,9 @@ or the Altium reader states about copper, pads and drawings; `docs/cadence-brd-f
 Tool names follow one rule: `list_` everything of a kind, `search_` names by pattern,
 `query_` the detail of what you name, `get_` a whole-file view. Schematic tools take their
 path in `schematic`, board tools in `board`. A call with an argument the tool does not
-take, a missing one or one of the wrong type is refused with the arguments it does take
-(`toolArguments` in `src/tools/index.ts`), and an unknown first word on the command line,
+take, a missing one, one of the wrong type or one out of range is refused in one sentence
+(`toolArguments` in `src/tools/index.ts`) followed by the arguments it does take
+(`argumentRefusal`), and an unknown first word on the command line,
 a dash-word included, with the list of tools. A file-system failure is reported as one
 sentence naming the path (`src/file-errors.ts`), never as Node's system text.
 

@@ -148,6 +148,14 @@ export const queryLayer = async (
   });
   // A layer the board has answers with its counts, nothing on it included; only a pattern
   // that names no layer, or a part or an area with nothing on the layers, is refused.
+  // a board that defines no layer answers that, whatever the pattern
+  if (!document.layers.length)
+    return {
+      layers: [],
+      itemCount: 0,
+      ...(opts.detail === "full" ? { items: [] } : {}),
+      notes: ["The board defines no layer."],
+    };
   const named = document.layers.filter((layer) => v.regex.test(layer.name));
   if (!named.length)
     return {
