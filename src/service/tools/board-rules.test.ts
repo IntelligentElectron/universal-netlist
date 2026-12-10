@@ -66,6 +66,12 @@ describe("get_board_rules file checks", () => {
     });
   });
 
+  it("names a folder that holds no ODB++ job as the other board tools do", async () => {
+    expect(await queryConstraints(tmpDir)).toEqual({
+      error: `'${tmpDir}' is a folder that holds no ODB++ job: a job's folder is the one that holds 'matrix/matrix'. Pass that folder, or a board file.`,
+    });
+  });
+
   it("refuses exported rules files and asks for the board", async () => {
     for (const name of ["rules.tcfx", "rules.dcf"]) {
       const file = path.join(tmpDir, name);
