@@ -125,7 +125,11 @@ export const findPage = (pages: PageView[], page: string): PageView | ErrorResul
   const byLabel = pages.filter((p) => norm(p.page) === wanted);
   if (byLabel.length === 1) return byLabel[0];
   const byName = pages.filter(
-    (p) => norm(p.name) === wanted || norm(`${p.schematic}/${p.name.trim()}`) === wanted
+    (p) =>
+      norm(p.name) === wanted ||
+      norm(`${p.schematic}/${p.name.trim()}`) === wanted ||
+      // A label uniqueLabels told apart still names its pages without its place.
+      norm(p.page.replace(/ \(page \d+\)$/, "")) === wanted
   );
   if (byName.length === 1) return byName[0];
   if (byName.length > 1) {
