@@ -39,9 +39,15 @@ export const uniqueLabels = (pages: PageView[]): PageView[] => {
   const named = pages.map((p) => (norm(p.page) ? p.page : p.schematic));
   const count = new Map<string, number>();
   for (const label of named) count.set(norm(label), (count.get(norm(label)) ?? 0) + 1);
+  const taken = new Set(named.filter((l) => count.get(norm(l)) === 1).map(norm));
   return pages.map((p, i) => {
-    const label =
-      count.get(norm(named[i]!))! > 1 ? `${named[i]!.trim()} (page ${i + 1})` : named[i]!;
+    let label = named[i]!;
+    if (count.get(norm(label))! > 1) {
+      // A page already named like the result keeps its name; this one takes another mark.
+      label = `${named[i]!.trim()} (page ${i + 1})`;
+      while (taken.has(norm(label))) label += "*";
+      taken.add(norm(label));
+    }
     return label === p.page ? p : { ...p, page: label };
   });
 };

@@ -183,7 +183,8 @@ function shapesSvg(owner: Node, place: (p: Point) => Point, colour = BODY, texts
 }
 
 /**
- * A pin's line from its outer `tip` to its inner `root`, with the graphic its
+ * A pin's line from its outer `tip` to its inner `root`, `out` being a point
+ * outward of the root, which orients a pin of length 0, with the graphic its
  * `shape` names, as KiCad draws it: `outer` sizes the bubble and the low
  * markers outside the body, `inner` the clock wedge.
  */
@@ -191,10 +192,11 @@ function pinSvg(
   shape: string,
   tip: Point,
   root: Point,
+  out: Point,
   { outer: r, inner: c }: { outer: number; inner: number }
 ): string[] {
   // d runs from the root out to the tip; p across the pin; u up a horizontal pin, left of a vertical one.
-  const d = { x: Math.sign(tip.x - root.x), y: Math.sign(tip.y - root.y) };
+  const d = { x: Math.sign(out.x - root.x), y: Math.sign(out.y - root.y) };
   const p = { x: d.y, y: d.x };
   const u = d.y === 0 ? { x: 0, y: -1 } : { x: -1, y: 0 };
   const at = (...steps: [Point, number][]): Point =>
@@ -293,7 +295,7 @@ function symbolSvg(node: Node, lib: Node, uuidPath: string, pinSymbolSize: numbe
       const nameNode = childByTag(pin, "name") ?? [];
       const numberNode = childByTag(pin, "number") ?? [];
       out.push(
-        ...pinSvg(str(pin[2]), tip, end, {
+        ...pinSvg(str(pin[2]), tip, end, place({ x: p.x - dir.x, y: p.y - dir.y }), {
           outer: pinSymbolSize || style(numberNode).size / 2,
           inner: pinSymbolSize || (style(nameNode).size || style(numberNode).size) / 2,
         })
