@@ -32,7 +32,9 @@ const validateBoard = async (files: FileReader, filePath: string): Promise<Error
   const bytes = await readBoardBytes(files, filePath);
   if (typeof bytes === "string") {
     // a folder that is no job: the loader says which folder a job's is
-    const loaded = bytes.endsWith("is not a file") ? await loadBoard(filePath, files) : bytes;
+    const loaded = bytes.endsWith("is a folder, not a file.")
+      ? await loadBoard(filePath, files)
+      : bytes;
     return { error: typeof loaded === "string" ? loaded : bytes };
   }
   if (!isBoardFile(filePath)) {
