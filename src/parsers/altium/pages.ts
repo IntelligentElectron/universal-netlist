@@ -24,6 +24,8 @@ import {
 } from "./coordinates.js";
 import { extractNets } from "./net-extractor.js";
 import { renderAltiumSheet } from "./page-render.js";
+import { parameterResolver } from "./parameters.js";
+import { parseProjectParameters } from "./project-options.js";
 import { loadAltiumProject, parseAltiumProject } from "./project.js";
 import { field, fieldText, toNumber } from "./records.js";
 import { RECORD_TYPES, type AltiumRecord } from "./types.js";
@@ -105,6 +107,7 @@ export const parseAltiumPages = async (
 ): Promise<DesignPages> => {
   const project = await loadAltiumProject(projectPath, options);
   const netlist = await parseAltiumProject(projectPath, options, project);
+  const projectParameters = parseProjectParameters(project.projectText);
   const names = new Set(Object.keys(netlist.nets));
   const pinNet = (refdes: string, number: string): string | undefined => {
     const entry = Object.hasOwn(netlist.components, refdes)
@@ -234,13 +237,16 @@ export const parseAltiumPages = async (
         };
       });
 
-      // A label written `=<parameter>` shows that parameter's value.
-      const shown = (text: string): string => {
-        const name = /^=(.+)$/.exec(text.trim())?.[1]?.toLowerCase();
-        const value =
-          name && Object.entries(parameters).find(([k]) => k.toLowerCase() === name)?.[1];
-        return value ?? text;
-      };
+      // A label written `=<parameter>` shows that parameter's value, as the drawing shows it.
+      const shown = parameterResolver({
+        sheet: parameters,
+        project: projectParameters,
+        documentName: base,
+      });
+      // A field written `=<parameter>` reads as its value where the files give one.
+      const fields = Object.fromEntries(
+        Object.entries(parameters).map(([k, v]) => [k, (v.startsWith("=") && shown(v)) || v])
+      );
       const notes = [
         ...top("4").map((r) => ({
           text: shown(fieldText(r, "Text") ?? ""),
@@ -259,12 +265,12 @@ export const parseAltiumPages = async (
       pages.push({
         page: instance ? `${base} (${instance.room})` : base,
         schematic: base,
-        name: parameters.Title ?? base,
+        name: fields.Title || base,
         size: { name: size.name, width_mil: size.width * 10, height_mil: size.height * 10 },
         title_block: {
-          fields: parameters,
-          page_number: Number(parameters.SheetNumber) || pages.length + 1,
-          page_count: Number(parameters.SheetTotal) || 0,
+          fields,
+          page_number: Number(fields.SheetNumber) || pages.length + 1,
+          page_count: Number(fields.SheetTotal) || 0,
         },
         parts,
         blocks: top(RECORD_TYPES.SHEET_SYMBOL).map((symbol) => ({
@@ -298,7 +304,12 @@ export const parseAltiumPages = async (
       });
       if (draw) {
         try {
-          svgs.push(renderAltiumSheet(schematic.records, size, refdes, parameters));
+          svgs.push(
+            renderAltiumSheet(schematic.records, size, refdes, parameters, {
+              project: projectParameters,
+              documentName: base,
+            })
+          );
         } catch {
           // Drawing is best-effort: a failure costs that drawing, never the page view.
           svgs.push("");

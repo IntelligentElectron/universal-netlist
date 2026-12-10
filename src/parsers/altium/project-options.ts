@@ -69,6 +69,25 @@ export const parseProjectOptions = (content: string): AltiumProjectOptions => {
   };
 };
 
+/**
+ * The project's parameters: each `[Parameter<n>]` section's `Name` and `Value`, which a text
+ * on any sheet shows as `=<Name>`.
+ */
+export const parseProjectParameters = (content: string): Record<string, string> => {
+  const parameters: Record<string, string> = {};
+  let inParameter = false;
+  let name: string | undefined;
+  for (const line of splitLines(content)) {
+    if (line.startsWith("[")) {
+      inParameter = /^\[Parameter\d+\]/i.test(line);
+      name = undefined;
+    } else if (inParameter && line.startsWith("Name=")) name = line.slice("Name=".length);
+    else if (inParameter && line.startsWith("Value=") && name !== undefined)
+      parameters[name] = line.slice("Value=".length);
+  }
+  return parameters;
+};
+
 /** What a project draws, which Automatic reads. */
 export interface DesignShape {
   hasSheetEntries: boolean;
