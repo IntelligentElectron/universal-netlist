@@ -160,13 +160,15 @@ export const loadBoard = async (
           )
         )
       : Promise.resolve([]);
+  // taken before any await: a concurrent call clears the cache while it parses another board
+  const cached = cachedDocument;
   const sameSiblings = (siblings: (Uint8Array | undefined)[]) =>
-    cachedDocument!.siblings.every((kept, i) =>
+    cached!.siblings.every((kept, i) =>
       kept && siblings[i] ? sameBytes(kept, siblings[i]) : kept === siblings[i]
     );
-  if (stamp !== undefined && cachedDocument?.path === filePath && cachedDocument.stamp === stamp) {
+  if (stamp !== undefined && cached?.path === filePath && cached.stamp === stamp) {
     const siblings = await siblingsOf();
-    if (sameSiblings(siblings)) return cachedDocument.result;
+    if (sameSiblings(siblings)) return cached.result;
   }
   const bytes = format ? await readBoardBytes(files, filePath) : undefined;
   if (bytes === undefined || typeof bytes === "string") {
@@ -183,12 +185,12 @@ export const loadBoard = async (
   const siblings = await siblingsOf();
   if (
     stamp === undefined &&
-    cachedDocument?.path === filePath &&
-    cachedDocument.bytes &&
-    sameBytes(cachedDocument.bytes, bytes) &&
+    cached?.path === filePath &&
+    cached.bytes &&
+    sameBytes(cached.bytes, bytes) &&
     sameSiblings(siblings)
   )
-    return cachedDocument.result;
+    return cached.result;
   // The board kept so far is let go before the next is parsed, so memory holds
   // one board's document, not two.
   cachedDocument = undefined;

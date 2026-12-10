@@ -119,6 +119,24 @@ describe("loadBoard", () => {
     expect(Object.keys(cut.board.components)).toEqual(Object.keys(whole.board.components));
   });
 
+  it("answers a cached board while a concurrent call parses another", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "board-"));
+    const kicad = path.join(dir, "a.kicad_pcb");
+    writeFileSync(kicad, `(kicad_pcb (version 20240108) (layers (0 "F.Cu" signal)) (net 1 "A"))`);
+    writeFileSync(path.join(dir, "a.kicad_pro"), "{}");
+    const first = await loadBoard(kicad, nodeFileReader);
+    // the cached board's sibling read waits while the other board is parsed
+    const slow = {
+      ...nodeFileReader,
+      readFile: async (p: string) => {
+        if (p.endsWith(".kicad_pro")) await new Promise((r) => setTimeout(r, 300));
+        return nodeFileReader.readFile(p);
+      },
+    };
+    const [again] = await Promise.all([loadBoard(kicad, slow), loadBoard(SMALL, nodeFileReader)]);
+    expect(again).toBe(first);
+  });
+
   it("names a missing file and a directory", async () => {
     expect(await loadBoard("/no/such/board.brd", nodeFileReader)).toMatch(/File not found/);
     const dir = path.join(mkdtempSync(path.join(tmpdir(), "board-")), "dir.brd");

@@ -105,9 +105,11 @@ export const nodeFileReader: FileReader = Object.freeze({
           : entry;
       })
     ),
+  // shortcut: a same-size rewrite in place within one modification-time tick keeps the
+  // stamp; compare a content hash instead if a tool that rewrites boards that fast appears.
   stamp: async (path: string) => {
     const info = await stat(path);
-    return `${info.size}:${info.mtimeMs}:${info.ino}`;
+    return `${info.size}:${info.mtimeMs}:${info.ctimeMs}:${info.ino}`;
   },
   readPrefix: async (path: string, length: number) => {
     await regularFile(path);
