@@ -125,17 +125,22 @@ export const queryXnetByPinName = async (
     return netlist;
   }
 
-  const parts = pinSpec.split(".");
-  if (parts.length !== 2) {
+  // A pin number may hold dots (Altium `2.1`, KiCad `DTB.1`), and so may a
+  // refdes: the split is at the first dot whose left side names a component.
+  const dots = [...pinSpec.matchAll(/\./g)].map((m) => m.index);
+  if (dots.length === 0 || dots[0] === 0 || dots.at(-1) === pinSpec.length - 1) {
     return {
       error: `Invalid pin name '${pinSpec}'. Expected 'REFDES.PIN'.`,
     };
   }
-
-  const [refdesInput, pinInput] = parts;
-  const matches = Object.entries(netlist.components).filter(
-    ([refdes]) => displayRefdes(refdes).toLowerCase() === refdesInput.trim().toLowerCase()
-  );
+  const componentsNamed = (refdesInput: string) =>
+    Object.entries(netlist.components).filter(
+      ([refdes]) => displayRefdes(refdes).toLowerCase() === refdesInput.trim().toLowerCase()
+    );
+  const dot = dots.find((at) => componentsNamed(pinSpec.slice(0, at)).length > 0) ?? dots[0];
+  const refdesInput = pinSpec.slice(0, dot);
+  const pinInput = pinSpec.slice(dot + 1);
+  const matches = componentsNamed(refdesInput);
   const refdesEntry = matches[0];
 
   if (matches.some(([key]) => isDuplicateKey(key))) {

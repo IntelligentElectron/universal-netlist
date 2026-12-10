@@ -1,7 +1,7 @@
 import type { ServiceContext } from "../context.js";
 import { getDesignName } from "../../paths.js";
 import { loadNetlist } from "../load-netlist.js";
-import { parseRegexPattern, tooManyMatchesError } from "../regex-helpers.js";
+import { matchesEveryItem, parseRegexPattern } from "../regex-helpers.js";
 import { indexNetNames } from "../net-names.js";
 import { netPropertiesOf } from "../net-properties.js";
 import { isErrorResult, type SearchNetsResult, type ErrorResult } from "../../types.js";
@@ -34,9 +34,14 @@ export const searchNets = async (
   // writes it, trimmed, so an anchored pattern finds "SIGNAL_A " as SIGNAL_A.
   const nets = allNets.filter((net) => regex.test(net) || regex.test(net.trim()));
 
-  if (nets.length > 0 && nets.length === allNets.length) {
-    return tooManyMatchesError(pattern, nets.length, "list_nets");
-  }
+  const everyNet = matchesEveryItem(
+    pattern,
+    nets.length,
+    allNets.length,
+    "nets",
+    "list_nets lists every net"
+  );
+  if (everyNet) return everyNet;
 
   const sorted = nets.sort((a, b) => a.localeCompare(b));
 

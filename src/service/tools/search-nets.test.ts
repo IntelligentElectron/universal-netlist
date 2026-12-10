@@ -103,7 +103,16 @@ describe("searchNets - broad pattern rejection", () => {
     const result = await searchNets(".*", "/mock/design.dsn");
     expect(isErrorResult(result)).toBe(true);
     expect((result as ErrorResult).error).toContain("list_nets");
-    expect((result as ErrorResult).error).toContain("all 3 items");
+    expect((result as ErrorResult).error).toContain("all 3 nets");
+  });
+
+  it("answers a pattern that matches the only net of a one-net design", async () => {
+    vi.spyOn(parsersModule, "parseDesign").mockResolvedValue({
+      nets: { NC: { R1: ["1"] } },
+      components: { R1: { pins: { "1": "NC" } } },
+    });
+    const result = await searchNets("^NC$", "/mock/design.dsn");
+    expect(result).toMatchObject({ results: { design: ["NC"] } });
   });
 
   it("rejects .+ pattern that matches all nets", async () => {

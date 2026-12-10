@@ -22,22 +22,23 @@ import {
 import { errorMessage, openError } from "../file-errors.js";
 
 /**
- * Normalize unconnected pins to "NC" (No Connect), in place. It runs on a
- * fresh parse before the parse is cached, so a cached parse is never changed.
+ * Put every unconnected pin on the net "NC", in place: the pin's own net and
+ * the net's membership, so every tool that names the net finds it in
+ * `list_nets`. Capture's netlist export lists unconnected pins under `NC`, and
+ * the Cadence reader does too; a KiCad or Altium pin connected to nothing comes
+ * with an empty net, and joins `NC` here. A design's own net named `NC` is the
+ * same net. It runs on a fresh parse before the parse is cached, so a cached
+ * parse is never changed.
  */
 const normalizeUnconnectedPins = (netlist: ParsedNetlist): ParsedNetlist => {
-  for (const component of Object.values(netlist.components)) {
-    for (const [pin, net] of Object.entries(component.pins)) {
-      if (typeof net === "string") {
-        if (net === "") {
-          component.pins[pin] = "NC";
-        }
-        continue;
-      }
-
-      if (net?.net === "") {
-        net.net = "NC";
-      }
+  for (const [refdes, component] of Object.entries(netlist.components)) {
+    for (const [pin, entry] of Object.entries(component.pins)) {
+      if (typeof entry === "string" ? entry !== "" : entry?.net !== "") continue;
+      if (typeof entry === "string") component.pins[pin] = "NC";
+      else entry.net = "NC";
+      const nc = (netlist.nets.NC ??= {});
+      const pins = Object.hasOwn(nc, refdes) ? (nc[refdes] as string[]) : (nc[refdes] = []);
+      if (!pins.includes(pin)) pins.push(pin);
     }
   }
   return netlist;

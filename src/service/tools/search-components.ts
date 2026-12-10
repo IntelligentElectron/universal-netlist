@@ -2,7 +2,8 @@ import type { ServiceContext } from "../context.js";
 import { getDesignName } from "../../paths.js";
 import { loadNetlist } from "../load-netlist.js";
 import { componentNotes, groupComponentsByMpn } from "../component-grouping.js";
-import { parseRegexPattern, tooManyMatchesError } from "../regex-helpers.js";
+import { matchesEveryItem, parseRegexPattern } from "../regex-helpers.js";
+import { getRefdesPrefix } from "../../circuit-traversal.js";
 import { componentError, displayRefdes } from "../../duplicate-refdes.js";
 import { isErrorResult, type SearchComponentsResult, type ErrorResult } from "../../types.js";
 
@@ -14,6 +15,18 @@ import { isErrorResult, type SearchComponentsResult, type ErrorResult } from "..
  * @param includeDns - Include DNS components
  * @param designVariant - Native design variant, or `<Default>` for the base build
  */
+/** Where every component is listed: list_components, by the prefixes the design has. */
+const byPrefix = (netlist: { components: Record<string, unknown> }): string => {
+  const prefixes = new Set(
+    Object.keys(netlist.components)
+      .map((refdes) => getRefdesPrefix(displayRefdes(refdes)))
+      .filter((prefix) => /^[A-Z]+$/.test(prefix))
+  );
+  return prefixes.size > 0
+    ? `list_components lists them by prefix: ${[...prefixes].sort().join(", ")}`
+    : "list_components lists them by prefix";
+};
+
 export const searchComponentsByRefdes = async (
   pattern: string,
   design: string,
@@ -34,9 +47,14 @@ export const searchComponentsByRefdes = async (
   const allEntries = Object.entries(netlist.components);
   const entries = allEntries.filter(([refdes]) => regex.test(displayRefdes(refdes)));
 
-  if (entries.length > 0 && entries.length === allEntries.length) {
-    return tooManyMatchesError(pattern, entries.length, "list_components");
-  }
+  const everyPart = matchesEveryItem(
+    pattern,
+    entries.length,
+    allEntries.length,
+    "components",
+    byPrefix(netlist)
+  );
+  if (everyPart) return everyPart;
 
   const grouped = groupComponentsByMpn(entries, includeDns, (key) => componentError(netlist, key));
 
@@ -102,9 +120,14 @@ export const searchComponentsByMpn = async (
     };
   }
 
-  if (entries.length > 0 && entries.length === componentsWithMpn.length) {
-    return tooManyMatchesError(pattern, entries.length, "list_components");
-  }
+  const everyPart = matchesEveryItem(
+    pattern,
+    entries.length,
+    componentsWithMpn.length,
+    "components",
+    byPrefix(netlist)
+  );
+  if (everyPart) return everyPart;
 
   const grouped = groupComponentsByMpn(entries, includeDns, (key) => componentError(netlist, key));
 
@@ -166,9 +189,14 @@ export const searchComponentsByDescription = async (
     };
   }
 
-  if (entries.length > 0 && entries.length === componentsWithDescription.length) {
-    return tooManyMatchesError(pattern, entries.length, "list_components");
-  }
+  const everyPart = matchesEveryItem(
+    pattern,
+    entries.length,
+    componentsWithDescription.length,
+    "components",
+    byPrefix(netlist)
+  );
+  if (everyPart) return everyPart;
 
   const grouped = groupComponentsByMpn(entries, includeDns, (key) => componentError(netlist, key));
 
