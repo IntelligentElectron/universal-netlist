@@ -14,6 +14,7 @@ import {
   scaledPoint,
   type Point,
 } from "./coordinates.js";
+import { imageDataUri } from "./images.js";
 import { field, fieldText, toNumber } from "./records.js";
 import { RECORD_TYPES, type AltiumRecord } from "./types.js";
 
@@ -37,6 +38,12 @@ const GRAPHIC = new Set([
   "14",
   "28",
 ]);
+/** A harness connector's type label. */
+const HARNESS_TYPE = "217";
+/** A blanket: an outline whose directives apply to everything inside it. */
+const BLANKET = "225";
+/** An IEEE symbol, a mark a part draws inside its body. */
+const IEEE_SYMBOL = "3";
 /** Shapes that can be filled. */
 const FILLED = new Set(["7", "8", "9", "10", "14"]);
 
@@ -46,9 +53,68 @@ const fontId = (r: AltiumRecord): number => toNumber(field(r, "FontId") ?? r.Fon
 /** Stroke widths in units for `LineWidth` 0 to 3: smallest, small, medium, large. */
 const LINE_WIDTHS = [0.4, 1, 3, 5];
 
+/** Line pitch of a text frame, in its font size: measured on Altium's prints. */
+const FRAME_LINE_PITCH = 1.25;
+
+/** Advance widths of the drawing's face, Liberation Sans, for U+0020 to U+007E, per 1000 em. */
+const ADVANCES = [
+  278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556,
+  556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667,
+  611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667,
+  667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500,
+  222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
+];
+
+/** How wide `text` draws at font size `em`; a character past ASCII counts as a digit. */
+export const textWidth = (text: string, em: number): number => {
+  let width = 0;
+  for (const c of text) width += ADVANCES[c.charCodeAt(0) - 32] ?? 556;
+  return (width * em) / 1000;
+};
+
+/** `text` cut at its end to draw no wider than `width`. */
+const fitWidth = (text: string, width: number, em: number): string => {
+  let cut = text;
+  while (cut && textWidth(cut, em) > width) cut = cut.slice(0, -1);
+  return cut;
+};
+
+/**
+ * A text frame's lines: its `~1` breaks, and each paragraph wrapped at spaces to `width`.
+ * The spaces where a line breaks are dropped; a word wider than `width` keeps a line alone.
+ */
+export const wrapLines = (text: string, width: number, em: number): string[] =>
+  text.split("~1").flatMap((paragraph) => {
+    const lines: string[] = [];
+    let line = "";
+    for (const [, spaces, word] of paragraph.matchAll(/( *)([^ ]*)/g)) {
+      if (!spaces && !word) continue;
+      const longer = line + spaces + word;
+      if (line && word && textWidth(longer, em) > width) {
+        lines.push(line);
+        line = word;
+      } else line = longer;
+    }
+    lines.push(line);
+    return lines;
+  });
+
 const n = (v: number): string => String(Math.round(v * 100) / 100);
-const esc = (s: string): string =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/** Characters XML 1.0 cannot hold: control characters, U+FFFE, U+FFFF, unpaired surrogates. */
+const NOT_XML = new RegExp(
+  "[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\uFFFE\\uFFFF]" +
+    "|[\\uD800-\\uDBFF](?![\\uDC00-\\uDFFF])|(?<![\\uD800-\\uDBFF])[\\uDC00-\\uDFFF]",
+  "g"
+);
+
+/** Text as SVG content: escaped, without the characters XML cannot hold (a stray backspace). */
+export const esc = (s: string): string =>
+  s
+    .replace(NOT_XML, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 /** A colour field (`0xBBGGRR` as a decimal integer) as CSS, or `fallback` when unwritten. */
 const colour = (record: AltiumRecord, key: string, fallback: string): string => {
@@ -79,14 +145,15 @@ const readFonts = (sheet: AltiumRecord | undefined): Font[] => {
 
 /**
  * Draw a sheet. `height` is the sheet height in units (for the y flip), `width` its
- * width; `refdes` turns a designator into this instance's, `parameters` resolves
- * `=<parameter>` text.
+ * width; `refdes` turns a designator into this instance's, `parameters` (the sheet's),
+ * `context.project` (the project's) and `context.documentName` resolve `=<parameter>` text.
  */
 export function renderAltiumSheet(
   records: readonly AltiumRecord[],
   size: { width: number; height: number },
   refdes: (designator: string) => string,
-  parameters: Readonly<Record<string, string>>
+  parameters: Readonly<Record<string, string>>,
+  context: { project?: Readonly<Record<string, string>>; documentName?: string } = {}
 ): string {
   const sheet = records.find((r) => r.RECORD === RECORD_TYPES.SHEET);
   const fonts = readFonts(sheet);
@@ -101,16 +168,45 @@ export function renderAltiumSheet(
 
   /** `=<name>` resolved against the owning component's parameters, then the sheet's. */
   const shown = (text: string, owner?: AltiumRecord): string => {
-    const name = /^=(.+)$/.exec(text.trim())?.[1]?.toLowerCase();
-    if (!name) return text;
+    const expression = /^=(.+)$/.exec(text.trim())?.[1];
+    if (!expression) return text;
+    const name = expression.trim().toLowerCase();
     const own = (owner?.children ?? []).find(
       (c) => c.RECORD === RECORD_TYPES.PARAMETER && fieldText(c, "Name")?.toLowerCase() === name
     );
-    const value = own
-      ? fieldText(own, "Text")
-      : Object.entries(parameters).find(([k]) => k.toLowerCase() === name)?.[1];
-    // An unresolved reference (a project parameter or a special string) is not drawn.
-    return value === undefined || /^=/.test(value) ? "" : value;
+    // An unresolved reference (a print-time special string, say) is not drawn.
+    return own ? (fieldText(own, "Text") ?? "") : (evaluate(expression, 0) ?? "");
+  };
+
+  /** A parameter's value: the sheet's, then the project's, then the document's own name. */
+  const lookup = (name: string, depth: number): string | undefined => {
+    const key = name.trim().toLowerCase();
+    const find = (from: Readonly<Record<string, string>>) =>
+      Object.entries(from).find(([k]) => k.toLowerCase() === key)?.[1];
+    const sheetValue = find(parameters);
+    // A sheet parameter written `=<its own name>` stands for the project's parameter.
+    const own = sheetValue !== undefined && sheetValue.trim().toLowerCase() === `=${key}`;
+    const value = sheetValue !== undefined && !own ? sheetValue : find(context.project ?? {});
+    if (value !== undefined)
+      return value.startsWith("=") ? evaluate(value.slice(1), depth + 1) : value;
+    return key === "documentname" ? context.documentName : undefined;
+  };
+
+  /** `a + 'text' + b`: parameter names and quoted text joined, or undefined if one is unknown. */
+  const evaluate = (expression: string, depth: number): string | undefined => {
+    if (depth > 8) return undefined;
+    const terms =
+      expression
+        .match(/'[^']*'|[^+']+/g)
+        ?.map((t) => t.trim())
+        .filter(Boolean) ?? [];
+    let value = "";
+    for (const term of terms) {
+      const part = term.startsWith("'") ? term.slice(1, -1) : lookup(term, depth);
+      if (part === undefined) return undefined;
+      value += part;
+    }
+    return value;
   };
 
   /** A text at `at`, anchored by `Justification` (a 3 x 3 grid), turned by `Orientation`. */
@@ -261,9 +357,24 @@ export function renderAltiumSheet(
         const dx = [1, 0, -1, 0][turn]!;
         const dy = [0, -1, 0, 1][turn]!; // on screen, y down
         const [x2, y2] = [x1 + dx * length, y1 + dy * length];
+        const pinColour = colour(r, "Color", "#000000");
+        // Decorations, measured on Altium's prints: a dot of radius 3 against the body, a
+        // clock wedge 4 deep and 4 wide inside it, a cross 4 wide centred 3.5 out.
+        const at = (out_: number, across = 0) =>
+          `${n(x1 + dx * out_ - dy * across)} ${n(y1 + dy * out_ + dx * across)}`;
+        const thin = `fill="none" stroke="${pinColour}" stroke-width="0.5"`;
+        const dot = field(r, "Symbol_OuterEdge") === "1" && length > 6;
+        const start = dot ? 6 : 0;
         out.push(
-          `<line x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}" stroke="${colour(r, "Color", "#000000")}" stroke-width="1"/>`
+          `<line x1="${n(x1 + dx * start)}" y1="${n(y1 + dy * start)}" x2="${n(x2)}" y2="${n(y2)}" stroke="${pinColour}" stroke-width="1"/>`
         );
+        if (dot) out.push(`<circle cx="${n(x1 + dx * 3)}" cy="${n(y1 + dy * 3)}" r="3" ${thin}/>`);
+        if (field(r, "Symbol_InnerEdge") === "3")
+          out.push(`<path d="M${at(0, 2)}L${at(-4)}L${at(0, -2)}" ${thin}/>`);
+        if (field(r, "Symbol_Outer") === "6")
+          out.push(
+            `<path d="M${at(1.5, 2)}L${at(5.5, -2)}M${at(1.5, -2)}L${at(5.5, 2)}" ${thin}/>`
+          );
         const fontEm = 10 * TEXT_UNITS_PER_POINT;
         const vertical = dx === 0;
         const rotate = (x: number, y: number) =>
@@ -413,27 +524,191 @@ export function renderAltiumSheet(
       case RECORD_TYPES.SHEET_FILE_NAME:
         if (field(r, "IsHidden") !== "T") text(r, fieldText(r, "Text") ?? "", scaledPoint(r));
         break;
+      case IEEE_SYMBOL: {
+        // Only the symbol a print shows is drawn: 27, an open triangle from `Location`
+        // pointing right, 4 wide and about 3.8 tall per unit of `ScaleFactor`.
+        if (toNumber(field(r, "Symbol")) !== 27) break;
+        const [x, y] = p(scaledPoint(r));
+        const s = len(scaledField(r, "ScaleFactor")) || 1;
+        const mirror = field(r, "Mirror") === "T" ? " scale(-1 1)" : "";
+        const turn = (toNumber(field(r, "Orientation")) & 3) * -90;
+        out.push(
+          `<path d="M0 ${n(-1.9 * s)}L${n(4 * s)} 0L0 ${n(1.9 * s)}Z" transform="translate(${n(x)} ${n(y)}) rotate(${turn})${mirror}" fill="none" stroke="${colour(r, "Color", "#ff0000")}" stroke-width="${LINE_WIDTHS[toNumber(field(r, "LineWidth"))] ?? 1}"/>`
+        );
+        break;
+      }
+      case RECORD_TYPES.PARAMETER_SET: {
+        // A directive, measured on Altium's prints: drawn pointing right, then turned.
+        const [x, y] = p(scaledPoint(r));
+        const c = colour(r, "Color", "#ff0000");
+        const turn = toNumber(field(r, "Orientation")) & 3;
+        const place = `transform="translate(${n(x)} ${n(y)}) rotate(${-90 * turn})"`;
+        const pair = (r.children ?? []).some(
+          (child) =>
+            child.RECORD === RECORD_TYPES.PARAMETER &&
+            fieldText(child, "Name")?.toLowerCase() === "differentialpair" &&
+            fieldText(child, "Text")?.toLowerCase() === "true"
+        );
+        if (pair) {
+          // A differential pair: a leader to two stepped lines.
+          out.push(
+            `<path d="M0 0L5 -4.9M5 -7.2L9 -7.2L10.6 -9.5L16.4 -9.5L18 -7.2L22 -7.2M5 -4.9L9 -4.9L10.6 -2.6L16.4 -2.6L18 -4.9L22 -4.9" ${place} fill="none" stroke="${c}" stroke-width="0.8"/>`
+          );
+          break;
+        }
+        // Any other: a stem, a circle with an i, and the directive's name beyond it.
+        out.push(
+          `<path d="M0 0L6 0M18 0a6 6 0 1 0 -12 0a6 6 0 1 0 12 0" ${place} fill="none" stroke="${c}" stroke-width="0.8"/>`
+        );
+        const em = 10 * TEXT_UNITS_PER_POINT;
+        const [dx, dy] = [
+          [1, 0],
+          [0, -1],
+          [-1, 0],
+          [0, 1],
+        ][turn]!;
+        out.push(
+          `<text font-size="${n(em)}" fill="${c}" text-anchor="middle"><tspan x="${n(x + dx * 12)}" y="${n(y + dy * 12 + em * 0.35)}">i</tspan></text>`
+        );
+        const label = fieldText(r, "Name") ?? "";
+        const anchor = dx > 0 ? "start" : dx < 0 ? "end" : "middle";
+        const [lx, ly] = [x + dx * 22, y + dy * 22 + (dy > 0 ? em * 0.75 : dy < 0 ? 0 : em * 0.35)];
+        out.push(
+          `<text font-size="${n(em)}" fill="${c}" text-anchor="${anchor}"><tspan x="${n(lx)}" y="${n(ly)}">${esc(label)}</tspan></text>`
+        );
+        break;
+      }
+      case BLANKET: {
+        // A dashed outline, with the small triangle Altium marks its top-left corner with.
+        const pts = polylinePoints(r).map(p);
+        if (pts.length < 2) break;
+        const c = colour(r, "Color", "#ff0000");
+        const dash = toNumber(field(r, "LineStyle")) === 1 ? ` stroke-dasharray="2 1"` : "";
+        out.push(
+          `<path d="M${pts.map(([px, py]) => `${n(px)} ${n(py)}`).join("L")}Z" fill="none" stroke="${c}" stroke-width="0.5"${dash}/>`
+        );
+        const left = Math.min(...pts.map(([px]) => px));
+        const top = Math.min(...pts.map(([, py]) => py));
+        out.push(
+          `<path d="M${n(left + 1.1)} ${n(top + 9.3)}L${n(left + 5.2)} ${n(top + 2.3)}L${n(left + 9.2)} ${n(top + 9.3)}Z" fill="none" stroke="${c}" stroke-width="0.3"/>`
+        );
+        break;
+      }
+      case RECORD_TYPES.HARNESS_CONNECTOR: {
+        // A box with a brace on the edge its bundle leaves from, the brace's point at the bundle.
+        const [x0, y0] = p(scaledPoint(r));
+        const [w, h] = [len(scaledField(r, "XSize")), len(scaledField(r, "YSize"))];
+        const side = String(field(r, "HarnessConnectorSide") ?? "0");
+        const along = len(scaledField(r, "PrimaryConnectionPosition"));
+        const vertical = side === "0" || side === "1";
+        const [span, depth] = vertical ? [h, w] : [w, h];
+        const k = Math.max(0, Math.min(10, along / 2, (span - along) / 2));
+        // u runs out of the box through the brace's edge, v along that edge from its top or left.
+        const at = (u: number, v: number): string => {
+          const [x, y] =
+            side === "1"
+              ? [x0 + w + u, y0 + v]
+              : side === "2"
+                ? [x0 + v, y0 - u]
+                : side === "3"
+                  ? [x0 + v, y0 + h + u]
+                  : [x0 - u, y0 + v];
+          return `${n(x)} ${n(y)}`;
+        };
+        const brace =
+          `${at(-2 * k, 0)}Q${at(-k, 0)} ${at(-k, k)}L${at(-k, along - k)}Q${at(-k, along)} ${at(0, along)}` +
+          `Q${at(-k, along)} ${at(-k, along + k)}L${at(-k, span - k)}Q${at(-k, span)} ${at(-2 * k, span)}`;
+        out.push(
+          `<path d="M${at(-depth, 0)}L${brace}L${at(-depth, span)}Z" fill="${colour(r, "AreaColor", "#edf3fb")}" stroke="none"/>`,
+          `<path d="M${brace}" fill="none" stroke="${colour(r, "Color", "#8f9fc9")}" stroke-width="${LINE_WIDTHS[toNumber(field(r, "LineWidth"))] ?? 1}"/>`
+        );
+        break;
+      }
+      case RECORD_TYPES.HARNESS_ENTRY: {
+        const connector = harnessConnectors.get(r);
+        if (!connector) break;
+        const leaves = String(field(connector, "HarnessConnectorSide") ?? "0");
+        const side = String(field(r, "Side") ?? { "0": "1", "1": "0", "2": "3", "3": "2" }[leaves]);
+        const [x, y] = p(scaledPoint(r));
+        out.push(
+          `<circle cx="${n(x)}" cy="${n(y)}" r="1" fill="${colour(r, "Color", "#003a70")}"/>`
+        );
+        const font = fonts[toNumber(field(r, "TextFontID"))] ?? fonts[1]!;
+        const em = font.size * TEXT_UNITS_PER_POINT;
+        // The name sits inside the box, 5 units in from the entry's edge.
+        const [tx, ty, anchor] =
+          side === "1"
+            ? [x - 5, y, "end"]
+            : side === "2"
+              ? [x, y + 5, "end"]
+              : side === "3"
+                ? [x, y - 5, "start"]
+                : [x + 5, y, "start"];
+        const rotate =
+          side === "2" || side === "3" ? ` transform="rotate(-90 ${n(tx)} ${n(ty)})"` : "";
+        out.push(
+          `<text font-size="${n(em)}" fill="${colour(r, "TextColor", "#003a70")}" text-anchor="${anchor}"${rotate}><tspan x="${n(tx)}" y="${n(ty + em * 0.35)}">${esc(fieldText(r, "Name") ?? "")}</tspan></text>`
+        );
+        break;
+      }
+      case HARNESS_TYPE:
+        // A harness type's justification is its own: `IsMirrored` does not swap it.
+        text({ ...r, IsMirrored: undefined }, fieldText(r, "Text") ?? "", scaledPoint(r));
+        break;
+      case RECORD_TYPES.SIGNAL_HARNESS: {
+        const pts = polylinePoints(r).map(p);
+        if (pts.length < 2) break;
+        out.push(
+          `<path d="M${pts.map(([x, y]) => `${n(x)} ${n(y)}`).join("L")}" fill="none" stroke="${colour(r, "Color", "#adbce7")}" stroke-width="${LINE_WIDTHS[toNumber(field(r, "LineWidth"))] ?? 3}" stroke-linejoin="round"/>`
+        );
+        break;
+      }
+      case RECORD_TYPES.IMAGE: {
+        // An embedded bitmap, drawn into its corners; a linked file is not on this machine.
+        const uri = r.embeddedImage && imageDataUri(Buffer.from(r.embeddedImage, "base64"));
+        if (!uri) break;
+        const [x1, y1] = p(scaledPoint(r));
+        const [x2, y2] = p(scaledPoint(r, "Corner"));
+        const aspect = field(r, "KeepAspect") === "T" ? "xMidYMid meet" : "none";
+        out.push(
+          `<image x="${n(Math.min(x1, x2))}" y="${n(Math.min(y1, y2))}" width="${n(Math.abs(x2 - x1))}" height="${n(Math.abs(y2 - y1))}" preserveAspectRatio="${aspect}" xlink:href="${uri}"/>`
+        );
+        break;
+      }
       case "28":
       case "209": {
         const [x1, y1] = p(scaledPoint(r));
         const [x2, y2] = p(scaledPoint(r, "Corner"));
-        const [left, top] = [Math.min(x1, x2), Math.min(y1, y2)];
+        const [x0, top] = [Math.min(x1, x2), Math.min(y1, y2)];
         if (field(r, "IsSolid") === "T" || field(r, "ShowBorder") === "T") {
           out.push(
-            `<rect x="${n(left)}" y="${n(top)}" width="${n(Math.abs(x2 - x1))}" height="${n(Math.abs(y2 - y1))}" stroke="${colour(r, "Color", "#000000")}" stroke-width="${field(r, "ShowBorder") === "T" ? 1 : 0}" ${fill(r)}/>`
+            `<rect x="${n(x0)}" y="${n(top)}" width="${n(Math.abs(x2 - x1))}" height="${n(Math.abs(y2 - y1))}" stroke="${colour(r, "Color", "#000000")}" stroke-width="${field(r, "ShowBorder") === "T" ? 1 : 0}" ${fill(r)}/>`
           );
         }
         const font = fonts[fontId(r)] ?? fonts[1]!;
         const em = font.size * TEXT_UNITS_PER_POINT;
-        const lines = (fieldText(r, "Text") ?? "").split("~1");
-        const spans = lines
-          .map(
-            (line, i) =>
-              `<tspan x="${n(left + 2)}" y="${n(top + em * (0.9 + i * 1.1))}">${esc(line)}</tspan>`
-          )
+        const [width, height] = [Math.abs(x2 - x1), Math.abs(y2 - y1)];
+        // A frame without a margin field is an older file's, which prints a margin of 5 units.
+        const written = ["TextMargin", "TextMargin_Frac"].some((k) => field(r, k) !== undefined);
+        const margin = written ? len(scaledField(r, "TextMargin")) : 5;
+        const text = fieldText(r, "Text") ?? "";
+        const lines =
+          field(r, "WordWrap") === "T" ? wrapLines(text, width - 2 * margin, em) : text.split("~1");
+        const left = field(r, "Alignment") === "1";
+        const x = left ? x0 + margin : x0 + width / 2;
+        const baseline = (i: number) => top + margin + em * (1 + i * FRAME_LINE_PITCH);
+        // Clipped to the frame by measure: an SVG clip path makes resvg fail on a cropped view.
+        const clip = field(r, "ClipToRect") === "T";
+        const shown = clip
+          ? lines
+              .filter((_, i) => baseline(i) + em * 0.2 <= top + height)
+              .map((line) => fitWidth(line, left ? width - margin : width, em))
+          : lines;
+        const spans = shown
+          .map((line, i) => `<tspan x="${n(x)}" y="${n(baseline(i))}">${esc(line)}</tspan>`)
           .join("");
         out.push(
-          `<text font-size="${n(em)}" fill="${colour(r, "TextColor", "#000000")}">${spans}</text>`
+          `<text font-size="${n(em)}" fill="${colour(r, "TextColor", "#000000")}" text-anchor="${left ? "start" : "middle"}">${spans}</text>`
         );
         break;
       }
@@ -456,6 +731,17 @@ export function renderAltiumSheet(
     }
   };
 
+  // Each harness entry belongs to the connector before it in the stream, as the reader reads it.
+  const harnessConnectors = new Map<AltiumRecord, AltiumRecord>();
+  let connector: AltiumRecord | undefined;
+  const visit = (r: AltiumRecord): void => {
+    if (r.RECORD === RECORD_TYPES.HARNESS_CONNECTOR) connector = r;
+    else if (r.RECORD === RECORD_TYPES.HARNESS_ENTRY && connector)
+      harnessConnectors.set(r, connector);
+    for (const child of r.children ?? []) visit(child);
+  };
+  for (const record of records) visit(record);
+
   for (const record of records) draw(record);
   phase = "rest";
   for (const record of records) draw(record);
@@ -464,7 +750,7 @@ export function renderAltiumSheet(
   const height = Math.round(size.height * 10);
   return (
     // The drawing is in units of 10 mil; the SVG's own units are mils, as page views are.
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" ` +
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" ` +
     `font-family="Liberation Sans, Arial, sans-serif" stroke-linecap="round">` +
     `<rect x="0" y="0" width="${width}" height="${height}" fill="${sheet ? colour(sheet, "AreaColor", "#ffffff") : "#ffffff"}"/>` +
     `<g transform="scale(10)">` +

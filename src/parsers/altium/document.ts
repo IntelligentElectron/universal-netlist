@@ -16,6 +16,7 @@ import { isConnected } from "./connectivity.js";
 import { scaledPoint } from "./coordinates.js";
 import { buildHierarchy, field, fieldText, ownerIndex, parseRecords } from "./records.js";
 import { assignHarnessSignals, readHarnessConnectors } from "./harness.js";
+import { readStoredImages } from "./images.js";
 import { extractComponents, pinDesignator, pinNumber } from "./components.js";
 import { extractNets } from "./net-extractor.js";
 import { NAME_FROM_ANY, type NetNamingOptions } from "./net-naming.js";
@@ -57,6 +58,15 @@ const readDocumentRecords = (schdocPath: string, bytes: Uint8Array): ReadDocumen
   const schematic = parseRecords(ole.readStream("FileHeader"));
   const additional = readOptionalOleStream(ole, "Additional");
   const extra = additional && additional.length > 0 ? parseRecords(additional).records : [];
+  const storage = readOptionalOleStream(ole, "Storage");
+  if (storage && storage.length > 4) {
+    const images = readStoredImages(storage);
+    for (const record of schematic.records) {
+      if (record.RECORD !== RECORD_TYPES.IMAGE || field(record, "EmbedImage") !== "T") continue;
+      const data = images.get((fieldText(record, "FileName") ?? "").toLowerCase());
+      if (data) record.embeddedImage = data.toString("base64");
+    }
+  }
 
   let bundleLinks: string[][] = [];
   if (extra.length > 0) {

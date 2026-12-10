@@ -443,6 +443,27 @@ harness resolves to its signals recursively. The nesting is declared on the entr
 the `.Harness` file, which lists member names only. A nested member is qualified by the entry that
 reaches it (`PGND.OP_OUT`), so one signal name in two branches is two signals.
 
+### How harnesses print
+
+Altium's prints of one harness design show each record so, and the reader draws them the same way.
+**E** (the connectors, entries, types and harness lines of two sheets of that design).
+
+- A connector (`215`) is its box filled with `AreaColor`, and on the edge its bundle leaves from a
+  brace in `Color` whose point is the bundle's point: from each corner the brace curves in by `r`,
+  runs along the edge, and curves out to the point, `r` being 10 units, or half the distance from
+  the point to the nearer end of the edge where that is less. Measured on connectors of 30, 40 and
+  70 units.
+- An entry (`216`) is a dot in its `Color` on its edge and its name in `TextColor`, in the font
+  `TextFontID` names, 5 units inside the box.
+- A harness type (`217`) is a text at its `Location`, placed by `Justification` alone: a type with
+  `IsMirrored=T` and `Justification=2` prints with its right end at the point, as one without the
+  mirror does.
+- A harness line (`218`) is a polyline in its `Color`, as wide as its `LineWidth` (`2` in all but a
+  few, printed about 3 units wide).
+
+A port of a harness type prints in light blue on these prints, whatever its `AreaColor`; the
+reader draws ports as their records state. Open: where that colour comes from.
+
 ## Components
 
 A component record (`RECORD=1`) is one drawn instance of one part of a library component. It owns:
@@ -572,14 +593,40 @@ may carry a `_Frac` part (see Coordinates). Field presence is **O** over the sta
 
 An angle (`StartAngle`, `EndAngle`) is in degrees, counterclockwise from the positive x axis, and
 an unwritten angle is 0. *unverified*. A `Text` of `=<parameter>` shows that parameter's value (see
-Components); a reference to a project parameter or a special string (`=ModifiedDate`) needs the
-project and is *unverified*. Text frames and notes write line breaks as `~1` (as in
+Components, and Parameters and special strings below). Text frames and notes write line breaks as `~1` (as in
 `PwrGrp:VDDA_1P8_USB, ~1 VDDA_3P3_USB`). **O**
+
+A text may hold a control character that prints as nothing, such as a backspace (`U+0008`) in
+one sheet of the stress sample. XML cannot hold it, so the drawing leaves out every character XML
+1.0 forbids: the control characters other than tab, line feed and carriage return, `U+FFFE`,
+`U+FFFF` and unpaired surrogates. **O**
 
 Filled shapes print beneath everything else on the sheet, whatever their record order: a part's
 filled body does not hide the free labels placed over it. **E**. A font of size `s` points draws text
 about `0.75 s` units tall; the face is the font table's `FontName` (Arial, Times New Roman, Courier
 New). **E**, approximate
+
+### Parameters and special strings
+
+A text `=<name>` on a sheet (a title block's labels, mostly, often from a template) shows a value
+found so, each step checked on the prints of two designs' title blocks. **E**
+
+1. A component's own parameter of that name, for a text the component owns.
+2. The sheet's parameter of that name (a `41` record the sheet owns). A value that starts with `=`
+   is read again the same way, so `Title` written `=DocumentName` shows the document's name. A
+   sheet parameter written `=` and its own name (`Model` written `=Model`) stands for the
+   project's parameter.
+3. The project's parameter: the `.PrjPcb`'s `[Parameter<n>]` sections, each a `Name=` and a
+   `Value=` line.
+4. `DocumentName`: the sheet's file name, extension and all (`Pedalbox.SchDoc`).
+
+A value may join names and quoted text with `+`: `=Short + ' / ' + Board + ' / ' + Model` prints
+`PRJ / Board 1 / M1` where those project parameters are `PRJ`, `Board 1` and `M1`. **E**
+
+Open, and not drawn: `=CurrentDate`, `=CurrentTime`, `=Date` and `=Time` print the date and time
+of the print; `=DocumentFullPathAndName` prints the path on its author's disk; `=VariantName`
+prints the variant chosen at print time. None is in the file. A sheet whose `SheetNumber` the
+file does not give prints `*` on one design's prints; where Altium takes that from is open.
 
 ### Text placement
 
@@ -600,6 +647,93 @@ name and bit 4 (`0x10`) its designator: in the same design, U1's pins write `56`
 capacitor pins write `33` and `35` and print neither. **E**. `Symbol_InnerEdge`,
 `Symbol_OuterEdge`, `Symbol_Inner` and `Symbol_Outer` name the pin's decorations (clock, dot,
 arrows). **O** values
+
+A pin's `Location` is its body end; the pin runs `PinLength` out from there. The decorations the
+files write print so, measured on two designs' prints (units, from the body end):
+
+| Field and value | Prints | Evidence |
+|---|---|---|
+| `Symbol_OuterEdge=1` | a circle of radius 3 against the body, its centre 3 out; the pin's line starts past it | **E** (test points of one design) |
+| `Symbol_InnerEdge=3` | a clock wedge inside the body: from 2 either side of the pin at the body edge to a point 4 in | **E** (one design's FPGA pins) |
+| `Symbol_Outer=6` | a cross on the pin, 4 wide, from 1.5 to 5.5 out | **E** (one design's NC pins) |
+
+Those three are the only values of those fields in the stress sample. Open: the fixtures also write
+`Symbol_Outer=33` (on a few pins) and `Symbol_Inner` values `9`, `11` and `13`, which no print
+examined shows; the reader does not draw them. The prints also mark each pin's electrical type
+with small arrows next to the body, an option of the print, which no record field turns on.
+
+### Text frames and notes (records `28`, `209`)
+
+A frame's text starts at its top edge and runs down; `~1` breaks a line. With `WordWrap=T`
+(every frame and note examined writes it) a line breaks at a space where the next word would pass
+the frame's width less a margin each side, and the spaces at the break are dropped: a run of
+spaces that does not fit moves the following word to a new line. **E** (four frames of one design
+and the notes of two more). A word wider than the frame keeps a line of its own; how Altium breaks
+such a word is open, as no print examined shows one.
+
+| Field | Meaning | Evidence |
+|---|---|---|
+| `Alignment` | `1` left; unwritten centres each line. No other value occurs | **E** |
+| `TextMargin` | the margin, with its `_Frac`. Text frames write `TextMargin_Frac=5` alone, a margin of nearly nothing, and print with the text against the border; notes write `TextMargin=5` | **E** |
+| neither margin field | an older file's frame, which prints a margin of 5 units | **E** (one frame) |
+| `ClipToRect=T` | nothing of the text prints outside the frame; the reader leaves out a line that would end below the frame and cuts a line at the frame's edge | *unverified* |
+
+The line pitch is about 1.25 of the drawing's font size, measured on two prints. **E**, approximate.
+The reader wraps at the widths of the face it draws (Liberation Sans, from the font's own advance
+widths), so a line fits the frame as drawn; Altium wraps at the widths of the font table's face,
+and a line may break a word earlier or later than on its print.
+
+Open: a few sheets hold component frames only a few units wide around a whole word or more (one
+sheet, repeated across six versions of its design, holds most of them). They may be frames of a
+turned part, stored narrow and tall, whose text prints turned; no print of those sheets was
+examined, and the reader draws them unturned, the lines past the frame.
+
+### Directives and blankets (records `43`, `225`)
+
+A directive (`43`, a parameter set) is a point, `Location`, with `Orientation` (quarter turns
+counterclockwise from pointing right), `Color`, `Name`, and its parameters as child `41` records.
+Altium's prints of one design show two kinds, and the reader draws them so. **E**
+
+- A directive with a parameter `DifferentialPair=True` is a short leader from the point to two
+  stepped lines, about 17 units long, and no name.
+- Any other is a stem 6 units long, a circle of radius 6 with an `i` in it, and the directive's
+  `Name` beyond the circle: above it for a directive pointing up, below for one pointing down.
+
+Measured on directives pointing right, up and down. Open: the name of a directive pointing left or
+right, and a differential pair turned from pointing right, which no print examined shows; the
+reader turns the drawing as it turns the others.
+
+A blanket (`225`) is a closed polyline (`LocationCount`, `X1`,`Y1` to `Xn`,`Yn`, with `Location` and
+`Corner` its bounds) in `Color`, dashed with `LineStyle=1`, and a small open triangle inside its
+top-left corner, about 8 units wide. **E** (the blankets of one design's prints)
+
+### IEEE symbols (record `3`)
+
+An IEEE symbol is a mark a part draws inside its body, at `Location`, sized by `ScaleFactor`,
+turned by `Orientation` and flipped by `Mirror=T`. In the stress sample every one belongs to a
+part, and `Symbol` takes the codes 1, 7, 13, 26, 27 and 28; the fixtures add 9 and 11. One design's print shows code `27`: an
+open triangle whose upright edge is centred on `Location`, pointing right, about 4 units wide and 3.8
+tall per unit of `ScaleFactor`; with `Mirror=T` it points left from `Location`. **E** (the
+triangles of two parts). The reader draws code `27` only. Open: the other codes, which no print
+examined shows; the community readers name them (a dot, signal-flow arrows, gate shapes), but
+their shapes and sizes are not settled by the files.
+
+### Images (record `30`)
+
+An image fills the box between its corners `Location` and `Corner`. `EmbedImage=T` keeps the
+picture in the file: the `Storage` stream holds a header record (`|HEADER=Icon storage|Weight=<n>`),
+then one record per picture: the byte `0xD0`, a name of one length byte and that many bytes, a
+32-bit size, and that many bytes of zlib data. The image record's `FileName` is that name. **S**
+(every embedded image record of the stress sample finds its data). Every stored picture is a Windows
+bitmap (`BM`): 32, 8, 24, 4 and 16 bits per pixel occur, the 16-bit one with channel masks. **O**.
+A 32-bit bitmap whose fourth bytes are all zero is opaque. The reader turns each bitmap into a PNG
+and draws it into the box; `KeepAspect=T` keeps its proportions. Connector pictures on one design's
+sheets print where the reader draws them. **E**
+
+Open: an image without `EmbedImage=T` names a file on its author's disk (a template's logo, for
+one), which the reader does not have and does not draw. Altium's print of such a sheet, where the
+file was missing too, shows the text `Cannot open file` and the path in the box; where the file
+was present it draws the picture. Which of the two a reader should draw is not settled by the file.
 
 ### Power ports, ports and net labels
 

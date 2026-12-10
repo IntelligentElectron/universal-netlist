@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   parseProjectOptions,
+  parseProjectParameters,
   resolveNetIdentifierScope,
   netLabelsAreGlobal,
   powerPortsAreGlobal,
@@ -86,6 +87,24 @@ describe("parseProjectOptions", () => {
       channelFormat: "$Component$ChannelAlpha",
       roomNamingStyle: "1",
     });
+  });
+});
+
+describe("parseProjectParameters", () => {
+  it("reads each [Parameter<n>] section's name and value, and nothing else", () => {
+    const text = [
+      "[Document1]",
+      "Name=Not a parameter",
+      "[Parameter1]",
+      "Name=Model",
+      "Value=M1",
+      "[Parameter2]",
+      "Name=Empty",
+      "Value=",
+      "[Configuration1]",
+      "Name=Default",
+    ].join("\r\n");
+    expect(parseProjectParameters(text)).toEqual({ Model: "M1", Empty: "" });
   });
 });
 

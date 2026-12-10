@@ -24,6 +24,7 @@ import {
 } from "./coordinates.js";
 import { extractNets } from "./net-extractor.js";
 import { renderAltiumSheet } from "./page-render.js";
+import { parseProjectParameters } from "./project-options.js";
 import { loadAltiumProject, parseAltiumProject } from "./project.js";
 import { field, fieldText, toNumber } from "./records.js";
 import { RECORD_TYPES, type AltiumRecord } from "./types.js";
@@ -105,6 +106,7 @@ export const parseAltiumPages = async (
 ): Promise<DesignPages> => {
   const project = await loadAltiumProject(projectPath, options);
   const netlist = await parseAltiumProject(projectPath, options, project);
+  const projectParameters = parseProjectParameters(project.projectText);
   const names = new Set(Object.keys(netlist.nets));
   const pinNet = (refdes: string, number: string): string | undefined => {
     const entry = Object.hasOwn(netlist.components, refdes)
@@ -298,7 +300,12 @@ export const parseAltiumPages = async (
       });
       if (draw) {
         try {
-          svgs.push(renderAltiumSheet(schematic.records, size, refdes, parameters));
+          svgs.push(
+            renderAltiumSheet(schematic.records, size, refdes, parameters, {
+              project: projectParameters,
+              documentName: base,
+            })
+          );
         } catch {
           // Drawing is best-effort: a failure costs that drawing, never the page view.
           svgs.push("");
