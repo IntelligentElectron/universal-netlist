@@ -49,7 +49,12 @@ describe("KiCad 6 symbol instances", () => {
 });
 
 describe("page variables", () => {
-  const base = { titleBlock: [], sheetFields: [], file: "child.kicad_sch" };
+  const base = {
+    titleBlock: [],
+    sheetFields: [],
+    file: "child.kicad_sch",
+    paper: { name: "A4", width: 297, height: 210 },
+  };
   const design = {
     pageNumber: "2",
     pageCount: 3,
