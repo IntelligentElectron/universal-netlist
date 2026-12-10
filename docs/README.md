@@ -153,7 +153,7 @@ All tools return an [`ErrorResult`](schemas/shared-types.md#errorresult) on fail
 }
 ```
 
-Error messages include actionable guidance (e.g., "Use list_components() to find available components").
+Error messages include actionable guidance (e.g., "Use list_components to find available components").
 
 ## Behavioral Notes
 

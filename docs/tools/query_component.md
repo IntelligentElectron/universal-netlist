@@ -182,14 +182,14 @@ A part that draws one of its sections more than once, with no pin wired to two d
 **Error (component not found):**
 ```json
 {
-  "error": "Component 'U99' not found in design 'PowerBoard'. Use list_components() or search_components_by_refdes() to find available components."
+  "error": "Component 'U99' not found in design 'PowerBoard'. Use list_components or search_components_by_refdes to find available components."
 }
 ```
 
 **Error (design variant omitted on a design that records named variants):**
 ```json
 {
-  "error": "Design 'BSPD_002.PrjPcb' defines design variants ['BSPD-DNP']. Pass design_variant as one of those names; they are the only builds it records. list_schematics() reports them under design_variants."
+  "error": "Design 'BSPD_002.PrjPcb' defines design variants ['BSPD-DNP']. Pass design_variant as one of those names; they are the only builds it records. list_schematics reports them under design_variants."
 }
 ```
 

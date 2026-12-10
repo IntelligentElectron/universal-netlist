@@ -49,7 +49,7 @@ export const queryXnetByNetName = async (
   if (resolution.status === "missing") {
     const designName = getDesignName(design, context.root);
     return {
-      error: `Net '${netName}' not found in design '${designName}'. Use search_nets() to find available nets.`,
+      error: `Net '${netName}' not found in design '${designName}'. Use search_nets to find available nets.`,
     };
   }
   if (resolution.status === "ambiguous") {
@@ -156,7 +156,7 @@ export const queryXnetByPinName = async (
   if (!refdesEntry) {
     const designName = getDesignName(design, context.root);
     return {
-      error: `Component '${refdesInput}' not found in design '${designName}'. Use list_components() or search_components_by_refdes() to find available components.`,
+      error: `Component '${refdesInput}' not found in design '${designName}'. Use list_components or search_components_by_refdes to find available components.`,
     };
   }
 

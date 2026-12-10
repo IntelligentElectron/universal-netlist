@@ -16,6 +16,7 @@ import {
   listDir,
   readPrefix,
   readSuffix,
+  skipsFolder,
   type DirEntry,
   type FileReader,
 } from "../parsers/context.js";
@@ -157,10 +158,7 @@ export const discoverBoards = async (
     try {
       entries = await listDir(files, dir);
     } catch (error) {
-      const code = (error as { code?: unknown } | null)?.code;
-      // The root's own failure is the caller's to report; a subdirectory that
-      // vanished or is unreadable is skipped, as design discovery skips it.
-      if (depth > 0 && (code === "EACCES" || code === "ENOENT" || code === "ENOTDIR")) return;
+      if (skipsFolder(error, depth)) return;
       throw error;
     }
     // A folder that holds `matrix/matrix` is an ODB++ job: it is one board, and the folders

@@ -118,7 +118,7 @@ Response:
 **Error (net not found):**
 ```json
 {
-  "error": "Net 'SPI_CLK' not found in design 'PowerBoard'. Use search_nets() to find available nets."
+  "error": "Net 'SPI_CLK' not found in design 'PowerBoard'. Use search_nets to find available nets."
 }
 ```
 

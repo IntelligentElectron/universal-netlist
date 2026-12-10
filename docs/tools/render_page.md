@@ -45,7 +45,7 @@ A whole page renders at about 180 pixels per inch of sheet width; a crop at 1,00
 
 **Error (nothing to focus on):**
 ```json
-{ "error": "'NOPE' is neither a part nor a net on page 'P1: PI'. Use query_page() to see what the page holds." }
+{ "error": "'NOPE' is neither a part nor a net on page 'P1: PI'. Use query_page to see what the page holds." }
 ```
 
 ## Notes

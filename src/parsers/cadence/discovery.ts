@@ -15,7 +15,7 @@ import path from "path";
 import { createHash } from "crypto";
 import { isNetlistDirFor, REQUIRED_DAT_FILES } from "../../paths.js";
 import type { DiscoverDesignsOptions } from "../../types.js";
-import { listDir, nodeFileReader, type FileReader } from "../context.js";
+import { listDir, nodeFileReader, type FileReader, skipsFolder } from "../context.js";
 
 const CADENCE_EXTENSIONS: readonly string[] = [".dsn"];
 /** Design files a `.dat` set can belong to, for the developer-only DAT discovery. */
@@ -72,10 +72,8 @@ const walkForCadenceFiles = async (
     try {
       entries = await listDir(files, currentDir);
     } catch (error) {
-      if (!(error instanceof Error) || !("code" in error) || error.code !== "EACCES") {
-        throw error;
-      }
-      return;
+      if (skipsFolder(error, depth)) return;
+      throw error;
     }
 
     for (const entry of entries) {

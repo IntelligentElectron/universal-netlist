@@ -13,7 +13,7 @@
  */
 
 import type { DiscoverDesignsOptions } from "../../types.js";
-import { listDir, nodeFileReader, readText, type FileReader } from "../context.js";
+import { listDir, nodeFileReader, readText, type FileReader, skipsFolder } from "../context.js";
 import path from "node:path";
 import { parseUniversalNetlist } from "./reader.js";
 import {
@@ -53,11 +53,8 @@ const walkForJson = async (
     try {
       entries = await listDir(reader, currentDir);
     } catch (error) {
-      const skippable = new Set(["EACCES", "ENOENT", "ENOTDIR"]);
-      if (!(error instanceof Error) || !("code" in error) || !skippable.has(String(error.code))) {
-        throw error;
-      }
-      return;
+      if (skipsFolder(error, depth)) return;
+      throw error;
     }
 
     for (const entry of entries) {

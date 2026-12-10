@@ -104,9 +104,10 @@ const main = async (): Promise<void> => {
     return;
   }
 
-  // Any other word is a mistyped command or tool. Starting the server on it
-  // would wait on stdin for a client that is not there.
-  if (args[0] !== undefined && !args[0].startsWith("-")) {
+  // Any other word, a dash-word too, is a mistyped command or tool. Starting
+  // the server on it would wait on stdin for a client that is not there; the
+  // server starts only with no arguments.
+  if (args[0] !== undefined) {
     await runCommand("unknown", () => handleUnknownCommand(args[0]));
     return;
   }

@@ -10,6 +10,7 @@ import { noteFailureCause } from "../../telemetry/failure-cause.js";
 import type { ServiceContext } from "../context.js";
 import { parseRegexPattern } from "../regex-helpers.js";
 import type { Paged } from "../pagination.js";
+import { errorMessage, openError } from "../../file-errors.js";
 
 /** Coordinates in page results: mils, x to the right, y down from the top-left corner. */
 export const PAGE_UNITS = "mil (0.001 in), x right, y down";
@@ -40,7 +41,7 @@ export const loadPages = async (
   if (!lower.endsWith(".dsn") && !kicad && !altium) {
     return {
       error:
-        "Pages are read from Cadence .DSN, KiCad and Altium .PrjPcb designs only. Use list_schematics() first.",
+        "Pages are read from Cadence .DSN, KiCad and Altium .PrjPcb designs only. Use list_schematics first.",
     };
   }
   const parser = { ...context.parser, files: readOnce(context.parser.files) };
@@ -59,7 +60,9 @@ export const loadPages = async (
     return { designPath, ...design };
   } catch (error) {
     noteFailureCause(error);
-    return { error: error instanceof Error ? error.message : String(error) };
+    return {
+      error: (await openError(parser.files, designPath)) ?? errorMessage(error, designPath),
+    };
   }
 };
 
@@ -113,7 +116,7 @@ export const findPage = (pages: PageView[], page: string): PageView | ErrorResul
       error: `Page '${page}' names ${byName.length} pages: ${byName.map((p) => `'${p.page}'`).join(", ")}. Pass one of those.`,
     };
   }
-  return { error: `Page '${page}' not found. Use list_pages() to see the design's pages.` };
+  return { error: `Page '${page}' not found. Use list_pages to see the design's pages.` };
 };
 
 /** One page as drawn: its parts, wires, labels and connectors, with their nets. */

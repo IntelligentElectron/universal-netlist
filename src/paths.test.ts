@@ -368,21 +368,20 @@ describe("listDesigns filesystem errors", () => {
 
     const result = await listDesigns({ searchPath: "C:\\nonexistent" });
 
-    expect((result as { error: string }).error).toContain("Failed to search");
-    expect((result as { error: string }).error).toContain("ENOENT");
+    expect((result as { error: string }).error).toBe("Folder not found: 'C:\\nonexistent'.");
   });
 
   it("returns error when path is a file", async () => {
     vi.mocked(parsers.discoverDesigns).mockRejectedValue(
       Object.assign(new Error("ENOTDIR: not a directory, scandir 'C:\\file.txt'"), {
         code: "ENOTDIR",
+        syscall: "scandir",
       })
     );
 
     const result = await listDesigns({ searchPath: "C:\\file.txt" });
 
-    expect((result as { error: string }).error).toContain("Failed to search");
-    expect((result as { error: string }).error).toContain("ENOTDIR");
+    expect((result as { error: string }).error).toBe("'C:\\file.txt' is a file, not a folder.");
   });
 });
 

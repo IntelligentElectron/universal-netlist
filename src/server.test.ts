@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import { createServer } from "./server.js";
 import {
   cadenceHandler,
@@ -51,6 +52,40 @@ beforeAll(async () => {
   tools = (await client.listTools()).tools as ListedTool[];
 });
 
+describe("server identity", () => {
+  it("announces itself as universal-netlist", () => {
+    expect(client.getServerVersion()?.name).toBe("universal-netlist");
+  });
+});
+
+describe("bad arguments", () => {
+  it("refuses arguments that are no object with the arguments the tool takes", async () => {
+    for (const args of [null, [], "str", 5]) {
+      const result = (await client.request(
+        { method: "tools/call", params: { name: "get_board_overview", arguments: args as never } },
+        CallToolResultSchema
+      )) as ToolResult;
+      expect(result.isError, JSON.stringify(args)).toBe(true);
+      const text = result.content?.[0]?.text ?? "";
+      expect(text).toContain("The arguments are: board (required)");
+      expect(text).not.toMatch(/"code"|"expected"/);
+    }
+  });
+
+  it("refuses a missing or mistyped argument with the arguments the tool takes", async () => {
+    const missing = (await client.callTool({ name: "list_nets", arguments: {} })) as ToolResult;
+    expect(missing.content?.[0]?.text).toContain(
+      'Missing argument "schematic". The arguments are: schematic (required), design_variant, max_results, offset.'
+    );
+    const typed = (await client.callTool({
+      name: "list_nets",
+      arguments: { schematic: 5, max_results: 2.5 },
+    })) as ToolResult;
+    expect(typed.content?.[0]?.text).toContain('"schematic" takes a text, not 5.');
+    expect(typed.content?.[0]?.text).toContain('"max_results" takes a whole number, not 2.5.');
+  });
+});
+
 describe("removed Cadence MCP features", () => {
   it("omits DAT and exporter guidance from instructions and tool metadata", async () => {
     const advertised = JSON.stringify({ instructions: client.getInstructions(), tools });
@@ -80,7 +115,8 @@ describe("removed Cadence MCP features", () => {
         arguments: { schematic: file },
       })) as ToolResult;
       const body = JSON.parse(result.content![0].text!);
-      expect(body.error).toContain("Unsupported design file format");
+      // the file is missing, and its name is no schematic's
+      expect(body.error).toMatch(/^File not found: |is not a schematic file/);
       expect(body.nets).toBeUndefined();
     }
   );
@@ -257,6 +293,6 @@ describe("unrecognised arguments", () => {
     })) as ToolResult;
     // Reaching the tool at all is the point; the directory is missing, so it
     // reports that rather than a validation failure.
-    expect(result.content?.[0]?.text ?? "").toContain("Failed to search");
+    expect(result.content?.[0]?.text ?? "").toContain("Folder not found");
   });
 });

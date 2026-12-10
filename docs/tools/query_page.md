@@ -73,7 +73,7 @@ The page is the drawing as saved, the same in every design variant, so the tool 
 
 **Error (page not found):**
 ```json
-{ "error": "Page 'POWER' not found. Use list_pages() to see the design's pages." }
+{ "error": "Page 'POWER' not found. Use list_pages to see the design's pages." }
 ```
 
 **Error (ambiguous name):** a reused schematic's page name matches every placement; pass the full name `list_pages` reports.

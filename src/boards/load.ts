@@ -31,6 +31,7 @@ import {
   type UniversalBoardMetadata,
   type UniversalBoardOrigin,
 } from "./universal-board.js";
+import { fileErrorMessage } from "../file-errors.js";
 
 type BoardFormat = "allegro" | "altium" | "ipc2581" | "kicad" | "odbpp" | "universal";
 
@@ -62,10 +63,9 @@ export const readBoardBytes = async (
   try {
     return await files.readFile(filePath);
   } catch (error) {
-    const code = (error as { code?: unknown } | null)?.code;
-    if (code === "ENOENT") return `File not found: '${filePath}'`;
-    if (code === "EISDIR") return `'${filePath}' is not a file`;
-    throw error;
+    const plain = fileErrorMessage(error, filePath);
+    if (plain === undefined) throw error;
+    return plain;
   }
 };
 

@@ -40,7 +40,7 @@ export const queryComponent = async (
   if (matches.length === 0) {
     const designName = getDesignName(design, context.root);
     return {
-      error: `Component '${refdes}' not found in design '${designName}'. Use list_components() or search_components_by_refdes() to find available components.`,
+      error: `Component '${refdes}' not found in design '${designName}'. Use list_components or search_components_by_refdes to find available components.`,
     };
   }
 

@@ -44,7 +44,7 @@ Pages are read from Cadence `.DSN`, KiCad and Altium schematics. Notes do not de
 
 **Error (not a Cadence, KiCad or Altium design):**
 ```json
-{ "error": "Pages are read from Cadence .DSN, KiCad and Altium .PrjPcb designs only. Use list_schematics() first." }
+{ "error": "Pages are read from Cadence .DSN, KiCad and Altium .PrjPcb designs only. Use list_schematics first." }
 ```
 
 **Error (bad pattern):**

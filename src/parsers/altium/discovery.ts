@@ -3,7 +3,14 @@
  * Finds Altium Designer projects (.PrjPcb) and their schematic files (.SchDoc).
  */
 
-import { listDir, nodeFileReader, readPrefix, readText, type FileReader } from "../context.js";
+import {
+  listDir,
+  nodeFileReader,
+  readPrefix,
+  readText,
+  type FileReader,
+  skipsFolder,
+} from "../context.js";
 import type { DiscoverDesignsOptions } from "../../types.js";
 import path from "path";
 import { splitLines } from "./lines.js";
@@ -100,10 +107,8 @@ const walkForAltiumFiles = async (
     try {
       entries = await listDir(files, currentDir);
     } catch (error) {
-      if (!(error instanceof Error) || !("code" in error) || error.code !== "EACCES") {
-        throw error;
-      }
-      return;
+      if (skipsFolder(error, depth)) return;
+      throw error;
     }
 
     for (const entry of entries) {

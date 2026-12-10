@@ -500,7 +500,7 @@ All tools may return an error result instead of the expected response.
 
 ```json
 {
-  "error": "Component 'U99' not found in design 'PowerBoard'. Use list_components() to find available components."
+  "error": "Component 'U99' not found in design 'PowerBoard'. Use list_components to find available components."
 }
 ```
 
@@ -514,7 +514,7 @@ An omitted selector on a variant-bearing design is an error:
 
 ```json
 {
-  "error": "Design 'BSPD_002.PrjPcb' defines design variants ['BSPD-DNP']. Pass design_variant as one of those names; they are the only builds it records. list_schematics() reports them under design_variants."
+  "error": "Design 'BSPD_002.PrjPcb' defines design variants ['BSPD-DNP']. Pass design_variant as one of those names; they are the only builds it records. list_schematics reports them under design_variants."
 }
 ```
 

@@ -14,7 +14,7 @@
 
 import path from "node:path";
 import type { DiscoverDesignsOptions } from "../../types.js";
-import { listDir, nodeFileReader, readText, type FileReader } from "../context.js";
+import { listDir, nodeFileReader, readText, type FileReader, skipsFolder } from "../context.js";
 
 /** Extensions a caller may hand directly to the KiCad handler. */
 export const KICAD_EXTENSIONS = [".kicad_pro", ".kicad_sch"] as const;
@@ -160,13 +160,8 @@ const walkForProjects = async (
     try {
       entries = await listDir(files, currentDir);
     } catch (error) {
-      // Skip unreadable, missing, or non-directory paths (e.g. permission denied,
-      // or a directory removed/replaced mid-walk by a concurrent change).
-      const skippable = new Set(["EACCES", "ENOENT", "ENOTDIR"]);
-      if (!(error instanceof Error) || !("code" in error) || !skippable.has(String(error.code))) {
-        throw error;
-      }
-      return;
+      if (skipsFolder(error, depth)) return;
+      throw error;
     }
 
     for (const entry of entries) {

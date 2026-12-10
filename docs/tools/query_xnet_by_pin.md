@@ -114,7 +114,7 @@ Response:
 **Error (component not found):**
 ```json
 {
-  "error": "Component 'U99' not found in design 'PowerBoard'. Use list_components() or search_components_by_refdes() to find available components."
+  "error": "Component 'U99' not found in design 'PowerBoard'. Use list_components or search_components_by_refdes to find available components."
 }
 ```
 

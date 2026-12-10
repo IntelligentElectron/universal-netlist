@@ -122,8 +122,18 @@ export const exportNetlist = async (
       : stderr
         ? `\nkicad-cli stderr: ${stderr}`
         : "";
+    // The command line, its temp folder and the install path stay in the cause,
+    // which telemetry records; the message names the file alone.
+    const name = path.basename(rootSchematicPath);
     throw new Error(
-      `kicad-cli netlist export failed for ${rootSchematicPath}: ${message}${suffix}`
+      timedOut
+        ? `kicad-cli ran past ${timeout} ms on ${name}; raise KICAD_CLI_TIMEOUT for very large designs`
+        : `kicad-cli could not export a netlist from ${name}`,
+      {
+        cause: new Error(
+          `kicad-cli netlist export failed for ${rootSchematicPath}: ${message}${suffix}`
+        ),
+      }
     );
   } finally {
     await rm(tmpDir, { recursive: true, force: true });

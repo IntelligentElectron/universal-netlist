@@ -42,6 +42,7 @@ import {
   toolArguments,
 } from "../tools/index.js";
 import type { ComponentDetails, ErrorResult, ParsedNetlist, PinEntry } from "../types.js";
+import { errorMessage } from "../file-errors.js";
 
 export const EXPORT_DESIGN_DESCRIPTION =
   "Write one build of a design as a Universal Netlist JSON file (.netlist.json), for a program " +
@@ -175,10 +176,14 @@ export const exportDesignTool = defineTool({
     const output = resolve(args.output ?? `${name}.netlist.json`);
     const designVariant =
       loaded.design_variant === DEFAULT_VARIANT ? undefined : loaded.design_variant;
-    writeFileSync(
-      output,
-      serializeUniversalNetlist(withUnconnectedPinsEmpty(loaded), { origin, designVariant })
-    );
+    try {
+      writeFileSync(
+        output,
+        serializeUniversalNetlist(withUnconnectedPinsEmpty(loaded), { origin, designVariant })
+      );
+    } catch (error) {
+      return { error: errorMessage(error, output, "write") };
+    }
     return { design: designPath, design_variant: loaded.design_variant, output };
   },
 });
