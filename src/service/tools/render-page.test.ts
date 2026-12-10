@@ -94,9 +94,10 @@ describe("render_page", () => {
     const loaded = await loadPages(design, { parser: parserContextFromEnvironment() }, true);
     if ("error" in loaded) throw new Error(loaded.error);
     const i = loaded.pages.findIndex((p) => /eMMC/.test(p.page));
-    // The connector at (250, 160) shows Name at x - 60; its IREF display sits at x - 94.
+    // The connector at (250, 160) shows Name at x - 60, its box top at y 165 (baseline one
+    // ascent lower); its IREF display sits at x - 94.
     expect(loaded.svgs[i]!.match(/<text [^>]*>MMC1_DAT0<\/text>/g)).toEqual([
-      '<text x="190" y="165" font-size="9" fill="#1a1a1a">MMC1_DAT0</text>',
+      '<text x="190" y="173.1" font-size="9" fill="#1a1a1a">MMC1_DAT0</text>',
     ]);
   }, 60_000);
 
