@@ -1,8 +1,8 @@
 {
   "universalNetlistSchemaVersion": 4,
   "metadata": {
-    "generatedAt": "2026-11-25T22:58:43.075Z",
-    "netlistHash": "sha256:561a51ff11b6c9f86e4635ead20b9868570407fc205a51794973b46a2c1cc479",
+    "generatedAt": "2026-12-10T22:18:07.045Z",
+    "netlistHash": "sha256:d1b64a330d25976785ef2c72ee16e25e0d385ea0805bae48c7c9a65af1e954a3",
     "origin": {
       "type": "vendor",
       "source": {
@@ -11175,87 +11175,411 @@
           "net": "GND",
           "type": "passive"
         },
-        "D11": "VDD_5V",
-        "D12": "VDD_5V",
-        "D13": "VDD_5V",
-        "E11": "N22353475",
-        "E12": "N22353475",
-        "E13": "N22353475",
-        "D10": "GND",
-        "E9": "GND",
-        "E10": "GND",
-        "B13": "VDD_MPU",
-        "C12": "GND",
-        "G11": "VDD_5V",
-        "G12": "VDD_5V",
-        "G13": "VDD_5V",
-        "F11": "N22353588",
-        "F12": "N22353588",
-        "F13": "N22353588",
-        "F9": "GND",
-        "F10": "GND",
-        "G10": "GND",
-        "H11": "VDD_5V",
-        "H12": "VDD_5V",
-        "H13": "VDD_5V",
-        "J11": "N22357225",
-        "J12": "N22357225",
-        "J13": "N22357225",
-        "H10": "GND",
-        "J9": "GND",
-        "J10": "GND",
-        "K13": "VDD_DDR",
-        "F1": "VDD_5V",
-        "F2": "VDD_5V",
-        "F3": "VDD_5V",
-        "G1": "N22362935",
-        "G2": "N22362935",
-        "G3": "N22362935",
-        "F4": "GND",
-        "G4": "GND",
-        "G5": "GND",
-        "K2": "VDD_DSPEVE",
-        "K3": "GND",
-        "J1": "VDD_5V",
-        "J2": "VDD_5V",
-        "J3": "VDD_5V",
-        "H1": "N22362999",
-        "H2": "N22362999",
-        "H3": "N22362999",
-        "H4": "GND",
-        "H5": "GND",
-        "J4": "GND",
-        "M6": "VDD_5V",
-        "N6": "VDD_5V",
-        "N5": "N22363275",
-        "M5": "N22363275",
-        "L5": "GND",
-        "L6": "GND",
-        "K6": "VDD_GPU",
-        "E1": "VDD_5V",
-        "E2": "VDD_5V",
-        "E3": "VDD_5V",
-        "D1": "N22363654",
-        "D2": "N22363654",
-        "D3": "N22363654",
-        "D4": "GND",
-        "D5": "GND",
-        "E4": "GND",
-        "B1": "VDD_CORE",
-        "M9": "VDD_5V",
-        "N9": "VDD_5V",
-        "M10": "N22363823",
-        "N10": "N22363823",
-        "L10": "GND",
-        "L9": "GND",
-        "L11": "VDD_IVA",
-        "M8": "VDD_5V",
-        "N8": "VDD_5V",
-        "M7": "N22364166",
-        "N7": "N22364166",
-        "L7": "GND",
-        "L8": "GND",
-        "J8": "VDD_3V3"
+        "D11": {
+          "name": "SMPS1_IN_1",
+          "net": "VDD_5V",
+          "type": "passive"
+        },
+        "D12": {
+          "name": "SMPS1_IN_2",
+          "net": "VDD_5V",
+          "type": "passive"
+        },
+        "D13": {
+          "name": "SMPS1_IN_3",
+          "net": "VDD_5V",
+          "type": "passive"
+        },
+        "E11": {
+          "name": "SMPS1_SW_1",
+          "net": "N22353475",
+          "type": "passive"
+        },
+        "E12": {
+          "name": "SMPS1_SW_2",
+          "net": "N22353475",
+          "type": "passive"
+        },
+        "E13": {
+          "name": "SMPS1_SW_3",
+          "net": "N22353475",
+          "type": "passive"
+        },
+        "D10": {
+          "name": "SMPS1_GND#D10",
+          "net": "GND",
+          "type": "power"
+        },
+        "E9": {
+          "name": "SMPS1_GND#E9",
+          "net": "GND",
+          "type": "power"
+        },
+        "E10": {
+          "name": "SMPS1_GND#E10",
+          "net": "GND",
+          "type": "power"
+        },
+        "B13": {
+          "name": "SMPS12_FBK",
+          "net": "VDD_MPU",
+          "type": "passive"
+        },
+        "C12": {
+          "name": "SMPS12_FBK_GND",
+          "net": "GND",
+          "type": "passive"
+        },
+        "G11": {
+          "name": "SMPS2_IN_1",
+          "net": "VDD_5V",
+          "type": "passive"
+        },
+        "G12": {
+          "name": "SMPS2_IN_2",
+          "net": "VDD_5V",
+          "type": "passive"
+        },
+        "G13": {
+          "name": "SMPS2_IN_3",
+          "net": "VDD_5V",
+          "type": "passive"
+        },
+        "F11": {
+          "name": "SMPS2_SW1",
+          "net": "N22353588",
+          "type": "passive"
+        },
+        "F12": {
+          "name": "SMPS2_SW2",
+          "net": "N22353588",
+          "type": "passive"
+        },
+        "F13": {
+          "name": "SMPS2_SW3",
+          "net": "N22353588",
+          "type": "passive"
+        },
+        "F9": {
+          "name": "SMPS2_GND#F9",
+          "net": "GND",
+          "type": "power"
+        },
+        "F10": {
+          "name": "SMPS2_GND#F10",
+          "net": "GND",
+          "type": "power"
+        },
+        "G10": {
+          "name": "SMPS2_GND#G10",
+          "net": "GND",
+          "type": "power"
+        },
+        "H11": {
+          "name": "SMPS3_IN1",
+          "net": "VDD_5V",
+          "type": "passive"
+        },
+        "H12": {
+          "name": "SMPS3_IN2",
+          "net": "VDD_5V",
+          "type": "passive"
+        },
+        "H13": {
+          "name": "SMPS3_IN3",
+          "net": "VDD_5V",
+          "type": "passive"
+        },
+        "J11": {
+          "name": "SMPS3_SW1",
+          "net": "N22357225",
+          "type": "passive"
+        },
+        "J12": {
+          "name": "SMPS3_SW2",
+          "net": "N22357225",
+          "type": "passive"
+        },
+        "J13": {
+          "name": "SMPS3_SW3",
+          "net": "N22357225",
+          "type": "passive"
+        },
+        "H10": {
+          "name": "SMPS3_GND#H10",
+          "net": "GND",
+          "type": "power"
+        },
+        "J9": {
+          "name": "SMPS3_GND#J9",
+          "net": "GND",
+          "type": "power"
+        },
+        "J10": {
+          "name": "SMPS3_GND#J10",
+          "net": "GND",
+          "type": "power"
+        },
+        "K13": {
+          "name": "SMPS3_FDBK",
+          "net": "VDD_DDR",
+          "type": "passive"
+        },
+        "F1": {
+          "name": "SMPS4_IN1",
+          "net": "VDD_5V",
+          "type": "passive"
+        },
+        "F2": {
+          "name": "SMPS4_IN2",
+          "net": "VDD_5V",
+          "type": "passive"
+        },
+        "F3": {
+          "name": "SMPS4_IN3",
+          "net": "VDD_5V",
+          "type": "passive"
+        },
+        "G1": {
+          "name": "SMPS4_SW1",
+          "net": "N22362935",
+          "type": "passive"
+        },
+        "G2": {
+          "name": "SMPS4_SW2",
+          "net": "N22362935",
+          "type": "passive"
+        },
+        "G3": {
+          "name": "SMPS4_SW3",
+          "net": "N22362935",
+          "type": "passive"
+        },
+        "F4": {
+          "name": "SMPS4_GND#F4",
+          "net": "GND",
+          "type": "power"
+        },
+        "G4": {
+          "name": "SMPS4_GND#G4",
+          "net": "GND",
+          "type": "power"
+        },
+        "G5": {
+          "name": "SMPS4_GND#G5",
+          "net": "GND",
+          "type": "power"
+        },
+        "K2": {
+          "name": "SMPS45_FDBK",
+          "net": "VDD_DSPEVE",
+          "type": "passive"
+        },
+        "K3": {
+          "name": "SMPS45_FDBK_GND",
+          "net": "GND",
+          "type": "passive"
+        },
+        "J1": {
+          "name": "SMPS5_IN1",
+          "net": "VDD_5V",
+          "type": "passive"
+        },
+        "J2": {
+          "name": "SMPS5_IN2",
+          "net": "VDD_5V",
+          "type": "passive"
+        },
+        "J3": {
+          "name": "SMPS5_IN3",
+          "net": "VDD_5V",
+          "type": "passive"
+        },
+        "H1": {
+          "name": "SMPS5_SW1",
+          "net": "N22362999",
+          "type": "passive"
+        },
+        "H2": {
+          "name": "SMPS5_SW2",
+          "net": "N22362999",
+          "type": "passive"
+        },
+        "H3": {
+          "name": "SMPS5_SW3",
+          "net": "N22362999",
+          "type": "passive"
+        },
+        "H4": {
+          "name": "SMPS5_GND#H4",
+          "net": "GND",
+          "type": "power"
+        },
+        "H5": {
+          "name": "SMPS5_GND#H5",
+          "net": "GND",
+          "type": "power"
+        },
+        "J4": {
+          "name": "SMPS5_GND#J4",
+          "net": "GND",
+          "type": "power"
+        },
+        "M6": {
+          "name": "SMPS6_IN#M6",
+          "net": "VDD_5V",
+          "type": "power"
+        },
+        "N6": {
+          "name": "SMPS6_IN#N6",
+          "net": "VDD_5V",
+          "type": "power"
+        },
+        "N5": {
+          "name": "SMPS6_SW#N5",
+          "net": "N22363275",
+          "type": "power"
+        },
+        "M5": {
+          "name": "SMPS6_SW#M5",
+          "net": "N22363275",
+          "type": "power"
+        },
+        "L5": {
+          "name": "SMPS6_GND#L5",
+          "net": "GND",
+          "type": "power"
+        },
+        "L6": {
+          "name": "SMPS6_GND#L6",
+          "net": "GND",
+          "type": "power"
+        },
+        "K6": {
+          "name": "SMPS6_FBK",
+          "net": "VDD_GPU",
+          "type": "power"
+        },
+        "E1": {
+          "name": "SMPS7_IN_B1_1",
+          "net": "VDD_5V",
+          "type": "power"
+        },
+        "E2": {
+          "name": "SMPS7_IN_B1_2",
+          "net": "VDD_5V",
+          "type": "power"
+        },
+        "E3": {
+          "name": "SMPS7_IN_B1_3",
+          "net": "VDD_5V",
+          "type": "power"
+        },
+        "D1": {
+          "name": "SMPS7_SW1",
+          "net": "N22363654",
+          "type": "power"
+        },
+        "D2": {
+          "name": "SMPS7_SW2",
+          "net": "N22363654",
+          "type": "power"
+        },
+        "D3": {
+          "name": "SMPS7_SW3",
+          "net": "N22363654",
+          "type": "power"
+        },
+        "D4": {
+          "name": "SMPS7_GND#D4",
+          "net": "GND",
+          "type": "power"
+        },
+        "D5": {
+          "name": "SMPS7_GND#D5",
+          "net": "GND",
+          "type": "power"
+        },
+        "E4": {
+          "name": "SMPS7_GND#E4",
+          "net": "GND",
+          "type": "power"
+        },
+        "B1": {
+          "name": "SMPS7_FDBK",
+          "net": "VDD_CORE",
+          "type": "passive"
+        },
+        "M9": {
+          "name": "SMPS8_IN#M9",
+          "net": "VDD_5V",
+          "type": "power"
+        },
+        "N9": {
+          "name": "SMPS8_IN#N9",
+          "net": "VDD_5V",
+          "type": "power"
+        },
+        "M10": {
+          "name": "SMPS8_SW#M10",
+          "net": "N22363823",
+          "type": "power"
+        },
+        "N10": {
+          "name": "SMPS8_SW#N10",
+          "net": "N22363823",
+          "type": "power"
+        },
+        "L10": {
+          "name": "SMPS8_GND#L10",
+          "net": "GND",
+          "type": "power"
+        },
+        "L9": {
+          "name": "SMPS8_GND#L9",
+          "net": "GND",
+          "type": "power"
+        },
+        "L11": {
+          "name": "SMPS8_FDBK",
+          "net": "VDD_IVA",
+          "type": "passive"
+        },
+        "M8": {
+          "name": "SMPS9_IN#M8",
+          "net": "VDD_5V",
+          "type": "power"
+        },
+        "N8": {
+          "name": "SMPS9_IN#N8",
+          "net": "VDD_5V",
+          "type": "power"
+        },
+        "M7": {
+          "name": "SMPS9_SW#M7",
+          "net": "N22364166",
+          "type": "power"
+        },
+        "N7": {
+          "name": "SMPS9_SW#N7",
+          "net": "N22364166",
+          "type": "power"
+        },
+        "L7": {
+          "name": "SMPS9_GND#L7",
+          "net": "GND",
+          "type": "power"
+        },
+        "L8": {
+          "name": "SMPS9_GND#L8",
+          "net": "GND",
+          "type": "power"
+        },
+        "J8": {
+          "name": "SMPS9_FBK",
+          "net": "VDD_3V3",
+          "type": "passive"
+        }
       },
       "mpn": "TPS6590377ZWSR",
       "manufacturer": "TI",
@@ -16634,169 +16958,821 @@
           "net": "NC",
           "type": "passive"
         },
-        "R24": "NC",
-        "T28": "NC",
-        "T27": "NC",
-        "U24": "NC",
-        "P24": "NC",
-        "U28": "NC",
-        "T23": "NC",
-        "U25": "NC",
-        "U23": "NC",
-        "U27": "NC",
-        "U26": "NC",
-        "R25": "NC",
-        "R26": "NC",
-        "R28": "NC",
-        "R27": "NC",
-        "P23": "NC",
-        "P22": "NC",
-        "P25": "NC",
-        "N20": "NC",
-        "P27": "NC",
-        "N27": "NC",
-        "N23": "NC",
-        "P26": "NC",
-        "N28": "NC",
-        "T22": "NC",
-        "R22": "NC",
-        "U22": "NC",
-        "E26": "NC",
-        "G25": "NC",
-        "F25": "NC",
-        "F24": "NC",
-        "F26": "NC",
-        "F27": "NC",
-        "E27": "NC",
-        "E28": "NC",
-        "H23": "NC",
-        "H25": "NC",
-        "H24": "NC",
-        "H26": "NC",
-        "G26": "NC",
-        "J25": "NC",
-        "J26": "NC",
-        "J24": "NC",
-        "L22": "NC",
-        "K20": "NC",
-        "K21": "NC",
-        "L23": "NC",
-        "L24": "NC",
-        "J23": "NC",
-        "K22": "NC",
-        "J20": "NC",
-        "L27": "NC",
-        "L26": "NC",
-        "L25": "NC",
-        "L28": "NC",
-        "M23": "NC",
-        "M24": "NC",
-        "M25": "NC",
-        "M26": "NC",
-        "F28": "NC",
-        "G24": "NC",
-        "K23": "NC",
-        "M22": "NC",
-        "R23": "NC",
-        "Y9": "NC",
-        "R2": "NC",
-        "P2": "NC",
-        "U1": "NC",
-        "P3": "NC",
-        "U2": "NC",
-        "T2": "NC",
-        "R3": "NC",
-        "AC5": "NC",
-        "AB4": "NC",
-        "AD14": "NC",
-        "A27": "NC",
-        "Y5": "NC",
-        "Y10": "NC",
-        "B28": "NC",
-        "C15": "NC",
-        "A16": "NC",
-        "B18": "NC",
-        "F15": "NC",
-        "B2": "NC",
-        "C4": "NC",
-        "A4": "NC",
-        "B5": "NC",
-        "AF2": "NC",
-        "AA3": "NC",
-        "AB9": "NC",
-        "AF4": "NC",
-        "G20": "NC",
-        "G19": "NC",
-        "E4": "NC",
-        "F6": "NC",
-        "AH14": "NC",
-        "AG14": "NC",
-        "AH13": "NC",
-        "AG13": "NC",
-        "AG15": "NC",
-        "AH15": "NC",
-        "T1": "NC",
-        "P7": "NC",
-        "M5": "NC",
-        "M3": "NC",
-        "N6": "NC",
-        "M4": "NC",
-        "N2": "NC",
-        "E1": "NC",
-        "G2": "NC",
-        "H7": "NC",
-        "E2": "NC",
-        "AG9": "NC",
-        "AH9": "NC",
-        "AH10": "NC",
-        "AG10": "NC",
-        "AC1": "NC",
-        "AC2": "NC",
-        "AA1": "NC",
-        "AA2": "NC",
-        "AB1": "NC",
-        "AB2": "NC",
-        "G13": "NC",
-        "E12": "NC",
-        "F13": "NC",
-        "C12": "NC",
-        "D12": "NC",
-        "E15": "NC",
-        "A20": "NC",
-        "D15": "NC",
-        "B16": "NC",
-        "B17": "NC",
-        "A17": "NC",
-        "A25": "NC",
-        "B25": "NC",
-        "F16": "NC",
-        "A24": "NC",
-        "AD2": "NC",
-        "AD8": "NC",
-        "AE8": "NC",
-        "AE9": "NC",
-        "AG7": "NC",
-        "AH3": "NC",
-        "AH5": "NC",
-        "AH7": "NC",
-        "G1": "NC",
-        "B11": "NC",
-        "AH12": "NC",
-        "AG12": "NC",
-        "AH11": "NC",
-        "AG11": "NC",
-        "P1": "NC",
-        "AB3": "NC",
-        "AA4": "NC",
-        "N7": "NC",
-        "R4": "NC",
-        "N9": "NC",
-        "P9": "NC",
-        "T6": "NC",
-        "T7": "NC",
-        "P4": "NC",
-        "F3": "NC",
-        "U3": "NC",
+        "R24": {
+          "name": "DDR2_RST",
+          "net": "NC",
+          "type": "passive"
+        },
+        "T28": {
+          "name": "DDR2_CK",
+          "net": "NC",
+          "type": "passive"
+        },
+        "T27": {
+          "name": "DDR2_CKN",
+          "net": "NC",
+          "type": "passive"
+        },
+        "U24": {
+          "name": "DDR2_CKE",
+          "net": "NC",
+          "type": "passive"
+        },
+        "P24": {
+          "name": "DDR2_CSN0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "U28": {
+          "name": "DDR2_CASN",
+          "net": "NC",
+          "type": "passive"
+        },
+        "T23": {
+          "name": "DDR2_RASN",
+          "net": "NC",
+          "type": "passive"
+        },
+        "U25": {
+          "name": "DDR2_WEN",
+          "net": "NC",
+          "type": "passive"
+        },
+        "U23": {
+          "name": "DDR2_BA0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "U27": {
+          "name": "DDR2_BA1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "U26": {
+          "name": "DDR2_BA2",
+          "net": "NC",
+          "type": "passive"
+        },
+        "R25": {
+          "name": "DDR2_A0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "R26": {
+          "name": "DDR2_A1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "R28": {
+          "name": "DDR2_A2",
+          "net": "NC",
+          "type": "passive"
+        },
+        "R27": {
+          "name": "DDR2_A3",
+          "net": "NC",
+          "type": "passive"
+        },
+        "P23": {
+          "name": "DDR2_A4",
+          "net": "NC",
+          "type": "passive"
+        },
+        "P22": {
+          "name": "DDR2_A5",
+          "net": "NC",
+          "type": "passive"
+        },
+        "P25": {
+          "name": "DDR2_A6",
+          "net": "NC",
+          "type": "passive"
+        },
+        "N20": {
+          "name": "DDR2_A7",
+          "net": "NC",
+          "type": "passive"
+        },
+        "P27": {
+          "name": "DDR2_A8",
+          "net": "NC",
+          "type": "passive"
+        },
+        "N27": {
+          "name": "DDR2_A9",
+          "net": "NC",
+          "type": "passive"
+        },
+        "N23": {
+          "name": "DDR2_A10",
+          "net": "NC",
+          "type": "passive"
+        },
+        "P26": {
+          "name": "DDR2_A11",
+          "net": "NC",
+          "type": "passive"
+        },
+        "N28": {
+          "name": "DDR2_A12",
+          "net": "NC",
+          "type": "passive"
+        },
+        "T22": {
+          "name": "DDR2_A13",
+          "net": "NC",
+          "type": "passive"
+        },
+        "R22": {
+          "name": "DDR2_A14",
+          "net": "NC",
+          "type": "passive"
+        },
+        "U22": {
+          "name": "DDR2_A15",
+          "net": "NC",
+          "type": "passive"
+        },
+        "E26": {
+          "name": "DDR2_D0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "G25": {
+          "name": "DDR2_D1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "F25": {
+          "name": "DDR2_D2",
+          "net": "NC",
+          "type": "passive"
+        },
+        "F24": {
+          "name": "DDR2_D3",
+          "net": "NC",
+          "type": "passive"
+        },
+        "F26": {
+          "name": "DDR2_D4",
+          "net": "NC",
+          "type": "passive"
+        },
+        "F27": {
+          "name": "DDR2_D5",
+          "net": "NC",
+          "type": "passive"
+        },
+        "E27": {
+          "name": "DDR2_D6",
+          "net": "NC",
+          "type": "passive"
+        },
+        "E28": {
+          "name": "DDR2_D7",
+          "net": "NC",
+          "type": "passive"
+        },
+        "H23": {
+          "name": "DDR2_D8",
+          "net": "NC",
+          "type": "passive"
+        },
+        "H25": {
+          "name": "DDR2_D9",
+          "net": "NC",
+          "type": "passive"
+        },
+        "H24": {
+          "name": "DDR2_D10",
+          "net": "NC",
+          "type": "passive"
+        },
+        "H26": {
+          "name": "DDR2_D11",
+          "net": "NC",
+          "type": "passive"
+        },
+        "G26": {
+          "name": "DDR2_D12",
+          "net": "NC",
+          "type": "passive"
+        },
+        "J25": {
+          "name": "DDR2_D13",
+          "net": "NC",
+          "type": "passive"
+        },
+        "J26": {
+          "name": "DDR2_D14",
+          "net": "NC",
+          "type": "passive"
+        },
+        "J24": {
+          "name": "DDR2_D15",
+          "net": "NC",
+          "type": "passive"
+        },
+        "L22": {
+          "name": "DDR2_D16",
+          "net": "NC",
+          "type": "passive"
+        },
+        "K20": {
+          "name": "DDR2_D17",
+          "net": "NC",
+          "type": "passive"
+        },
+        "K21": {
+          "name": "DDR2_D18",
+          "net": "NC",
+          "type": "passive"
+        },
+        "L23": {
+          "name": "DDR2_D19",
+          "net": "NC",
+          "type": "passive"
+        },
+        "L24": {
+          "name": "DDR2_D20",
+          "net": "NC",
+          "type": "passive"
+        },
+        "J23": {
+          "name": "DDR2_D21",
+          "net": "NC",
+          "type": "passive"
+        },
+        "K22": {
+          "name": "DDR2_D22",
+          "net": "NC",
+          "type": "passive"
+        },
+        "J20": {
+          "name": "DDR2_D23",
+          "net": "NC",
+          "type": "passive"
+        },
+        "L27": {
+          "name": "DDR2_D24",
+          "net": "NC",
+          "type": "passive"
+        },
+        "L26": {
+          "name": "DDR2_D25",
+          "net": "NC",
+          "type": "passive"
+        },
+        "L25": {
+          "name": "DDR2_D26",
+          "net": "NC",
+          "type": "passive"
+        },
+        "L28": {
+          "name": "DDR2_D27",
+          "net": "NC",
+          "type": "passive"
+        },
+        "M23": {
+          "name": "DDR2_D28",
+          "net": "NC",
+          "type": "passive"
+        },
+        "M24": {
+          "name": "DDR2_D29",
+          "net": "NC",
+          "type": "passive"
+        },
+        "M25": {
+          "name": "DDR2_D30",
+          "net": "NC",
+          "type": "passive"
+        },
+        "M26": {
+          "name": "DDR2_D31",
+          "net": "NC",
+          "type": "passive"
+        },
+        "F28": {
+          "name": "DDR2_DQM0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "G24": {
+          "name": "DDR2_DQM1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "K23": {
+          "name": "DDR2_DQM2",
+          "net": "NC",
+          "type": "passive"
+        },
+        "M22": {
+          "name": "DDR2_DQM3",
+          "net": "NC",
+          "type": "passive"
+        },
+        "R23": {
+          "name": "DDR2_ODT0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "Y9": {
+          "name": "MMC1_SDWP",
+          "net": "NC",
+          "type": "passive"
+        },
+        "R2": {
+          "name": "GPMC_A18/QSPI1_SCLK",
+          "net": "NC",
+          "type": "passive"
+        },
+        "P2": {
+          "name": "GPMC_CS2/QSPI1_CS0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "U1": {
+          "name": "GPMC_A16/QSPI1_D0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "P3": {
+          "name": "GPMC_A17/QSPI1_D1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "U2": {
+          "name": "GPMC_A15/QSPI_D2",
+          "net": "NC",
+          "type": "passive"
+        },
+        "T2": {
+          "name": "GPMC_A14/QSPI_D3",
+          "net": "NC",
+          "type": "passive"
+        },
+        "R3": {
+          "name": "GPMC_A13/QSPI_RTCLK",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AC5": {
+          "name": "GPIO6_10/PR2_MII_MT1_CLK",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AB4": {
+          "name": "GPIO6_11/PR2_MII1_TXEN",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AD14": {
+          "name": "RTC_OSC_XO",
+          "net": "NC",
+          "type": "passive"
+        },
+        "A27": {
+          "name": "RSVA27",
+          "net": "NC",
+          "type": "passive"
+        },
+        "Y5": {
+          "name": "RSVY5",
+          "net": "NC",
+          "type": "passive"
+        },
+        "Y10": {
+          "name": "RSVY10",
+          "net": "NC",
+          "type": "passive"
+        },
+        "B28": {
+          "name": "RSVB28",
+          "net": "NC",
+          "type": "passive"
+        },
+        "C15": {
+          "name": "MCASP2_AXR2/PR2_MII0_RXD0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "A16": {
+          "name": "MCASP2_AXR3/PR2_MII0_RXLINK",
+          "net": "NC",
+          "type": "passive"
+        },
+        "B18": {
+          "name": "MCASP3_ACLKX/PR2_MII0_CRS",
+          "net": "NC",
+          "type": "passive"
+        },
+        "F15": {
+          "name": "MCASP3_FSX/PR2_MII0_COL",
+          "net": "NC",
+          "type": "passive"
+        },
+        "B2": {
+          "name": "VIN2A_D16/RGMII1_TXD1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "C4": {
+          "name": "VIN2A_D15/RGMII1_TXD2",
+          "net": "NC",
+          "type": "passive"
+        },
+        "A4": {
+          "name": "VIN2A_D23/RGMII1_RXD0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "B5": {
+          "name": "VIN2A_D22/RGMII1_RXD1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AF2": {
+          "name": "VIN1A_D12/GPIO",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AA3": {
+          "name": "MCASP5_ACLKX/PR2_PRU1_R30_1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AB9": {
+          "name": "MCASP5_FSX/PR2_PRU1_R31_2",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AF4": {
+          "name": "VIN1A_D15/GPIO",
+          "net": "NC",
+          "type": "passive"
+        },
+        "G20": {
+          "name": "DCAN1_TX",
+          "net": "NC",
+          "type": "passive"
+        },
+        "G19": {
+          "name": "DCAN1_RX",
+          "net": "NC",
+          "type": "passive"
+        },
+        "E4": {
+          "name": "VIN2A_D7/PR1_MII1_TXEN",
+          "net": "NC",
+          "type": "passive"
+        },
+        "F6": {
+          "name": "VIN2A_D11/PR1_MDIO_DATA",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AH14": {
+          "name": "PCIE_TXP0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AG14": {
+          "name": "PCIE_TXN0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AH13": {
+          "name": "PCIE_RXP0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AG13": {
+          "name": "PCIE_RXN0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AG15": {
+          "name": "LJCB_CLKP",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AH15": {
+          "name": "LJCB_CLKN",
+          "net": "NC",
+          "type": "passive"
+        },
+        "T1": {
+          "name": "GPMC_CS0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "P7": {
+          "name": "GPMC_CLK",
+          "net": "NC",
+          "type": "passive"
+        },
+        "M5": {
+          "name": "GPMC_OEN_REN",
+          "net": "NC",
+          "type": "passive"
+        },
+        "M3": {
+          "name": "GPMC_WEN",
+          "net": "NC",
+          "type": "passive"
+        },
+        "N6": {
+          "name": "GPMC_BEN0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "M4": {
+          "name": "GPMC_BEN1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "N2": {
+          "name": "GPMC_WAIT0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "E1": {
+          "name": "VIN2A_CLK0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "G2": {
+          "name": "VIN2A_DE0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "H7": {
+          "name": "VIN2A_FLD0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "E2": {
+          "name": "VIN2A_D3",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AG9": {
+          "name": "SATA1_RXP0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AH9": {
+          "name": "SATA1_RXN0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AH10": {
+          "name": "SATA1_TXP0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AG10": {
+          "name": "SATA1_TXN0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AC1": {
+          "name": "MLBP_SIG_P",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AC2": {
+          "name": "MLBP_SIG_N",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AA1": {
+          "name": "MLBP_DAT_P",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AA2": {
+          "name": "MLBP_DAT_N",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AB1": {
+          "name": "MLBP_CLK_P",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AB2": {
+          "name": "MLBP_CLK_N",
+          "net": "NC",
+          "type": "passive"
+        },
+        "G13": {
+          "name": "MCASP1_AXR2",
+          "net": "NC",
+          "type": "passive"
+        },
+        "E12": {
+          "name": "MCASP1_AXR4",
+          "net": "NC",
+          "type": "passive"
+        },
+        "F13": {
+          "name": "MCASP1_AXR5",
+          "net": "NC",
+          "type": "passive"
+        },
+        "C12": {
+          "name": "MCASP1_AXR6",
+          "net": "NC",
+          "type": "passive"
+        },
+        "D12": {
+          "name": "MCASP1_AXR7",
+          "net": "NC",
+          "type": "passive"
+        },
+        "E15": {
+          "name": "MCASP2_ACLKR",
+          "net": "NC",
+          "type": "passive"
+        },
+        "A20": {
+          "name": "MCASP2_FSR",
+          "net": "NC",
+          "type": "passive"
+        },
+        "D15": {
+          "name": "MCASP2_AXR4",
+          "net": "NC",
+          "type": "passive"
+        },
+        "B16": {
+          "name": "MCASP2_AXR5",
+          "net": "NC",
+          "type": "passive"
+        },
+        "B17": {
+          "name": "MCASP2_AXR6",
+          "net": "NC",
+          "type": "passive"
+        },
+        "A17": {
+          "name": "MCASP2_AXR7",
+          "net": "NC",
+          "type": "passive"
+        },
+        "A25": {
+          "name": "SPI1_SCLK",
+          "net": "NC",
+          "type": "passive"
+        },
+        "B25": {
+          "name": "SPI1_D0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "F16": {
+          "name": "SPI1_D1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "A24": {
+          "name": "SPI1_CS0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AD2": {
+          "name": "VIN1A_D22",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AD8": {
+          "name": "VIN1A_D1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AE8": {
+          "name": "VIN1A_D0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AE9": {
+          "name": "VIN1A_HSYNC0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AG7": {
+          "name": "VIN1A_D2",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AH3": {
+          "name": "VIN1A_D4",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AH5": {
+          "name": "VIN1A_D5",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AH7": {
+          "name": "VIN1B_CLK1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "G1": {
+          "name": "VIN2A_HSYNC0",
+          "net": "NC",
+          "type": "passive"
+        },
+        "B11": {
+          "name": "VOUT1_FLD",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AH12": {
+          "name": "PCIE_TXP1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AG12": {
+          "name": "PCIE_TXN1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AH11": {
+          "name": "PCIE_RXP1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AG11": {
+          "name": "PCIE_RXN1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "P1": {
+          "name": "GPMC_CS3/GPIO",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AB3": {
+          "name": "MCASP5_AXR0/GPIO",
+          "net": "NC",
+          "type": "passive"
+        },
+        "AA4": {
+          "name": "MCASP5_AXR1/GPIO",
+          "net": "NC",
+          "type": "passive"
+        },
+        "N7": {
+          "name": "GPMC_A8/VIN4B_HSYNC1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "R4": {
+          "name": "GPMC_A9/VIN4B_VSYNC1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "N9": {
+          "name": "GPMC_A10/VIN4B_CLK1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "P9": {
+          "name": "GPMC_A11/VIN4B_DE1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "T6": {
+          "name": "GPMC_A2/VIN4B_D2",
+          "net": "NC",
+          "type": "passive"
+        },
+        "T7": {
+          "name": "GPMC_A3/VIN4B_D3",
+          "net": "NC",
+          "type": "passive"
+        },
+        "P4": {
+          "name": "GPMC_A12/VIN4B_FLD1",
+          "net": "NC",
+          "type": "passive"
+        },
+        "F3": {
+          "name": "VIN2A_D1/PR1_UART0_TXD",
+          "net": "NC",
+          "type": "passive"
+        },
+        "U3": {
+          "name": "RMII50MHZCLK/PR2_GPIO",
+          "net": "NC",
+          "type": "passive"
+        },
         "V28": {
           "name": "DDR1_ECC_DQSN",
           "net": "N26018485",
@@ -17172,519 +18148,2571 @@
           "net": "N26018478",
           "type": "passive"
         },
-        "G28": "N26019171",
-        "G27": "N26019143",
-        "H27": "N26019187",
-        "H28": "N26019150",
-        "K27": "N26019190",
-        "K28": "N26019157",
-        "M28": "N26019198",
-        "M27": "N26019164",
-        "N22": "DDR_VREFSTL",
-        "W6": "N23051823",
-        "Y6": "MMC1_CMD",
-        "AA6": "MMC1_DATA0",
-        "Y4": "MMC1_DATA1",
-        "AA5": "MMC1_DATA2",
-        "Y3": "MMC1_DATA3",
-        "W7": "MMC1_SDCD",
-        "AD4": "N23050874",
-        "D18": "N23050912",
-        "J7": "N22451440",
-        "H6": "MMC2_CMD",
-        "J4": "MMC2_DAT0",
-        "J6": "MMC2_DAT1",
-        "H4": "MMC2_DAT2",
-        "H5": "MMC2_DAT3",
-        "K7": "MMC2_DAT4",
-        "M7": "MMC2_DAT5",
-        "J5": "MMC2_DAT6",
-        "K6": "MMC2_DAT7",
-        "B19": "B19_UART5_RXD",
-        "C17": "C17_UART5_TXD",
-        "AC4": "AC4_MMC3_CMD",
-        "AC7": "AC7_MMC3_DATA0",
-        "AC6": "AC6_MMC3_DATA1",
-        "AC3": "AC3_MMC3_DATA3",
-        "AC8": "AC8_MMC3_DATA4",
-        "AD6": "AD6_MMC3_DATA5",
-        "AB8": "AB8_MMC3_DATA6",
-        "AB5": "AB5_MMC3_DATA7",
-        "E17": "E17_TIMER14",
-        "AC9": "AC9_MMC3_DATA2",
-        "C20": "I2C1_SCL",
-        "C21": "I2C1_SDA",
-        "AF14": "RTC_ISO",
-        "AE15": "OSC0_IN",
-        "AD15": "OSC0_OUT",
-        "F22": "PORZN",
-        "E23": "RESETN",
-        "D21": "N22636977",
-        "F23": "RSTOUTN",
-        "AF15": "GND_OSC0",
-        "AC14": "GND_OSC1",
-        "AC15": "OSC1_IN",
-        "AC13": "OSC1_OUT",
-        "AB17": "RTC_PORZ_L",
-        "AE14": "N23442368",
-        "Y11": "ON_OFF",
-        "AD17": "N23442594",
-        "AC17": "N23442674",
-        "AB16": "N23442639",
-        "AC16": "N23442637",
-        "R20": "N25698960",
-        "K19": "N25698926",
-        "J10": "N25698906",
-        "P19": "N25698962",
-        "J19": "N25698920",
-        "K16": "N25698924",
-        "A1": "GND",
-        "A2": "GND",
-        "A6": "GND",
-        "A14": "GND",
-        "A23": "GND",
-        "A28": "GND",
-        "B1": "GND",
-        "D13": "GND",
-        "D19": "GND",
-        "E13": "GND",
-        "E19": "GND",
-        "F1": "GND",
-        "F7": "GND",
-        "G7": "GND",
-        "G8": "GND",
-        "G9": "GND",
-        "H12": "GND",
-        "J12": "GND",
-        "J15": "GND",
-        "J28": "GND",
-        "K1": "GND",
-        "K4": "GND",
-        "K5": "GND",
-        "K15": "GND",
-        "K24": "GND",
-        "K25": "GND",
-        "L13": "GND",
-        "L14": "GND",
-        "M19": "GND",
-        "N14": "GND",
-        "N19": "GND",
-        "N24": "GND",
-        "N25": "GND",
-        "P28": "GND",
-        "R1": "GND",
-        "R12": "GND",
-        "R13": "GND",
-        "R15": "GND",
-        "R21": "GND",
-        "T10": "GND",
-        "T11": "GND",
-        "T12": "GND",
-        "T14": "GND",
-        "T15": "GND",
-        "T17": "GND",
-        "T18": "GND",
-        "T21": "GND",
-        "U15": "GND",
-        "U17": "GND",
-        "U20": "GND",
-        "U21": "GND",
-        "V15": "GND",
-        "V17": "GND",
-        "W1": "GND",
-        "W15": "GND",
-        "W24": "GND",
-        "W25": "GND",
-        "W28": "GND",
-        "H13": "VDD_CORE",
-        "H14": "VDD_CORE",
-        "J17": "VDD_CORE",
-        "J18": "VDD_CORE",
-        "L7": "VDD_CORE",
-        "L8": "VDD_CORE",
-        "N10": "VDD_CORE",
-        "N13": "VDD_CORE",
-        "P11": "VDD_CORE",
-        "P12": "VDD_CORE",
-        "P13": "VDD_CORE",
-        "R11": "VDD_CORE",
-        "R16": "VDD_CORE",
-        "R19": "VDD_CORE",
-        "T13": "VDD_CORE",
-        "T16": "VDD_CORE",
-        "T19": "VDD_CORE",
-        "U8": "VDD_CORE",
-        "U9": "VDD_CORE",
-        "U13": "VDD_CORE",
-        "U16": "VDD_CORE",
-        "V8": "VDD_CORE",
-        "V16": "VDD_CORE",
-        "U18": "VDD_IVA",
-        "U19": "VDD_IVA",
-        "V18": "VDD_IVA",
-        "V19": "VDD_IVA",
-        "K17": "VDD_MPU",
-        "K18": "VDD_MPU",
-        "L15": "VDD_MPU",
-        "L16": "VDD_MPU",
-        "L17": "VDD_MPU",
-        "L18": "VDD_MPU",
-        "L19": "VDD_MPU",
-        "M15": "VDD_MPU",
-        "M16": "VDD_MPU",
-        "M17": "VDD_MPU",
-        "M18": "VDD_MPU",
-        "N17": "VDD_MPU",
-        "N18": "VDD_MPU",
-        "P17": "VDD_MPU",
-        "P18": "VDD_MPU",
-        "R18": "VDD_MPU",
-        "J13": "VDD_DSPEVE",
-        "K10": "VDD_DSPEVE",
-        "K11": "VDD_DSPEVE",
-        "K12": "VDD_DSPEVE",
-        "K13": "VDD_DSPEVE",
-        "L10": "VDD_DSPEVE",
-        "L11": "VDD_DSPEVE",
-        "L12": "VDD_DSPEVE",
-        "M10": "VDD_DSPEVE",
-        "M11": "VDD_DSPEVE",
-        "M12": "VDD_DSPEVE",
-        "M13": "VDD_DSPEVE",
-        "U11": "VDD_GPU",
-        "U12": "VDD_GPU",
-        "V10": "VDD_GPU",
-        "V11": "VDD_GPU",
-        "V14": "VDD_GPU",
-        "W10": "VDD_GPU",
-        "W11": "VDD_GPU",
-        "W13": "VDD_GPU",
-        "AB15": "VDD_CORE",
-        "P16": "1V8_PLLB",
-        "AA13": "1V8_PHY_USB",
-        "AB12": "1V8_PHY_USB",
-        "AA12": "3V3_USB",
-        "Y12": "3V3_USB",
-        "Y7": "VDD_1V8",
-        "AA7": "VDD_1V8",
-        "W16": "VDD_DDR",
-        "W27": "VDD_DDR",
-        "AA21": "VDD_DDR",
-        "AA22": "VDD_DDR",
-        "AB21": "VDD_DDR",
-        "AB22": "VDD_DDR",
-        "AB24": "VDD_DDR",
-        "AB25": "VDD_DDR",
-        "AC22": "VDD_DDR",
-        "AD26": "VDD_DDR",
-        "AG20": "VDD_DDR",
-        "AG28": "VDD_DDR",
-        "AH27": "VDD_DDR",
-        "E24": "VDD_DDR",
-        "G22": "VDD_DDR",
-        "G23": "VDD_DDR",
-        "H20": "VDD_DDR",
-        "H21": "VDD_DDR",
-        "H22": "VDD_DDR",
-        "J27": "VDD_DDR",
-        "L20": "VDD_DDR",
-        "L21": "VDD_DDR",
-        "M20": "VDD_DDR",
-        "M21": "VDD_DDR",
-        "T24": "VDD_DDR",
-        "T25": "VDD_DDR",
-        "E3": "VDD_3V3",
-        "E5": "VDD_3V3",
-        "G4": "VDD_3V3",
-        "G5": "VDD_3V3",
-        "H8": "VDD_3V3",
-        "H9": "VDD_3V3",
-        "B6": "VDD_3V3",
-        "D10": "VDD_3V3",
-        "E10": "VDD_3V3",
-        "H10": "VDD_3V3",
-        "H11": "VDD_3V3",
-        "B23": "VDD_3V3",
-        "D16": "VDD_3V3",
-        "D22": "VDD_3V3",
-        "E16": "VDD_3V3",
-        "E22": "VDD_3V3",
-        "G15": "VDD_3V3",
-        "H15": "VDD_3V3",
-        "H16": "VDD_3V3",
-        "H18": "VDD_3V3",
-        "H19": "VDD_3V3",
-        "M14": "1V8_PLLA",
-        "N11": "1V8_PLLB",
-        "N12": "1V8_PLLB",
-        "P15": "1V8_PLLB",
-        "R14": "1V8_PLLA",
-        "Y17": "1V8_PHY_HDMI",
-        "R17": "1V8_PLLA",
-        "N16": "1V8_PLLA",
-        "AD16": "1V8_PLL",
-        "AE16": "1V8_PLL",
-        "W14": "1V8_PHY_PCIE",
-        "AA17": "1V8_PHY_PCIE",
-        "AA16": "1V8_PHY_PCIE",
-        "V13": "1V8_PHY_SATA",
-        "W12": "1V8_PHY_USB",
-        "P14": "1V8_PLLB",
-        "G18": "VDD_1V8",
-        "H17": "VDD_1V8",
-        "M8": "VDD_1V8",
-        "M9": "VDD_1V8",
-        "N8": "VDD_1V8",
-        "P8": "VDD_1V8",
-        "R8": "VDD_1V8",
-        "T8": "VDD_1V8",
-        "V21": "VDD_1V8",
-        "V22": "VDD_1V8",
-        "W17": "VDD_1V8",
-        "W18": "VDD_1V8",
-        "C24": "VDD_3V3",
-        "V12": "VDD_3V3",
-        "AD5": "VDD_3V3",
-        "AD7": "VDD_3V3",
-        "AE7": "VDD_3V3",
-        "AF5": "VDD_3V3",
-        "AB6": "VDD_3V3",
-        "AB7": "VDD_3V3",
-        "W8": "3V3_SD",
-        "Y8": "3V3_SD",
-        "U10": "VDD_3V3",
-        "W4": "VDD_3V3",
-        "W5": "VDD_3V3",
-        "N4": "VDD_3V3",
-        "N5": "VDD_3V3",
-        "P10": "VDD_3V3",
-        "R10": "VDD_3V3",
-        "R7": "VDD_3V3",
-        "T4": "VDD_3V3",
-        "T5": "VDD_3V3",
-        "J8": "VDD_EMMC",
-        "K8": "VDD_EMMC",
-        "AD19": "GND",
-        "AE19": "GND",
-        "AD13": "GND",
-        "AE13": "GND",
-        "AE10": "GND",
-        "AA11": "GND",
-        "AB11": "GND",
-        "AD10": "GND",
-        "U14": "GND",
-        "AH2": "GND",
-        "AA8": "GND",
-        "AA9": "GND",
-        "AA10": "GND",
-        "AH8": "GND",
-        "AH20": "GND",
-        "AH28": "GND",
-        "AA14": "GND",
-        "AA15": "GND",
-        "AB14": "GND",
-        "AB20": "GND",
-        "AD1": "GND",
-        "AD24": "GND",
-        "AA20": "GND",
-        "AG1": "GND",
-        "AH1": "GND",
-        "AA18": "VDD_1V8",
-        "AA19": "VDD_1V8",
-        "Y21": "VDD_1V8",
-        "W21": "VDD_1V8",
-        "J21": "VDD_1V8",
-        "J22": "VDD_1V8",
-        "N21": "VDD_1V8",
-        "P20": "VDD_1V8",
-        "P21": "VDD_1V8",
-        "AB13": "VDD_1V8",
-        "J9": "N25698940",
-        "J16": "N25698938",
-        "K9": "N25698922",
-        "L9": "N25698964",
-        "T20": "N25698946",
-        "Y13": "N25698948",
-        "Y14": "N25698950",
-        "Y15": "N25698952",
-        "K14": "N25699105",
-        "Y16": "N25698978",
-        "N15": "GND",
-        "G21": "JTAG_EMU0",
-        "D24": "JTAG_EMU1",
-        "E20": "N23326694",
-        "F18": "JTAG_TMS",
-        "D23": "JTAG_TDI",
-        "F19": "JTAG_TDO",
-        "D20": "JTAG_TRSTN",
-        "E18": "N23326687",
-        "U7": "MII0_TXD2",
-        "G12": "G12_GPIO5_2",
-        "B13": "B13_SPI3_D0",
-        "A12": "A12_SPI3_CS0",
-        "E14": "E14_GPIO4_18",
-        "G14": "G14_TIMER11",
-        "F14": "F14_TIMER12",
-        "B12": "B12_SPI3_SCLK",
-        "A11": "A11_SPI3_D1",
-        "A19": "N25114550",
-        "A18": "N25114553",
-        "A13": "A13_TIMER10",
-        "F12": "F12_GPIO5_3",
-        "C14": "C14_MCASP1_ACLKX",
-        "D14": "D14_MCASP1_FSX",
-        "AG16": "HDMI_CLKN",
-        "AH16": "HDMI_CLKP",
-        "AG17": "HDMI_DATA0N",
-        "AH17": "HDMI_DATA0P",
-        "AG18": "HDMI_DATA1N",
-        "AH18": "HDMI_DATA1P",
-        "AG19": "HDMI_DATA2N",
-        "AH19": "HDMI_DATA2P",
-        "F17": "HDMI_DDC_SDA",
-        "C25": "HDMI_DDC_SCL",
-        "B21": "HDMI_DDC_HPD",
-        "B20": "HDMI_DDC_CEC",
-        "V9": "MII0_TX_EN",
-        "D5": "D5_GPIO4_13",
-        "C2": "C2_GPIO4_14",
-        "D6": "D6_EHRPWM3A",
-        "C3": "C3_GPIO4_15",
-        "C5": "C5_EHRPWM3B",
-        "A3": "A3_GPIO4_27",
-        "B4": "B4_GPIO4_29",
-        "B3": "B3_GPIO4_28",
-        "V6": "MII0_TXD1",
-        "AB10": "N25422284",
-        "W9": "MII0_TX_CLK",
-        "U6": "MII0_TXD0",
-        "V7": "MII0_TXD3",
-        "U5": "RGMII0_RXC",
-        "V5": "RGMII0_RXCTL",
-        "W2": "RGMII0_RXD0",
-        "Y2": "RGMII0_RXD1",
-        "V3": "RGMII0_RXD2",
-        "V4": "RGMII0_RXD3",
-        "V1": "MDIO_CLK",
-        "U4": "MDIO_D",
-        "V2": "GPIO5_18",
-        "Y1": "GPIO5_19",
-        "AE11": "USB2_DP",
-        "AF11": "USB2_DM",
-        "AC10": "USB2_DRVVBUS",
-        "D26": "MMC4_DATA1",
-        "D28": "MMC4_DATA0",
-        "D27": "MMC4_DATA2",
-        "C28": "MMC4_DATA3",
-        "C18": "C18_UART8_RXD",
-        "D17": "D17_UART8_RTSN",
-        "A21": "A21_UART8_TXD",
-        "AD12": "USB1_DP",
-        "AC12": "USB1_DM",
-        "AE12": "USB_RXP0",
-        "AF12": "USB_RXN0",
-        "AD11": "USB_TXP0",
-        "AC11": "USB_TXN0",
-        "D11": "D11_VOUT1_CLK",
-        "E11": "E11_VOUT1_VSYNC",
-        "C11": "C11_VOUT1_HSYNC",
-        "B10": "B10_VOUT1_DE",
-        "F11": "F11_VOUT1_D0",
-        "G10": "G10_VOUT1_D1",
-        "F10": "F10_LCD_DATA2",
-        "G11": "G11_LCD_DATA3",
-        "E9": "E9_LCD_DATA4",
-        "F9": "F9_LCD_DATA5",
-        "F8": "F8_LCD_DATA6",
-        "E7": "E7_LCD_DATA7",
-        "E8": "E8_VOUT1_D8",
-        "D9": "D9_VOUT1_D9",
-        "D7": "D7_VOUT1_D10",
-        "D8": "D8_VOUT1_D11",
-        "A5": "A5_VOUT1_D12",
-        "C6": "C6_VOUT1_D13",
-        "C8": "C8_VOUT1_D14",
-        "C7": "C7_VOUT1_D15",
-        "B7": "B7_GPIO8_16",
-        "B8": "B8_GPIO8_17",
-        "A7": "A7_GPIO8_18",
-        "A8": "A8_GPIO8_19",
-        "C9": "C9_GPIO8_20",
-        "A9": "A9_GPIO8_21",
-        "B9": "B9_GPIO8_22",
-        "A10": "A10_GPIO8_23",
-        "D1": "D1_GPIO4_3",
-        "C27": "N24828742",
-        "A26": "A26_UART3_RXD",
-        "G17": "G17_SPI2_D0",
-        "B22": "B22_UART3_TXD",
-        "B24": "B24_SPI2_CS0",
-        "C1": "C1_GPIO4_7",
-        "F5": "F5_GPIO4_9",
-        "E6": "E6_EHRPWM2A",
-        "D3": "D3_EHRPWM2B",
-        "J2": "GPMC_AD11",
-        "H1": "GPMC_AD12",
-        "J3": "GPMC_AD13",
-        "H2": "GPMC_AD14",
-        "H3": "GPMC_AD15",
-        "N1": "RGMII_RST",
-        "G6": "G6_GPIO4_0",
-        "D2": "D2_UART10_CTSN",
-        "E21": "E21_UART10_RXD",
-        "F20": "F20_UART10_TXD",
-        "F21": "PMIC_INT",
-        "B14": "B14_MCASP_ACLKR",
-        "J14": "J14_MCASP_FSR",
-        "J11": "STATUS_LED0",
-        "B15": "N25114574",
-        "A15": "MCASP2_AXR1",
-        "A22": "A22_SPI2_CS1",
-        "J1": "GPMC_AD10",
-        "AD3": "VDD_ADC_SEL",
-        "AD9": "AD9_EQEP1A_IN",
-        "AE1": "GPIO3_23",
-        "AE2": "AE2_GPIO3_24",
-        "AE3": "GPIO3_21",
-        "AE5": "GPIO3_22",
-        "AE6": "INT_TYPE C",
-        "AF3": "GPIO3_18",
-        "AF6": "GPIO3_17",
-        "AF8": "AF8_TIMER13",
-        "AF9": "AF9_EQEP1B_IN",
-        "AG2": "ID",
-        "AG3": "GPIO3_14",
-        "AG4": "AG4_GPIO3_12",
-        "AG5": "GPIO3_15",
-        "AG6": "AG6_GPIO3_10",
-        "AG8": "INT_ADC",
-        "AH4": "AH4_GPIO3_11",
-        "AH6": "GPIO3_7",
-        "AF1": "GPIO3_20",
-        "B26": "B26_TIMER15",
-        "M6": "GPMC_AD0",
-        "M2": "GPMC_AD1",
-        "L5": "GPMC_AD2",
-        "M1": "GPMC_AD3",
-        "L6": "GPMC_AD4",
-        "L4": "GPMC_AD5",
-        "L3": "GPMC_AD6",
-        "L2": "GPMC_AD7",
-        "L1": "GPMC_AD8",
-        "K2": "GPMC_AD9",
-        "G16": "G16_UART8_CTSN",
-        "C26": "UART1_TXD",
-        "B27": "UART1_RXD",
-        "E25": "N23513914",
-        "C23": "C23_CLKOUT3",
-        "R6": "R6_GPIO7_3",
-        "T9": "T9_GPIO7_4",
-        "P6": "UART6_RXD",
-        "R9": "UART6_TXD",
-        "R5": "UART6_CTSN",
-        "P5": "UART6_RTSN",
-        "F2": "F2_GPIO4_1",
-        "F4": "F4_UART10_RTSN"
+        "G28": {
+          "name": "DDR2_DQS0",
+          "net": "N26019171",
+          "type": "passive"
+        },
+        "G27": {
+          "name": "DDR2_DQS0N",
+          "net": "N26019143",
+          "type": "passive"
+        },
+        "H27": {
+          "name": "DDR2_DQS1",
+          "net": "N26019187",
+          "type": "passive"
+        },
+        "H28": {
+          "name": "DDR2_DQS1N",
+          "net": "N26019150",
+          "type": "passive"
+        },
+        "K27": {
+          "name": "DDR2_DQS2",
+          "net": "N26019190",
+          "type": "passive"
+        },
+        "K28": {
+          "name": "DDR2_DQS2N",
+          "net": "N26019157",
+          "type": "passive"
+        },
+        "M28": {
+          "name": "DDR2_DQS3",
+          "net": "N26019198",
+          "type": "passive"
+        },
+        "M27": {
+          "name": "DDR2_DQS3N",
+          "net": "N26019164",
+          "type": "passive"
+        },
+        "N22": {
+          "name": "DDR2_VREF",
+          "net": "DDR_VREFSTL",
+          "type": "passive"
+        },
+        "W6": {
+          "name": "MMC1_CLK",
+          "net": "N23051823",
+          "type": "passive"
+        },
+        "Y6": {
+          "name": "MMC1_CMD",
+          "net": "MMC1_CMD",
+          "type": "passive"
+        },
+        "AA6": {
+          "name": "MMC1_DAT0",
+          "net": "MMC1_DATA0",
+          "type": "passive"
+        },
+        "Y4": {
+          "name": "MMC1_DAT1",
+          "net": "MMC1_DATA1",
+          "type": "passive"
+        },
+        "AA5": {
+          "name": "MMC1_DAT2",
+          "net": "MMC1_DATA2",
+          "type": "passive"
+        },
+        "Y3": {
+          "name": "MMC1_DAT3",
+          "net": "MMC1_DATA3",
+          "type": "passive"
+        },
+        "W7": {
+          "name": "MMC1_SDCD",
+          "net": "MMC1_SDCD",
+          "type": "passive"
+        },
+        "AD4": {
+          "name": "MMC3_CLK/PR2_MII1_TXD3",
+          "net": "N23050874",
+          "type": "passive"
+        },
+        "D18": {
+          "name": "XREF_CLK0/PR2_MII1_COL",
+          "net": "N23050912",
+          "type": "passive"
+        },
+        "J7": {
+          "name": "GPMC_A23/MMC2_CLK",
+          "net": "N22451440",
+          "type": "passive"
+        },
+        "H6": {
+          "name": "GPMC_CS1/MMC2_CMD",
+          "net": "MMC2_CMD",
+          "type": "passive"
+        },
+        "J4": {
+          "name": "GPMC_A24/MMC2_DAT0",
+          "net": "MMC2_DAT0",
+          "type": "passive"
+        },
+        "J6": {
+          "name": "GPMC_A25/MMC2_DAT1",
+          "net": "MMC2_DAT1",
+          "type": "passive"
+        },
+        "H4": {
+          "name": "GPMC_A26/MMC2_DAT2",
+          "net": "MMC2_DAT2",
+          "type": "passive"
+        },
+        "H5": {
+          "name": "GPMC_A27/MMC2_DAT3",
+          "net": "MMC2_DAT3",
+          "type": "passive"
+        },
+        "K7": {
+          "name": "GPMC_A19/MMC2_DAT4",
+          "net": "MMC2_DAT4",
+          "type": "passive"
+        },
+        "M7": {
+          "name": "GPMC_A20/MMC2_DAT5",
+          "net": "MMC2_DAT5",
+          "type": "passive"
+        },
+        "J5": {
+          "name": "GPMC_A21/MMC2_DAT6",
+          "net": "MMC2_DAT6",
+          "type": "passive"
+        },
+        "K6": {
+          "name": "GPMC_A22/MMC2_DAT7",
+          "net": "MMC2_DAT7",
+          "type": "passive"
+        },
+        "B19": {
+          "name": "MCASP3_AXR0/PR2_MII1_RXER",
+          "net": "B19_UART5_RXD",
+          "type": "passive"
+        },
+        "C17": {
+          "name": "MCASP3_AXR1/PR2_MII1_RXLINK",
+          "net": "C17_UART5_TXD",
+          "type": "passive"
+        },
+        "AC4": {
+          "name": "MMC3_CMD/PR2_MII1_TXD2",
+          "net": "AC4_MMC3_CMD",
+          "type": "passive"
+        },
+        "AC7": {
+          "name": "MMC3_DAT0/PR2_MII1_TXD1",
+          "net": "AC7_MMC3_DATA0",
+          "type": "passive"
+        },
+        "AC6": {
+          "name": "MMC3_DAT1/PR2_MII1_TXD0",
+          "net": "AC6_MMC3_DATA1",
+          "type": "passive"
+        },
+        "AC3": {
+          "name": "MMC3_DAT3/PR2_MII1_RXDV",
+          "net": "AC3_MMC3_DATA3",
+          "type": "passive"
+        },
+        "AC8": {
+          "name": "MMC3_DAT4/PR2_MII1_RXD3",
+          "net": "AC8_MMC3_DATA4",
+          "type": "passive"
+        },
+        "AD6": {
+          "name": "MMC3_DAT5/PR2_MII1_RXD2",
+          "net": "AD6_MMC3_DATA5",
+          "type": "passive"
+        },
+        "AB8": {
+          "name": "MMC3_DAT6/PR2_MII1_RXD1",
+          "net": "AB8_MMC3_DATA6",
+          "type": "passive"
+        },
+        "AB5": {
+          "name": "MMC3_DAT7/PR2_MII1_RXD0",
+          "net": "AB5_MMC3_DATA7",
+          "type": "passive"
+        },
+        "E17": {
+          "name": "XREF_CLK1/PR2_MII1_CRS",
+          "net": "E17_TIMER14",
+          "type": "passive"
+        },
+        "AC9": {
+          "name": "MMC3_DAT2/PR2_MII_MR1_CLK",
+          "net": "AC9_MMC3_DATA2",
+          "type": "passive"
+        },
+        "C20": {
+          "name": "I2C1_SCL",
+          "net": "I2C1_SCL",
+          "type": "passive"
+        },
+        "C21": {
+          "name": "I2C1_SDA",
+          "net": "I2C1_SDA",
+          "type": "passive"
+        },
+        "AF14": {
+          "name": "RTC_ISO",
+          "net": "RTC_ISO",
+          "type": "passive"
+        },
+        "AE15": {
+          "name": "XI_OSC0",
+          "net": "OSC0_IN",
+          "type": "passive"
+        },
+        "AD15": {
+          "name": "XO_OSC0",
+          "net": "OSC0_OUT",
+          "type": "passive"
+        },
+        "F22": {
+          "name": "PORZ",
+          "net": "PORZN",
+          "type": "passive"
+        },
+        "E23": {
+          "name": "RESETN",
+          "net": "RESETN",
+          "type": "passive"
+        },
+        "D21": {
+          "name": "NMI_DSP",
+          "net": "N22636977",
+          "type": "passive"
+        },
+        "F23": {
+          "name": "RSTOUTN",
+          "net": "RSTOUTN",
+          "type": "passive"
+        },
+        "AF15": {
+          "name": "VSSA_OSC0",
+          "net": "GND_OSC0",
+          "type": "power"
+        },
+        "AC14": {
+          "name": "VSSA_OSC1",
+          "net": "GND_OSC1",
+          "type": "power"
+        },
+        "AC15": {
+          "name": "XI_OSC1",
+          "net": "OSC1_IN",
+          "type": "passive"
+        },
+        "AC13": {
+          "name": "XO_OSC1",
+          "net": "OSC1_OUT",
+          "type": "passive"
+        },
+        "AB17": {
+          "name": "RTC_PORZ",
+          "net": "RTC_PORZ_L",
+          "type": "passive"
+        },
+        "AE14": {
+          "name": "RTC_OSC_XI",
+          "net": "N23442368",
+          "type": "passive"
+        },
+        "Y11": {
+          "name": "ON_OFF",
+          "net": "ON_OFF",
+          "type": "passive"
+        },
+        "AD17": {
+          "name": "WAKEUP0",
+          "net": "N23442594",
+          "type": "passive"
+        },
+        "AC17": {
+          "name": "WAKEUP1",
+          "net": "N23442674",
+          "type": "passive"
+        },
+        "AB16": {
+          "name": "WAKEUP2",
+          "net": "N23442639",
+          "type": "passive"
+        },
+        "AC16": {
+          "name": "WAKEUP3",
+          "net": "N23442637",
+          "type": "passive"
+        },
+        "R20": {
+          "name": "CAP_VBBLDO_IVA",
+          "net": "N25698960",
+          "type": "passive"
+        },
+        "K19": {
+          "name": "CAP_VDDRAM_MPU2",
+          "net": "N25698926",
+          "type": "passive"
+        },
+        "J10": {
+          "name": "CAP_VDDRAM_DSPEVE1",
+          "net": "N25698906",
+          "type": "passive"
+        },
+        "P19": {
+          "name": "CAP_VDDRAM_CORE4",
+          "net": "N25698962",
+          "type": "passive"
+        },
+        "J19": {
+          "name": "CAP_VDDRAM_CORE2",
+          "net": "N25698920",
+          "type": "passive"
+        },
+        "K16": {
+          "name": "CAP_VDDRAM_MPU1",
+          "net": "N25698924",
+          "type": "passive"
+        },
+        "A1": {
+          "name": "VSS#A1",
+          "net": "GND",
+          "type": "power"
+        },
+        "A2": {
+          "name": "VSS#A2",
+          "net": "GND",
+          "type": "power"
+        },
+        "A6": {
+          "name": "VSS#A6",
+          "net": "GND",
+          "type": "power"
+        },
+        "A14": {
+          "name": "VSS#A14",
+          "net": "GND",
+          "type": "power"
+        },
+        "A23": {
+          "name": "VSS#A23",
+          "net": "GND",
+          "type": "power"
+        },
+        "A28": {
+          "name": "VSS#A28",
+          "net": "GND",
+          "type": "power"
+        },
+        "B1": {
+          "name": "VSS#B1",
+          "net": "GND",
+          "type": "power"
+        },
+        "D13": {
+          "name": "VSS#D13",
+          "net": "GND",
+          "type": "power"
+        },
+        "D19": {
+          "name": "VSS#D19",
+          "net": "GND",
+          "type": "power"
+        },
+        "E13": {
+          "name": "VSS#E13",
+          "net": "GND",
+          "type": "power"
+        },
+        "E19": {
+          "name": "VSS#E19",
+          "net": "GND",
+          "type": "power"
+        },
+        "F1": {
+          "name": "VSS#F1",
+          "net": "GND",
+          "type": "power"
+        },
+        "F7": {
+          "name": "VSS#F7",
+          "net": "GND",
+          "type": "power"
+        },
+        "G7": {
+          "name": "VSS#G7",
+          "net": "GND",
+          "type": "power"
+        },
+        "G8": {
+          "name": "VSS#G8",
+          "net": "GND",
+          "type": "power"
+        },
+        "G9": {
+          "name": "VSS#G9",
+          "net": "GND",
+          "type": "power"
+        },
+        "H12": {
+          "name": "VSS#H12",
+          "net": "GND",
+          "type": "power"
+        },
+        "J12": {
+          "name": "VSS#J12",
+          "net": "GND",
+          "type": "power"
+        },
+        "J15": {
+          "name": "VSS#J15",
+          "net": "GND",
+          "type": "power"
+        },
+        "J28": {
+          "name": "VSS#J28",
+          "net": "GND",
+          "type": "power"
+        },
+        "K1": {
+          "name": "VSS#K1",
+          "net": "GND",
+          "type": "power"
+        },
+        "K4": {
+          "name": "VSS#K4",
+          "net": "GND",
+          "type": "power"
+        },
+        "K5": {
+          "name": "VSS#K5",
+          "net": "GND",
+          "type": "power"
+        },
+        "K15": {
+          "name": "VSS#K15",
+          "net": "GND",
+          "type": "power"
+        },
+        "K24": {
+          "name": "VSS#K24",
+          "net": "GND",
+          "type": "power"
+        },
+        "K25": {
+          "name": "VSS#K25",
+          "net": "GND",
+          "type": "power"
+        },
+        "L13": {
+          "name": "VSS#L13",
+          "net": "GND",
+          "type": "power"
+        },
+        "L14": {
+          "name": "VSS#L14",
+          "net": "GND",
+          "type": "power"
+        },
+        "M19": {
+          "name": "VSS#M19",
+          "net": "GND",
+          "type": "power"
+        },
+        "N14": {
+          "name": "VSS#N14",
+          "net": "GND",
+          "type": "power"
+        },
+        "N19": {
+          "name": "VSS#N19",
+          "net": "GND",
+          "type": "power"
+        },
+        "N24": {
+          "name": "VSS#N24",
+          "net": "GND",
+          "type": "power"
+        },
+        "N25": {
+          "name": "VSS#N25",
+          "net": "GND",
+          "type": "power"
+        },
+        "P28": {
+          "name": "VSS#P28",
+          "net": "GND",
+          "type": "power"
+        },
+        "R1": {
+          "name": "VSS#R1",
+          "net": "GND",
+          "type": "power"
+        },
+        "R12": {
+          "name": "VSS#R12",
+          "net": "GND",
+          "type": "power"
+        },
+        "R13": {
+          "name": "VSS#R13",
+          "net": "GND",
+          "type": "power"
+        },
+        "R15": {
+          "name": "VSS#R15",
+          "net": "GND",
+          "type": "power"
+        },
+        "R21": {
+          "name": "VSS#R21",
+          "net": "GND",
+          "type": "power"
+        },
+        "T10": {
+          "name": "VSS#T10",
+          "net": "GND",
+          "type": "power"
+        },
+        "T11": {
+          "name": "VSS#T11",
+          "net": "GND",
+          "type": "power"
+        },
+        "T12": {
+          "name": "VSS#T12",
+          "net": "GND",
+          "type": "power"
+        },
+        "T14": {
+          "name": "VSS#T14",
+          "net": "GND",
+          "type": "power"
+        },
+        "T15": {
+          "name": "VSS#T15",
+          "net": "GND",
+          "type": "power"
+        },
+        "T17": {
+          "name": "VSS#T17",
+          "net": "GND",
+          "type": "power"
+        },
+        "T18": {
+          "name": "VSS#T18",
+          "net": "GND",
+          "type": "power"
+        },
+        "T21": {
+          "name": "VSS#T21",
+          "net": "GND",
+          "type": "power"
+        },
+        "U15": {
+          "name": "VSS#U15",
+          "net": "GND",
+          "type": "power"
+        },
+        "U17": {
+          "name": "VSS#U17",
+          "net": "GND",
+          "type": "power"
+        },
+        "U20": {
+          "name": "VSS#U20",
+          "net": "GND",
+          "type": "power"
+        },
+        "U21": {
+          "name": "VSS#U21",
+          "net": "GND",
+          "type": "power"
+        },
+        "V15": {
+          "name": "VSS#V15",
+          "net": "GND",
+          "type": "power"
+        },
+        "V17": {
+          "name": "VSS#V17",
+          "net": "GND",
+          "type": "power"
+        },
+        "W1": {
+          "name": "VSS#W1",
+          "net": "GND",
+          "type": "power"
+        },
+        "W15": {
+          "name": "VSS#W15",
+          "net": "GND",
+          "type": "power"
+        },
+        "W24": {
+          "name": "VSS#W24",
+          "net": "GND",
+          "type": "power"
+        },
+        "W25": {
+          "name": "VSS#W25",
+          "net": "GND",
+          "type": "power"
+        },
+        "W28": {
+          "name": "VSS#W28",
+          "net": "GND",
+          "type": "power"
+        },
+        "H13": {
+          "name": "VDD#H13",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "H14": {
+          "name": "VDD#H14",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "J17": {
+          "name": "VDD#J17",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "J18": {
+          "name": "VDD#J18",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "L7": {
+          "name": "VDD#L7",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "L8": {
+          "name": "VDD#L8",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "N10": {
+          "name": "VDD#N10",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "N13": {
+          "name": "VDD#N13",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "P11": {
+          "name": "VDD#P11",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "P12": {
+          "name": "VDD#P12",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "P13": {
+          "name": "VDD#P13",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "R11": {
+          "name": "VDD#R11",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "R16": {
+          "name": "VDD#R16",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "R19": {
+          "name": "VDD#R19",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "T13": {
+          "name": "VDD#T13",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "T16": {
+          "name": "VDD#T16",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "T19": {
+          "name": "VDD#T19",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "U8": {
+          "name": "VDD#U8",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "U9": {
+          "name": "VDD#U9",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "U13": {
+          "name": "VDD#U13",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "U16": {
+          "name": "VDD#U16",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "V8": {
+          "name": "VDD#V8",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "V16": {
+          "name": "VDD#V16",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "U18": {
+          "name": "VDD_IVA#U18",
+          "net": "VDD_IVA",
+          "type": "power"
+        },
+        "U19": {
+          "name": "VDD_IVA#U19",
+          "net": "VDD_IVA",
+          "type": "power"
+        },
+        "V18": {
+          "name": "VDD_IVA#V18",
+          "net": "VDD_IVA",
+          "type": "power"
+        },
+        "V19": {
+          "name": "VDD_IVA#V19",
+          "net": "VDD_IVA",
+          "type": "power"
+        },
+        "K17": {
+          "name": "VDD_MPU#K17",
+          "net": "VDD_MPU",
+          "type": "power"
+        },
+        "K18": {
+          "name": "VDD_MPU#K18",
+          "net": "VDD_MPU",
+          "type": "power"
+        },
+        "L15": {
+          "name": "VDD_MPU#L15",
+          "net": "VDD_MPU",
+          "type": "power"
+        },
+        "L16": {
+          "name": "VDD_MPU#L16",
+          "net": "VDD_MPU",
+          "type": "power"
+        },
+        "L17": {
+          "name": "VDD_MPU#L17",
+          "net": "VDD_MPU",
+          "type": "power"
+        },
+        "L18": {
+          "name": "VDD_MPU#L18",
+          "net": "VDD_MPU",
+          "type": "power"
+        },
+        "L19": {
+          "name": "VDD_MPU#L19",
+          "net": "VDD_MPU",
+          "type": "power"
+        },
+        "M15": {
+          "name": "VDD_MPU#M15",
+          "net": "VDD_MPU",
+          "type": "power"
+        },
+        "M16": {
+          "name": "VDD_MPU#M16",
+          "net": "VDD_MPU",
+          "type": "power"
+        },
+        "M17": {
+          "name": "VDD_MPU#M17",
+          "net": "VDD_MPU",
+          "type": "power"
+        },
+        "M18": {
+          "name": "VDD_MPU#M18",
+          "net": "VDD_MPU",
+          "type": "power"
+        },
+        "N17": {
+          "name": "VDD_MPU#N17",
+          "net": "VDD_MPU",
+          "type": "power"
+        },
+        "N18": {
+          "name": "VDD_MPU#N18",
+          "net": "VDD_MPU",
+          "type": "power"
+        },
+        "P17": {
+          "name": "VDD_MPU#P17",
+          "net": "VDD_MPU",
+          "type": "power"
+        },
+        "P18": {
+          "name": "VDD_MPU#P18",
+          "net": "VDD_MPU",
+          "type": "power"
+        },
+        "R18": {
+          "name": "VDD_MPU#R18",
+          "net": "VDD_MPU",
+          "type": "power"
+        },
+        "J13": {
+          "name": "VDD_DSPEVE#J13",
+          "net": "VDD_DSPEVE",
+          "type": "power"
+        },
+        "K10": {
+          "name": "VDD_DSPEVE#K10",
+          "net": "VDD_DSPEVE",
+          "type": "power"
+        },
+        "K11": {
+          "name": "VDD_DSPEVE#K11",
+          "net": "VDD_DSPEVE",
+          "type": "power"
+        },
+        "K12": {
+          "name": "VDD_DSPEVE#K12",
+          "net": "VDD_DSPEVE",
+          "type": "power"
+        },
+        "K13": {
+          "name": "VDD_DSPEVE#K13",
+          "net": "VDD_DSPEVE",
+          "type": "power"
+        },
+        "L10": {
+          "name": "VDD_DSPEVE#L10",
+          "net": "VDD_DSPEVE",
+          "type": "power"
+        },
+        "L11": {
+          "name": "VDD_DSPEVE#L11",
+          "net": "VDD_DSPEVE",
+          "type": "power"
+        },
+        "L12": {
+          "name": "VDD_DSPEVE#L12",
+          "net": "VDD_DSPEVE",
+          "type": "power"
+        },
+        "M10": {
+          "name": "VDD_DSPEVE#M10",
+          "net": "VDD_DSPEVE",
+          "type": "power"
+        },
+        "M11": {
+          "name": "VDD_DSPEVE#M11",
+          "net": "VDD_DSPEVE",
+          "type": "power"
+        },
+        "M12": {
+          "name": "VDD_DSPEVE#M12",
+          "net": "VDD_DSPEVE",
+          "type": "power"
+        },
+        "M13": {
+          "name": "VDD_DSPEVE#M13",
+          "net": "VDD_DSPEVE",
+          "type": "power"
+        },
+        "U11": {
+          "name": "VDD_GPU#U11",
+          "net": "VDD_GPU",
+          "type": "power"
+        },
+        "U12": {
+          "name": "VDD_GPU#U12",
+          "net": "VDD_GPU",
+          "type": "power"
+        },
+        "V10": {
+          "name": "VDD_GPU#V10",
+          "net": "VDD_GPU",
+          "type": "power"
+        },
+        "V11": {
+          "name": "VDD_GPU#V11",
+          "net": "VDD_GPU",
+          "type": "power"
+        },
+        "V14": {
+          "name": "VDD_GPU#V14",
+          "net": "VDD_GPU",
+          "type": "power"
+        },
+        "W10": {
+          "name": "VDD_GPU#W10",
+          "net": "VDD_GPU",
+          "type": "power"
+        },
+        "W11": {
+          "name": "VDD_GPU#W11",
+          "net": "VDD_GPU",
+          "type": "power"
+        },
+        "W13": {
+          "name": "VDD_GPU#W13",
+          "net": "VDD_GPU",
+          "type": "power"
+        },
+        "AB15": {
+          "name": "VDD_RTC",
+          "net": "VDD_CORE",
+          "type": "power"
+        },
+        "P16": {
+          "name": "VDDA_DDR",
+          "net": "1V8_PLLB",
+          "type": "power"
+        },
+        "AA13": {
+          "name": "VDDA_USB1",
+          "net": "1V8_PHY_USB",
+          "type": "power"
+        },
+        "AB12": {
+          "name": "VDDA_USB2",
+          "net": "1V8_PHY_USB",
+          "type": "power"
+        },
+        "AA12": {
+          "name": "VDDA33V_USB1",
+          "net": "3V3_USB",
+          "type": "power"
+        },
+        "Y12": {
+          "name": "VDDA33V_USB2",
+          "net": "3V3_USB",
+          "type": "power"
+        },
+        "Y7": {
+          "name": "VDDS_MLBP#Y7",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "AA7": {
+          "name": "VDDS_MLBP#AA7",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "W16": {
+          "name": "VDDS_DDR1#W16",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "W27": {
+          "name": "VDDS_DDR1#W27",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "AA21": {
+          "name": "VDDS_DDR1#AA21",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "AA22": {
+          "name": "VDDS_DDR1#AA22",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "AB21": {
+          "name": "VDDS_DDR1#AB21",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "AB22": {
+          "name": "VDDS_DDR1#AB22",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "AB24": {
+          "name": "VDDS_DDR1#AB24",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "AB25": {
+          "name": "VDDS_DDR1#AB25",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "AC22": {
+          "name": "VDDS_DDR1#AC22",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "AD26": {
+          "name": "VDDS_DDR1#AD26",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "AG20": {
+          "name": "VDDS_DDR1#AG20",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "AG28": {
+          "name": "VDDS_DDR1#AG28",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "AH27": {
+          "name": "VDDS_DDR1#AH27",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "E24": {
+          "name": "VDDS_DDR2#E24",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "G22": {
+          "name": "VDDS_DDR2#G22",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "G23": {
+          "name": "VDDS_DDR2#G23",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "H20": {
+          "name": "VDDS_DDR2#H20",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "H21": {
+          "name": "VDDS_DDR2#H21",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "H22": {
+          "name": "VDDS_DDR2#H22",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "J27": {
+          "name": "VDDS_DDR2#J27",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "L20": {
+          "name": "VDDS_DDR2#L20",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "L21": {
+          "name": "VDDS_DDR2#L21",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "M20": {
+          "name": "VDDS_DDR2#M20",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "M21": {
+          "name": "VDDS_DDR2#M21",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "T24": {
+          "name": "VDDS_DDR2#T24",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "T25": {
+          "name": "VDDS_DDR2#T25",
+          "net": "VDD_DDR",
+          "type": "power"
+        },
+        "E3": {
+          "name": "VDDSHV1#E3",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "E5": {
+          "name": "VDDSHV1#E5",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "G4": {
+          "name": "VDDSHV1#G4",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "G5": {
+          "name": "VDDSHV1#G5",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "H8": {
+          "name": "VDDSHV1#H8",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "H9": {
+          "name": "VDDSHV1#H9",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "B6": {
+          "name": "VDDSHV2#B6",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "D10": {
+          "name": "VDDSHV2#D10",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "E10": {
+          "name": "VDDSHV2#E10",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "H10": {
+          "name": "VDDSHV2#H10",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "H11": {
+          "name": "VDDSHV2#H11",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "B23": {
+          "name": "VDDSHV3#B23",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "D16": {
+          "name": "VDDSHV3#D16",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "D22": {
+          "name": "VDDSHV3#D22",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "E16": {
+          "name": "VDDSHV3#E16",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "E22": {
+          "name": "VDDSHV3#E22",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "G15": {
+          "name": "VDDSHV3#G15",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "H15": {
+          "name": "VDDSHV3#H15",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "H16": {
+          "name": "VDDSHV3#H16",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "H18": {
+          "name": "VDDSHV3#H18",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "H19": {
+          "name": "VDDSHV3#H19",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "M14": {
+          "name": "VDDA_ABE_PER",
+          "net": "1V8_PLLA",
+          "type": "power"
+        },
+        "N11": {
+          "name": "VDDA_DEBUG",
+          "net": "1V8_PLLB",
+          "type": "power"
+        },
+        "N12": {
+          "name": "VDDA_DSP_EVE",
+          "net": "1V8_PLLB",
+          "type": "power"
+        },
+        "P15": {
+          "name": "VDDA_GMAC_CORE",
+          "net": "1V8_PLLB",
+          "type": "power"
+        },
+        "R14": {
+          "name": "VDDA_GPU",
+          "net": "1V8_PLLA",
+          "type": "power"
+        },
+        "Y17": {
+          "name": "VDDA_HDMI",
+          "net": "1V8_PHY_HDMI",
+          "type": "power"
+        },
+        "R17": {
+          "name": "VDDA_IVA",
+          "net": "1V8_PLLA",
+          "type": "power"
+        },
+        "N16": {
+          "name": "VDDA_MPU",
+          "net": "1V8_PLLA",
+          "type": "power"
+        },
+        "AD16": {
+          "name": "VDDA_OSC#AD16",
+          "net": "1V8_PLL",
+          "type": "power"
+        },
+        "AE16": {
+          "name": "VDDA_OSC#AE16",
+          "net": "1V8_PLL",
+          "type": "power"
+        },
+        "W14": {
+          "name": "VDDA_PCIE",
+          "net": "1V8_PHY_PCIE",
+          "type": "power"
+        },
+        "AA17": {
+          "name": "VDDA_PCIE0",
+          "net": "1V8_PHY_PCIE",
+          "type": "power"
+        },
+        "AA16": {
+          "name": "VDDA_PCIE1",
+          "net": "1V8_PHY_PCIE",
+          "type": "power"
+        },
+        "V13": {
+          "name": "VDDA_SATA",
+          "net": "1V8_PHY_SATA",
+          "type": "power"
+        },
+        "W12": {
+          "name": "VDDA_USB3",
+          "net": "1V8_PHY_USB",
+          "type": "power"
+        },
+        "P14": {
+          "name": "VDDA_VIDEO",
+          "net": "1V8_PLLB",
+          "type": "power"
+        },
+        "G18": {
+          "name": "VDDS18V#G18",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "H17": {
+          "name": "VDDS18V#H17",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "M8": {
+          "name": "VDDS18V#M8",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "M9": {
+          "name": "VDDS18V#M9",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "N8": {
+          "name": "VDDS18V#N8",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "P8": {
+          "name": "VDDS18V#P8",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "R8": {
+          "name": "VDDS18V#R8",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "T8": {
+          "name": "VDDS18V#T8",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "V21": {
+          "name": "VDDS18V#V21",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "V22": {
+          "name": "VDDS18V#V22",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "W17": {
+          "name": "VDDS18V#W17",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "W18": {
+          "name": "VDDS18V#W18",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "C24": {
+          "name": "VDDSHV4",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "V12": {
+          "name": "VDDSHV5",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "AD5": {
+          "name": "VDDSHV6#AD5",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "AD7": {
+          "name": "VDDSHV6#AD7",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "AE7": {
+          "name": "VDDSHV6#AE7",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "AF5": {
+          "name": "VDDSHV6#AF5",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "AB6": {
+          "name": "VDDSHV7#AB6",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "AB7": {
+          "name": "VDDSHV7#AB7",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "W8": {
+          "name": "VDDSHV8#W8",
+          "net": "3V3_SD",
+          "type": "power"
+        },
+        "Y8": {
+          "name": "VDDSHV8#Y8",
+          "net": "3V3_SD",
+          "type": "power"
+        },
+        "U10": {
+          "name": "VDDSHV9#U10",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "W4": {
+          "name": "VDDSHV9#W4",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "W5": {
+          "name": "VDDSHV9#W5",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "N4": {
+          "name": "VDDSHV10#N4",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "N5": {
+          "name": "VDDSHV10#N5",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "P10": {
+          "name": "VDDSHV10#P10",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "R10": {
+          "name": "VDDSHV10#R10",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "R7": {
+          "name": "VDDSHV10#R7",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "T4": {
+          "name": "VDDSHV10#T4",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "T5": {
+          "name": "VDDSHV10#T5",
+          "net": "VDD_3V3",
+          "type": "power"
+        },
+        "J8": {
+          "name": "VDDSHV11#J8",
+          "net": "VDD_EMMC",
+          "type": "power"
+        },
+        "K8": {
+          "name": "VDDSHV11#K8",
+          "net": "VDD_EMMC",
+          "type": "power"
+        },
+        "AD19": {
+          "name": "VSSA_HDMI#AD19",
+          "net": "GND",
+          "type": "power"
+        },
+        "AE19": {
+          "name": "VSSA_HDMI#AE19",
+          "net": "GND",
+          "type": "power"
+        },
+        "AD13": {
+          "name": "VSSA_PCIE#AD13",
+          "net": "GND",
+          "type": "power"
+        },
+        "AE13": {
+          "name": "VSSA_PCIE#AE13",
+          "net": "GND",
+          "type": "power"
+        },
+        "AE10": {
+          "name": "VSSA_SATA",
+          "net": "GND",
+          "type": "power"
+        },
+        "AA11": {
+          "name": "VSSA_USB#AA11",
+          "net": "GND",
+          "type": "power"
+        },
+        "AB11": {
+          "name": "VSSA_USB#AB11",
+          "net": "GND",
+          "type": "power"
+        },
+        "AD10": {
+          "name": "VSSA_USB3",
+          "net": "GND",
+          "type": "power"
+        },
+        "U14": {
+          "name": "VSSA_VIDEO",
+          "net": "GND",
+          "type": "power"
+        },
+        "AH2": {
+          "name": "VSS#AH2",
+          "net": "GND",
+          "type": "power"
+        },
+        "AA8": {
+          "name": "VSS#AA8",
+          "net": "GND",
+          "type": "power"
+        },
+        "AA9": {
+          "name": "VSS#AA9",
+          "net": "GND",
+          "type": "power"
+        },
+        "AA10": {
+          "name": "VSS#AA10",
+          "net": "GND",
+          "type": "power"
+        },
+        "AH8": {
+          "name": "VSS#AH8",
+          "net": "GND",
+          "type": "power"
+        },
+        "AH20": {
+          "name": "VSS#AH20",
+          "net": "GND",
+          "type": "power"
+        },
+        "AH28": {
+          "name": "VSS#AH28",
+          "net": "GND",
+          "type": "power"
+        },
+        "AA14": {
+          "name": "VSS#AA14",
+          "net": "GND",
+          "type": "power"
+        },
+        "AA15": {
+          "name": "VSS#AA15",
+          "net": "GND",
+          "type": "power"
+        },
+        "AB14": {
+          "name": "VSS#AB14",
+          "net": "GND",
+          "type": "power"
+        },
+        "AB20": {
+          "name": "VSS#AB20",
+          "net": "GND",
+          "type": "power"
+        },
+        "AD1": {
+          "name": "VSS#AD1",
+          "net": "GND",
+          "type": "power"
+        },
+        "AD24": {
+          "name": "VSS#AD24",
+          "net": "GND",
+          "type": "power"
+        },
+        "AA20": {
+          "name": "VSS#AA20",
+          "net": "GND",
+          "type": "power"
+        },
+        "AG1": {
+          "name": "VSS#AG1",
+          "net": "GND",
+          "type": "power"
+        },
+        "AH1": {
+          "name": "VSS#AH1",
+          "net": "GND",
+          "type": "power"
+        },
+        "AA18": {
+          "name": "VDDS18V_DDR1#AA18",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "AA19": {
+          "name": "VDDS18V_DDR1#AA19",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "Y21": {
+          "name": "VDDS18V_DDR1#Y21",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "W21": {
+          "name": "VDDS18V_DDR1#W21",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "J21": {
+          "name": "VDDS18V_DDR2#J21",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "J22": {
+          "name": "VDDS18V_DDR2#J22",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "N21": {
+          "name": "VDDS18V_DDR2#N21",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "P20": {
+          "name": "VDDS18V_DDR2#P20",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "P21": {
+          "name": "VDDS18V_DDR2#P21",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "AB13": {
+          "name": "VDDA_RTC",
+          "net": "VDD_1V8",
+          "type": "power"
+        },
+        "J9": {
+          "name": "CAP_VDDRAM_DSPEVE2",
+          "net": "N25698940",
+          "type": "passive"
+        },
+        "J16": {
+          "name": "CAP_VBBLDO_MPU",
+          "net": "N25698938",
+          "type": "passive"
+        },
+        "K9": {
+          "name": "CAP_VBBLDO_DSPEVE",
+          "net": "N25698922",
+          "type": "passive"
+        },
+        "L9": {
+          "name": "CAP_VDDRAM_CORE1",
+          "net": "N25698964",
+          "type": "passive"
+        },
+        "T20": {
+          "name": "CAP_VDDRAM_IVA",
+          "net": "N25698946",
+          "type": "passive"
+        },
+        "Y13": {
+          "name": "CAP_VDDRAM_GPU",
+          "net": "N25698948",
+          "type": "passive"
+        },
+        "Y14": {
+          "name": "CAP_VBBLDO_GPU",
+          "net": "N25698950",
+          "type": "passive"
+        },
+        "Y15": {
+          "name": "CAP_VDDRAM_CORE3",
+          "net": "N25698952",
+          "type": "passive"
+        },
+        "K14": {
+          "name": "RSVK14",
+          "net": "N25699105",
+          "type": "passive"
+        },
+        "Y16": {
+          "name": "CAP_VDDRAM_CORE5",
+          "net": "N25698978",
+          "type": "passive"
+        },
+        "N15": {
+          "name": "VSS#N15",
+          "net": "GND",
+          "type": "power"
+        },
+        "G21": {
+          "name": "EMU0",
+          "net": "JTAG_EMU0",
+          "type": "passive"
+        },
+        "D24": {
+          "name": "EMU1",
+          "net": "JTAG_EMU1",
+          "type": "passive"
+        },
+        "E20": {
+          "name": "TCK",
+          "net": "N23326694",
+          "type": "passive"
+        },
+        "F18": {
+          "name": "TMS",
+          "net": "JTAG_TMS",
+          "type": "passive"
+        },
+        "D23": {
+          "name": "TDI",
+          "net": "JTAG_TDI",
+          "type": "passive"
+        },
+        "F19": {
+          "name": "TDO",
+          "net": "JTAG_TDO",
+          "type": "passive"
+        },
+        "D20": {
+          "name": "TRSTN",
+          "net": "JTAG_TRSTN",
+          "type": "passive"
+        },
+        "E18": {
+          "name": "RTCK",
+          "net": "N23326687",
+          "type": "passive"
+        },
+        "U7": {
+          "name": "RGMII0_TXD2",
+          "net": "MII0_TXD2",
+          "type": "passive"
+        },
+        "G12": {
+          "name": "MCASP1_AXR0/PR2_MII0_RXER",
+          "net": "G12_GPIO5_2",
+          "type": "passive"
+        },
+        "B13": {
+          "name": "MCASP1_AXR10/PR2_MII0_TXD2",
+          "net": "B13_SPI3_D0",
+          "type": "passive"
+        },
+        "A12": {
+          "name": "MCASP1_AXR11/PR2_MII0_TXD1",
+          "net": "A12_SPI3_CS0",
+          "type": "passive"
+        },
+        "E14": {
+          "name": "MCASP1_AXR12/PR2_MII0_TXD0",
+          "net": "E14_GPIO4_18",
+          "type": "passive"
+        },
+        "G14": {
+          "name": "MCASP1_AXR14/PR2_MII0_RXDV",
+          "net": "G14_TIMER11",
+          "type": "passive"
+        },
+        "F14": {
+          "name": "MCASP1_AXR15/PR2_MII0_RXD3",
+          "net": "F14_TIMER12",
+          "type": "passive"
+        },
+        "B12": {
+          "name": "MCASP1_AXR8/PR2_MII0_TXEN",
+          "net": "B12_SPI3_SCLK",
+          "type": "passive"
+        },
+        "A11": {
+          "name": "MCASP1_AXR9/PR2_MII0_TXD3",
+          "net": "A11_SPI3_D1",
+          "type": "passive"
+        },
+        "A19": {
+          "name": "MCASP2_ACLKX/PR2_MII0_RXD2",
+          "net": "N25114550",
+          "type": "passive"
+        },
+        "A18": {
+          "name": "MCASP2_FSX/PR2_MII0_RXD1",
+          "net": "N25114553",
+          "type": "passive"
+        },
+        "A13": {
+          "name": "MCASP1_AXR13/PR2_MII_MR0_CLK",
+          "net": "A13_TIMER10",
+          "type": "passive"
+        },
+        "F12": {
+          "name": "MCASP1_AXR1/PR2_MII_MT0_CLK",
+          "net": "F12_GPIO5_3",
+          "type": "passive"
+        },
+        "C14": {
+          "name": "MCASP1_ACLKX/PR2_MDIO_MDCLK",
+          "net": "C14_MCASP1_ACLKX",
+          "type": "passive"
+        },
+        "D14": {
+          "name": "MCASP1_FSX/PR2_MDIO_DATA",
+          "net": "D14_MCASP1_FSX",
+          "type": "passive"
+        },
+        "AG16": {
+          "name": "HDMI1_CLOCKX",
+          "net": "HDMI_CLKN",
+          "type": "passive"
+        },
+        "AH16": {
+          "name": "HDMI1_CLOCKY",
+          "net": "HDMI_CLKP",
+          "type": "passive"
+        },
+        "AG17": {
+          "name": "HDMI1_DATA0X",
+          "net": "HDMI_DATA0N",
+          "type": "passive"
+        },
+        "AH17": {
+          "name": "HDMI1_DATA0Y",
+          "net": "HDMI_DATA0P",
+          "type": "passive"
+        },
+        "AG18": {
+          "name": "HDMI1_DATA1X",
+          "net": "HDMI_DATA1N",
+          "type": "passive"
+        },
+        "AH18": {
+          "name": "HDMI1_DATA1Y",
+          "net": "HDMI_DATA1P",
+          "type": "passive"
+        },
+        "AG19": {
+          "name": "HDMI1_DATA2X",
+          "net": "HDMI_DATA2N",
+          "type": "passive"
+        },
+        "AH19": {
+          "name": "HDMI1_DATA2Y",
+          "net": "HDMI_DATA2P",
+          "type": "passive"
+        },
+        "F17": {
+          "name": "I2C2_SCL/HDMI1_DDC_SDA",
+          "net": "HDMI_DDC_SDA",
+          "type": "passive"
+        },
+        "C25": {
+          "name": "I2C2_SDA/HDMI1_DDC_SCL",
+          "net": "HDMI_DDC_SCL",
+          "type": "passive"
+        },
+        "B21": {
+          "name": "SPI1_CS2/HDMI_HPD",
+          "net": "HDMI_DDC_HPD",
+          "type": "passive"
+        },
+        "B20": {
+          "name": "SPI1_CS3/HDMI_CEC",
+          "net": "HDMI_DDC_CEC",
+          "type": "passive"
+        },
+        "V9": {
+          "name": "RGMII0_TXCTL",
+          "net": "MII0_TX_EN",
+          "type": "passive"
+        },
+        "D5": {
+          "name": "VIN2A_D12/RGMII1_TXC",
+          "net": "D5_GPIO4_13",
+          "type": "passive"
+        },
+        "C2": {
+          "name": "VIN2A_D13/RGMII1_TXCTL",
+          "net": "C2_GPIO4_14",
+          "type": "passive"
+        },
+        "D6": {
+          "name": "VIN2A_D17/RGMII1_TXD0",
+          "net": "D6_EHRPWM3A",
+          "type": "passive"
+        },
+        "C3": {
+          "name": "VIN2A_D14/RGMII1_TXD3",
+          "net": "C3_GPIO4_15",
+          "type": "passive"
+        },
+        "C5": {
+          "name": "VIN2A_D18/RGMII1_RXC",
+          "net": "C5_EHRPWM3B",
+          "type": "passive"
+        },
+        "A3": {
+          "name": "VIN2A_D19/RGMII1_RXCTL",
+          "net": "A3_GPIO4_27",
+          "type": "passive"
+        },
+        "B4": {
+          "name": "VIN2A_D21/RGMII1_RXD2",
+          "net": "B4_GPIO4_29",
+          "type": "passive"
+        },
+        "B3": {
+          "name": "VIN2A_D20/RGMII1_RXD3",
+          "net": "B3_GPIO4_28",
+          "type": "passive"
+        },
+        "V6": {
+          "name": "RGMII0_TXD1",
+          "net": "MII0_TXD1",
+          "type": "passive"
+        },
+        "AB10": {
+          "name": "USB1_DRVVBUS",
+          "net": "N25422284",
+          "type": "passive"
+        },
+        "W9": {
+          "name": "RGMII0_TXC",
+          "net": "MII0_TX_CLK",
+          "type": "passive"
+        },
+        "U6": {
+          "name": "RGMII0_TXD0",
+          "net": "MII0_TXD0",
+          "type": "passive"
+        },
+        "V7": {
+          "name": "RGMII0_TXD3",
+          "net": "MII0_TXD3",
+          "type": "passive"
+        },
+        "U5": {
+          "name": "RGMII0_RXC",
+          "net": "RGMII0_RXC",
+          "type": "passive"
+        },
+        "V5": {
+          "name": "RGMII0_RXCTL",
+          "net": "RGMII0_RXCTL",
+          "type": "passive"
+        },
+        "W2": {
+          "name": "RGMII0_RXD0",
+          "net": "RGMII0_RXD0",
+          "type": "passive"
+        },
+        "Y2": {
+          "name": "RGMII0_RXD1",
+          "net": "RGMII0_RXD1",
+          "type": "passive"
+        },
+        "V3": {
+          "name": "RGMII0_RXD2",
+          "net": "RGMII0_RXD2",
+          "type": "passive"
+        },
+        "V4": {
+          "name": "RGMII0_RXD3",
+          "net": "RGMII0_RXD3",
+          "type": "passive"
+        },
+        "V1": {
+          "name": "MDIO_MCLK",
+          "net": "MDIO_CLK",
+          "type": "passive"
+        },
+        "U4": {
+          "name": "MDIO_D",
+          "net": "MDIO_D",
+          "type": "passive"
+        },
+        "V2": {
+          "name": "UART3_RXD/PR1_MII0_RXDV",
+          "net": "GPIO5_18",
+          "type": "passive"
+        },
+        "Y1": {
+          "name": "UART3_TXD/PR1_MII0_MR0CLK",
+          "net": "GPIO5_19",
+          "type": "passive"
+        },
+        "AE11": {
+          "name": "USB2_DP",
+          "net": "USB2_DP",
+          "type": "passive"
+        },
+        "AF11": {
+          "name": "USB2_DM",
+          "net": "USB2_DM",
+          "type": "passive"
+        },
+        "AC10": {
+          "name": "USB2_DRVVBUS",
+          "net": "USB2_DRVVBUS",
+          "type": "passive"
+        },
+        "D26": {
+          "name": "UART2_TXD",
+          "net": "MMC4_DATA1",
+          "type": "passive"
+        },
+        "D28": {
+          "name": "UART2_RXD",
+          "net": "MMC4_DATA0",
+          "type": "passive"
+        },
+        "D27": {
+          "name": "UART2_CTSN/UART3_RXD",
+          "net": "MMC4_DATA2",
+          "type": "passive"
+        },
+        "C28": {
+          "name": "UART2_RTSN/UART3_TXD",
+          "net": "MMC4_DATA3",
+          "type": "passive"
+        },
+        "C18": {
+          "name": "MCASP4_ACLKX/SPI3_SCLK",
+          "net": "C18_UART8_RXD",
+          "type": "passive"
+        },
+        "D17": {
+          "name": "MCASP4_AXR1/SPI3_CS0",
+          "net": "D17_UART8_RTSN",
+          "type": "passive"
+        },
+        "A21": {
+          "name": "MCASP4_FSX/SPI3_D1",
+          "net": "A21_UART8_TXD",
+          "type": "passive"
+        },
+        "AD12": {
+          "name": "USB1_DP",
+          "net": "USB1_DP",
+          "type": "passive"
+        },
+        "AC12": {
+          "name": "USB1_DM",
+          "net": "USB1_DM",
+          "type": "passive"
+        },
+        "AE12": {
+          "name": "USB_RXP0",
+          "net": "USB_RXP0",
+          "type": "passive"
+        },
+        "AF12": {
+          "name": "USB_RXN0",
+          "net": "USB_RXN0",
+          "type": "passive"
+        },
+        "AD11": {
+          "name": "USB_TXP0",
+          "net": "USB_TXP0",
+          "type": "passive"
+        },
+        "AC11": {
+          "name": "USB_TXN0",
+          "net": "USB_TXN0",
+          "type": "passive"
+        },
+        "D11": {
+          "name": "VOUT1_CLK",
+          "net": "D11_VOUT1_CLK",
+          "type": "passive"
+        },
+        "E11": {
+          "name": "VOUT1_VSYNC",
+          "net": "E11_VOUT1_VSYNC",
+          "type": "passive"
+        },
+        "C11": {
+          "name": "VOUT1_HSYNC",
+          "net": "C11_VOUT1_HSYNC",
+          "type": "passive"
+        },
+        "B10": {
+          "name": "VOUT1_DE",
+          "net": "B10_VOUT1_DE",
+          "type": "passive"
+        },
+        "F11": {
+          "name": "VOUT1_D0",
+          "net": "F11_VOUT1_D0",
+          "type": "passive"
+        },
+        "G10": {
+          "name": "VOUT1_D1",
+          "net": "G10_VOUT1_D1",
+          "type": "passive"
+        },
+        "F10": {
+          "name": "VOUT1_D2",
+          "net": "F10_LCD_DATA2",
+          "type": "passive"
+        },
+        "G11": {
+          "name": "VOUT1_D3",
+          "net": "G11_LCD_DATA3",
+          "type": "passive"
+        },
+        "E9": {
+          "name": "VOUT1_D4",
+          "net": "E9_LCD_DATA4",
+          "type": "passive"
+        },
+        "F9": {
+          "name": "VOUT1_D5",
+          "net": "F9_LCD_DATA5",
+          "type": "passive"
+        },
+        "F8": {
+          "name": "VOUT1_D6",
+          "net": "F8_LCD_DATA6",
+          "type": "passive"
+        },
+        "E7": {
+          "name": "VOUT1_D7",
+          "net": "E7_LCD_DATA7",
+          "type": "passive"
+        },
+        "E8": {
+          "name": "VOUT1_D8",
+          "net": "E8_VOUT1_D8",
+          "type": "passive"
+        },
+        "D9": {
+          "name": "VOUT1_D9",
+          "net": "D9_VOUT1_D9",
+          "type": "passive"
+        },
+        "D7": {
+          "name": "VOUT1_D10",
+          "net": "D7_VOUT1_D10",
+          "type": "passive"
+        },
+        "D8": {
+          "name": "VOUT1_D11",
+          "net": "D8_VOUT1_D11",
+          "type": "passive"
+        },
+        "A5": {
+          "name": "VOUT1_D12",
+          "net": "A5_VOUT1_D12",
+          "type": "passive"
+        },
+        "C6": {
+          "name": "VOUT1_D13",
+          "net": "C6_VOUT1_D13",
+          "type": "passive"
+        },
+        "C8": {
+          "name": "VOUT1_D14",
+          "net": "C8_VOUT1_D14",
+          "type": "passive"
+        },
+        "C7": {
+          "name": "VOUT1_D15",
+          "net": "C7_VOUT1_D15",
+          "type": "passive"
+        },
+        "B7": {
+          "name": "VOUT1_D16",
+          "net": "B7_GPIO8_16",
+          "type": "passive"
+        },
+        "B8": {
+          "name": "VOUT1_D17",
+          "net": "B8_GPIO8_17",
+          "type": "passive"
+        },
+        "A7": {
+          "name": "VOUT1_D18",
+          "net": "A7_GPIO8_18",
+          "type": "passive"
+        },
+        "A8": {
+          "name": "VOUT1_D19",
+          "net": "A8_GPIO8_19",
+          "type": "passive"
+        },
+        "C9": {
+          "name": "VOUT1_D20",
+          "net": "C9_GPIO8_20",
+          "type": "passive"
+        },
+        "A9": {
+          "name": "VOUT1_D21",
+          "net": "A9_GPIO8_21",
+          "type": "passive"
+        },
+        "B9": {
+          "name": "VOUT1_D22",
+          "net": "B9_GPIO8_22",
+          "type": "passive"
+        },
+        "A10": {
+          "name": "VOUT1_D23",
+          "net": "A10_GPIO8_23",
+          "type": "passive"
+        },
+        "D1": {
+          "name": "VIN2A_D2/ECAP1_IN_PWM1",
+          "net": "D1_GPIO4_3",
+          "type": "passive"
+        },
+        "C27": {
+          "name": "UART1_RTSN/GPIO",
+          "net": "N24828742",
+          "type": "passive"
+        },
+        "A26": {
+          "name": "SPI2_SCLK",
+          "net": "A26_UART3_RXD",
+          "type": "passive"
+        },
+        "G17": {
+          "name": "SPI2_D0",
+          "net": "G17_SPI2_D0",
+          "type": "passive"
+        },
+        "B22": {
+          "name": "SPI2_D1",
+          "net": "B22_UART3_TXD",
+          "type": "passive"
+        },
+        "B24": {
+          "name": "SPI2_CS0",
+          "net": "B24_SPI2_CS0",
+          "type": "passive"
+        },
+        "C1": {
+          "name": "VIN2A_D6/PR1_MII_MT1_CLK",
+          "net": "C1_GPIO4_7",
+          "type": "passive"
+        },
+        "F5": {
+          "name": "VIN2A_D8/PR1_MII1_TXD3",
+          "net": "F5_GPIO4_9",
+          "type": "passive"
+        },
+        "E6": {
+          "name": "VIN2A_D9/PR1_MII1_TXD2",
+          "net": "E6_EHRPWM2A",
+          "type": "passive"
+        },
+        "D3": {
+          "name": "VIN2A_D10/PR1_MDIO_MDCLK",
+          "net": "D3_EHRPWM2B",
+          "type": "passive"
+        },
+        "J2": {
+          "name": "GPMC_AD11",
+          "net": "GPMC_AD11",
+          "type": "passive"
+        },
+        "H1": {
+          "name": "GPMC_AD12",
+          "net": "GPMC_AD12",
+          "type": "passive"
+        },
+        "J3": {
+          "name": "GPMC_AD13",
+          "net": "GPMC_AD13",
+          "type": "passive"
+        },
+        "H2": {
+          "name": "GPMC_AD14",
+          "net": "GPMC_AD14",
+          "type": "passive"
+        },
+        "H3": {
+          "name": "GPMC_AD15",
+          "net": "GPMC_AD15",
+          "type": "passive"
+        },
+        "N1": {
+          "name": "GPMC_ADVN_ALE",
+          "net": "RGMII_RST",
+          "type": "passive"
+        },
+        "G6": {
+          "name": "VIN2A_VSYNC0",
+          "net": "G6_GPIO4_0",
+          "type": "passive"
+        },
+        "D2": {
+          "name": "VIN2A_D4",
+          "net": "D2_UART10_CTSN",
+          "type": "passive"
+        },
+        "E21": {
+          "name": "GPIO6_14",
+          "net": "E21_UART10_RXD",
+          "type": "passive"
+        },
+        "F20": {
+          "name": "GPIO6_15",
+          "net": "F20_UART10_TXD",
+          "type": "passive"
+        },
+        "F21": {
+          "name": "GPIO6_16",
+          "net": "PMIC_INT",
+          "type": "passive"
+        },
+        "B14": {
+          "name": "MCASP1_ACLKR",
+          "net": "B14_MCASP_ACLKR",
+          "type": "passive"
+        },
+        "J14": {
+          "name": "MCASP1_FSR",
+          "net": "J14_MCASP_FSR",
+          "type": "passive"
+        },
+        "J11": {
+          "name": "MCASP1_AXR3",
+          "net": "STATUS_LED0",
+          "type": "passive"
+        },
+        "B15": {
+          "name": "MCASP2_AXR0",
+          "net": "N25114574",
+          "type": "passive"
+        },
+        "A15": {
+          "name": "MCASP2_AXR1",
+          "net": "MCASP2_AXR1",
+          "type": "passive"
+        },
+        "A22": {
+          "name": "SPI1_CS1",
+          "net": "A22_SPI2_CS1",
+          "type": "passive"
+        },
+        "J1": {
+          "name": "GPMC_AD10",
+          "net": "GPMC_AD10",
+          "type": "passive"
+        },
+        "AD3": {
+          "name": "VIN1A_D23",
+          "net": "VDD_ADC_SEL",
+          "type": "passive"
+        },
+        "AD9": {
+          "name": "VIN1A_DE0",
+          "net": "AD9_EQEP1A_IN",
+          "type": "passive"
+        },
+        "AE1": {
+          "name": "VIN1A_D19",
+          "net": "GPIO3_23",
+          "type": "passive"
+        },
+        "AE2": {
+          "name": "VIN1A_D20",
+          "net": "AE2_GPIO3_24",
+          "type": "passive"
+        },
+        "AE3": {
+          "name": "VIN1A_D17",
+          "net": "GPIO3_21",
+          "type": "passive"
+        },
+        "AE5": {
+          "name": "VIN1A_D18",
+          "net": "GPIO3_22",
+          "type": "passive"
+        },
+        "AE6": {
+          "name": "VIN1A_D21",
+          "net": "INT_TYPE C",
+          "type": "passive"
+        },
+        "AF3": {
+          "name": "VIN1A_D14",
+          "net": "GPIO3_18",
+          "type": "passive"
+        },
+        "AF6": {
+          "name": "VIN1A_D13",
+          "net": "GPIO3_17",
+          "type": "passive"
+        },
+        "AF8": {
+          "name": "VIN1A_VSYNC0",
+          "net": "AF8_TIMER13",
+          "type": "passive"
+        },
+        "AF9": {
+          "name": "VIN1A_FLD0",
+          "net": "AF9_EQEP1B_IN",
+          "type": "passive"
+        },
+        "AG2": {
+          "name": "VIN1A_D9",
+          "net": "ID",
+          "type": "passive"
+        },
+        "AG3": {
+          "name": "VIN1A_D10",
+          "net": "GPIO3_14",
+          "type": "passive"
+        },
+        "AG4": {
+          "name": "VIN1A_D8",
+          "net": "AG4_GPIO3_12",
+          "type": "passive"
+        },
+        "AG5": {
+          "name": "VIN1A_D11",
+          "net": "GPIO3_15",
+          "type": "passive"
+        },
+        "AG6": {
+          "name": "VIN1A_D6",
+          "net": "AG6_GPIO3_10",
+          "type": "passive"
+        },
+        "AG8": {
+          "name": "VIN1A_CLK0",
+          "net": "INT_ADC",
+          "type": "passive"
+        },
+        "AH4": {
+          "name": "VIN1A_D7",
+          "net": "AH4_GPIO3_11",
+          "type": "passive"
+        },
+        "AH6": {
+          "name": "VIN1A_D3",
+          "net": "GPIO3_7",
+          "type": "passive"
+        },
+        "AF1": {
+          "name": "VIN1A_D16",
+          "net": "GPIO3_20",
+          "type": "passive"
+        },
+        "B26": {
+          "name": "XREF_CLK2",
+          "net": "B26_TIMER15",
+          "type": "passive"
+        },
+        "M6": {
+          "name": "GPMC_AD0/GPIO",
+          "net": "GPMC_AD0",
+          "type": "passive"
+        },
+        "M2": {
+          "name": "GPMC_AD1/GPIO",
+          "net": "GPMC_AD1",
+          "type": "passive"
+        },
+        "L5": {
+          "name": "GPMC_AD2/GPIO",
+          "net": "GPMC_AD2",
+          "type": "passive"
+        },
+        "M1": {
+          "name": "GPMC_AD3/GPIO",
+          "net": "GPMC_AD3",
+          "type": "passive"
+        },
+        "L6": {
+          "name": "GPMC_AD4/GPIO",
+          "net": "GPMC_AD4",
+          "type": "passive"
+        },
+        "L4": {
+          "name": "GPMC_AD5/GPIO",
+          "net": "GPMC_AD5",
+          "type": "passive"
+        },
+        "L3": {
+          "name": "GPMC_AD6/GPIO",
+          "net": "GPMC_AD6",
+          "type": "passive"
+        },
+        "L2": {
+          "name": "GPMC_AD7/GPIO",
+          "net": "GPMC_AD7",
+          "type": "passive"
+        },
+        "L1": {
+          "name": "GPMC_AD8",
+          "net": "GPMC_AD8",
+          "type": "passive"
+        },
+        "K2": {
+          "name": "GPMC_AD9",
+          "net": "GPMC_AD9",
+          "type": "passive"
+        },
+        "G16": {
+          "name": "MCASP4_AXR0/SPI3_D0",
+          "net": "G16_UART8_CTSN",
+          "type": "passive"
+        },
+        "C26": {
+          "name": "UART1_TXD/GPIO",
+          "net": "UART1_TXD",
+          "type": "passive"
+        },
+        "B27": {
+          "name": "UART1_RXD/GPIO",
+          "net": "UART1_RXD",
+          "type": "passive"
+        },
+        "E25": {
+          "name": "UART1_CTSN/GPIO",
+          "net": "N23513914",
+          "type": "passive"
+        },
+        "C23": {
+          "name": "XREF_CLK3/CLKOUT3",
+          "net": "C23_CLKOUT3",
+          "type": "passive"
+        },
+        "R6": {
+          "name": "GPMC_A0/VIN4B_D0",
+          "net": "R6_GPIO7_3",
+          "type": "passive"
+        },
+        "T9": {
+          "name": "GPMC_A1/VIN4B_D1",
+          "net": "T9_GPIO7_4",
+          "type": "passive"
+        },
+        "P6": {
+          "name": "GPMC_A4/VIN4B_D4",
+          "net": "UART6_RXD",
+          "type": "passive"
+        },
+        "R9": {
+          "name": "GPMC_A5/VIN4B_D5",
+          "net": "UART6_TXD",
+          "type": "passive"
+        },
+        "R5": {
+          "name": "GPMC_A6/VIN4B_D6",
+          "net": "UART6_CTSN",
+          "type": "passive"
+        },
+        "P5": {
+          "name": "GPMC_A7/VIN4B_D7",
+          "net": "UART6_RTSN",
+          "type": "passive"
+        },
+        "F2": {
+          "name": "VIN2A_D0/PR1_UART0_RXD",
+          "net": "F2_GPIO4_1",
+          "type": "passive"
+        },
+        "F4": {
+          "name": "VIN2A_D5/PR1_PRU1_R30_2",
+          "net": "F4_UART10_RTSN",
+          "type": "passive"
+        }
       },
       "mpn": "AM5729BABCXEAR",
       "manufacturer": "TI",
@@ -21003,20 +24031,32 @@
       "value": "Si1902CDL-T1-GE3",
       "pins": {
         "1": {
-          "name": "S1",
+          "name": "S1#1",
           "net": "GND",
           "type": "passive"
         },
         "2": {
-          "name": "G1",
+          "name": "G1#2",
           "net": "GPIO3_14",
           "type": "passive"
         },
-        "3": "N24572188",
-        "4": "GND",
-        "5": "GPIO3_15",
+        "3": {
+          "name": "D1#3",
+          "net": "N24572188",
+          "type": "passive"
+        },
+        "4": {
+          "name": "S1#4",
+          "net": "GND",
+          "type": "passive"
+        },
+        "5": {
+          "name": "G1#5",
+          "net": "GPIO3_15",
+          "type": "passive"
+        },
         "6": {
-          "name": "D1",
+          "name": "D1#6",
           "net": "N24572118",
           "type": "passive"
         }
@@ -21141,20 +24181,32 @@
       "value": "Si1902CDL-T1-GE3",
       "pins": {
         "1": {
-          "name": "S1",
+          "name": "S1#1",
           "net": "GND",
           "type": "passive"
         },
         "2": {
-          "name": "G1",
+          "name": "G1#2",
           "net": "STATUS_LED0",
           "type": "passive"
         },
-        "3": "N24572324",
-        "4": "GND",
-        "5": "GPIO3_17",
+        "3": {
+          "name": "D1#3",
+          "net": "N24572324",
+          "type": "passive"
+        },
+        "4": {
+          "name": "S1#4",
+          "net": "GND",
+          "type": "passive"
+        },
+        "5": {
+          "name": "G1#5",
+          "net": "GPIO3_17",
+          "type": "passive"
+        },
         "6": {
-          "name": "D1",
+          "name": "D1#6",
           "net": "N24572248",
           "type": "passive"
         }

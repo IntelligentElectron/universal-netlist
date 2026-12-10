@@ -1,8 +1,8 @@
 {
   "universalNetlistSchemaVersion": 4,
   "metadata": {
-    "generatedAt": "2026-11-25T22:58:44.442Z",
-    "netlistHash": "sha256:c111332d91ca56c4eead4acd99c5fcf3d791cec0e478ee01965ed2114e67373a",
+    "generatedAt": "2026-12-10T22:18:08.282Z",
+    "netlistHash": "sha256:2c7566a22782c338c94239ce7d6d7e3b8aec01c455356153bd601dac2043b6c9",
     "origin": {
       "type": "vendor",
       "source": {
@@ -341,17 +341,25 @@
       "value": "7414",
       "pins": {
         "1": {
-          "name": "A",
+          "name": "A#1",
           "net": "N00513",
           "type": "input"
         },
         "2": {
-          "name": "Y",
+          "name": "Y#2",
           "net": "N00520",
           "type": "output"
         },
-        "3": "N00520",
-        "4": "N000811",
+        "3": {
+          "name": "A#3",
+          "net": "N00520",
+          "type": "input"
+        },
+        "4": {
+          "name": "Y#4",
+          "net": "N000811",
+          "type": "output"
+        },
         "7": {
           "name": "GND",
           "net": "GND",
