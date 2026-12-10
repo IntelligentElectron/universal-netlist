@@ -197,6 +197,55 @@ describe("render_page on KiCad", () => {
       /<text [^>]*rotate\(-(180|270) /
     );
   }, 120_000);
+  // Each expectation below is where kicad-cli 10's SVG export of the fixture draws the same thing.
+  const svgAt = async (design: string, index: number) => {
+    const loaded = await loadPages(
+      join(FIXTURES, "../kicad", design),
+      { parser: parserContextFromEnvironment() },
+      true
+    );
+    if ("error" in loaded) throw new Error(loaded.error);
+    return loaded.svgs[index]!;
+  };
+
+  it("draws KiCad's default drawing sheet with the title block resolved", async () => {
+    const svg = await svgAt("easyduino-rp2040/Easyduino_RP2040.kicad_pro", 0);
+    // The A3 frame: KiCad's A3 is 16535 mil wide, so the border's right edge is 409.989 mm.
+    expect(svg).toContain(`d="M10 10L409.989 10L409.989 287.002L10 287.002L10 10"`);
+    expect(svg).toContain(
+      `<tspan x="300.989" y="273.452">File: Easyduino_RP2040.kicad_sch</tspan>`
+    );
+    expect(svg).toContain(`<tspan x="385.989" y="283.652">Id: 1/2</tspan>`);
+    expect(svg).toContain(`<tspan x="300.989" y="280.852">Size: A3</tspan>`);
+    expect(svg).toContain(`<tspan x="300.989" y="270.752">Sheet: /</tspan>`);
+  }, 60_000);
+
+  it("draws net class flags of every shape and rule areas as kicad-cli does", async () => {
+    const easyduino = await svgAt("easyduino-rp2040/Easyduino_RP2040.kicad_pro", 0);
+    expect(easyduino).toContain(
+      `d="M102.87 43.18L102.87 41.148L103.886 40.64L102.87 40.132L101.854 40.64L102.87 41.148Z"`
+    );
+    expect(easyduino).toContain(
+      `d="M104.14 240.03L104.14 237.896L104.953 237.896L104.953 237.084L103.327 237.084L103.327 237.896L104.14 237.896Z"`
+    );
+    // A dot flag turned 270 and justified right points right, its head filled.
+    expect(easyduino).toContain(`d="M328.93 139.7L331.114 139.7"`);
+    expect(easyduino).toContain(`<circle cx="331.47" cy="139.7" r="0.356" fill="#484848"`);
+    const power = await svgAt("kicad-make-test-project/test_project.kicad_pro", 3);
+    expect(power).toContain(`d="M207.01 83.82L207.01 81.788"`);
+    expect(power).toContain(`<circle cx="207.01" cy="81.28" r="0.508" fill="none"`);
+    const root = await svgAt("kicad-make-test-project/test_project.kicad_pro", 0);
+    expect(root).toContain(
+      `d="M361.95 215.9L391.16 215.9L392.43 217.17L392.43 242.57L388.62 246.38L360.68 246.38L360.68 217.17Z" fill="none" stroke="#ff0000" stroke-width="0.152" stroke-dasharray="1.676 0.61"`
+    );
+  }, 60_000);
+
+  it("draws an embedded image centred on its place at its size", async () => {
+    const supply = await svgAt("rdimm-ddr4-tester/data-center-rdimm-ddr4-tester.kicad_pro", 9);
+    expect(supply).toContain(
+      `<image x="14.0377" y="268.1139" width="43.0445" height="13.6821" preserveAspectRatio="none" href="data:image/png;base64,iVBORw0KGgo`
+    );
+  }, 60_000);
 
   it("returns a PNG of a KiCad page and of one part on it", async () => {
     for (const focus of [undefined, "R8"]) {

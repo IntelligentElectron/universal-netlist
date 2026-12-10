@@ -26,6 +26,8 @@ import {
 } from "./connectivity.js";
 import { buildKicadPageViews, orderedPages } from "./page-views.js";
 import { expand, PIN_SYMBOL_SIZE, renderKicadSheet } from "./page-render.js";
+import { parseDrawingSheet, type DrawingSheet } from "./drawing-sheet.js";
+import { zstdDecompressSync } from "node:zlib";
 import type { DesignPages } from "../../../pages/page-view.js";
 import { writeKicadNetlist, type ResolvedSchematic } from "./netlist-writer.js";
 import { readKicadProjectSchematic, type KicadProjectSchematic } from "../discovery.js";
@@ -173,7 +175,7 @@ const TITLE_BLOCK: Record<string, string> = {
  */
 export const sheetVariable =
   (
-    page: Pick<KicadPage, "path" | "name" | "file" | "titleBlock" | "sheetFields">,
+    page: Pick<KicadPage, "path" | "name" | "file" | "titleBlock" | "sheetFields" | "paper">,
     design: {
       pageNumber: string;
       pageCount: number;
@@ -203,6 +205,7 @@ export const sheetVariable =
       SHEETNAME: page.name,
       FILENAME: path.basename(page.file),
       FILEPATH: design.filePath,
+      PAPER: page.paper.name,
       PROJECTNAME: design.projectName,
       CURRENT_DATE: new Date().toISOString().slice(0, 10),
       // The drawing as saved is no variant's.
@@ -220,6 +223,42 @@ export const sheetVariable =
       );
     return Object.hasOwn(design.textVariables, token) ? design.textVariables[token] : undefined;
   };
+
+/**
+ * The drawing sheet a project names: a file beside the project (`${KIPRJMOD}`
+ * is its folder) or one embedded in the root schematic (`kicad-embed://`).
+ * Undefined, which draws KiCad's default as kicad-cli does, when it names
+ * none, or one that cannot be found or read, such as a path through an
+ * environment variable of the machine that made it.
+ */
+const readDrawingSheet = async (
+  file: string | undefined,
+  projectPath: string,
+  rootContent: string,
+  files: FileReader
+): Promise<DrawingSheet | undefined> => {
+  if (!file) return undefined;
+  try {
+    const embedded = /^kicad-embed:\/\/(.+)$/.exec(file);
+    if (embedded) {
+      for (const match of rootContent.matchAll(
+        /\(file\s+\(name "((?:[^"\\]|\\.)*)"\)\s+\(type worksheet\)\s+\(data\s+\|([^|]*)\|/g
+      )) {
+        if (match[1] !== embedded[1]) continue;
+        // KiCad keeps an embedded file zstd-compressed, in base64.
+        const data = zstdDecompressSync(Buffer.from(match[2].replace(/\s+/g, ""), "base64"));
+        return parseDrawingSheet(data.toString("utf8"));
+      }
+      return undefined;
+    }
+    const projectDir = path.dirname(projectPath);
+    const resolved = file.replace(/\$\{KIPRJMOD\}|\$\(KIPRJMOD\)/g, projectDir);
+    if (resolved.includes("${")) return undefined;
+    return parseDrawingSheet(await readText(files, path.resolve(projectDir, resolved)));
+  } catch {
+    return undefined;
+  }
+};
 
 /**
  * A KiCad design's sheet instances as drawn, for the page tools, and, when
@@ -252,6 +291,9 @@ export const readKicadPages = async (
     parts.set(part.reference, part);
     for (const uuid of part.uuids) parts.set(uuid, part);
   }
+  const drawingSheet = draw
+    ? await readDrawingSheet(project.drawingSheetFile, projectPath, sources[0].content, files)
+    : undefined;
   return {
     pages: buildKicadPageViews(design),
     svgs: draw
@@ -277,6 +319,8 @@ export const readKicadPages = async (
                   firstId: project.subpart.firstId,
                 },
               }),
+              drawingSheet,
+              firstPage: i === 0,
               variable: sheetVariable(page, {
                 pageNumber: page.page ?? String(i + 1),
                 pageCount: ordered.length,

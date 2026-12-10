@@ -43,6 +43,25 @@ describe("renderKicadSheet", () => {
     expect(svg).toContain(`d="M150 50A10 10 0 0 1 170 50"`);
   });
 
+  // kicad-cli 10 draws these flags' fields as below: a shown name as "Net Class: ", a field
+  // turned 180 read the right way up, ending at its point.
+  it("draws a flag's fields as kicad-cli does", () => {
+    const field = (value: string, angle: number, show: string) =>
+      `(property "Netclass" "${value}" (at 152 36 ${angle}) (show_name ${show})` +
+      ` (effects (font (size 1.27 1.27) (italic yes)) (justify left)))`;
+    const flag = (fields: string) =>
+      sheet(
+        `(netclass_flag "" (length 2.54) (shape round) (at 150 40 0)` +
+          ` (effects (font (size 1.27 1.27)) (justify left bottom)) ${fields})`
+      );
+    expect(flag(field("named", 0, "yes"))).toContain(
+      `text-anchor="start" font-style="italic"><tspan x="152" y="36.635">Net Class: named</tspan>`
+    );
+    expect(flag(field("down", 180, "no"))).toContain(
+      `text-anchor="end" font-style="italic"><tspan x="152" y="36.635">down</tspan>`
+    );
+  });
+
   /** One symbol at (100, 100) with one pin of `shape` on its left, its root at x 94.92. */
   const pinned = (shape: string, units = `(symbol "S_1_1" ${pin(shape)})`) =>
     sheet(
