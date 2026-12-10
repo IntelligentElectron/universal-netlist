@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { callTool, PAGE_CHARS } from "../../tools/index.js";
 import type { PageView } from "../../pages/page-view.js";
-import { findPage } from "./pages.js";
+import { findPage, uniqueLabels } from "./pages.js";
 import { wholePage } from "../../../test/helpers/query-page.js";
 
 const FIXTURES = join(import.meta.dirname, "../../../test/fixtures/cadence");
@@ -461,4 +461,22 @@ describe("Altium pages", () => {
     expect(result.image.mimeType).toBe("image/png");
     expect(Buffer.from(result.image.data, "base64").readUInt32BE(16)).toBe(result.width);
   }, 60_000);
+});
+
+describe("uniqueLabels", () => {
+  const page = (label: string, schematic: string) =>
+    ({ page: label, schematic, name: label }) as unknown as PageView;
+
+  it("names an unnamed page by its file and tells shared labels apart by place", () => {
+    const pages = [
+      page("Top", "top.kicad_sch"),
+      page("", "untitled.kicad_sch"),
+      page("Buf", "b.kicad_sch"),
+      page("buf ", "b.kicad_sch"),
+    ];
+    const labels = uniqueLabels(pages).map((p) => p.page);
+    expect(labels).toEqual(["Top", "untitled.kicad_sch", "Buf (page 3)", "buf (page 4)"]);
+    for (const label of labels)
+      expect(findPage(uniqueLabels(pages), label)).toHaveProperty("page", label);
+  });
 });

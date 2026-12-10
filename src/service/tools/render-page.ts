@@ -10,6 +10,9 @@ type Box = [number, number, number, number];
 /** Space kept around a focused part or net, in mils. */
 const MARGIN = 400;
 
+/** The longest side of an image, in pixels: the most a model accepts. */
+export const MAX_SIDE = 8000;
+
 /** The PNG and what it shows. */
 export interface RenderPageResult {
   design: string;
@@ -63,6 +66,12 @@ export function cropSvg(svg: string, [x1, y1, x2, y2]: Box): string {
   );
 }
 
+/** `width`, or less where the drawing would then be more than MAX_SIDE pixels on a side. */
+export function fitWidth(svg: string, width: number): number {
+  const [, , w = 0, h = 0] = (/viewBox="([^"]*)"/.exec(svg)?.[1] ?? "").split(/[\s,]+/).map(Number);
+  return w > 0 && h > 0 ? Math.min(width, MAX_SIDE, Math.floor((MAX_SIDE * w) / h)) : width;
+}
+
 /** Render a page, or the part of it one refdes or net covers, as a PNG. */
 export const renderPage = async (
   design: string,
@@ -88,7 +97,7 @@ export const renderPage = async (
     svg = cropSvg(svg, box);
     width = Math.min(2400, Math.max(1000, Math.round(((box[2] - box[0] + 2 * MARGIN) * 4) / 10)));
   }
-  const png = await rasterizeSvg(svg, width);
+  const png = await rasterizeSvg(svg, fitWidth(svg, width));
   return {
     design: loaded.designPath,
     page: view.page,
