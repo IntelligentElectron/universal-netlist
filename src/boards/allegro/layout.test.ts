@@ -167,8 +167,10 @@ describe.skipIf(!existsSync(BBB))("geometry tools on an Allegro .brd", () => {
     ]);
   });
 
-  it("rejects a pattern that matches every net", async () => {
-    expect(await queryNet(BBB, ".*")).toHaveProperty("error");
+  it("pages a pattern that matches every net", async () => {
+    const r = (await queryNet(BBB, ".*")) as BoardNetsResult;
+    expect(r.matchCount).toBeGreaterThan(r.matches.length);
+    expect(r.nextOffset).toBe(r.matches.length);
   });
 });
 

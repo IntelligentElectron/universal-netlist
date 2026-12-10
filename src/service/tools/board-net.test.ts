@@ -34,11 +34,10 @@ describe("query_board_net pattern checks", () => {
     });
   });
 
-  it("refuses a pattern that matches every net, unless the board has one net or none", async () => {
-    expect(await queryNet(sample, ".")).toEqual({
-      error:
-        "Pattern '.' matches all 2 nets of the board. Use a more specific pattern; get_board_overview gives the net count.",
-    });
+  it("lists every net for a pattern that matches them all, and none on a board with none", async () => {
+    const all = (await queryNet(sample, ".")) as BoardNetsResult;
+    expect(all.matchCount).toBe(2);
+    expect(all.matches.map((m) => m.net)).toHaveLength(2);
     const bare = path.join(dir, "bare.xml");
     writeFileSync(bare, '<IPC-2581><CadHeader units="MILLIMETER"/><Step name="s"/></IPC-2581>');
     expect(await queryNet(bare, ".*")).toEqual({ pattern: ".*", matchCount: 0, matches: [] });
