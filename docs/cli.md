@@ -46,7 +46,7 @@ The result is the tool's JSON on stdout: indented on a terminal, one compact lin
 
 `--help` (or `-h`) anywhere after the tool's name prints its description and every flag instead. A first word that is neither a command nor a tool, a word that starts with a dash included, exits 2 with the list of tools; it never starts the server, which starts only when the binary is run with no arguments. Query commands never update the binary.
 
-Each call is a new process, so its parse ends with it. `--cache` (a flag of every tool, given once and with no value), `UNIVERSAL_NETLIST_CACHE=1` or `UNIVERSAL_NETLIST_CACHE_DIR=<dir>` keep parses on disk between calls; see [Parse cache](parse-cache.md#command-line-on-disk). The settings the server reads from the environment (`KICAD_CLI_PATH`, `KICAD_CLI_TIMEOUT`, the OrCAD password variables) apply here too.
+Each call is a new process, so its parse ends with it. `--cache` (a flag of every tool that reads a schematic, given once and with no value), `UNIVERSAL_NETLIST_CACHE=1` or `UNIVERSAL_NETLIST_CACHE_DIR=<dir>` keep schematic parses on disk between calls; see [Parse cache](parse-cache.md#command-line-on-disk). The settings the server reads from the environment (`KICAD_CLI_PATH`, `KICAD_CLI_TIMEOUT`, the OrCAD password variables) apply here too.
 
 The rules are golden decision tables: [flag parsing](decision-tables/query-cli/flag.rules.md), [the positional design](decision-tables/query-cli/positional.rules.md) and [exit codes](decision-tables/query-cli/exit.rules.md).
 

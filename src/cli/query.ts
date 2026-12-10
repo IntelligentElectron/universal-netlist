@@ -74,6 +74,9 @@ export const flagsOf = (tool: AnyToolDefinition): FlagSpec[] => {
 /** Flags the command line itself takes, beside a tool's own. */
 export const GLOBAL_FLAGS = new Set(["cache"]);
 
+/** Whether a tool reads through the disk cache `--cache` turns on: the tools that read a schematic. */
+const takesCache = (tool: AnyToolDefinition): boolean => positionalOf(tool) === "schematic";
+
 // =============================================================================
 // Parsing
 // =============================================================================
@@ -142,7 +145,7 @@ export const parseQueryArgs = (tool: AnyToolDefinition, tokens: readonly string[
     const name = token.slice(2, equals === -1 ? undefined : equals);
     const inline = equals === -1 ? undefined : token.slice(equals + 1);
 
-    if (GLOBAL_FLAGS.has(name)) {
+    if (GLOBAL_FLAGS.has(name) && takesCache(tool)) {
       if (inline !== undefined) return usage(`--${name} takes no value.`);
       if (cache) return usage(`--${name} is given twice.`);
       cache = true;
@@ -229,7 +232,7 @@ export const usageLine = (tool: AnyToolDefinition): string => {
     const text = `--${flag.name}${placeholder(flag)}${flag.kind === "array" ? " ..." : ""}`;
     parts.push(flag.required ? text : `[${text}]`);
   }
-  parts.push("[--cache]");
+  if (takesCache(tool)) parts.push("[--cache]");
   return parts.join(" ");
 };
 
@@ -250,7 +253,7 @@ export const toolHelp = (tool: AnyToolDefinition): string => {
   lines.push(
     "",
     "Prints the result as JSON on stdout. Exits 1 when the result has an error field,",
-    "2 on a usage error. --cache keeps parses on disk between calls."
+    `2 on a usage error.${takesCache(tool) ? " --cache keeps parses on disk between calls." : ""}`
   );
   return lines.join("\n");
 };

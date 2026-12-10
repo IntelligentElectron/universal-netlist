@@ -105,6 +105,7 @@ describe("query command line", () => {
       ],
       [["list_nets", "a.DSN", "--cache=false"], "--cache takes no value."],
       [["list_nets", ""], "The schematic takes a value, not an empty one."],
+      [["get_board_overview", "a.brd", "--cache"], "Unknown flag '--cache'."],
       [["list_nets", "a.DSN", "--cache", "--cache"], "--cache is given twice."],
       [["list_nets", "a.DSN", `--${"x".repeat(5000)}`], "Unknown flag '--xxx"],
     ];
@@ -113,7 +114,7 @@ describe("query command line", () => {
       expect(code, args.join(" ")).toBe(2);
       expect(stdout).toBe("");
       expect(stderr).toContain(message);
-      expect(stderr).toContain("[--cache]");
+      expect(stderr.includes("[--cache]")).toBe(args[0] !== "get_board_overview");
       expect(stderr.length).toBeLessThan(1000);
     }
   });
