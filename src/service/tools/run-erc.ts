@@ -486,7 +486,7 @@ export const runErc = async (
   const notes = [
     ...(notRun.length > 0
       ? [
-          `${notRun.join(" and ")} did not run: they read the markers Capture saves on the pages of a .DSN, and this design has no such pages.`,
+          `${notRun.join(" and ")} did not run: ${notRun.length === 1 ? "it reads" : "they read"} the markers Capture saves on the pages of a .DSN, and this design has no such pages.`,
         ]
       : []),
     ...(page.note ? [page.note] : []),
