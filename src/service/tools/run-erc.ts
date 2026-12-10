@@ -408,7 +408,14 @@ export const runErc = async (
     };
   }
 
-  const selected = RULES.filter((r) => (!inc || inc.includes(r.id)) && !exc.has(r.id));
+  const asked = RULES.filter((r) => (!inc || inc.includes(r.id)) && !exc.has(r.id));
+  // Capture's markers are saved on the pages of a .DSN; any other design, a
+  // Universal Netlist exported from one included, has none to read, so those
+  // rules do not run and `checked` leaves them out.
+  const dsn = design.toLowerCase().endsWith(".dsn");
+  const selected = asked.filter((r) => dsn || !r.id.startsWith("capture."));
+  // A rule asked for by name that does not run is named in a note.
+  const notRun = (inc ?? []).filter((id) => !selected.some((r) => r.id === id));
 
   const markers = selected.some((r) => r.id.startsWith("capture."))
     ? await ercMarkers(design, context)
@@ -476,7 +483,15 @@ export const runErc = async (
   if (Object.keys(errors).length > 0) result.errors = errors;
   if (Object.keys(warnings).length > 0) result.warnings = warnings;
   if (Object.keys(totals).length > 0) result.totals = totals;
-  if (page.note) result.notes = [page.note];
+  const notes = [
+    ...(notRun.length > 0
+      ? [
+          `${notRun.join(" and ")} did not run: they read the markers Capture saves on the pages of a .DSN, and this design has no such pages.`,
+        ]
+      : []),
+    ...(page.note ? [page.note] : []),
+  ];
+  if (notes.length > 0) result.notes = notes;
   if (page.next_offset !== undefined) result.next_offset = page.next_offset;
   return result;
 };

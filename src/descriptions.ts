@@ -112,7 +112,11 @@ erc_markers (messages Capture's own design rules check left on the page; KiCad a
 Net names match list_nets. \
 Coordinates are in mils (1/1000 inch), x to the right and y down from the sheet's top-left corner. \
 Name the page as list_pages reports it. The page is the drawing as saved, the same in every \
-design variant: a part shows the value drawn on the page and none is marked DNS.`;
+design variant: a part shows the value drawn on the page and none is marked DNS. \
+A dense page is paged: max_results items (default 300) from offset, counted across parts, blocks, \
+wires, net_labels, ports, globals, off_page_connectors, bus_entries, text_notes and erc_markers in \
+that order. A page that fits comes whole; a cut one carries a note with each list's true count, and \
+next_offset.`;
 
 export const SEARCH_NOTES_DESCRIPTION = `\
 Search the notes on every schematic page of a Cadence .DSN, KiCad or Altium design: free text the designer \
@@ -211,7 +215,7 @@ Returns MPN, description, value, and pin-to-net mappings when available. \
 Each pin maps to its net name, or to {name, net, type, hidden} carrying whichever of these \
 it has: a function name that differs from its number, the electrical type its symbol declares \
 (input, output, bidirectional, tristate, open_collector, open_emitter, passive, power and the \
-like), and hidden: true for a pin the symbol does not draw. A pin on no net reads as the net "NC", a marker and not a queryable net. \
+like), and hidden: true for a pin the symbol does not draw. A pin connected to nothing is on the net "NC", which list_nets lists, as Capture's netlist does; a design's own net named NC is that net. \
 If the schematic gives the refdes to several different parts, the result lists every part \
 under \`components\`, each carrying \`error\`: "Reference designator is duplicated". \
 ${paged("pins")} A duplicated refdes counts its parts' pins together. \

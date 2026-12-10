@@ -65,7 +65,7 @@ import {
   searchComponentsByRefdes,
 } from "../service/tools/search-components.js";
 import { searchNets } from "../service/tools/search-nets.js";
-import { pageField, pagePins, pageResults } from "../service/pagination.js";
+import { pageField, pageLists, pagePins, pageResults } from "../service/pagination.js";
 import { serviceContextFromEnvironment, type ServiceContext } from "../service/context.js";
 
 // =============================================================================
@@ -543,6 +543,23 @@ export const listPagesTool = defineTool({
   run: ({ schematic }, context) => listPages(schematic, context),
 });
 
+/** The lists of a page that `query_page` pages, in the order it counts them. */
+const PAGE_LISTS = [
+  "parts",
+  "blocks",
+  "wires",
+  "net_labels",
+  "ports",
+  "globals",
+  "off_page_connectors",
+  "bus_entries",
+  "text_notes",
+  "erc_markers",
+] as const;
+
+/** Items a `query_page` answer holds by default: a typical page whole, a dense one in pages. */
+const PAGE_ITEMS = 300;
+
 export const getPageTool = defineTool({
   name: "query_page",
   title: "Query page",
@@ -556,8 +573,19 @@ export const getPageTool = defineTool({
       .describe(
         "Page as list_pages names it; its plain name, or <schematic>/<page>, when only one page has that name"
       ),
+    max_results: z
+      .number()
+      .int()
+      .min(1)
+      .optional()
+      .default(PAGE_ITEMS)
+      .describe(
+        `Max items to return, counted across parts, blocks, wires, net labels, ports, globals, off-page connectors, bus entries, text notes and ERC markers in that order. Default: ${PAGE_ITEMS}.`
+      ),
+    offset: offset("item"),
   }),
-  run: ({ schematic, page }, context) => getPage(schematic, page, context),
+  run: async ({ schematic, page, max_results, offset }, context) =>
+    pageLists(await getPage(schematic, page, context), PAGE_LISTS, max_results, offset),
 });
 
 export const searchNotesTool = defineTool({

@@ -83,7 +83,7 @@ describe("a Universal Netlist file as a design", () => {
     );
   });
 
-  it("run_erc runs every rule on it", async () => {
+  it("run_erc runs every rule on it but the Capture marker rules", async () => {
     const result = await call("run_erc", { schematic: DEMO });
     expect(result).toEqual({
       design: DEMO,
@@ -101,8 +101,6 @@ describe("a Universal Netlist file as a design", () => {
         "pin.input_undriven",
         "pin.power_unconnected",
         "pin.power_undirected_unconnected",
-        "capture.erc_error",
-        "capture.erc_warning",
         "net.unnamed",
       ],
       skipped: { dns: 1 },

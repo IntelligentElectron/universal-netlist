@@ -51,7 +51,8 @@ describe("search tools - broad pattern rejection", () => {
       const result = await searchComponentsByRefdes(".*", "/mock/design.dsn");
       expect(isErrorResult(result)).toBe(true);
       expect((result as ErrorResult).error).toContain("list_components");
-      expect((result as ErrorResult).error).toContain("all 2 items");
+      expect((result as ErrorResult).error).toContain("all 2 components");
+      expect((result as ErrorResult).error).toMatch(/list_components lists them by prefix: [A-Z]/);
     });
 
     it("allows specific pattern that matches subset", async () => {
@@ -65,7 +66,7 @@ describe("search tools - broad pattern rejection", () => {
       const result = await searchComponentsByMpn(".*", "/mock/design.dsn");
       expect(isErrorResult(result)).toBe(true);
       expect((result as ErrorResult).error).toContain("list_components");
-      expect((result as ErrorResult).error).toContain("all 2 items");
+      expect((result as ErrorResult).error).toContain("all 2 components");
     });
 
     it("allows specific pattern that matches subset", async () => {
@@ -79,7 +80,7 @@ describe("search tools - broad pattern rejection", () => {
       const result = await searchComponentsByDescription(".*", "/mock/design.dsn");
       expect(isErrorResult(result)).toBe(true);
       expect((result as ErrorResult).error).toContain("list_components");
-      expect((result as ErrorResult).error).toContain("all 2 items");
+      expect((result as ErrorResult).error).toContain("all 2 components");
     });
 
     it("allows specific pattern that matches subset", async () => {

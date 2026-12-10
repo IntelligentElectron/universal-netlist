@@ -41,7 +41,7 @@ import {
   defineTool,
   toolArguments,
 } from "../tools/index.js";
-import type { ComponentDetails, ErrorResult, ParsedNetlist, PinEntry } from "../types.js";
+import type { ErrorResult, ParsedNetlist } from "../types.js";
 import { errorMessage } from "../file-errors.js";
 
 export const EXPORT_DESIGN_DESCRIPTION =
@@ -61,27 +61,6 @@ export interface ExportDesignResult {
   /** The absolute path of the written `.netlist.json` file. */
   output: string;
 }
-
-/**
- * The netlist as the file records it. `loadNetlist` names a pin that is
- * connected to nothing `NC`, while the file leaves its net empty, so such a pin
- * is written back as `""`. A pin that a net called `NC` lists is on that net,
- * and keeps it.
- */
-const withUnconnectedPinsEmpty = (netlist: ParsedNetlist): ParsedNetlist => {
-  const components: ComponentDetails = {};
-  for (const [refdes, component] of Object.entries(netlist.components)) {
-    const onNcNet = netlist.nets.NC?.[refdes] ?? [];
-    const pins: Record<string, PinEntry> = {};
-    for (const [pin, entry] of Object.entries(component.pins)) {
-      const net = typeof entry === "string" ? entry : entry.net;
-      if (net !== "NC" || onNcNet.includes(pin)) pins[pin] = entry;
-      else pins[pin] = typeof entry === "string" ? "" : { ...entry, net: "" };
-    }
-    components[refdes] = { ...component, pins };
-  }
-  return { nets: netlist.nets, components, netProperties: netlist.netProperties };
-};
 
 /** How many conflicting pins a refusal names before it counts the rest. */
 const NAMED_PINS = 10;
@@ -177,10 +156,7 @@ export const exportDesignTool = defineTool({
     const designVariant =
       loaded.design_variant === DEFAULT_VARIANT ? undefined : loaded.design_variant;
     try {
-      writeFileSync(
-        output,
-        serializeUniversalNetlist(withUnconnectedPinsEmpty(loaded), { origin, designVariant })
-      );
+      writeFileSync(output, serializeUniversalNetlist(loaded, { origin, designVariant }));
     } catch (error) {
       return { error: errorMessage(error, output, "write") };
     }

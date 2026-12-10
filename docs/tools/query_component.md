@@ -217,7 +217,7 @@ Pins use two formats:
 ## Notes
 
 - Reference designator lookup is **case-insensitive** (`u1` matches `U1`)
-- The `NC` net indicates an unconnected pin (No Connect)
+- A pin connected to nothing is on the net `NC`, which `list_nets` lists, as Capture's netlist export lists such pins. A design's own net named `NC` is the same net
 - Components without a part number omit the `mpn` field and include a `notes` field
 - `mpn` is the manufacturer's part number and nothing else; `internal_pn` is the
   number the design owner identifies the part by. They are different namespaces,

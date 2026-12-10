@@ -242,6 +242,26 @@ describe("queryXnetByPinName - ground net blocking", () => {
     expect(isErrorResult(result)).toBe(false);
     expect("net" in result && result.net).toBe("NC");
   });
+
+  it("traces a pin whose number holds a dot, and a refdes that holds one", async () => {
+    const mockNetlist: ParsedNetlist = {
+      nets: { SW: { D8: ["2.1"], "Q1.A": ["DTB.1"], R1: ["1"] } },
+      components: {
+        D8: { pins: { "2.1": "SW" }, mpn: "DIODE" },
+        "Q1.A": { pins: { "DTB.1": "SW" }, mpn: "FET" },
+        R1: { pins: { "1": "SW" }, mpn: "10k" },
+      },
+    };
+    vi.spyOn(parsersModule, "parseDesign").mockResolvedValue(mockNetlist);
+
+    for (const pin of ["D8.2.1", "Q1.A.DTB.1"]) {
+      const result = await queryXnetByPinName("/mock/design.dsn", pin);
+      expect(isErrorResult(result), pin).toBe(false);
+      expect(result).toMatchObject({ total_components: 3 });
+    }
+    const bad = await queryXnetByPinName("/mock/design.dsn", "D8.");
+    expect((bad as ErrorResult).error).toBe("Invalid pin name 'D8.'. Expected 'REFDES.PIN'.");
+  });
 });
 
 // End-to-end against a real committed fixture (no mocks): OpenMD's ground net is

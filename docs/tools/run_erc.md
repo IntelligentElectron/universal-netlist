@@ -37,7 +37,7 @@ The `pin.*` rules read each pin's electrical `type` (see [query_component](query
 
 A pin whose direction is unknown never makes an error: an undirected `power` pin makes at most a warning, and a pin with no type never makes a conflict, and since it may drive, it keeps a net from being reported as undriven. A design whose pins carry no type gets no `pin.*` findings. Test points neither drive nor load a net for these rules, and DNS parts are absent unless `include_dns` is set, so an input whose only pull-up is DNS is undriven. A conflict or contention names the driving pins, leaving out `power` pins (the net is a rail). A `power_in` pin alone on its net is reported by `net.single_pin`, `pin.input_undriven` and `pin.power_unconnected`: one pin, no driver, and an unpowered part.
 
-The `capture.*` rules relay what Capture's own design rules check found and left on the pages; they read nothing of the netlist, find nothing in a KiCad, Altium or Universal Netlist design, and do not depend on `include_dns` or the design variant. A schematic that several blocks place stores its markers once, and they are reported once, under the first placement's page name. Each marker counts as one finding for paging and `totals`.
+The `capture.*` rules relay what Capture's own design rules check found and left on the pages; they read nothing of the netlist, and do not depend on `include_dns` or the design variant. They run on a Cadence `.DSN` only: a KiCad, Altium or Universal Netlist design (one `export_schematic` wrote from a `.DSN` included) saves no such markers, so `checked` leaves the two rules out, and a call that names them in `include_rules` carries a note that they did not run. A schematic that several blocks place stores its markers once, and they are reported once, under the first placement's page name. Each marker counts as one finding for paging and `totals`.
 
 `net.unnamed` only flags real multi-pin nets, so a single-pin auto-named net is reported once (as `net.single_pin`), not twice. The degenerate rules are mutually exclusive by construction.
 
@@ -100,7 +100,7 @@ Response:
 {
   "design": "PowerBoard/PowerBoard.kicad_pro",
   "design_variant": "<Default>",
-  "checked": ["net.single_pin", "net.testpoint_orphan", "net.testpoint_stub", "net.whitespace_in_name", "net.whitespace_name_collision", "refdes.duplicate", "refdes.section_repeated", "pin.output_conflict", "pin.output_contention", "pin.input_undriven", "pin.power_unconnected", "pin.power_undirected_unconnected", "capture.erc_error", "capture.erc_warning", "net.unnamed"],
+  "checked": ["net.single_pin", "net.testpoint_orphan", "net.testpoint_stub", "net.whitespace_in_name", "net.whitespace_name_collision", "refdes.duplicate", "refdes.section_repeated", "pin.output_conflict", "pin.output_contention", "pin.input_undriven", "pin.power_unconnected", "pin.power_undirected_unconnected", "net.unnamed"],
   "skipped": { "dns": 7 },
   "errors": {
     "net.single_pin": { "GND_ISLAND": ["U7.3"] },
@@ -118,7 +118,7 @@ Clean design (every checked rule passed, nothing skipped):
 {
   "design": "PowerBoard/PowerBoard.kicad_pro",
   "design_variant": "<Default>",
-  "checked": ["net.single_pin", "net.testpoint_orphan", "net.testpoint_stub", "net.whitespace_in_name", "net.whitespace_name_collision", "refdes.duplicate", "refdes.section_repeated", "pin.output_conflict", "pin.output_contention", "pin.input_undriven", "pin.power_unconnected", "pin.power_undirected_unconnected", "capture.erc_error", "capture.erc_warning", "net.unnamed"],
+  "checked": ["net.single_pin", "net.testpoint_orphan", "net.testpoint_stub", "net.whitespace_in_name", "net.whitespace_name_collision", "refdes.duplicate", "refdes.section_repeated", "pin.output_conflict", "pin.output_contention", "pin.input_undriven", "pin.power_unconnected", "pin.power_undirected_unconnected", "net.unnamed"],
   "skipped": { "dns": 0 }
 }
 ```
