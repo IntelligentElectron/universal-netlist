@@ -7,7 +7,8 @@ import { placement } from "../../parsers/cadence/dsn/symbol-graphics.js";
 import type { PageView } from "../../pages/page-view.js";
 import { readCacheSymbols } from "../../parsers/cadence/dsn/symbol-graphics.js";
 import { callTool } from "../../tools/index.js";
-import { cropSvg, focusBox } from "./render-page.js";
+import { cropSvg, fitWidth, focusBox, MAX_SIDE } from "./render-page.js";
+import { rasterizeSvg } from "../../render/rasterize.js";
 import { loadPages } from "./pages.js";
 import { parserContextFromEnvironment } from "../../parsers/context.js";
 
@@ -74,6 +75,21 @@ describe("focus", () => {
   });
 });
 
+describe("image size", () => {
+  it("scales a tall sheet down until its longer side fits", async () => {
+    // A user sheet 457 mm wide and 3000 mm tall, in mils.
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 17992 118110" width="17992" height="118110"><rect width="17992" height="118110" fill="#fff"/></svg>`;
+    const png = await rasterizeSvg(svg, fitWidth(svg, Math.round(17.992 * 180)));
+    expect(png.height).toBeLessThanOrEqual(MAX_SIDE);
+    expect(png.height).toBeGreaterThan(MAX_SIDE - 10);
+  });
+
+  it("keeps a wide sheet within the limit and a small one as asked", () => {
+    expect(fitWidth('<svg viewBox="0 0 46811 33110">', 8426)).toBe(MAX_SIDE);
+    expect(fitWidth('<svg viewBox="0 0 11693 8268">', 2105)).toBe(2105);
+  });
+});
+
 describe("render_page", () => {
   it("returns a PNG of a page and of one part", async () => {
     for (const focus of [undefined, "Q1"]) {
@@ -129,6 +145,23 @@ describe("render_page on KiCad", () => {
     expect(pins.length).toBeGreaterThan(50);
     for (const pin of pins)
       expect(starts.has(`${Math.round(pin.x)},${Math.round(pin.y)}`)).toBe(true);
+  }, 60_000);
+
+  it("draws arcs and pin graphics where kicad-cli draws them", async () => {
+    const svgOf = async (design: string, page: string) => {
+      const loaded = await loadPages(design, { parser: parserContextFromEnvironment() }, true);
+      if ("error" in loaded) throw new Error(loaded.error);
+      return loaded.svgs[loaded.pages.findIndex((p) => p.page === page)]!;
+    };
+    // kicad-cli 10 draws this arc from (266.954, 78.74) to (267.513, 80.772) with sweep 0: the same arc.
+    expect(await svgOf(MIXER, "CH1")).toContain(
+      `d="M267.513 80.772A3.894 3.894 0 0 1 266.954 78.74"`
+    );
+    // And this clock pin's wedge from (106.68, 67.945) through (107.95, 67.31) to (106.68, 66.675).
+    const vco = join(FIXTURES, "../kicad/modular-synth-vco/main_VCO_board.kicad_pro");
+    expect(await svgOf(vco, "sub_osc_1/octave_divider_1")).toContain(
+      `d="M106.68 66.675L107.95 67.31L106.68 67.945"`
+    );
   }, 60_000);
 
   it("returns a PNG of a KiCad page and of one part on it", async () => {

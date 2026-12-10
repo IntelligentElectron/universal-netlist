@@ -23,7 +23,7 @@ import {
   type SchematicSource,
 } from "./connectivity.js";
 import { buildKicadPageViews, orderedPages } from "./page-views.js";
-import { renderKicadSheet } from "./page-render.js";
+import { PIN_SYMBOL_SIZE, renderKicadSheet } from "./page-render.js";
 import type { DesignPages } from "../../../pages/page-view.js";
 import { writeKicadNetlist, type ResolvedSchematic } from "./netlist-writer.js";
 import { readKicadProjectSchematic } from "../discovery.js";
@@ -99,11 +99,14 @@ const readDesignSources = async (
   rootSchematic: string,
   files: FileReader,
   projectPath: string
-): Promise<[SchematicSource[], SchematicOptions]> => {
+): Promise<[SchematicSource[], SchematicOptions, number | undefined]> => {
   // The project file's bus aliases, where KiCad 10 keeps them, and its
   // top-level sheets when it lists several. None without a readable project
   // file. A design given as its root .kicad_sch reads the project beside it.
-  const { busAliases, topLevelSheets } = await readKicadProjectSchematic(projectPath, files);
+  const { busAliases, topLevelSheets, pinSymbolSize } = await readKicadProjectSchematic(
+    projectPath,
+    files
+  );
   const roots = topLevelSheets.length
     ? topLevelSheets.map((sheet) => ({
         name: sheet.filename,
@@ -120,6 +123,7 @@ const readDesignSources = async (
         file: sheet.filename,
       })),
     },
+    pinSymbolSize,
   ];
 };
 
@@ -128,8 +132,10 @@ export const readKicadSchematic = async (
   rootSchematic: string,
   files: FileReader,
   projectPath: string
-): Promise<ResolvedSchematic> =>
-  resolveSchematic(...(await readDesignSources(rootSchematic, files, projectPath)));
+): Promise<ResolvedSchematic> => {
+  const [sources, options] = await readDesignSources(rootSchematic, files, projectPath);
+  return resolveSchematic(sources, options);
+};
 
 /**
  * A KiCad design's sheet instances as drawn, for the page tools, and, when
@@ -141,15 +147,25 @@ export const readKicadPages = async (
   projectPath: string,
   draw = false
 ): Promise<DesignPages> => {
-  const [sources, options] = await readDesignSources(rootSchematic, files, projectPath);
+  const [sources, options, pinSymbolSize] = await readDesignSources(
+    rootSchematic,
+    files,
+    projectPath
+  );
   const design = analyzeSchematic(sources, options);
+  const pinSize = pinSymbolSize === undefined ? PIN_SYMBOL_SIZE : pinSymbolSize * 0.0254;
   const content = new Map(sources.map((s) => [s.name, s.content]));
   return {
     pages: buildKicadPageViews(design),
     svgs: draw
       ? orderedPages(design).map((page) => {
           try {
-            return renderKicadSheet(content.get(page.file) ?? "", page.uuidPath, page.paper);
+            return renderKicadSheet(
+              content.get(page.file) ?? "",
+              page.uuidPath,
+              page.paper,
+              pinSize
+            );
           } catch {
             // Drawing is best-effort: a failure costs that drawing, never the page views.
             return "";
