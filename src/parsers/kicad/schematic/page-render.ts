@@ -9,7 +9,7 @@
 
 import { childByTag, childrenByTag, parseSexpr, type SExpr } from "../sexpr.js";
 import { kicadAdvance } from "../../../boards/kicad/glyphs.js";
-import { arialAdvance, FACE_EM } from "./arial-widths.js";
+import { faceAdvance, FACE_EM } from "./face-widths.js";
 import { symbolTransform, type Point } from "./connectivity.js";
 
 type Node = SExpr[];
@@ -558,7 +558,7 @@ function boxText(node: Node, text: string, p: Point, size: Point): string {
   const thickness = num(childByTag(font, "thickness")?.[1]);
   text = wrapText(text, size.x - ml! - mr!, sizeX, {
     thickness,
-    face: !!childByTag(font, "face"),
+    face: str(childByTag(font, "face")?.[1]),
     bold: yes(font ?? [], "bold"),
   });
   const x = s.h === "start" ? p.x + ml! : s.h === "end" ? p.x + size.x - mr! : p.x + size.x / 2;
@@ -568,13 +568,12 @@ function boxText(node: Node, text: string, p: Point, size: Point): string {
 
 /**
  * A line's width as KiCad measures it, its markup drawn as plain text: in its
- * stroke font, or with Arial's widths in a TrueType `face`, the face scaled so a
- * capital is `size` high.
+ * stroke font, or with the widths of a TrueType `face` at an em of 1.4 times `size`.
  */
-const lineWidth = (line: string, size: number, face: boolean, bold: boolean): number => {
+const lineWidth = (line: string, size: number, face: string, bold: boolean): number => {
   const chars = [...line.replace(/[~_^]\{([^}]*)\}/g, "$1")];
   return face
-    ? chars.reduce((a, c) => a + arialAdvance(c, bold), 0) * size * FACE_EM
+    ? chars.reduce((a, c) => a + faceAdvance(face, c, bold), 0) * size * FACE_EM
     : (chars.reduce((a, c) => a + (kicadAdvance(c) ?? 16), 0) * size) / 21;
 };
 
@@ -589,9 +588,9 @@ export function wrapText(
   size: number,
   {
     thickness = 0,
-    face = false,
+    face = "",
     bold = false,
-  }: { thickness?: number; face?: boolean; bold?: boolean } = {}
+  }: { thickness?: number; face?: string; bold?: boolean } = {}
 ): string {
   // A text that states no pen width is drawn with KiCad's default for its size.
   const pen = thickness || size * (bold ? 1 / 5 : 1 / 8);

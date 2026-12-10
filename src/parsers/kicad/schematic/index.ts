@@ -25,7 +25,7 @@ import {
   type SchematicSource,
 } from "./connectivity.js";
 import { buildKicadPageViews, orderedPages } from "./page-views.js";
-import { PIN_SYMBOL_SIZE, renderKicadSheet } from "./page-render.js";
+import { expand, PIN_SYMBOL_SIZE, renderKicadSheet } from "./page-render.js";
 import type { DesignPages } from "../../../pages/page-view.js";
 import { writeKicadNetlist, type ResolvedSchematic } from "./netlist-writer.js";
 import { readKicadProjectSchematic, type KicadProjectSchematic } from "../discovery.js";
@@ -206,12 +206,18 @@ export const sheetVariable =
       PROJECTNAME: design.projectName,
       CURRENT_DATE: new Date().toISOString().slice(0, 10),
       // The drawing as saved is no variant's.
+      VARIANT: "",
       VARIANTNAME: "",
     };
     if (Object.hasOwn(own, token)) return own[token];
     const titleField =
       TITLE_BLOCK[token] ?? (/^COMMENT[1-9]$/.test(token) ? `Comment${token.slice(7)}` : "");
-    if (titleField) return page.titleBlock.find((f) => f.name === titleField)?.value ?? "";
+    // A title block field resolves its own variables from the project's, as KiCad does,
+    // so a revision written `${REVISION}` reads the project's REVISION.
+    if (titleField)
+      return expand(page.titleBlock.find((f) => f.name === titleField)?.value ?? "", (t) =>
+        Object.hasOwn(design.textVariables, t) ? design.textVariables[t] : undefined
+      );
     return Object.hasOwn(design.textVariables, token) ? design.textVariables[token] : undefined;
   };
 

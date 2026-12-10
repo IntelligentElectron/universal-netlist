@@ -171,9 +171,9 @@ describe("renderKicadSheet", () => {
   // Column widths at which kicad-cli 10 first keeps a line whole (1.27 mm text).
   it.each([
     ["H HHHHHHHHHH", 15.77, 15.75, {}],
-    ["H HHHHHHHHHH", 14.79, 14.75, { face: true }],
-    ["H iiiiiiiiiiiiiiiiiiii", 9.84, 9.82, { face: true }],
-    ["H iiiiiiiiiiiiiiiiiiii", 11.92, 11.9, { face: true, bold: true }],
+    ["H HHHHHHHHHH", 14.79, 14.75, { face: "Arial" }],
+    ["H iiiiiiiiiiiiiiiiiiii", 9.84, 9.82, { face: "Arial" }],
+    ["H iiiiiiiiiiiiiiiiiiii", 11.92, 11.9, { face: "Arial", bold: true }],
     ["H HHHHHHHHHH", 15.86, 15.84, { bold: true }],
   ])("breaks %s as KiCad does (%s)", (text, fits, breaks, style) => {
     expect(wrapText(text, fits, 1.27, style)).toBe(text);
