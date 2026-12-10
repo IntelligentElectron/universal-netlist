@@ -110,9 +110,10 @@ describe("render_page", () => {
     const loaded = await loadPages(design, { parser: parserContextFromEnvironment() }, true);
     if ("error" in loaded) throw new Error(loaded.error);
     const i = loaded.pages.findIndex((p) => /eMMC/.test(p.page));
-    // The connector at (250, 160) shows Name at x - 60; its IREF display sits at x - 94.
+    // The connector at (250, 160) shows Name at x - 60, its box top at y 165 (baseline one
+    // ascent lower); its IREF display sits at x - 94.
     expect(loaded.svgs[i]!.match(/<text [^>]*>MMC1_DAT0<\/text>/g)).toEqual([
-      '<text x="190" y="165" font-size="9" fill="#1a1a1a">MMC1_DAT0</text>',
+      '<text x="190" y="173.1" font-size="9" fill="#1a1a1a">MMC1_DAT0</text>',
     ]);
   }, 60_000);
 
@@ -164,6 +165,40 @@ describe("render_page on KiCad", () => {
     );
   }, 60_000);
 
+  it("draws the text kicad-cli draws: values, variables, fields, wrapped boxes", async () => {
+    const strings = async (fixture: string) => {
+      const loaded = await loadPages(
+        join(FIXTURES, "../kicad", fixture),
+        { parser: parserContextFromEnvironment() },
+        true
+      );
+      if ("error" in loaded) throw new Error(loaded.error);
+      return loaded.svgs.join("");
+    };
+    // KiCad 6 instances keep their values in the root sheet; kicad-cli draws "0.1u" 50 times.
+    const lefty = await strings("leftymobo-ham-trx/trx_mobo_concept_2.kicad_pro");
+    expect(lefty.match(/>0\.1u</g)?.length).toBe(50);
+    // A text box broken into lines as kicad-cli breaks it.
+    const eink = await strings("e-ink-proto-one/proto_one.kicad_pro");
+    for (const line of ["I2C from power supply", "is 5v, need switching", "to 3v3 for ec."])
+      expect(eink).toContain(`>${line}<`);
+    // Fields shown with their names, ERC directives hidden, sheet files after "File: ".
+    const make = await strings("kicad-make-test-project/test_project.kicad_pro");
+    for (const text of [
+      "Component Class: CONNECTOR",
+      "Manual ERC error (sym field)",
+      "Field Additional: aaa",
+      "PROP: PROP_VAL",
+      "File: power.kicad_sch",
+    ])
+      expect(make).toContain(`${text}<`);
+    expect(make).not.toContain("${");
+    // Free text turned 180 or 270 reads as KiCad turns it.
+    expect(await strings("openmd-motordriver/OpenMD.kicad_pro")).not.toMatch(
+      /<text [^>]*rotate\(-(180|270) /
+    );
+  }, 120_000);
+
   it("returns a PNG of a KiCad page and of one part on it", async () => {
     for (const focus of [undefined, "R8"]) {
       const result = (await callTool("render_page", {
@@ -174,5 +209,36 @@ describe("render_page on KiCad", () => {
       expect(result.image.mimeType).toBe("image/png");
       expect(Buffer.from(result.image.data, "base64").readUInt32BE(16)).toBe(result.width);
     }
+  }, 60_000);
+});
+
+describe("render_page on Cadence text and pins, as the vendor PDF prints them", () => {
+  const BBB = join(FIXTURES, "BeagleBone-Black/ALLEGRO/BEAGLEBONEBLK_C3.DSN");
+  const drawing = async (page: RegExp): Promise<string> => {
+    const loaded = await loadPages(BBB, { parser: parserContextFromEnvironment() }, true);
+    if ("error" in loaded) throw new Error(loaded.error);
+    return loaded.svgs[loaded.pages.findIndex((p) => page.test(p.page))]!;
+  };
+
+  it("hangs text from its stored point, a note line by line, and stands an alias on its point", async () => {
+    const svg = await drawing(/^P03_/);
+    // A note stored as "External clock to the\rMcASP0 interface." at (1780, 900), font height 13.
+    expect(svg).toContain(
+      '<text x="1780" y="911.8" font-size="13" fill="#1a1a1a"><tspan x="1780" y="911.8">External clock to the</tspan><tspan x="1780" y="924.8">McASP0 interface.</tspan></text>'
+    );
+    // R167's reference display is stored at (1670, 930): the baseline is one ascent lower.
+    expect(svg).toContain('<text x="1670" y="938.1" font-size="9" fill="#1a1a1a">R167</text>');
+    // The alias OSC1_IN is stored at (340, 390): its baseline is 3 units higher.
+    expect(svg).toContain('<text x="340" y="387" font-size="9" fill="#1a1a1a">OSC1_IN</text>');
+  }, 60_000);
+
+  it("draws an inversion bubble and a clock wedge at a pin's inner end", async () => {
+    // U3's output Y starts at (1500, 1130) pointing right; LAN8710's XTAL1/CLKIN at (420, 570) pointing left.
+    expect(await drawing(/^P03_/)).toContain(
+      '<circle cx="1503" cy="1130" r="3" fill="#ffffff" stroke="#1a1a1a"/>'
+    );
+    expect(await drawing(/^P09_/)).toContain(
+      '<polyline points="420,567 423,570 420,573" fill="none" stroke="#1a1a1a"/>'
+    );
   }, 60_000);
 });
