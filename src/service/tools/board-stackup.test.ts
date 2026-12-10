@@ -198,7 +198,7 @@ describe("get_board_stackup on IPC-2581 files", () => {
 
   it("refuses a file that is no board", async () => {
     expect(await queryStackup(path.join(FIXTURES, "README.md"), context)).toEqual({
-      error: `'${path.join(FIXTURES, "README.md")}' is not a board file this loader reads`,
+      error: `'${path.join(FIXTURES, "README.md")}' is not a board file: a board is an Allegro .brd, an IPC-2581 .xml, an Altium .PcbDoc, a KiCad .kicad_pcb, a Universal Board .board.json, or an ODB++ job as a folder or a .zip, .tgz or .tar archive.`,
     });
   });
 });

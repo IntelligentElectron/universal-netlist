@@ -55,7 +55,14 @@ describe("get_board_rules file checks", () => {
     const txtPath = path.join(tmpDir, "wrong.txt");
     await writeFile(txtPath, "x", "utf-8");
     expect(await queryConstraints(txtPath)).toEqual({
-      error: "'wrong.txt' is not a board file this tool reads",
+      error:
+        "'wrong.txt' is not a board file: a board is an Allegro .brd, an IPC-2581 .xml, an Altium .PcbDoc, a KiCad .kicad_pcb, a Universal Board .board.json, or an ODB++ job as a folder or a .zip, .tgz or .tar archive.",
+    });
+  });
+
+  it("names a folder that holds no ODB++ job as the other board tools do", async () => {
+    expect(await queryConstraints(tmpDir)).toEqual({
+      error: `'${tmpDir}' is a folder that holds no ODB++ job: a job's folder is the one that holds 'matrix/matrix'. Pass that folder, or a board file.`,
     });
   });
 

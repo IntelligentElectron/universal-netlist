@@ -408,7 +408,7 @@ describe("what is passed as a board", () => {
       /^File not found/
     );
     expect(await loadBoard(path.join(ODB, "nowhere"), nodeFileReader)).toMatch(
-      /is not a board file this loader reads/
+      /is not a board file: a board is/
     );
   });
 });

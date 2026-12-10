@@ -180,11 +180,6 @@ const queryBrdNet = async (
   const { board } = loaded;
   const named = Object.keys(board.nets);
   const matched = named.filter((name) => regex.test(name));
-  if (matched.length > 1 && matched.length === named.length) {
-    return {
-      error: `Pattern '${pattern}' matches all ${named.length} nets of the board. Use a more specific pattern; get_board_overview gives the net count.`,
-    };
-  }
   // nets in the document's order
   const budget = detail === "full" ? { points: MAX_POINTS, vias: MAX_VIAS } : undefined;
   const matches: BoardNetMatch[] = [];

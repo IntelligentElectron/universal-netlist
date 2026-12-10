@@ -30,7 +30,7 @@ describe("file validation", () => {
   it("refuses a file that is no board", async () => {
     const file = path.resolve(import.meta.dirname, "../../../package.json");
     expect(await getDesignOverview(file)).toEqual({
-      error: `'${file}' is not a board file this loader reads`,
+      error: `'${file}' is not a board file: a board is an Allegro .brd, an IPC-2581 .xml, an Altium .PcbDoc, a KiCad .kicad_pcb, a Universal Board .board.json, or an ODB++ job as a folder or a .zip, .tgz or .tar archive.`,
     });
   });
 

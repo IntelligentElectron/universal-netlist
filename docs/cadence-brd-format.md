@@ -993,6 +993,7 @@ A chain of attachment records runs from `end − 1` to the end of the file, back
 
 - Record length = header + `ceil4(n)`. The header is 180 bytes from g14.04 on and 176 bytes before (g13.0C to g13.15): there the payload starts at `+0xB0` (w44) and the four bytes at `+0xB0` are absent. With that length the chain ends exactly at the end of the file on 129 of 143 boards from g14.04 on and on 66 of 68 earlier ones; with the other length, on none.
 - In `.brd` files the chain ends exactly at the end of the file.
+- A chain whose last record runs past the end of the file marks a copy cut short inside the chain: the board records before `end − 1` are whole, and the attachments from the cut on, `ALLEGRO_DESIGN_WAS_LAST_SAVED` among them, are lost. **T**: on the 13 fixture boards the chain ends exactly at the end of the file; a fixture board cut to 90% of its bytes ends 117,970 bytes before its chain does. The reader reads such a board and says it is cut short; `formatVersion` is then the release of the database family (§1.2).
 - Old library parts may add zero fill up to a 1 KiB multiple after the chain; the header word `0x20` excludes it (§2.11).
 - g14.00 files also use the 176-byte header (§1.5).
 - Names and payload contents: §16. Release information in two of them: §1.2.

@@ -40,6 +40,12 @@ export interface BrdInfo {
   bodyWord: number; // word index of the first object block
   listBase: number; // byte offset of the header list descriptors
   streamEnd: number; // byte offset where the blocks end and the attachment chain starts
+  /**
+   * Bytes the file lacks to close its attachment chain: on every fixture board the chain ends
+   * exactly at the end of the file, and a copy cut inside the chain ends before it closes.
+   * Absent on a whole file.
+   */
+  cutShort?: number;
 }
 
 const UNITS: Record<number, [string, number]> = {
@@ -143,8 +149,12 @@ export const readBrdInfo = (buf: Buffer, layout?: Layout): BrdInfo | string => {
   // 0 on files without attachments: the blocks run to the end of the file
   const end = buf.readUInt32LE(h.end);
   const streamEnd = end ? end - 1 : buf.length & ~3;
+  const attachments = readAttachments(buf, streamEnd, layout);
+  const last = attachments.at(-1);
+  const chainEnd = last ? last.payload + ((last.bytes + 3) & ~3) : streamEnd;
   return {
-    version: lastSaved(buf, streamEnd, layout) ?? RELEASE[layout],
+    ...(chainEnd > buf.length ? { cutShort: chainEnd - buf.length } : {}),
+    version: lastSaved(buf, attachments) ?? RELEASE[layout],
     layout,
     units,
     mmPerUnit: mmPer / divisor,
@@ -189,10 +199,8 @@ export const readAttachments = (buf: Buffer, start: number, layout: Layout) => {
 };
 
 /** The release in the ALLEGRO_DESIGN_WAS_LAST_SAVED attachment ("allegro 17.4 S037 - 3/2/2023"). */
-const lastSaved = (buf: Buffer, start: number, layout: Layout) => {
-  const a = readAttachments(buf, start, layout).find(
-    (x) => x.name === "ALLEGRO_DESIGN_WAS_LAST_SAVED"
-  );
+const lastSaved = (buf: Buffer, attachments: BrdAttachment[]) => {
+  const a = attachments.find((x) => x.name === "ALLEGRO_DESIGN_WAS_LAST_SAVED");
   return (
     a &&
     buf

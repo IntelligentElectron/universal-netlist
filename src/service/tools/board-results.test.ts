@@ -108,7 +108,7 @@ describe("board tool results on every fixture board", () => {
         matches: Array<{ net: string; truncated?: true }>;
         nextOffset?: number;
       };
-      // a pattern that matches every net is refused, and the sample names no net with a digit
+      // the sample names no net with a digit
       if (!nets.error && nets.matchCount) {
         const named = Object.keys(doc.nets).filter((n) => /\d/.test(n));
         expect(nets.matchCount).toBe(named.length);

@@ -167,6 +167,28 @@ describe("query_board_layer errors", () => {
     });
     if (existsSync(BBB)) expect(await queryLayer(BBB, "NO_SUCH_LAYER")).toHaveProperty("error");
   });
+
+  it("answers a layer the board has with zero counts, and refuses a name that is no layer", async () => {
+    const file = path.join(mkdtempSync(path.join(tmpdir(), "layer-")), "b.kicad_pcb");
+    writeFileSync(
+      file,
+      `(kicad_pcb (version 20240108) (layers (0 "F.Cu" signal) (39 "F.Mask" user)) (net 1 "A"))`
+    );
+    expect(await queryLayer(file, "^F\\.Mask$")).toEqual({
+      layers: [
+        {
+          name: "F.Mask",
+          type: "soldermask",
+          counts: { tracks: 0, pours: 0, lines: 0, areas: 0, texts: 0 },
+        },
+      ],
+      itemCount: 0,
+    });
+    expect(await queryLayer(file, "^Nope$")).toEqual({
+      error:
+        "No layer is named like '^Nope$'. get_board_overview lists the layers and how much each holds.",
+    });
+  });
 });
 
 // a small board, after the tests of the large one: every page is a query of the whole board

@@ -13,6 +13,7 @@ import {
 } from "./board-component.js";
 import { queryNet as queryNetIn, type BoardNetsResult } from "./board-net.js";
 import { serviceContextFromEnvironment } from "../context.js";
+import { callTool } from "../../tools/index.js";
 import type { Detail } from "../../boards/detail.js";
 
 const context = serviceContextFromEnvironment();
@@ -193,5 +194,29 @@ describe("a page of footprints in full detail", () => {
     }
     expect(seen.length).toBe(104);
     expect(new Set(seen).size).toBe(104);
+  });
+});
+
+describe("a board file that states no board content", () => {
+  it("answers empty lists and says the board is empty, and a blank board path is refused", async () => {
+    const file = path.join(mkdtempSync(path.join(tmpdir(), "empty-")), "root.xml");
+    writeFileSync(file, `<IPC-2581 revision="C"><Content/></IPC-2581>`);
+    expect(await queryFootprint(file, ".")).toEqual({
+      pattern: ".",
+      footprints: [],
+      footprintCount: 0,
+      padstacks: [],
+      padstackCount: 0,
+      notes: ["The board defines no footprint and no padstack."],
+    });
+    const overview = (await callTool("get_board_overview", { board: file })) as {
+      notes?: string[];
+    };
+    expect(overview.notes?.[0]).toBe(
+      "This board states no content: no components, no nets, no copper and no drawings."
+    );
+    expect(await callTool("get_board_overview", { board: "   " })).toEqual({
+      error: expect.stringContaining("board takes the path of a board file or an ODB++ job folder"),
+    });
   });
 });

@@ -32,6 +32,7 @@ import {
   type UniversalBoardOrigin,
 } from "./universal-board.js";
 import { fileErrorMessage } from "../file-errors.js";
+import { isAllegroMagic } from "./discovery.js";
 
 type BoardFormat = "allegro" | "altium" | "ipc2581" | "kicad" | "odbpp" | "universal";
 
@@ -124,12 +125,13 @@ export const rulesLeftOutNote = (leftOut: BrdRulesLeftOut): string | undefined =
   );
 };
 
-// shortcut: only the last board read is kept in memory, and a hit still reads the file
-// to compare it (the FileReader has no stat); move to the context's CacheStore if repeat
-// queries over several boards turn out to matter.
+// shortcut: only the last board read is kept in memory; move to the context's CacheStore
+// if repeat queries over several boards turn out to matter.
 let cachedDocument:
   | {
-      bytes: Uint8Array;
+      /** The file's stamp when the reader gives one, else its bytes, to tell it unchanged. */
+      stamp?: string;
+      bytes?: Uint8Array;
       path: string;
       /** The files beside the board that the reader also read, each absent or as its bytes. */
       siblings: (Uint8Array | undefined)[];
@@ -146,32 +148,53 @@ export const loadBoard = async (
   files: FileReader
 ): Promise<LoadedDocument | string> => {
   const format = formatOf(filePath);
+  // A hit is told by the file's stamp, without reading it: reading a large board
+  // on every call to compare it left a board's size of garbage behind each time.
+  const stamp =
+    format && files.stamp ? await files.stamp(filePath).catch(() => undefined) : undefined;
+  const siblingsOf = () =>
+    format === "kicad"
+      ? Promise.all(
+          [".kicad_pro", ".kicad_dru"].map((ext) =>
+            sibling(files, filePath.replace(/\.kicad_pcb$/i, ext))
+          )
+        )
+      : Promise.resolve([]);
+  // taken before any await: a concurrent call clears the cache while it parses another board
+  const cached = cachedDocument;
+  const sameSiblings = (siblings: (Uint8Array | undefined)[]) =>
+    cached!.siblings.every((kept, i) =>
+      kept && siblings[i] ? sameBytes(kept, siblings[i]) : kept === siblings[i]
+    );
+  if (stamp !== undefined && cached?.path === filePath && cached.stamp === stamp) {
+    const siblings = await siblingsOf();
+    if (sameSiblings(siblings)) return cached.result;
+  }
   const bytes = format ? await readBoardBytes(files, filePath) : undefined;
   if (bytes === undefined || typeof bytes === "string") {
     // a path that is no board file may be the folder of an ODB++ job
     if (await isOdbFolder(files, filePath)) return documentOfOdbFolder(files, filePath);
     if (await isFolder(files, filePath))
       return `'${filePath}' is a folder that holds no ODB++ job: a job's folder is the one that holds 'matrix/matrix'. Pass that folder, or a board file.`;
-    return bytes ?? `'${filePath}' is not a board file this loader reads`;
+    return (
+      bytes ??
+      `'${filePath}' is not a board file: a board is an Allegro .brd, an IPC-2581 .xml, an Altium .PcbDoc, a KiCad .kicad_pcb, a Universal Board .board.json, or an ODB++ job as a folder or a .zip, .tgz or .tar archive.`
+    );
   }
   // a KiCad board is read with its project file and its custom rules file
-  const siblings =
-    format === "kicad"
-      ? await Promise.all(
-          [".kicad_pro", ".kicad_dru"].map((ext) =>
-            sibling(files, filePath.replace(/\.kicad_pcb$/i, ext))
-          )
-        )
-      : [];
+  const siblings = await siblingsOf();
   if (
-    cachedDocument?.path === filePath &&
-    sameBytes(cachedDocument.bytes, bytes) &&
-    cachedDocument.siblings.every((kept, i) =>
-      kept && siblings[i] ? sameBytes(kept, siblings[i]) : kept === siblings[i]
-    )
+    stamp === undefined &&
+    cached?.path === filePath &&
+    cached.bytes &&
+    sameBytes(cached.bytes, bytes) &&
+    sameSiblings(siblings)
   )
-    return cachedDocument.result;
-  const result =
+    return cached.result;
+  // The board kept so far is let go before the next is parsed, so memory holds
+  // one board's document, not two.
+  cachedDocument = undefined;
+  const parsed =
     format === "odbpp"
       ? await documentOfOdbArchive(bytes, filePath)
       : format === "altium"
@@ -182,10 +205,45 @@ export const loadBoard = async (
             ? documentOfKicad(bytes, filePath, siblings[0], siblings[1])
             : format === "universal"
               ? documentOfUniversal(bytes, filePath)
-              : documentOfBrd(bytes);
-  if (typeof result === "string") return result;
-  cachedDocument = { bytes, path: filePath, siblings, result };
+              : documentOfBrd(bytes, filePath);
+  // A parse leaves gigabytes of garbage on a large board; Bun collects it lazily,
+  // and a session over several boards grew by hundreds of megabytes a round.
+  collectGarbage();
+  if (typeof parsed === "string") return parsed;
+  const result = withEmptyNote(parsed);
+  // the bytes are kept only when no stamp can tell the file unchanged
+  cachedDocument =
+    stamp === undefined
+      ? { bytes, path: filePath, siblings, result }
+      : { stamp, path: filePath, siblings, result };
   return result;
+};
+
+/** What an answer says of a board file that states nothing: no components, nets, copper or drawings. */
+const EMPTY_NOTE =
+  "This board states no content: no components, no nets, no copper and no drawings.";
+
+/** The document, with a note first that says so when the file states no board content. */
+const withEmptyNote = (loaded: LoadedDocument): LoadedDocument => {
+  const { board } = loaded;
+  const empty =
+    !Object.keys(board.components).length &&
+    !Object.keys(board.nets ?? {}).length &&
+    !Object.keys(board.copper ?? {}).length &&
+    !Object.keys(board.drawings ?? {}).length;
+  return empty ? { ...loaded, note: [EMPTY_NOTE, loaded.note].filter(Boolean).join(" ") } : loaded;
+};
+
+/**
+ * A full garbage collection once the call has returned, where the runtime offers one
+ * (Bun does; Node only with --expose-gc). It runs on a clean stack: Bun's collector
+ * scans the stack conservatively, so one run inside the parse's callers keeps the
+ * parse's garbage alive.
+ */
+const collectGarbage = (): void => {
+  const runtime = globalThis as { Bun?: { gc(force: boolean): void }; gc?: () => void };
+  const collect = runtime.Bun ? () => runtime.Bun!.gc(true) : runtime.gc;
+  if (collect) setTimeout(collect, 0).unref?.();
 };
 
 const isFolder = async (files: FileReader, filePath: string): Promise<boolean> => {
@@ -288,8 +346,10 @@ const documentOfOdbFolder = async (
     );
     if (unchanged.every(Boolean)) return cachedFolder.result;
   }
-  const result = await documentOfOdb(job, filePath);
-  if (typeof result !== "string") cachedFolder = { path: filePath, names, reads, result };
+  const read = await documentOfOdb(job, filePath);
+  if (typeof read === "string") return read;
+  const result = withEmptyNote(read);
+  cachedFolder = { path: filePath, names, reads, result };
   return result;
 };
 
@@ -334,14 +394,41 @@ export const brdRulesNote = (
     : "The design rules of this board could not be read from the file.";
 };
 
-const documentOfBrd = (bytes: Uint8Array): LoadedDocument | string => {
+/** What a `.brd` that is no Allegro board is: Eagle shares the extension, as XML and as a binary. */
+const notAllegro = (bytes: Uint8Array, name: string): string => {
+  const head = Buffer.from(bytes.buffer, bytes.byteOffset, Math.min(bytes.length, 4096)).toString(
+    "latin1"
+  );
+  const eagle = /<eagle[\s>]/.test(head) || bytes[0] === 0x10;
+  return eagle
+    ? `'${name}' is an Eagle board, not a Cadence Allegro board. Universal Netlist reads Allegro .brd files; export the Eagle board to KiCad or IPC-2581 to read it here.`
+    : `'${name}' is not a Cadence Allegro board: it does not begin as an Allegro database does.`;
+};
+
+const documentOfBrd = (bytes: Uint8Array, filePath: string): LoadedDocument | string => {
+  const name = path.basename(filePath);
+  if (!isAllegroMagic(bytes)) return notAllegro(bytes, name);
   const buf = alignedBuffer(bytes);
   const info = readBrdInfo(buf);
-  if (typeof info === "string") return info;
-  const read = readBrdDocument(buf, info);
-  if (typeof read === "string") return read;
+  const read = typeof info === "string" ? info : readBrdDocument(buf, info);
+  if (typeof info === "string" || typeof read === "string") {
+    // the block, offset and layout the reader names are for telemetry, not for the result
+    const error = new Error(
+      `'${name}' could not be read as a Cadence Allegro board: it is incomplete or damaged, or ` +
+        "written in a way this reader does not know. Open it in Allegro and save it again, or " +
+        "get a fresh copy of the file.",
+      { cause: new Error(String(read)) }
+    );
+    noteFailureCause(error);
+    return error.message;
+  }
   const rulesNote = brdRulesNote(read, at(info.layout) < at("g14.04"));
   return {
+    ...(info.cutShort
+      ? {
+          note: `'${name}' is cut short: it ends ${info.cutShort} bytes before the attachments after its board records do. The board records are whole and read; the release that last saved the file is in the part that is missing, so formatVersion is the release of its database format.`,
+        }
+      : {}),
     board: read.board,
     origin: {
       type: "vendor",

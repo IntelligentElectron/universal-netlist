@@ -10,7 +10,7 @@ Each matching net gives its pins by component, its properties, and its copper on
 
 An item with more points than one answer holds comes without its `points` and `voids`. It keeps its other keys and adds `pointCount`, `bounds`, `areaMm2` when it is closed (a pour or an area, voids taken out) and `truncated: true`, and the list goes on after it. Its full geometry is in the board's `*.board.json` export.
 
-A pattern that matches every net of the board is refused.
+A pattern that matches every net of the board, such as `.`, lists them all, a page at a time.
 
 ## Input Parameters
 

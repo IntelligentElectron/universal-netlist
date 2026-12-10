@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -51,6 +51,20 @@ describe("list_boards", () => {
       { name: "main", path: path.join(dir, "fab", "main.xml"), format: "IPC-2581" },
       { name: "main", path: path.join(dir, "main.brd"), format: "Cadence Allegro" },
     ]);
+  });
+
+  it("lists a board linked into a folder, and skips a link to nothing", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "boards-"));
+    // a committed fixture board, so the test runs where the IPC-2581 downloads are absent
+    const target = path.join(
+      FIXTURES,
+      "cadence/LAUNCHXL-CC1310/doc/hardware/cc1310/cc1310emk/swrc315_design_files/Cadence/CC13xxEM_5XD_7793_4L.brd"
+    );
+    const board = path.join(dir, "linked.brd");
+    symlinkSync(target, board);
+    symlinkSync(path.join(dir, "nowhere.brd"), path.join(dir, "dangling.brd"));
+    const found = await discoverBoards(nodeFileReader, dir);
+    expect(found.map((b) => b.path)).toEqual([board]);
   });
 
   it("stops at max_depth, filters by pattern and pages", async () => {

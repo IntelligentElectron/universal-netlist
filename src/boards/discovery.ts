@@ -47,7 +47,7 @@ const SKIPPED_DIRECTORIES = new Set(["node_modules"]);
  * §1.1 lists (g≤12 to g16). Every Allegro board read so far has one; Eagle
  * binaries put 0x45 or more in that byte, and text formats put a character there.
  */
-const isAllegroMagic = (bytes: Uint8Array): boolean =>
+export const isAllegroMagic = (bytes: Uint8Array): boolean =>
   bytes.length >= 4 && bytes[3] === 0 && bytes[2] >= 0x01 && bytes[2] <= 0x16;
 
 /** An IPC-2581 document: its root element appears in the first bytes. */

@@ -39,7 +39,7 @@ const validateBoard = async (files: FileReader, filePath: string): Promise<Error
   }
   if (!isBoardFile(filePath)) {
     return {
-      error: `'${path.basename(filePath)}' is not a board file this tool reads`,
+      error: `'${path.basename(filePath)}' is not a board file: a board is an Allegro .brd, an IPC-2581 .xml, an Altium .PcbDoc, a KiCad .kicad_pcb, a Universal Board .board.json, or an ODB++ job as a folder or a .zip, .tgz or .tar archive.`,
     };
   }
   return null;
