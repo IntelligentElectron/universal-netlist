@@ -9,6 +9,8 @@
 
 import { childByTag, childrenByTag, parseSexpr, type SExpr } from "../sexpr.js";
 import { symbolTransform, type Point } from "./connectivity.js";
+import { DEFAULT_DRAWING_SHEET, layoutDrawingSheet, type DrawingSheet } from "./drawing-sheet.js";
+import { DEFAULT_PPI, imageSvg } from "./image.js";
 
 type Node = SExpr[];
 
@@ -24,6 +26,9 @@ const LABEL = "#000000";
 const GLOBAL = "#840000";
 const SHEET = "#840084";
 const BORDER = "#840000";
+const FLAG = "#484848";
+const FLAG_FIELD = "#840084";
+const RULE_AREA = "#ff0000";
 
 /** Text smaller than this (0.1 mm, 4 mil) is not drawn. */
 const MIN_TEXT_MM = 0.1;
@@ -61,8 +66,8 @@ export const expand = (
 export interface SheetContext {
   /** The instance path by uuids (`/<root>/<sheet>`), which picks each symbol's reference and unit. */
   uuidPath: string;
-  /** The sheet size in millimetres. */
-  paper: { width: number; height: number };
+  /** The sheet size in millimetres, and its name (`A4`, `User`). */
+  paper: { width: number; height: number; name?: string };
   /** The project's size for pin graphics in millimetres; 0 sizes them from each pin's text. */
   pinSymbolSize?: number;
   /** Each symbol's reference, unit, value and footprint on this instance, by uuid. */
@@ -72,6 +77,10 @@ export interface SheetContext {
   >;
   /** A text variable outside any symbol: the sheet's, the page's, the title block's, the project's. */
   variable?: (token: string) => string | undefined;
+  /** The drawing sheet the project names; KiCad's default when absent. */
+  drawingSheet?: DrawingSheet;
+  /** Whether this is the design's first page, which a drawing sheet's page options tell apart. */
+  firstPage?: boolean;
 }
 
 /** `hide`, `(hide)` or `(hide yes)` among a node's children, or in its `effects`. */
@@ -85,6 +94,8 @@ interface TextStyle {
   size: number;
   h: "start" | "middle" | "end";
   v: "top" | "middle" | "bottom";
+  bold?: boolean;
+  italic?: boolean;
 }
 
 /** A text's size and justification from its `effects`; KiCad centres text by default. */
@@ -135,7 +146,8 @@ function textSvg(text: string, p: Point, angle: number, s: TextStyle, colour: st
         `<tspan x="${n(p.x)}" y="${n(p.y + first + i * lineHeight)}">${marked(line)}</tspan>`
     )
     .join("");
-  return `<text font-size="${n(em)}" fill="${colour}" text-anchor="${s.h}"${rotate}>${spans}</text>`;
+  const face = (s.bold ? ` font-weight="bold"` : "") + (s.italic ? ` font-style="italic"` : "");
+  return `<text font-size="${n(em)}" fill="${colour}" text-anchor="${s.h}"${face}${rotate}>${spans}</text>`;
 }
 
 /** The circle through three points, as an SVG arc path from the first to the last. */
@@ -155,19 +167,21 @@ function arcPath(a: Point, m: Point, b: Point): string {
   return `M${n(a.x)} ${n(a.y)}A${n(r)} ${n(r)} 0 ${large} ${sweep} ${n(b.x)} ${n(b.y)}`;
 }
 
+/** The dash pattern of a line of `type` and `width`, as KiCad plots it. */
+const dashOf = (type: string, width: number): string =>
+  type === "dash"
+    ? ` stroke-dasharray="${n(width * 11)} ${n(width * 4)}"`
+    : type === "dot"
+      ? ` stroke-dasharray="${n(width)} ${n(width * 4)}"`
+      : type === "dash_dot"
+        ? ` stroke-dasharray="${n(width * 11)} ${n(width * 4)} ${n(width)} ${n(width * 4)}"`
+        : "";
+
 /** A shape's stroke and fill attributes, from its `stroke` and `fill` nodes. */
 function paint(node: Node, colour: string): string {
   const stroke = childByTag(node, "stroke");
   const width = num(childByTag(stroke, "width")?.[1]) || 0.1524;
-  const type = str(childByTag(stroke, "type")?.[1]);
-  const dash =
-    type === "dash"
-      ? ` stroke-dasharray="${n(width * 11)} ${n(width * 4)}"`
-      : type === "dot"
-        ? ` stroke-dasharray="${n(width)} ${n(width * 4)}"`
-        : type === "dash_dot"
-          ? ` stroke-dasharray="${n(width * 11)} ${n(width * 4)} ${n(width)} ${n(width * 4)}"`
-          : "";
+  const dash = dashOf(str(childByTag(stroke, "type")?.[1]), width);
   const fillType = str(childByTag(childByTag(node, "fill"), "type")?.[1]);
   const fill = fillType === "outline" ? colour : fillType === "background" ? FILL : "none";
   return `stroke="${colour}" stroke-width="${n(width)}" fill="${fill}"${dash}`;
@@ -425,10 +439,6 @@ function symbolSvg(node: Node, lib: Node, sheet: SheetContext): string[] {
     const fieldAt = childByTag(field, "at");
     let angle = (((Math.round(num(fieldAt?.[3]) / 90) * 90 + symbolAngle) % 360) + 360) % 360;
     const s = style(field);
-    const swapH = (h: TextStyle["h"]): TextStyle["h"] =>
-      h === "start" ? "end" : h === "end" ? "start" : h;
-    const swapV = (v: TextStyle["v"]): TextStyle["v"] =>
-      v === "top" ? "bottom" : v === "bottom" ? "top" : v;
     let { h, v } = s;
     // A mirror flips the justification along the axis the text runs on.
     if ((mirror === "y" && angle % 180 === 0) || (mirror === "x" && angle % 180 !== 0))
@@ -526,6 +536,139 @@ function labelShape(p: Point, angle: number, text: string, size: number, global:
   return `<path d="${d}" fill="none" stroke="${global ? GLOBAL : LABEL}" stroke-width="0.1524"${rotate}/>`;
 }
 
+/** The drawing sheet's frame, title block and images on this page, its texts resolved by `resolve`. */
+function frameSvg(sheet: SheetContext, resolve: (text: string) => string): string[] {
+  const shapes = layoutDrawingSheet(
+    sheet.drawingSheet ?? DEFAULT_DRAWING_SHEET,
+    sheet.paper,
+    sheet.firstPage ?? true
+  );
+  return shapes.map((shape) => {
+    if (shape.kind === "line")
+      return `<path d="M${shape.points.map((p) => `${n(p.x)} ${n(p.y)}`).join("L")}" fill="none" stroke="${BORDER}" stroke-width="${n(shape.width)}"/>`;
+    if (shape.kind === "bitmap") return imageSvg(shape.png, shape.x, shape.y, shape.scale);
+    const { text, x, y, angle, ...s } = shape;
+    // A drawing-sheet text breaks its line at `\n`, one it holds or one a variable brings.
+    return textSvg(resolve(text).replace(/\\n/g, "\n"), { x, y }, angle, s, BORDER);
+  });
+}
+
+/** Swap a justification end for end, as KiCad does to keep turned text readable. */
+const swapH = (h: TextStyle["h"]): TextStyle["h"] =>
+  h === "start" ? "end" : h === "end" ? "start" : h;
+const swapV = (v: TextStyle["v"]): TextStyle["v"] =>
+  v === "top" ? "bottom" : v === "bottom" ? "top" : v;
+
+/** The size of a net class flag's or directive label's head: KiCad's 20 mil, whatever the text size. */
+const FLAG_HEAD = 0.508;
+
+/**
+ * A net class flag or directive label: a stem `length` long from its anchor
+ * and the head its shape names, then its shown fields. The stem points up for
+ * a horizontal label justified left, down justified right, and for a vertical
+ * one left, or right justified right, as KiCad orients it.
+ */
+function flagSvg(node: Node, resolve: (text: string) => string): string[] {
+  const atNode = childByTag(node, "at");
+  const o = at(atNode);
+  const vertical = Math.round(num(atNode?.[3]) / 90) % 2 !== 0;
+  const right = (childByTag(childByTag(node, "effects"), "justify") ?? []).includes("right");
+  const d = vertical ? { x: right ? 1 : -1, y: 0 } : { x: 0, y: right ? 1 : -1 };
+  // Across the stem.
+  const p = { x: -d.y, y: d.x };
+  const q = (along: number, across = 0) => ({
+    x: o.x + d.x * along + p.x * across,
+    y: o.y + d.y * along + p.y * across,
+  });
+  const length = num(childByTag(node, "length")?.[1]);
+  const shape = str(childByTag(node, "shape")?.[1]);
+  const stroke = `stroke="${FLAG}" stroke-width="0.1524"`;
+  const path = (pts: Point[], close = false) =>
+    `<path d="M${pts.map((v) => `${n(v.x)} ${n(v.y)}`).join("L")}${close ? "Z" : ""}" fill="none" ${stroke}/>`;
+  const out: string[] = [];
+  if (shape === "dot" || shape === "round") {
+    // KiCad shrinks the dot's head to 0.7 of the round one's and fills it.
+    const r = shape === "dot" ? Math.round(FLAG_HEAD * 0.7 * 1e4) / 1e4 : FLAG_HEAD;
+    const c = q(length);
+    out.push(
+      path([o, q(length - r)]),
+      `<circle cx="${n(c.x)}" cy="${n(c.y)}" r="${n(r)}" fill="${shape === "dot" ? FLAG : "none"}" ${stroke}/>`
+    );
+  } else if (shape === "diamond") {
+    const s = FLAG_HEAD;
+    out.push(
+      path(
+        [o, q(length - s), q(length, 2 * s), q(length + s), q(length, -2 * s), q(length - s)],
+        true
+      )
+    );
+  } else if (shape === "rectangle") {
+    const s = FLAG_HEAD * 0.8;
+    out.push(
+      path(
+        [
+          o,
+          q(length - s),
+          q(length - s, 2 * s),
+          q(length + s, 2 * s),
+          q(length + s, -2 * s),
+          q(length - s, -2 * s),
+          q(length - s),
+        ],
+        true
+      )
+    );
+  }
+  // Its fields at their own place, turned as they say and kept readable.
+  for (const field of childrenByTag(node, "property")) {
+    if (hidden(field)) continue;
+    const value = resolve(str(field[2]));
+    if (!value) continue;
+    const name = str(field[1]);
+    const shown =
+      str(childByTag(field, "show_name")?.[1]) === "yes"
+        ? `${name === "Netclass" ? "Net Class" : name}: ${value}`
+        : value;
+    const fieldAt = childByTag(field, "at");
+    let angle = (((Math.round(num(fieldAt?.[3]) / 90) * 90) % 360) + 360) % 360;
+    const s = style(field);
+    let { h, v } = s;
+    if (angle >= 180) {
+      angle -= 180;
+      h = swapH(h);
+      v = swapV(v);
+    }
+    const italic = str(childByTag(childByTag(childByTag(field, "effects"), "font"), "italic")?.[1]);
+    out.push(
+      textSvg(shown, at(fieldAt), angle, { ...s, h, v, italic: italic === "yes" }, FLAG_FIELD)
+    );
+  }
+  return out;
+}
+
+/** A rule area's outline: closed, dashed unless its stroke says otherwise, red unless it gives a colour. */
+function ruleAreaSvg(node: Node): string[] {
+  return childrenByTag(node, "polyline").flatMap((poly) => {
+    const pts = childrenByTag(childByTag(poly, "pts"), "xy").map(at);
+    if (pts.length < 2) return [];
+    const stroke = childByTag(poly, "stroke");
+    const width = num(childByTag(stroke, "width")?.[1]) || 0.1524;
+    const type = str(childByTag(stroke, "type")?.[1]);
+    const color = childByTag(stroke, "color");
+    const colour =
+      color && num(color[4]) > 0
+        ? `rgb(${[1, 2, 3].map((i) => Math.round(num(color[i]))).join(",")})`
+        : RULE_AREA;
+    return [
+      `<path d="M${pts.map((v) => `${n(v.x)} ${n(v.y)}`).join("L")}Z" fill="none" stroke="${colour}" stroke-width="${n(width)}"${dashOf(!type || type === "default" ? "dash" : type, width)}/>`,
+    ];
+  });
+}
+
+/** An image's PNG, base64, from its `data`: one or more strings, or a KiCad 6 file's bare words. */
+const imageData = (node: Node): string =>
+  (childByTag(node, "data") ?? []).slice(1).map(str).join("").replace(/[|\s]/g, "");
+
 /** Draw a sheet file as one instance of it. */
 export function renderKicadSheet(content: string, sheet: SheetContext): string {
   const { paper } = sheet;
@@ -536,12 +679,26 @@ export function renderKicadSheet(content: string, sheet: SheetContext): string {
   for (const lib of childrenByTag(childByTag(root, "lib_symbols"), "symbol"))
     libs.set(str(lib[1]), lib);
 
-  const out: string[] = [
-    `<rect x="5" y="5" width="${n(paper.width - 10)}" height="${n(paper.height - 10)}" fill="none" stroke="${BORDER}" stroke-width="0.1524"/>`,
-  ];
+  // The drawing sheet names the KiCad that plots it; this names the one that saved the file.
+  const savedBy = str(childByTag(root, "generator_version")?.[1]);
+  const frameText = (text: string) =>
+    expand(text, (token) =>
+      token === "KICAD_VERSION"
+        ? `KiCad E.D.A.${savedBy ? ` ${savedBy}` : ""}`
+        : sheet.variable?.(token)
+    );
+  // The drawing sheet first, then images, which KiCad keeps behind everything else.
+  const out: string[] = frameSvg(sheet, frameText);
+  // KiCad sizes an image in a file older than KiCad 8's (20231120) at 300 ppi, whatever it states.
+  const ppi = num(childByTag(root, "version")?.[1]) < 20231120 ? DEFAULT_PPI : undefined;
+  for (const image of childrenByTag(root, "image")) {
+    const p = at(childByTag(image, "at"));
+    out.push(imageSvg(imageData(image), p.x, p.y, num(childByTag(image, "scale")?.[1]) || 1, ppi));
+  }
 
   // Graphic lines and shapes drawn on the sheet itself; its text items come below.
   out.push(...shapesSvg(root, (p) => p, "#0000c2", false));
+  for (const area of childrenByTag(root, "rule_area")) out.push(...ruleAreaSvg(area));
 
   for (const [kind, colour, width] of [
     ["wire", WIRE, 0.1524],
@@ -617,6 +774,13 @@ export function renderKicadSheet(content: string, sheet: SheetContext): string {
       );
     }
   }
+
+  // A net class flag is KiCad 6's name for a directive label.
+  for (const flag of [
+    ...childrenByTag(root, "netclass_flag"),
+    ...childrenByTag(root, "directive_label"),
+  ])
+    out.push(...flagSvg(flag, resolve));
 
   for (const sheet of childrenByTag(root, "sheet")) {
     const p = at(childByTag(sheet, "at"));

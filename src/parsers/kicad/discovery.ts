@@ -90,6 +90,8 @@ export interface KicadProjectSchematic {
   readonly pinSymbolSize?: number;
   /** The project's text variables (`text_variables`), which `${NAME}` in a sheet resolves to. */
   readonly textVariables?: Readonly<Record<string, string>>;
+  /** The drawing sheet the schematic names (`schematic.page_layout_descr_file`), as written. */
+  readonly drawingSheetFile?: string;
 }
 
 const NO_PROJECT_SCHEMATIC: KicadProjectSchematic = { busAliases: {}, topLevelSheets: [] };
@@ -114,7 +116,12 @@ export const readKicadProjectSchematic = async (
   if (ext === ".kicad_sch" && !(await files.exists(projectPath))) return NO_PROJECT_SCHEMATIC;
   let textVariables: unknown;
   let schematic:
-    | { bus_aliases?: unknown; top_level_sheets?: unknown; drawing?: { pin_symbol_size?: unknown } }
+    | {
+        bus_aliases?: unknown;
+        top_level_sheets?: unknown;
+        drawing?: { pin_symbol_size?: unknown };
+        page_layout_descr_file?: unknown;
+      }
     | undefined;
   try {
     const project = JSON.parse(await readText(files, projectPath)) as {
@@ -140,9 +147,13 @@ export const readKicadProjectSchematic = async (
   // Two or more listed make every one a root, so an entry that cannot be read
   // drops only itself, never the project's other pages.
   const pinSymbolSize = schematic?.drawing?.pin_symbol_size;
+  const drawingSheetFile = schematic?.page_layout_descr_file;
   return {
     busAliases,
     topLevelSheets: listed.length > 1 ? sheets : [],
+    ...(typeof drawingSheetFile === "string" && drawingSheetFile.trim()
+      ? { drawingSheetFile: drawingSheetFile.trim() }
+      : {}),
     ...(typeof pinSymbolSize === "number" && pinSymbolSize >= 0 ? { pinSymbolSize } : {}),
     ...(textVariables && typeof textVariables === "object"
       ? {

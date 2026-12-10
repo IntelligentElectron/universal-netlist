@@ -60,6 +60,66 @@ Open: whether a chosen alternate's type also decides what the pin joins (a `no_c
 
 Evidence: kicad-cli 10.0.8's SVG export of a sheet holding one pin of each shape, horizontal and vertical, in five placements (turned 0, 90 and 270, mirrored about each axis), with the pin symbol size 25 and 0 and with the name and number at different text sizes; every line, circle and arc the reader draws for them is one kicad-cli draws. Across the fixture designs, every arc the reader draws matches one of kicad-cli's to within 0.05 mm.
 
+### Drawing sheet
+
+Every page carries its drawing sheet (`src/parsers/kicad/schematic/drawing-sheet.ts`): the frame and title block of the `.kicad_wks` file the project names in `schematic.page_layout_descr_file`, or KiCad's default. The reader finds the file as kicad-cli does:
+
+- A path relative to the project's folder, `${KIPRJMOD}` naming that folder. A path through any other variable, an absolute path from another machine, or a file that is missing gives KiCad's default, as kicad-cli draws it.
+- `kicad-embed://<name>`: the file of that name the root schematic embeds (`embedded_files`, zstd-compressed, in base64). One embedded only in the board gives the default.
+
+The default is held as this project's own data (`DEFAULT_DRAWING_SHEET`), measured from kicad-cli's plots: a double border 10 and 12 mm in, a tick every 50 mm numbered along the top and bottom and lettered down both sides, and the title block in the bottom right corner.
+
+A `.kicad_wks` file is laid out as KiCad lays it:
+
+- Each position counts in from the corner it names (`ltcorner`, `lbcorner`, `rtcorner`, `rbcorner`, the last when it names none), inside the margins `setup` gives.
+- A named page size (A4, A3, US Letter) is a whole number of mils, so an A3 page is 419.989 mm wide; a `User` size is kept as the file gives it.
+- `repeat` draws an item again `incrx` and `incry` further on each time, and leaves out a copy past the first whose start lies outside the margins. A repeated text's last digit counts up as a number (8, 9, 10), a last capital letter as columns are lettered (Y, Z, AA), by `incrlabel` each time.
+- `page1only` draws an item on the design's first page only, `notonpage1` on every other page.
+- A line or rectangle thinner than 0.1524 mm plots at 0.1524 mm, KiCad's thinnest schematic pen.
+- A text is justified left and centred on its line unless `justify` says otherwise; `(font (size x y))` gives its height as `y`; `rotate` turns it. `\n` in a text, or in a value a variable brings, breaks the line.
+- `${...}` variables resolve as on the page: title, date, revision, company, comments, file name, sheet path, sheet name, page number and count, paper size (`PAPER`) and the project's text variables. A file older than KiCad 6 (version before 20210606) writes them as `%` codes, read as KiCad reads them, an unknown code dropped.
+- A `bitmap` is drawn as an image, centred on its position.
+
+Evidence: kicad-cli 10.0.8's SVG export, with and without its drawing sheet, of every fixture design and of a sample of the corpus, the default sheet on each and seven projects naming their own (embedded, missing or on another machine): every line of every page's frame that kicad-cli draws, the reader draws at the same place, and every title block text at the same place with the same text, except the cases below. A sheet of this project's own making, exported by kicad-cli, settles the corners, margins, repeats, label steps, page options, justification, rotation, pen widths and bitmap that the corpus files do not reach; `drawing-sheet.test.ts` replays it.
+
+Where the reader's drawing sheet differs from kicad-cli's:
+
+- `${KICAD_VERSION}` names the KiCad that plots the page. The reader names the KiCad that saved the file (`generator_version`), or `KiCad E.D.A.` alone for a file that does not say.
+- Open: a page's number (`${#}`). kicad-cli numbers a KiCad 6 design's pages from the root file's `sheet_instances`, and gives a page whose number is missing, or is another page's, a number of its own (in one design, the lowest number no page uses). The reader keeps the number each sheet's own instance gives and otherwise numbers by hierarchy order. Every sample page examined whose `Id` differs falls in one of these cases; KiCad's renumbering rule is not yet settled.
+- Open: `@{...}` text expressions (KiCad 10) are drawn as written; kicad-cli evaluates them.
+- Open: a sheet field whose value names its own variable (a field `REVISION` holding `${REVISION}`) is left unresolved; kicad-cli resolves it to the title block's value.
+- Not read: `polygon` items, a text's `maxlen` and `maxheight`, and a text's own colour. No sample file uses them.
+
+### Images
+
+An image (`image`) is drawn centred on its position, each pixel 1/ppi inch times its `scale` (`src/parsers/kicad/schematic/image.ts`). Its resolution is the one KiCad reads:
+
+- A PNG's `pHYs` chunk in pixels per metre is taken as whole pixels per centimetre, then rounded to pixels per inch (11800 per metre is 118 per centimetre, 300 ppi); a `pHYs` of unknown unit is taken as pixels per inch; a resolution of 1 or less, or none, is 300 ppi.
+- A JPEG's JFIF density, per inch or per centimetre, the same way.
+- A BMP's pixels per metre, the same way as a PNG's. An SVG image cannot be a BMP, so an uncompressed 24- or 32-bit BMP is drawn as the same pixels in a PNG; any other BMP is not drawn.
+- In a file older than KiCad 8 (version before 20231120) every image is sized at 300 ppi, whatever it states.
+
+Evidence: in the sample, every image kicad-cli draws the reader draws at the same place and size, to 0.01 mm, PNG, JPEG and BMP alike. The images in KiCad 6 and 7 files whose stated resolution is not 300 ppi are all drawn at 300 ppi by kicad-cli, and those in KiCad 8 and later files all at their own. A synthetic sheet holding a PNG with no `pHYs`, one in pixels per metre and one of unknown unit settles the three PNG rules.
+
+### Net class flags, directive labels and rule areas
+
+A net class flag (`netclass_flag`, KiCad 6's name) or directive label (`directive_label`) is a stem `length` long from its anchor and a head. The stem points up for a horizontal label justified left, down for one justified right, left for a vertical label justified left and right for one justified right, which is how KiCad turns a label from its angle and justification. With `s` = 0.508 mm (20 mil, whatever the text size):
+
+- `round`: the stem to `length - s`, and a circle of radius `s` at `length`.
+- `dot`: the same with `s` × 0.7, the circle filled.
+- `diamond`: the stem to `length - s`, then a diamond through `length` at `2s` to each side and `length + s`.
+- `rectangle`: with `s` × 0.8, the stem to `length - s`, then a box `2s` to each side from `length - s` to `length + s`.
+
+They are drawn in `#484848`, their fields in `#840084` at the field's own position, turned as it says and kept readable as a symbol's fields are, a shown name written as `Net Class: value`. A rule area (`rule_area`) is its polyline closed, in red, dashed unless its stroke names another type, in its stroke's colour when it gives one.
+
+Evidence: across the fixture designs and the sample, every line and circle of every flag kicad-cli draws the reader draws at the same place, and every red rule area outline; the sample holds round and diamond flags at all four angles. A synthetic sheet with each shape at each angle, two stem lengths and three text sizes, and fields with a shown name and at every angle, settles the dot and rectangle shapes and the field rules.
+
+Open: the label's own text, which no sample file sets; kicad-cli draws it beside the stem. A net class's colour, which kicad-cli gives the flag's fields and the class's wires, is not read.
+
+### Pages larger than the drawing
+
+A page is drawn at its sheet size and everything outside the sheet is cut off, as kicad-cli's plot cuts it. A page whose circuit lies wholly outside the sheet border shows the drawing sheet alone, in both.
+
 ## Parity with kicad-cli
 
 `src/parsers/kicad/schematic/parity.test.ts` reads every KiCad design in `test/fixtures/kicad` with the reader alone and compares the result with KiCad's export, net by net and part by part. Every design that ships whole matches exactly. One fixture ships without one of its sheets and is refused, naming the sheet. Where a fixture's saved export comes from an older KiCad whose netlister differs (yddraig-68k, saved by 10.0.0), `test/golden/kicad-cli/` holds the export of kicad-cli 10.0.5, which the reader follows. With KiCad installed, `KICAD_PARITY=live npm test` compares each design with a fresh export as well.
