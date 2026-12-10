@@ -127,7 +127,7 @@ describe("export_schematic", () => {
     expect(existsSync(out)).toBe(false);
   });
 
-  it("writes an unconnected pin as connected to nothing, beside a real net called NC", async () => {
+  it("writes an unconnected pin on NC, the one net of pins connected to nothing", async () => {
     const source = path.join(dir, "nc.netlist.json");
     const out = path.join(dir, "out.netlist.json");
     await writeFile(
@@ -143,10 +143,10 @@ describe("export_schematic", () => {
     const written = await readDocument(out);
     expect(written.components.J1.pins).toEqual({
       "1": "NC",
-      "2": "",
-      "3": { name: "SHLD", net: "" },
+      "2": "NC",
+      "3": { name: "SHLD", net: "NC" },
     });
-    expect(written.nets).toEqual({ NC: { J1: ["1"] } });
+    expect(written.nets).toEqual({ NC: { J1: ["1", "2", "3"] } });
   });
 
   it("loads through the context's parse cache, as a query does", async () => {
@@ -189,6 +189,34 @@ describe("export_schematic", () => {
       source: { vendor: "KiCad", fileType: ".kicad_pro" },
     });
   });
+});
+
+describe.skipIf(!hasFixtures)("run_erc on an export of a design with Capture markers", () => {
+  it(
+    "answers every rule the source answers, and says the Capture rules did not run",
+    async () => {
+      const source = fixturePath("cadence", "parallella-meta-carrier", "meta_carrier_sch_rev1.dsn");
+      const out = path.join(dir, "meta.netlist.json");
+      expect((await exportDesign(source, "--output", out)).exitCode).toBe(0);
+      type Erc = { checked: string[]; totals?: Record<string, number>; notes?: string[] };
+      const from = (await callTool("run_erc", { schematic: source, max_results: 1 })) as Erc;
+      const copy = (await callTool("run_erc", { schematic: out, max_results: 1 })) as Erc;
+      expect(from.totals?.["capture.erc_warning"]).toBeGreaterThan(0);
+      const capture = (id: string) => id.startsWith("capture.");
+      expect(copy.checked).toEqual(from.checked.filter((id) => !capture(id)));
+      const kept = (totals: Erc["totals"]) =>
+        Object.fromEntries(Object.entries(totals ?? {}).filter(([id]) => !capture(id)));
+      expect(kept(copy.totals)).toEqual(kept(from.totals));
+
+      const asked = (await callTool("run_erc", {
+        schematic: out,
+        include_rules: ["capture.erc_warning"],
+      })) as Erc;
+      expect(asked.checked).toEqual([]);
+      expect(asked.notes?.[0]).toMatch(/^capture\.erc_warning did not run: /);
+    },
+    PARSE_TIMEOUT * 2
+  );
 });
 
 describe("export_schematic refuses a design the file cannot hold", () => {

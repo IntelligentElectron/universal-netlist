@@ -492,4 +492,4 @@ The file is validated on load, because the EDA parsers build a consistent netlis
 - a net lists a component or a pin that is not declared, or a pin whose component entry puts it on a different net
 - a component pin names a net that is not declared, or one that does not list that pin
 
-A pin whose net is `""` is unconnected: it belongs to no net, and the server reports it as `NC`. Component fields outside the schema are dropped. A net member written as one pin number string is read as a one-element array.
+A pin whose net is `""` is unconnected, and the server puts it on the net `NC`, the net that holds every pin connected to nothing; `export_schematic` writes such a pin on `NC`. Component fields outside the schema are dropped. A net member written as one pin number string is read as a one-element array.

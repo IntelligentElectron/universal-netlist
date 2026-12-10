@@ -108,6 +108,42 @@ export const pagePins = <
     : withPage(result, "pins", paged[0]?.pins ?? {}, page);
 };
 
+/**
+ * Page the lists a result carries in `fields`, counting their items across the
+ * lists in that order. A result whose lists fit whole is returned as it is;
+ * otherwise each list keeps its items on this page (an empty list when it has
+ * none here), and a note gives every list's true count.
+ */
+export const pageLists = <R extends object>(
+  result: R | ErrorResult,
+  fields: readonly (keyof R & string)[],
+  maxResults: number,
+  offset: number
+): (R & Paged) | ErrorResult => {
+  if (isErrorResult(result)) return result;
+  const lists = fields.map((field) => [field, (result[field] ?? []) as unknown[]] as const);
+  const page = pageGroups([...lists], "items", maxResults, offset);
+  if (page.note === undefined) return result;
+  const shown = new Map(page.groups);
+  const total = lists.reduce((sum, [, items]) => sum + items.length, 0);
+  const counts = lists
+    .filter(([, items]) => items.length > 0)
+    .map(([field, items]) => `${items.length} ${field}`)
+    .join(", ");
+  const end = offset + page.groups.reduce((sum, [, items]) => sum + items.length, 0);
+  const note =
+    end === offset
+      ? `The page holds ${total} items (${counts}), and offset ${offset} is past the last.`
+      : `The page holds ${total} items (${counts}), counted in that order; this answer shows items ${offset + 1}-${end}.` +
+        (page.next_offset !== undefined ? ` Pass offset=${end} for the next page.` : "");
+  return {
+    ...result,
+    ...Object.fromEntries(fields.map((field) => [field, shown.get(field) ?? []])),
+    notes: [...((result as Paged).notes ?? []), note],
+    ...(page.next_offset !== undefined && { next_offset: page.next_offset }),
+  };
+};
+
 /** Every string in a value, at any depth. */
 const stringsIn = (value: unknown, found = new Set<string>()): Set<string> => {
   if (typeof value === "string") found.add(value);

@@ -26,13 +26,19 @@ export const parseRegexPattern = (
 };
 
 /**
- * Return an error when a search pattern matches every item in the dataset.
- * This prevents wildcard patterns (e.g. `.*`) from dumping the full list.
+ * The refusal of a search pattern that matches every one of several items,
+ * which would list them all; `next` says where the whole list is. A pattern
+ * that matches the only item answers it, as an exact name must.
  */
-export const tooManyMatchesError = (
+export const matchesEveryItem = (
   pattern: string,
   matchCount: number,
-  toolSuggestion: string
-): ErrorResult => ({
-  error: `Pattern '${pattern}' matched all ${matchCount} items. Use ${toolSuggestion} to retrieve the full list, or use a more specific pattern.`,
-});
+  total: number,
+  items: string,
+  next: string
+): ErrorResult | undefined =>
+  matchCount > 1 && matchCount === total
+    ? {
+        error: `Pattern '${pattern}' matched all ${matchCount} ${items}. Use a more specific pattern; ${next}.`,
+      }
+    : undefined;

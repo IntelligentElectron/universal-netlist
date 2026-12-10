@@ -95,7 +95,7 @@ Response:
 ## Notes
 
 - Nets are sorted alphabetically, with upper and lower case letters together (`gnd` next to `GND`)
-- The `NC` net represents "No Connect" pins
+- The `NC` net holds every pin connected to nothing, in every format, as Capture's netlist export does; a design's own net named `NC` is the same net
 - Power nets typically follow naming conventions:
   - `PP*` for power rails (e.g., `PP3V3`, `PP1V8_CORE`)
   - `GND`, `AGND`, `DGND` for grounds

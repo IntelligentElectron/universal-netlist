@@ -85,7 +85,7 @@ A design is refused, with an error naming each case, when:
 - one pin is on two or more nets, or on a net and also drawn unconnected: a Universal Netlist gives each pin one net.
 - the output path is a folder, in a folder that does not exist, or one it may not write.
 
-The written file is itself a design: `list_schematics` finds it, and every tool reads it. A file that records a variant lists that one name under `design_variants`, and queries of it name it with `design_variant`, as queries of its source do.
+The written file is itself a design: `list_schematics` finds it, and every tool reads it. It holds the netlist, not the pages, so the page tools do not read it and `run_erc` leaves out the `capture.*` rules, which read the markers Capture saves on a `.DSN` page. A file that records a variant lists that one name under `design_variants`, and queries of it name it with `design_variant`, as queries of its source do.
 
 ```bash
 universal-netlist export_schematic MyBoard.kicad_pro                   # writes ./MyBoard.netlist.json
