@@ -448,7 +448,8 @@ reaches it (`PGND.OP_OUT`), so one signal name in two branches is two signals.
 Altium's prints of one harness design show each record so, and the reader draws them the same way.
 **E** (the connectors, entries, types and harness lines of two sheets of that design).
 
-- A connector (`215`) is its box filled with `AreaColor`, and on the edge its bundle leaves from a
+- A connector (`215`) is its box filled with `AreaColor` (beneath wires and labels, as filled shapes
+  print; the wires reach the entry dots on its edge), and on the edge its bundle leaves from a
   brace in `Color` whose point is the bundle's point: from each corner the brace curves in by `r`,
   runs along the edge, and curves out to the point, `r` being 10 units, or half the distance from
   the point to the nearer end of the edge where that is less. Measured on connectors of 30, 40 and
@@ -620,6 +621,10 @@ found so, each step checked on the prints of two designs' title blocks. **E**
    `Value=` line.
 4. `DocumentName`: the sheet's file name, extension and all (`Pedalbox.SchDoc`).
 
+A name that resolves to nothing, or a chain of `=` references that comes back to itself, prints
+nothing. The page view reads `=<name>` texts, the page's name and its title block fields the same
+way, a field keeping its written value where the files give none.
+
 A value may join names and quoted text with `+`: `=Short + ' / ' + Board + ' / ' + Model` prints
 `PRJ / Board 1 / M1` where those project parameters are `PRJ`, `Board 1` and `M1`. **E**
 
@@ -684,7 +689,7 @@ widths), so a line fits the frame as drawn; Altium wraps at the widths of the fo
 and a line may break a word earlier or later than on its print.
 
 Open: a few sheets hold component frames only a few units wide around a whole word or more (one
-sheet, repeated across six versions of its design, holds most of them). They may be frames of a
+sheet, repeated across several versions of its design, holds most of them). They may be frames of a
 turned part, stored narrow and tall, whose text prints turned; no print of those sheets was
 examined, and the reader draws them unturned, the lines past the frame.
 
@@ -728,7 +733,9 @@ then one record per picture: the byte `0xD0`, a name of one length byte and that
 bitmap (`BM`): 32, 8, 24, 4 and 16 bits per pixel occur, the 16-bit one with channel masks. **O**.
 A 32-bit bitmap whose fourth bytes are all zero is opaque. The reader turns each bitmap into a PNG
 and draws it into the box; `KeepAspect=T` keeps its proportions. Connector pictures on one design's
-sheets print where the reader draws them. **E**
+sheets print where the reader draws them. **E** An image a component owns follows the part and
+display-mode rule of Component graphics; in the stress sample every component image belongs to the
+part its instance shows, so the rule is *unverified* for images.
 
 Open: an image without `EmbedImage=T` names a file on its author's disk (a template's logo, for
 one), which the reader does not have and does not draw. Altium's print of such a sheet, where the

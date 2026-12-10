@@ -77,6 +77,24 @@ describe("decodeBmp", () => {
       decodeBmp(Buffer.from("not a bitmap at all, but long enough to have a header....."))
     ).toBe(undefined);
   });
+
+  it("refuses a masked bitmap too short to hold its masks, and one too large", () => {
+    const masked = bmp(16, 1, [[0xe0, 0x07]], [], [0xf800, 0x07e0, 0x001f]);
+    // Pixels said to start at 54, where the masks belong, and the file ending at 58.
+    const short = Buffer.from(masked.subarray(0, 58));
+    short.writeUInt32LE(54, 10);
+    expect(decodeBmp(short)).toBe(undefined);
+    const huge = bmp(24, 1, [[0, 0, 0]]);
+    huge.writeInt32LE(5000, 18);
+    huge.writeInt32LE(5000, 22);
+    expect(decodeBmp(huge)).toBe(undefined);
+  });
+
+  it("draws nothing, rather than failing, for a bitmap shorter than it says", () => {
+    const short = bmp(8, 2, [[1, 1]], [[0, 0, 0, 0]]);
+    short.writeUInt32LE(70, 46); // a palette of 70 colours the file does not hold
+    expect(imageDataUri(deflateSync(short.subarray(0, 54)))).toBe(undefined);
+  });
 });
 
 describe("readStoredImages and imageDataUri", () => {

@@ -9,6 +9,9 @@ import { deflateSync, inflateSync } from "node:zlib";
 /** The marker that opens each image in the `Storage` stream. */
 const IMAGE_TAG = 0xd0;
 
+/** Largest bitmap decoded, in pixels: 64 MB of RGBA. */
+const MAX_PIXELS = 16e6;
+
 /**
  * The images of a `Storage` stream by lower-case name, still compressed. The stream is a
  * header record, then per image a record: the tag, a name of one length byte and that many
@@ -93,8 +96,10 @@ export const decodeBmp = (
   const bits = bmp.readUInt16LE(28);
   const compression = bmp.readUInt32LE(30);
   const height = Math.abs(rawHeight);
-  if (headerSize < 40 || width <= 0 || height === 0 || width * height > 64e6) return undefined;
+  if (headerSize < 40 || width <= 0 || height === 0 || width * height > MAX_PIXELS)
+    return undefined;
   if (compression !== 0 && !(compression === 3 && (bits === 16 || bits === 32))) return undefined;
+  if (compression === 3 && bmp.length < 66) return undefined; // the three channel masks
   if (![1, 4, 8, 16, 24, 32].includes(bits)) return undefined;
   const stride = Math.floor((bits * width + 31) / 32) * 4;
   if (pixels + stride * height > bmp.length) return undefined;
@@ -144,11 +149,16 @@ export const decodeBmp = (
 export const imageDataUri = (compressed: Buffer): string | undefined => {
   let bmp: Buffer;
   try {
-    bmp = inflateSync(compressed);
+    bmp = inflateSync(compressed, { maxOutputLength: 64 + MAX_PIXELS * 4 });
   } catch {
     return undefined;
   }
-  const image = decodeBmp(bmp);
+  let image: ReturnType<typeof decodeBmp>;
+  try {
+    image = decodeBmp(bmp);
+  } catch {
+    return undefined; // a bitmap shorter than its header says draws as nothing, never fails the page
+  }
   return image
     ? `data:image/png;base64,${encodePng(image.width, image.height, image.rgba).toString("base64")}`
     : undefined;

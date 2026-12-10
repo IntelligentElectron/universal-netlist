@@ -31,8 +31,8 @@ export interface RecordFields {
   harnessSignal?: string;
   /** The net name a labelled signal harness gives a harness entry's net. */
   harnessNetName?: string;
-  /** An embedded image's zlib-compressed bitmap from the `Storage` stream, in base64. */
-  embeddedImage?: string;
+  /** An embedded image's zlib-compressed bitmap, a view into the `Storage` stream; decoded only to draw. */
+  embeddedImage?: Buffer;
   [key: string]: unknown;
 }
 

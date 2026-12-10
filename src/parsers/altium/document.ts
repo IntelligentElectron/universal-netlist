@@ -64,7 +64,7 @@ const readDocumentRecords = (schdocPath: string, bytes: Uint8Array): ReadDocumen
     for (const record of schematic.records) {
       if (record.RECORD !== RECORD_TYPES.IMAGE || field(record, "EmbedImage") !== "T") continue;
       const data = images.get((fieldText(record, "FileName") ?? "").toLowerCase());
-      if (data) record.embeddedImage = data.toString("base64");
+      if (data) record.embeddedImage = data;
     }
   }
 

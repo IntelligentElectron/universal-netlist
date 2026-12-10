@@ -1,3 +1,4 @@
+import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { esc, renderAltiumSheet, textWidth, wrapLines } from "./page-render.js";
 import type { AltiumRecord } from "./types.js";
@@ -221,6 +222,94 @@ describe("esc", () => {
   it("leaves out characters XML cannot hold, so the SVG still parses", () => {
     expect(esc("A\u0008B\u0000<C>&\u001F\uD800")).toBe("AB&lt;C&gt;&amp;");
     expect(esc("tab\tand\nline µ 😀")).toBe("tab\tand\nline µ 😀");
+  });
+});
+
+describe("review fixes", () => {
+  it("reads a component's own =<parameter> again, and never draws it raw", () => {
+    const part = (comment: string) =>
+      draw([
+        {
+          index: 0,
+          RECORD: "1",
+          children: [
+            { index: 1, RECORD: "41", Name: "Value", Text: "=Footprint", IsHidden: "T" },
+            { index: 2, RECORD: "41", Name: "Footprint", Text: "0603", IsHidden: "T" },
+            {
+              index: 3,
+              RECORD: "41",
+              Name: "Comment",
+              Text: comment,
+              "Location.X": "10",
+              "Location.Y": "10",
+            },
+          ] as AltiumRecord[],
+        },
+      ]);
+    expect(part("=Value")).toContain(">0603<");
+    expect(part("=Missing")).not.toContain("=Missing");
+  });
+
+  it("draws a component's image only on the part the instance shows", () => {
+    const image = {
+      RECORD: "30",
+      EmbedImage: "T",
+      "Location.X": "0",
+      "Location.Y": "0",
+      "Corner.X": "10",
+      "Corner.Y": "10",
+    };
+    // A 1 x 1 bitmap, compressed as the Storage stream keeps it.
+    const bitmap = Buffer.alloc(58);
+    bitmap.write("BM", 0, "latin1");
+    bitmap.writeUInt32LE(54, 10);
+    bitmap.writeUInt32LE(40, 14);
+    bitmap.writeInt32LE(1, 18);
+    bitmap.writeInt32LE(1, 22);
+    bitmap.writeUInt16LE(24, 28);
+    const embeddedImage = deflateSync(bitmap);
+    const instance = (part: string) =>
+      draw([
+        {
+          index: 0,
+          RECORD: "1",
+          CurrentPartId: "1",
+          PartCount: "3",
+          children: [{ index: 1, OwnerPartId: part, embeddedImage, ...image }] as AltiumRecord[],
+        },
+      ]);
+    expect(instance("1")).toContain("<image");
+    expect(instance("2")).not.toContain("<image");
+  });
+
+  it("puts a harness connector's fill beneath wires and its brace above them", () => {
+    const svg = draw([
+      { index: 0, RECORD: "27", LocationCount: "2", X1: "0", Y1: "500", X2: "200", Y2: "500" },
+      {
+        index: 1,
+        RECORD: "215",
+        "Location.X": "100",
+        "Location.Y": "520",
+        XSize: "50",
+        YSize: "40",
+        PrimaryConnectionPosition: "20",
+      },
+    ]);
+    const fill = svg.indexOf(`stroke="none"`);
+    const wire = svg.indexOf(`d="M0 260L200 260"`);
+    const brace = svg.indexOf(`stroke="#8f9fc9"`);
+    expect(fill).toBeGreaterThan(-1);
+    expect(fill).toBeLessThan(wire);
+    expect(brace).toBeGreaterThan(wire);
+  });
+
+  it("leaves out a harness connector without coordinates, and its entries", () => {
+    const svg = draw([
+      { index: 0, RECORD: "215", XSize: "50", YSize: "40" },
+      { index: 1, RECORD: "216", Name: "SIG", DistanceFromTop: "1" },
+    ]);
+    expect(svg).not.toContain("SIG");
+    expect(svg).not.toContain("#8f9fc9");
   });
 });
 

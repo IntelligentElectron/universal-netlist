@@ -27,8 +27,13 @@ describe.skipIf(!existsSync(PEDALBOX))("Altium sheets drawn from fixtures", () =
   it("shows the title block's =title as the document name its sheet parameter names", async () => {
     // Title is written =DocumentName; Altium's print of this sheet shows Pedalbox.SchDoc.
     const { pages, svgs } = await parseAltiumPages(path.join(Q23, "q23-harness.PrjPcb"), {}, true);
-    const svg = svgs[pages.findIndex((p) => p.page === "Pedalbox.SchDoc")]!;
-    expect(svg).toContain(">Pedalbox.SchDoc<");
+    const index = pages.findIndex((p) => p.page === "Pedalbox.SchDoc");
+    expect(svgs[index]).toContain(">Pedalbox.SchDoc<");
+    // The page view reads it the same way: its name, its title field and no raw =... note.
+    const view = pages[index]!;
+    expect(view.name).toBe("Pedalbox.SchDoc");
+    expect(view.title_block?.fields.Title).toBe("Pedalbox.SchDoc");
+    expect(view.text_notes.some((note) => note.text.startsWith("="))).toBe(false);
   });
 
   it("draws each embedded bitmap as a PNG, which resvg reads", async () => {

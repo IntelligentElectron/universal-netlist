@@ -15,6 +15,7 @@ import {
   type Point,
 } from "./coordinates.js";
 import { imageDataUri } from "./images.js";
+import { parameterResolver } from "./parameters.js";
 import { field, fieldText, toNumber } from "./records.js";
 import { RECORD_TYPES, type AltiumRecord } from "./types.js";
 
@@ -37,6 +38,7 @@ const GRAPHIC = new Set([
   "13",
   "14",
   "28",
+  "30",
 ]);
 /** A harness connector's type label. */
 const HARNESS_TYPE = "217";
@@ -166,48 +168,20 @@ export function renderAltiumSheet(
   const fill = (r: AltiumRecord) =>
     field(r, "IsSolid") === "T" ? `fill="${colour(r, "AreaColor", "#ffffb0")}"` : `fill="none"`;
 
-  /** `=<name>` resolved against the owning component's parameters, then the sheet's. */
-  const shown = (text: string, owner?: AltiumRecord): string => {
-    const expression = /^=(.+)$/.exec(text.trim())?.[1];
-    if (!expression) return text;
-    const name = expression.trim().toLowerCase();
-    const own = (owner?.children ?? []).find(
-      (c) => c.RECORD === RECORD_TYPES.PARAMETER && fieldText(c, "Name")?.toLowerCase() === name
+  const resolve = parameterResolver({ sheet: parameters, ...context });
+  /** Whether a record writes its `Location`. */
+  const placed = (r: AltiumRecord) =>
+    field(r, "Location.X") !== undefined && field(r, "Location.Y") !== undefined;
+  /** `=<name>` resolved against the owning component's parameters, the sheet's and the project's. */
+  const shown = (text: string, owner?: AltiumRecord): string =>
+    resolve(
+      text,
+      Object.fromEntries(
+        (owner?.children ?? [])
+          .filter((c) => c.RECORD === RECORD_TYPES.PARAMETER)
+          .map((c) => [fieldText(c, "Name") ?? "", fieldText(c, "Text") ?? ""])
+      )
     );
-    // An unresolved reference (a print-time special string, say) is not drawn.
-    return own ? (fieldText(own, "Text") ?? "") : (evaluate(expression, 0) ?? "");
-  };
-
-  /** A parameter's value: the sheet's, then the project's, then the document's own name. */
-  const lookup = (name: string, depth: number): string | undefined => {
-    const key = name.trim().toLowerCase();
-    const find = (from: Readonly<Record<string, string>>) =>
-      Object.entries(from).find(([k]) => k.toLowerCase() === key)?.[1];
-    const sheetValue = find(parameters);
-    // A sheet parameter written `=<its own name>` stands for the project's parameter.
-    const own = sheetValue !== undefined && sheetValue.trim().toLowerCase() === `=${key}`;
-    const value = sheetValue !== undefined && !own ? sheetValue : find(context.project ?? {});
-    if (value !== undefined)
-      return value.startsWith("=") ? evaluate(value.slice(1), depth + 1) : value;
-    return key === "documentname" ? context.documentName : undefined;
-  };
-
-  /** `a + 'text' + b`: parameter names and quoted text joined, or undefined if one is unknown. */
-  const evaluate = (expression: string, depth: number): string | undefined => {
-    if (depth > 8) return undefined;
-    const terms =
-      expression
-        .match(/'[^']*'|[^+']+/g)
-        ?.map((t) => t.trim())
-        .filter(Boolean) ?? [];
-    let value = "";
-    for (const term of terms) {
-      const part = term.startsWith("'") ? term.slice(1, -1) : lookup(term, depth);
-      if (part === undefined) return undefined;
-      value += part;
-    }
-    return value;
-  };
 
   /** A text at `at`, anchored by `Justification` (a 3 x 3 grid), turned by `Orientation`. */
   const text = (r: AltiumRecord, value: string, at: Point, fallback = "#000080"): void => {
@@ -265,7 +239,9 @@ export function renderAltiumSheet(
   let phase: "fill" | "rest" = "fill";
   const isFilled = (r: AltiumRecord) => FILLED.has(String(r.RECORD)) && field(r, "IsSolid") === "T";
   const draw = (r: AltiumRecord, owner?: AltiumRecord): void => {
-    if ((phase === "fill") === isFilled(r)) drawOne(r, owner);
+    // A harness connector draws in both phases: its fill beneath, its brace above.
+    if (r.RECORD === RECORD_TYPES.HARNESS_CONNECTOR || (phase === "fill") === isFilled(r))
+      drawOne(r, owner);
     walk(r, owner);
   };
   const drawOne = (r: AltiumRecord, owner?: AltiumRecord): void => {
@@ -596,6 +572,7 @@ export function renderAltiumSheet(
       }
       case RECORD_TYPES.HARNESS_CONNECTOR: {
         // A box with a brace on the edge its bundle leaves from, the brace's point at the bundle.
+        if (!placed(r)) break;
         const [x0, y0] = p(scaledPoint(r));
         const [w, h] = [len(scaledField(r, "XSize")), len(scaledField(r, "YSize"))];
         const side = String(field(r, "HarnessConnectorSide") ?? "0");
@@ -619,8 +596,9 @@ export function renderAltiumSheet(
           `${at(-2 * k, 0)}Q${at(-k, 0)} ${at(-k, k)}L${at(-k, along - k)}Q${at(-k, along)} ${at(0, along)}` +
           `Q${at(-k, along)} ${at(-k, along + k)}L${at(-k, span - k)}Q${at(-k, span)} ${at(-2 * k, span)}`;
         out.push(
-          `<path d="M${at(-depth, 0)}L${brace}L${at(-depth, span)}Z" fill="${colour(r, "AreaColor", "#edf3fb")}" stroke="none"/>`,
-          `<path d="M${brace}" fill="none" stroke="${colour(r, "Color", "#8f9fc9")}" stroke-width="${LINE_WIDTHS[toNumber(field(r, "LineWidth"))] ?? 1}"/>`
+          phase === "fill"
+            ? `<path d="M${at(-depth, 0)}L${brace}L${at(-depth, span)}Z" fill="${colour(r, "AreaColor", "#edf3fb")}" stroke="none"/>`
+            : `<path d="M${brace}" fill="none" stroke="${colour(r, "Color", "#8f9fc9")}" stroke-width="${LINE_WIDTHS[toNumber(field(r, "LineWidth"))] ?? 1}"/>`
         );
         break;
       }
@@ -665,7 +643,7 @@ export function renderAltiumSheet(
       }
       case RECORD_TYPES.IMAGE: {
         // An embedded bitmap, drawn into its corners; a linked file is not on this machine.
-        const uri = r.embeddedImage && imageDataUri(Buffer.from(r.embeddedImage, "base64"));
+        const uri = r.embeddedImage && imageDataUri(r.embeddedImage);
         if (!uri) break;
         const [x1, y1] = p(scaledPoint(r));
         const [x2, y2] = p(scaledPoint(r, "Corner"));
@@ -735,7 +713,8 @@ export function renderAltiumSheet(
   const harnessConnectors = new Map<AltiumRecord, AltiumRecord>();
   let connector: AltiumRecord | undefined;
   const visit = (r: AltiumRecord): void => {
-    if (r.RECORD === RECORD_TYPES.HARNESS_CONNECTOR) connector = r;
+    // A connector without coordinates is left out, entries and all, as the reader leaves it.
+    if (r.RECORD === RECORD_TYPES.HARNESS_CONNECTOR) connector = placed(r) ? r : undefined;
     else if (r.RECORD === RECORD_TYPES.HARNESS_ENTRY && connector)
       harnessConnectors.set(r, connector);
     for (const child of r.children ?? []) visit(child);
