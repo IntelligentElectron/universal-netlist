@@ -140,6 +140,7 @@ regenerate both lockfiles in the same commit:
 ```bash
 bun install                      # updates bun.lock
 npm install --package-lock-only  # updates package-lock.json
+npm ci && npm run gen:licenses   # updates THIRD_PARTY_LICENSES
 ```
 
 CI installs with `npm ci` and binary packaging with `bun install --frozen-lockfile`.

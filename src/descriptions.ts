@@ -31,12 +31,12 @@ Supported formats:
 
 ## Board Workflow
 
-Board tools take a board in \`board\`, schematic tools a schematic in \`schematic\`. \`list_boards\` finds boards; \`get_board_*\`, \`list_board_components\`, \`query_board_*\`, \`run_drc\` (copper defects), \`render_board\` (PNG). Lengths are in micrometres.
+Board tools take a board in \`board\`, schematic tools a schematic in \`schematic\`. \`list_boards\` finds boards; \`get_board_*\`, \`list_board_components\`, \`query_board_*\`, \`run_drc\`, \`render_board\`. Lengths are in micrometres.
 
 ## Conventions
 
 - Read designs only through these tools. The \`universal-netlist\` binary is this server; its command line is for agents without MCP; do not run it from a shell
-- Pass absolute paths: a relative one resolves against this process's working directory, which a plugin may set to its own folder
+- Pass absolute paths: a relative one resolves against this process's working directory, which a plugin may set
 - Every result echoes one \`design_variant\`. A design with named variants requires one of the names \`list_schematics\` lists on every query and refuses \`<Default>\`; a design with none has one build, \`<Default>\` (alias \`default\`), with each part's own Do Not Stuff state
 - DNS (Do Not Stuff) parts are flagged \`dns: true\`: listing and search include them, traversal and ERC only with \`include_dns=true\`
 - A variant's substitute part is flagged \`alternate_part: true\`

@@ -14,6 +14,10 @@ reference only. It is not compiled, linked, executed, or published. That copy
 remains under the MIT License; its licence text is retained in place at
 references/OpenOrCadParser/LICENSE. See references/README.md for provenance.
 
+The standalone binaries embed the production npm dependencies of this product.
+Their licence texts are in THIRD_PARTY_LICENSES, which ships beside the binaries
+in every GitHub Release; npm run gen:licenses regenerates it.
+
 This product includes resvg (https://github.com/linebender/resvg), compiled to
 WebAssembly as @resvg/resvg-wasm, licensed under the Mozilla Public License 2.0.
 It is used unmodified as an npm dependency and embedded in the standalone binaries.

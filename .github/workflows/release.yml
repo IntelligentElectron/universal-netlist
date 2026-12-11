@@ -184,5 +184,6 @@ jobs:
             bin/universal-netlist-linux-x64
             bin/universal-netlist-windows-x64.exe
             bin/checksums.txt
+            THIRD_PARTY_LICENSES
           draft: false
           prerelease: ${{ contains(steps.version.outputs.version, '-') }}

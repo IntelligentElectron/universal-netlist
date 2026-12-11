@@ -51,6 +51,19 @@ npm run gen:skill
 `src/cli/skill.test.ts` fails while the committed skill differs from this output, so run it
 after changing a tool's description, arguments or the server's conventions.
 
+## third-party-licenses.ts
+
+Writes `THIRD_PARTY_LICENSES`, the licence texts of every production npm dependency, from
+`package-lock.json` and the licence files in `node_modules`. The release ships it beside the
+binaries.
+
+```bash
+npm run gen:licenses
+```
+
+`test/third-party-licenses.test.ts` fails while the committed file differs from this output,
+so run it after changing a dependency.
+
 ## dsn-vs-dat-coverage.ts
 
 Compare DSN parser output against DAT netlist exports for every Cadence design under a directory (default: the working directory) that has both a `.DSN` and exported `.dat` files. Prints the report and writes it as markdown to `dsn-vs-dat-coverage-<timestamp>.md` in the working directory.
