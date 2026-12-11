@@ -28,4 +28,5 @@ A tool's name says what it does. `list_` tools list everything of a kind, `searc
 | [`query_board_footprint`](query_board_footprint.md) | Look up footprint and padstack definitions by name: pads, drill, plating, the pad on each layer, and what uses them |
 | [`get_board_rules`](get_board_rules.md) | Read a board's design rules: defaults, net classes, per-net rules, differential pairs, match groups and net properties |
 | [`get_board_stackup`](get_board_stackup.md) | Get a board's physical layers from top to bottom: types, thickness, materials and dielectric properties |
+| [`query_board_distance`](query_board_distance.md) | Measure between two points, pins, components, nets or the board outline: centre to centre, copper gap on each layer, hole and body gaps, and routed length |
 | [`render_board`](render_board.md) | Render a board, or the area around the parts and nets you name, as a PNG image |

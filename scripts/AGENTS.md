@@ -259,3 +259,18 @@ node --import tsx scripts/board-inspect.ts <board> --attachment Models/3
 ```
 
 The logic is in `scripts/lib/board-inspect.ts` (Allegro) and `scripts/lib/pcbdoc-inspect.ts` (Altium).
+
+## board-distance-vs-kicad-drc.ts, board-distance-vs-kicad-lengths.ts
+
+The evidence for `query_board_distance` on KiCad boards. The first compares the tool's gaps
+with the "actual" value of each clearance, edge clearance and hole clearance finding of a
+KiCad rule-check report; the second compares its routed length with KiCad's net lengths on
+two-pin nets. Each file's header gives the `kicad-cli` command that writes the report it reads.
+
+```bash
+node --import tsx scripts/board-distance-vs-kicad-drc.ts <board.kicad_pcb> <report.json> [all]
+node --import tsx scripts/board-distance-vs-kicad-lengths.ts <board.kicad_pcb> <lengths.json> [all]
+```
+
+Run them after a change to `src/boards/shapes.ts`, `src/boards/connectivity.ts` or the KiCad
+board reader's copper, and account for every finding that is not `equal`.
