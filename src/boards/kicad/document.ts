@@ -1937,14 +1937,15 @@ export const readKicadDocument = (
       !childByTag(zone, "filled_polygon")
     ) {
       leftOut.unfilledZones++;
-      const named = [
+      // the copper layers the zone is on, a wildcard (`*.Cu`, `F&B.Cu`) as the file writes it
+      const layers = [
         ...(childByTag(zone, "layer") ?? []).slice(1),
         ...(childByTag(zone, "layers") ?? []).slice(1),
-      ].map(String);
-      unfilledZones.push({
-        net: netOf(childByTag(zone, "net")) ?? "",
-        layers: named.map((l) => (all.nameOf.has(l) ? docName(l) : l)),
-      });
+      ]
+        .map(String)
+        .map((l) => (all.nameOf.has(l) ? docName(l) : l))
+        .filter((l) => copperNames.has(l) || l.endsWith(".Cu"));
+      if (layers.length) unfilledZones.push({ net: netOf(childByTag(zone, "net")) ?? "", layers });
     }
     for (const filled of childrenByTag(zone, "filled_polygon")) {
       const layer = copperLayer(filled) ?? copperLayer(zone);

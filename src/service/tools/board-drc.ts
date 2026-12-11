@@ -129,21 +129,36 @@ const areaOf = (shape: Shape): number =>
  */
 const boardArea = (drawn: ReturnType<typeof areaShape>[]): Shape => {
   const ring = (points: XY[]): Shape => ({ rings: [points], filled: true, r: 0, what: "" });
-  const areaOf = (f: Shape) => Math.abs(ringArea(f.rings[0]));
+  const area = drawn.map((f) => Math.abs(ringArea(f.rings[0])));
+  const box = drawn.map((f) => boundsOf([f.rings[0]])!);
+  /** Whether figure a's box lies within figure b's, the cheap test before the ring itself. */
+  const within = (a: number, b: number) =>
+    box[a].minX >= box[b].minX - SLACK &&
+    box[a].maxX <= box[b].maxX + SLACK &&
+    box[a].minY >= box[b].minY - SLACK &&
+    box[a].maxY <= box[b].maxY + SLACK;
+  const onOrIn = (a: number, b: number, test: (d: number) => boolean) =>
+    within(a, b) && drawn[a].rings[0].every((v) => test(depth(ring(drawn[b].rings[0]), v)));
   // a copy of a figure, drawn the other way round, differs in area by its chords alone
-  const copy = (f: Shape, g: Shape) =>
-    Math.abs(areaOf(f) - areaOf(g)) <= areaOf(g) * 1e-6 &&
-    f.rings[0].every((v) => Math.abs(depth(ring(g.rings[0]), v)) <= SLACK);
-  const figures = drawn.filter((f, k) => !drawn.slice(0, k).some((g) => copy(f, g)));
-  const inside = (f: Shape, g: Shape) =>
-    areaOf(f) < areaOf(g) && f.rings[0].every((v) => depth(ring(g.rings[0]), v) <= SLACK);
-  const cut = figures.map((f) => figures.filter((g) => inside(f, g)).length % 2 === 1);
-  const holes = figures.flatMap((f, k) => (cut[k] ? [f.rings[0]] : f.rings.slice(1)));
-  const board = figures.filter((_, k) => !cut[k]).map((f) => [f.rings[0]]);
-  if (board.length === 1 && !holes.length) return { ...figures[0], what: "board outline" };
-  const area = board.length ? (union(board[0], ...board.slice(1)) as XY[][][]) : [];
-  const rest = holes.length ? (difference(area, ...holes.map((h) => [h])) as XY[][][]) : area;
-  return { rings: rest.flat(), filled: true, r: 0, what: "board outline" };
+  const copy = (a: number, b: number) =>
+    Math.abs(area[a] - area[b]) <= area[b] * 1e-6 && onOrIn(a, b, (d) => Math.abs(d) <= SLACK);
+  const kept = drawn.map((_, a) => a).filter((a) => !drawn.slice(0, a).some((_, b) => copy(a, b)));
+  const cut = new Set(
+    kept.filter(
+      (a) => kept.filter((b) => area[a] < area[b] && onOrIn(a, b, (d) => d <= SLACK)).length % 2
+    )
+  );
+  const holes = kept.flatMap((a) => (cut.has(a) ? [drawn[a].rings[0]] : drawn[a].rings.slice(1)));
+  const board = kept.filter((a) => !cut.has(a)).map((a) => [drawn[a].rings[0]]);
+  if (board.length === 1 && !holes.length) return { ...drawn[kept[0]], what: "board outline" };
+  try {
+    const whole = board.length ? (union(board[0], ...board.slice(1)) as XY[][][]) : [];
+    const rest = holes.length ? (difference(whole, ...holes.map((h) => [h])) as XY[][][]) : whole;
+    return { rings: rest.flat(), filled: true, r: 0, what: "board outline" };
+  } catch {
+    // shortcut: figures the clipper cannot take are read as drawn, each edge a boundary
+    return { rings: drawn.flatMap((f) => f.rings), filled: true, r: 0, what: "board outline" };
+  }
 };
 
 /**

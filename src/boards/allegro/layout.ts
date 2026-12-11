@@ -179,7 +179,8 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
         plane: !(flags & 0x8000),
         copper: (flags & 0x8100) !== 0,
         // 0x200: the layer leaves out the pads nothing connects (docs/cadence-brd-format.md, 9.6)
-        ...(flags & 0x200 ? { unconnectedPads: false as const } : {}),
+        // from 17.2 on, where the padstack's own keep flag is read too
+        ...(!v16 && flags & 0x200 ? { unconnectedPads: false as const } : {}),
       };
     });
   }
