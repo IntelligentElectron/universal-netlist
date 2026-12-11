@@ -173,6 +173,31 @@ export interface Tree {
 
 const LEAF = 8;
 
+/**
+ * Reorder `order[lo..hi)` so that the `k`th smallest key sits at `k`, with no larger key
+ * before it and no smaller one after: the halves a sort would give, in linear time.
+ */
+const split = (order: Int32Array, key: Float64Array, lo: number, hi: number, k: number): void => {
+  const at = (q: number) => key[order[q]];
+  let [l, r] = [lo, hi - 1];
+  while (l < r) {
+    const pivot = at((l + r) >> 1);
+    let [i, j] = [l, r];
+    while (i <= j) {
+      while (at(i) < pivot) i++;
+      while (at(j) > pivot) j--;
+      if (i <= j) {
+        const t = order[i];
+        order[i++] = order[j];
+        order[j--] = t;
+      }
+    }
+    if (k <= j) r = j;
+    else if (k >= i) l = i;
+    else return;
+  }
+};
+
 export const tree = (shapes: readonly Shape[]): Tree => {
   let count = 0;
   for (const s of shapes) for (const ring of s.rings) count += Math.max(1, ring.length - 1);
@@ -183,11 +208,22 @@ export const tree = (shapes: readonly Shape[]): Tree => {
     for (const ring of s.rings)
       for (let j = Math.min(1, ring.length - 1); j < ring.length; j++) {
         const [a, b] = [ring[Math.max(0, j - 1)], ring[j]];
-        seg.set([a[0], a[1], b[0], b[1], s.r], k * 5);
+        const at = k * 5;
+        seg[at] = a[0];
+        seg[at + 1] = a[1];
+        seg[at + 2] = b[0];
+        seg[at + 3] = b[1];
+        seg[at + 4] = s.r;
         owner[k++] = i;
       }
   });
   const order = Int32Array.from({ length: count }, (_, i) => i);
+  // each step's middle, doubled, on each axis: the sort key of every level
+  const mids = [new Float64Array(count), new Float64Array(count)];
+  for (let i = 0; i < count; i++) {
+    mids[0][i] = seg[i * 5] + seg[i * 5 + 2];
+    mids[1][i] = seg[i * 5 + 1] + seg[i * 5 + 3];
+  }
   const build = (lo: number, hi: number): Node => {
     const node: Node = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, lo, hi };
     for (let q = lo; q < hi; q++) {
@@ -201,9 +237,8 @@ export const tree = (shapes: readonly Shape[]): Tree => {
     if (hi - lo > LEAF) {
       // halve along the longer side, by where each step's middle is
       const axis = node.x1 - node.x0 >= node.y1 - node.y0 ? 0 : 1;
-      const mid = (i: number) => seg[i * 5 + axis] + seg[i * 5 + axis + 2];
-      order.subarray(lo, hi).sort((p, q) => mid(p) - mid(q));
       const half = (lo + hi) >> 1;
+      split(order, mids[axis], lo, hi, half);
       node.kids = [build(lo, half), build(half, hi)];
     }
     return node;

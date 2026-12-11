@@ -867,4 +867,5 @@ export const kicadTextLines = (t: KicadText): [BoardPoint, BoardPoint][] | undef
 };
 
 /** A character's advance in lattice units (1/21 of the font size), or undefined where the table has none. */
-export const kicadAdvance = (character: string): number | undefined => TABLE.get(character)?.advance;
+export const kicadAdvance = (character: string): number | undefined =>
+  TABLE.get(character)?.advance;

@@ -725,18 +725,16 @@ export const planeHoles = (board: UniversalBoard): CopperItem[] => {
       : order
           .slice(hole.first, hole.last + 1)
           .filter((layer) => negative.has(layer))
-          .map(
-            (layer): CopperItem => ({
-              kind: hole.refdes === undefined ? "via" : "pad",
-              layer,
-              net: hole.net,
-              ...(hole.refdes === undefined ? { index: hole.index } : { refdes: hole.refdes }),
-              ...(hole.pin === undefined ? {} : { pin: hole.pin }),
-              x: hole.x,
-              y: hole.y,
-              padstack: hole.padstack,
-              shapes: [hole.shape],
-            })
-          )
+          .map((layer): CopperItem => ({
+            kind: hole.refdes === undefined ? "via" : "pad",
+            layer,
+            net: hole.net,
+            ...(hole.refdes === undefined ? { index: hole.index } : { refdes: hole.refdes }),
+            ...(hole.pin === undefined ? {} : { pin: hole.pin }),
+            x: hole.x,
+            y: hole.y,
+            padstack: hole.padstack,
+            shapes: [hole.shape],
+          }))
   );
 };

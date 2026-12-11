@@ -52,7 +52,8 @@ describe("the strokes of an Allegro text", () => {
   });
 
   it("states no stroke for a text holding a character it has no strokes for", () => {
-    for (const text of ["[XX]", "A@B", "é", "j"]) expect(textStrokes(set({ text }))).toBeUndefined();
+    for (const text of ["[XX]", "A@B", "é", "j"])
+      expect(textStrokes(set({ text }))).toBeUndefined();
     expect(textStrokes(set({ text: " " }))).toEqual([]);
   });
 });

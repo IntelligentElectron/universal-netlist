@@ -90,11 +90,7 @@ const V16: typeof V17 = {
 };
 
 type MaskKey =
-  | "soldermaskTop"
-  | "soldermaskBottom"
-  | "pastemaskTop"
-  | "pastemaskBottom"
-  | "filmmaskTop";
+  "soldermaskTop" | "soldermaskBottom" | "pastemaskTop" | "pastemaskBottom" | "filmmaskTop";
 
 /** Read a board's layout, or an error string when its object stream cannot be walked. */
 export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardLayout | string => {
@@ -552,9 +548,9 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
   };
   const areaItem = (i: number, layer: string): BoardItem => {
     // the flags word is the 0x28's (8.2); a 0x24 rectangle has none
-    const filled =
-      type(i) === 0x0e || (type(i) === 0x28 && Boolean(w[i + (v16 ? 10 : 5)] & 1));
-    const outline = type(i) === 0x28 ? contours(segments(i, w[i + O.shapeSeg]), true) : [rectangle(i)];
+    const filled = type(i) === 0x0e || (type(i) === 0x28 && Boolean(w[i + (v16 ? 10 : 5)] & 1));
+    const outline =
+      type(i) === 0x28 ? contours(segments(i, w[i + O.shapeSeg]), true) : [rectangle(i)];
     const holes = type(i) === 0x28 ? voids(i) : [];
     const item: BoardItem = { kind: type(i) === 0x28 ? "shape" : "rectangle", layer, filled };
     item.contours = [...outline, ...holes];
@@ -770,8 +766,7 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
       [f.offsetX, f.offsetY] = [um(i32(offset)), um(i32(offset + 1))];
     if (!v16 && (code === 0x19 || code === 0x1b || code === 0x1c)) f.radius = um(i32(c + 4));
     if (!v16 && (code === 0x1b || code === 0x1c)) f.corners = (w[c] >>> 16) & 0xf;
-    const shape =
-      code === 0x16 || code === 0x17 ? find(w[c + (v16 ? 6 : 8)], 0x28) : undefined;
+    const shape = code === 0x16 || code === 0x17 ? find(w[c + (v16 ? 6 : 8)], 0x28) : undefined;
     if (shape !== undefined) f.outline = contours(segments(shape, w[shape + O.shapeSeg]), true);
     return f;
   };
