@@ -1,0 +1,423 @@
+{
+  "name": "forms",
+  "rules": [
+    {
+      "when": {
+        "from": [
+          "unknown"
+        ],
+        "copper_layer": [
+          "omitted",
+          "named"
+        ]
+      },
+      "outcome": "refused: from",
+      "next": "",
+      "cells": 14
+    },
+    {
+      "when": {
+        "from": [
+          "point",
+          "pin",
+          "component",
+          "net",
+          "at",
+          "outline"
+        ],
+        "to": [
+          "unknown"
+        ],
+        "copper_layer": [
+          "omitted",
+          "named"
+        ]
+      },
+      "outcome": "refused: to",
+      "next": "",
+      "cells": 12
+    },
+    {
+      "when": {
+        "from": [
+          "pin",
+          "component",
+          "net",
+          "at"
+        ],
+        "to": [
+          "at"
+        ],
+        "copper_layer": [
+          "omitted",
+          "named"
+        ]
+      },
+      "outcome": "copper projected holeToCopper",
+      "next": "",
+      "cells": 8
+    },
+    {
+      "when": {
+        "from": [
+          "pin",
+          "component",
+          "at"
+        ],
+        "to": [
+          "component"
+        ],
+        "copper_layer": [
+          "omitted",
+          "named"
+        ]
+      },
+      "outcome": "center copper projected holeToCopper",
+      "next": "",
+      "cells": 6
+    },
+    {
+      "when": {
+        "from": [
+          "outline"
+        ],
+        "to": [
+          "pin",
+          "component",
+          "at"
+        ],
+        "copper_layer": [
+          "omitted",
+          "named"
+        ]
+      },
+      "outcome": "copper projected",
+      "next": "",
+      "cells": 6
+    },
+    {
+      "when": {
+        "from": [
+          "pin",
+          "component",
+          "net",
+          "at"
+        ],
+        "to": [
+          "component",
+          "outline"
+        ],
+        "copper_layer": [
+          "named"
+        ]
+      },
+      "outcome": "copper projected holeToCopper",
+      "next": "",
+      "cells": 5
+    },
+    {
+      "when": {
+        "from": [
+          "pin",
+          "component",
+          "net",
+          "at"
+        ],
+        "to": [
+          "net"
+        ],
+        "copper_layer": [
+          "named"
+        ]
+      },
+      "outcome": "copper projected hole holeToCopper",
+      "next": "",
+      "cells": 4
+    },
+    {
+      "when": {
+        "from": [
+          "pin",
+          "at"
+        ],
+        "to": [
+          "pin"
+        ],
+        "copper_layer": [
+          "omitted",
+          "named"
+        ]
+      },
+      "outcome": "center copper projected holeToCopper routed",
+      "next": "",
+      "cells": 4
+    },
+    {
+      "when": {
+        "from": [
+          "pin",
+          "component",
+          "at"
+        ],
+        "to": [
+          "point",
+          "pin"
+        ],
+        "copper_layer": [
+          "named"
+        ]
+      },
+      "outcome": "center copper projected holeToCopper",
+      "next": "",
+      "cells": 4
+    },
+    {
+      "when": {
+        "from": [
+          "pin",
+          "component",
+          "net",
+          "at"
+        ],
+        "to": [
+          "net"
+        ],
+        "copper_layer": [
+          "omitted"
+        ]
+      },
+      "outcome": "copper copperByLayer projected hole holeToCopper",
+      "next": "",
+      "cells": 4
+    },
+    {
+      "when": {
+        "from": [
+          "pin",
+          "component",
+          "net",
+          "at"
+        ],
+        "to": [
+          "outline"
+        ],
+        "copper_layer": [
+          "omitted"
+        ]
+      },
+      "outcome": "copper copperByLayer projected holeToCopper",
+      "next": "",
+      "cells": 4
+    },
+    {
+      "when": {
+        "from": [
+          "point",
+          "outline"
+        ],
+        "to": [
+          "outline"
+        ],
+        "copper_layer": [
+          "omitted",
+          "named"
+        ]
+      },
+      "outcome": "copper",
+      "next": "",
+      "cells": 4
+    },
+    {
+      "when": {
+        "from": [
+          "point"
+        ],
+        "to": [
+          "pin",
+          "component"
+        ],
+        "copper_layer": [
+          "omitted",
+          "named"
+        ]
+      },
+      "outcome": "center copper projected",
+      "next": "",
+      "cells": 4
+    },
+    {
+      "when": {
+        "from": [
+          "point",
+          "net",
+          "outline"
+        ],
+        "to": [
+          "pin",
+          "net"
+        ],
+        "copper_layer": [
+          "named"
+        ]
+      },
+      "outcome": "copper projected holeToCopper",
+      "next": "",
+      "cells": 3
+    },
+    {
+      "when": {
+        "from": [
+          "pin",
+          "component",
+          "at"
+        ],
+        "to": [
+          "point"
+        ],
+        "copper_layer": [
+          "omitted"
+        ]
+      },
+      "outcome": "center copper copperByLayer projected holeToCopper",
+      "next": "",
+      "cells": 3
+    },
+    {
+      "when": {
+        "from": [
+          "net"
+        ],
+        "to": [
+          "pin",
+          "component"
+        ],
+        "copper_layer": [
+          "omitted"
+        ]
+      },
+      "outcome": "copper projected holeToCopper",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
+        "from": [
+          "point"
+        ],
+        "to": [
+          "at"
+        ],
+        "copper_layer": [
+          "omitted",
+          "named"
+        ]
+      },
+      "outcome": "copper projected",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
+        "from": [
+          "point",
+          "outline"
+        ],
+        "to": [
+          "net"
+        ],
+        "copper_layer": [
+          "omitted"
+        ]
+      },
+      "outcome": "copper copperByLayer projected holeToCopper",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
+        "from": [
+          "outline"
+        ],
+        "to": [
+          "point"
+        ],
+        "copper_layer": [
+          "omitted",
+          "named"
+        ]
+      },
+      "outcome": "copper",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
+        "from": [
+          "point"
+        ],
+        "to": [
+          "point"
+        ],
+        "copper_layer": [
+          "omitted",
+          "named"
+        ]
+      },
+      "outcome": "center copper",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
+        "from": [
+          "net"
+        ],
+        "to": [
+          "point"
+        ],
+        "copper_layer": [
+          "named"
+        ]
+      },
+      "outcome": "copper projected holeToCopper",
+      "next": "",
+      "cells": 1
+    },
+    {
+      "when": {
+        "from": [
+          "component"
+        ],
+        "to": [
+          "pin"
+        ],
+        "copper_layer": [
+          "omitted"
+        ]
+      },
+      "outcome": "center copper projected holeToCopper",
+      "next": "",
+      "cells": 1
+    },
+    {
+      "when": {
+        "from": [
+          "net"
+        ],
+        "to": [
+          "point"
+        ],
+        "copper_layer": [
+          "omitted"
+        ]
+      },
+      "outcome": "copper copperByLayer projected holeToCopper",
+      "next": "",
+      "cells": 1
+    }
+  ],
+  "default": {
+    "outcome": "refused: copper_layer",
+    "next": ""
+  }
+}

@@ -57,7 +57,7 @@ Parsing a large design takes a second or two; a query on a parsed design takes m
 3. `query_component` and `query_xnet_by_*` give detail and connectivity.
 4. `run_erc` runs the electrical rule checks.
 5. `list_pages` and `query_page` read a Cadence, KiCad or Altium page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).
-6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, `list_board_components` lists its parts, then `query_board_component`, `query_board_net`, `query_board_layer` and `query_board_footprint` look things up by name, `get_board_rules` reads its design rules, and `render_board` writes the board, or the area around parts and nets, as a PNG (`--output`).
+6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, `list_board_components` lists its parts, then `query_board_component`, `query_board_net`, `query_board_layer` and `query_board_footprint` look things up by name, `get_board_rules` reads its design rules, `query_board_distance` measures between two things (points, pins, components, nets, the outline), and `render_board` writes the board, or the area around parts and nets, as a PNG (`--output`).
 
 Answer questions about a design with these query tools. `export_schematic` writes a whole design as a `.netlist.json` file and `export_board` a whole board as a `.board.json` file; each is only for a program that post-processes the file in that format; see [Command-line-only tools](#command-line-only-tools).
 
@@ -81,7 +81,7 @@ universal-netlist query_xnet_by_net hardware/board.DSN --net SPI_CLK --skip_pref
 
 Each description is the MCP tool's own.
 
-Every tool but `list_schematics`, `list_boards`, `get_board_overview`, `list_board_components`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules`, `get_board_stackup` and `render_board` also takes `--schematic`, and every tool but `list_schematics`, `list_pages`, `query_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `list_board_components`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules`, `get_board_stackup` and `render_board` also takes `--design_variant`; neither is repeated below, and `--schematic` may be the first argument instead:
+Every tool but `list_schematics`, `list_boards`, `get_board_overview`, `list_board_components`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules`, `get_board_stackup`, `render_board` and `query_board_distance` also takes `--schematic`, and every tool but `list_schematics`, `list_pages`, `query_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `list_board_components`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules`, `get_board_stackup`, `render_board` and `query_board_distance` also takes `--design_variant`; neither is repeated below, and `--schematic` may be the first argument instead:
 
 - `--schematic` (required; string). Path to the schematic design, as returned by list_schematics.
 - `--design_variant` (string). Design variant name from list_schematics' design_variants. Required when the design records named variants, which are its only builds. <Default> (alias: default) is the one build of a design that records none.
@@ -317,6 +317,16 @@ Render a board as a PNG image, drawn from the board file: the outline, the coppe
 - `--side` (string). The side the board is seen from; the bottom is mirrored left to right. Omit for the side most focused parts are on, else the top.
 - `--layers` (text, repeat the flag for each). Copper layers to draw, as get_board_stackup names them. Omit for the viewed side's outer layer, with the opposite outer layer faded.
 - `--output` (string). PNG path to write. Default: <board name>.png in the working directory.
+
+### query_board_distance
+
+Measure between two things on a board, in micrometres. from and to each take a point ('12500,8300'), a pin ('U13.A3'), a component ('U13'), a net name, 'at 12500,8300' for the via, pad, track or pour found at that point, or 'outline' for the board edge; a name is read as a pin, then a component, then a net. One call answers with every distance that exists between the two: center (distance, dx, dy) where both have a centre; copper, the smallest copper edge to edge gap on a layer both have copper on, with its layer, the two nearest points and what each end is, and copperByLayer for each such layer; projected, the gap with all layers laid on one plane, the only copper number for things on opposite sides; hole, hole wall to hole wall; holeToCopper, a hole of one to copper of the other on a layer the hole passes through; body, with body_layer, between what each component draws on that layer (a courtyard, an assembly outline); and routed, between two pins or vias of one net, the length of the shortest path along track centre lines with its length on each layer and the vias it changes layer through, or throughPour where only a pour joins them. overlap: true marks copper that touches or overlaps, with gap 0. A pad is measured as the pad its padstack has on each layer, a net as all its tracks, vias, pads and pours. It measures and does not judge: the rule a gap must meet is in the board's rules.
+
+- `--board` (required; string). Path to the board, as returned by list_boards.
+- `--from` (required; string). The first thing: a point 'x,y' in micrometres, a pin 'U13.A3', a component 'U13', a net name, 'at x,y' for the copper object at that point, or 'outline' for the board edge.
+- `--to` (required; string). The second thing: a point 'x,y' in micrometres, a pin 'U13.A3', a component 'U13', a net name, 'at x,y' for the copper object at that point, or 'outline' for the board edge.
+- `--copper_layer` (string). A copper layer, as get_board_stackup names it: copper is measured on this layer only, and 'at x,y' finds the object on it. Omit for every copper layer both things are on.
+- `--body_layer` (string). A drawing layer that holds component bodies, such as the courtyard layer: adds body, the gap between what each component draws on it. A thing with nothing on it is measured from its copper.
 
 ## Command-line-only tools
 

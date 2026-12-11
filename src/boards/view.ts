@@ -27,7 +27,8 @@ export const figureBounds = (figure: Figure): Bounds | undefined =>
     ? { minX: figure.x, minY: figure.y, maxX: figure.x, maxY: figure.y }
     : boundsOf([figure.points], kindOf(figure) === "area");
 
-const copperNames = (board: UniversalBoard): string[] =>
+/** The copper layers of a board, in stackup order. */
+export const copperNames = (board: UniversalBoard): string[] =>
   board.layers.filter((l) => l.type === "copper").map((l) => l.name);
 
 /** Whether a component on this layer is mounted on the bottom: its footprint is mirrored. */

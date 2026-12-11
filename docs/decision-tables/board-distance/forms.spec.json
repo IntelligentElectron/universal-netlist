@@ -1,0 +1,15 @@
+{
+  "name": "forms",
+  "assumes": [
+    "the board loads; a file the loader refuses is answered with its refusal before any cell applies",
+    "each form names something the sample board has: 'pin' is a through-hole pin as from and a surface-mount pin of the same net as to, 'component' a through-hole part and a surface-mount part, 'net' two different nets, 'at' a via as from and a track of the via's net as to",
+    "'named' is a copper layer both things have copper on; 'not-copper' is a layer of the board that is not copper",
+    "body_layer is omitted: it adds body, or refuses when neither thing draws on the layer, and changes no other field",
+    "the outcome lists the distances the answer holds; 'routed' is a length, which needs two different pins or vias of one net joined by tracks"
+  ],
+  "dimensions": {
+    "from": ["point", "pin", "component", "net", "at", "outline", "unknown"],
+    "to": ["point", "pin", "component", "net", "at", "outline", "unknown"],
+    "copper_layer": ["omitted", "named", "not-copper"]
+  }
+}
