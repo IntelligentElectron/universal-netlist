@@ -1326,7 +1326,9 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     const splits = width ? voids.map((points) => ({ points: [...points, points[0]], width })) : [];
     let copper = [region];
     try {
-      copper = planeCopper([region], [...drawn, ...splits]);
+      // the layer's own figures first: their union is kept for the layer's other areas
+      copper = planeCopper([region], drawn);
+      if (splits.length) copper = planeCopper(copper, splits);
     } catch {
       leftOut.wholePlaneAreas++;
     }
