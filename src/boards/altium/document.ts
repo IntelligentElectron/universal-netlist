@@ -1316,9 +1316,19 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     // Where the subtraction fails the pour is the region as the file states it.
     const layer = layerKey(area.n, false, false);
     const region = { points: area.points, ...(voids.length ? { voids } : {}) };
+    // A region inside another is bounded by a split line, and its stored edge lies within a
+    // couple of micrometres of that line's edge; the line along the edge is drawn here too, as
+    // wide as the plane's narrowest line (its split lines; the pullback from the edge is
+    // wider), so no strip of the outer region is left against it.
+    const drawn = drawings[layer] ?? [];
+    const widths = drawn.flatMap((f) => ("width" in f && f.width > 0 ? [f.width] : []));
+    const width = widths.length ? widths.reduce((a, b) => Math.min(a, b)) : 0;
+    const splits = width ? voids.map((points) => ({ points: [...points, points[0]], width })) : [];
     let copper = [region];
     try {
-      copper = planeCopper([region], drawings[layer] ?? []);
+      // the layer's own figures first: their union is kept for the layer's other areas
+      copper = planeCopper([region], drawn);
+      if (splits.length) copper = planeCopper(copper, splits);
     } catch {
       leftOut.wholePlaneAreas++;
     }

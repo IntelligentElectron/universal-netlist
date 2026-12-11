@@ -25,7 +25,7 @@ Copper is the copper the board has:
 - A via, and a pad with a plated hole, joins every layer it has copper on. The pads of one pin are one place: a pin drawn as several pads is not open between them.
 - Copper on no net (a footprint's drawn copper, a track or a via the file puts on no net) joins the net it touches. A connected piece of it that touches two nets shorts them.
 - Two nets a net tie joins touch inside the tie's pads on purpose and are no short. KiCad's `net_tie_pad_groups` and Altium's Net Tie component kind state the tie.
-- An outline layer that draws the board as an open line states no area; with no closed outline `off_board` does not run, and the note says so. Where several outline layers each state the board, copper is off the board only where every one of them puts it off. Copper on no net wholly outside the board (a title, a drill chart beside it) is artwork and is not reported.
+- An outline layer that draws the board as an open line states no area; with no closed outline `off_board` does not run, and the note says so. Where several outline layers each state the board, copper is off the board only where every one of them puts it off. Copper on no net wholly outside the board (a title, a drill chart beside it) is artwork and is not reported, nor is a track on no net drawn along the board edge, the outline itself drawn in copper.
 
 ## Input Parameters
 

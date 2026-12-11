@@ -68,59 +68,66 @@ const extent = (file: string) => {
   );
 };
 
-describe.skipIf(!existsSync(STM32))("the copper stack of an Altium board", () => {
-  it("lists the layers top to bottom under the board's own names", () => {
-    expect(copper(STM32)).toEqual(["Top Layer", "L2 (GND)", "L3 (GND)", "Bottom Layer"]);
-    expect(copper(LIME)).toEqual([
-      "Top",
-      ...["L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9", "L10", "L11"],
-      "Bottom",
-    ]);
-    expect(copper(BMS)).toEqual(["L1", "L2", "L3", "L4", "L5", "L6"]);
-    expect(copper(MISKO)).toEqual([
-      "Top (LS)",
-      "Mid 1 (LS)",
-      "Mid 2 (GND)",
-      "Mid 3 (P/HS)",
-      "Mid 4 (GND)",
-      "Bottom (HS)",
-    ]);
-  });
+// the fmc-dio board's split planes take seconds to work out on a loaded runner
+describe.skipIf(!existsSync(STM32))(
+  "the copper stack of an Altium board",
+  { timeout: 60_000 },
+  () => {
+    it("lists the layers top to bottom under the board's own names", () => {
+      expect(copper(STM32)).toEqual(["Top Layer", "L2 (GND)", "L3 (GND)", "Bottom Layer"]);
+      expect(copper(LIME)).toEqual([
+        "Top",
+        ...["L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9", "L10", "L11"],
+        "Bottom",
+      ]);
+      expect(copper(BMS)).toEqual(["L1", "L2", "L3", "L4", "L5", "L6"]);
+      expect(copper(MISKO)).toEqual([
+        "Top (LS)",
+        "Mid 1 (LS)",
+        "Mid 2 (GND)",
+        "Mid 3 (P/HS)",
+        "Mid 4 (GND)",
+        "Bottom (HS)",
+      ]);
+    });
 
-  it("marks internal planes", () => {
-    expect(copper(FMC)).toEqual(["Top Layer", "G [plane]", "SUP [plane]", "Bottom Layer"]);
-  });
+    it("marks internal planes", () => {
+      expect(copper(FMC)).toEqual(["Top Layer", "G [plane]", "SUP [plane]", "Bottom Layer"]);
+    });
 
-  it("lists the other layers in use after the stack, each with its type and its counterpart", () => {
-    const layers = board(MISKO).layers;
-    // the board's stack places the paste, overlay and mask of each side around its copper
-    expect(layers.slice(0, 3).map((l) => [l.name, l.type, l.opposite])).toEqual([
-      ["Top Paste", "paste", "Bottom Paste"],
-      ["Top Overlay", "silkscreen", "Bottom Overlay"],
-      ["Top Mask", "soldermask", "Bottom Mask"],
-    ]);
-    expect(layers.slice(14, 18).map((l) => l.name)).toEqual([
-      "Bottom Mask",
-      "Bottom Overlay",
-      "Bottom Paste",
-      "Drill Guide",
-    ]);
-    const copper = layers.filter((l) => l.type === "copper");
-    expect(copper[0]).toMatchObject({ name: "Top (LS)", opposite: "Bottom (HS)" });
-    expect(copper[1]).toMatchObject({ name: "Mid 1 (LS)", opposite: "Mid 4 (GND)" });
-    // Mechanical 5 is in use and Mechanical 8 is switched off; both are named "Bottom Assembly"
-    const names = layers.map((l) => l.name);
-    expect(names.filter((n) => n.startsWith("Bottom Assembly"))).toEqual(["Bottom Assembly"]);
-    expect(names).not.toContain("Multi-Layer");
-    expect(layers.at(-1)).toEqual({ name: "outline", type: "outline" });
-  });
+    it("lists the other layers in use after the stack, each with its type and its counterpart", () => {
+      const layers = board(MISKO).layers;
+      // the board's stack places the paste, overlay and mask of each side around its copper
+      expect(layers.slice(0, 3).map((l) => [l.name, l.type, l.opposite])).toEqual([
+        ["Top Paste", "paste", "Bottom Paste"],
+        ["Top Overlay", "silkscreen", "Bottom Overlay"],
+        ["Top Mask", "soldermask", "Bottom Mask"],
+      ]);
+      expect(layers.slice(14, 18).map((l) => l.name)).toEqual([
+        "Bottom Mask",
+        "Bottom Overlay",
+        "Bottom Paste",
+        "Drill Guide",
+      ]);
+      const copper = layers.filter((l) => l.type === "copper");
+      expect(copper[0]).toMatchObject({ name: "Top (LS)", opposite: "Bottom (HS)" });
+      expect(copper[1]).toMatchObject({ name: "Mid 1 (LS)", opposite: "Mid 4 (GND)" });
+      // Mechanical 5 is in use and Mechanical 8 is switched off; both are named "Bottom Assembly"
+      const names = layers.map((l) => l.name);
+      expect(names.filter((n) => n.startsWith("Bottom Assembly"))).toEqual(["Bottom Assembly"]);
+      expect(names).not.toContain("Multi-Layer");
+      expect(layers.at(-1)).toEqual({ name: "outline", type: "outline" });
+    });
 
-  it.each([STM32, LIME, FMC, MISKO, BMS])("writes a valid document for %s", (file) => {
-    const origin = { type: "vendor", source: { vendor: "altium", fileType: ".pcbdoc" } } as const;
-    const document = JSON.parse(JSON.stringify(toUniversalBoardDocument(board(file), { origin })));
-    expect(() => validateUniversalBoard(document)).not.toThrow();
-  });
-});
+    it.each([STM32, LIME, FMC, MISKO, BMS])("writes a valid document for %s", (file) => {
+      const origin = { type: "vendor", source: { vendor: "altium", fileType: ".pcbdoc" } } as const;
+      const document = JSON.parse(
+        JSON.stringify(toUniversalBoardDocument(board(file), { origin }))
+      );
+      expect(() => validateUniversalBoard(document)).not.toThrow();
+    });
+  }
+);
 
 describe("layer names and tokens", () => {
   const record = {
@@ -524,110 +531,114 @@ const odbAttribute = (boardFile: string, layer: string, attribute: string): numb
   );
 };
 
-describe.skipIf(!existsSync(DAISY) || !existsSync(ESC) || !existsSync(FMC))("the stackup", () => {
-  const physical = (file: string) =>
-    board(file).layers.filter((l) => ["copper", "dielectric", "soldermask"].includes(l.type));
+describe.skipIf(!existsSync(DAISY) || !existsSync(ESC) || !existsSync(FMC))(
+  "the stackup",
+  { timeout: 60_000 },
+  () => {
+    const physical = (file: string) =>
+      board(file).layers.filter((l) => ["copper", "dielectric", "soldermask"].includes(l.type));
 
-  it("states the stack in the order and with the values of the board's ODB++ job", () => {
-    const rows = [
-      "top_solder",
-      "top_layer",
-      "dielectric_2",
-      "layer_1",
-      "dielectric_1",
-      "layer_2",
-      "dielectric_3",
-      "bottom_layer",
-      "bottom_solder",
-    ];
-    const layers = physical(DAISY);
-    expect(layers.map((l) => l.name.toLowerCase().replace(/ /g, "_"))).toEqual(rows);
-    layers.forEach((layer, k) => {
-      // the job states a copper layer's thickness as its weight and any other layer's as its height
-      const key = layer.type === "copper" ? "copper_weight" : "layer_dielectric";
-      const stated = odbAttribute(DAISY, rows[k], key) * (layer.type === "copper" ? 1 : 1000);
-      expect(layer.thickness, layer.name).toBeCloseTo(stated, 2);
-      if (layer.type === "copper") return;
-      expect(layer.dielectricConstant).toBe(odbAttribute(DAISY, rows[k], "dielectric_constant"));
-      expect(layer.lossTangent ?? 0).toBe(odbAttribute(DAISY, rows[k], "loss_tangent"));
+    it("states the stack in the order and with the values of the board's ODB++ job", () => {
+      const rows = [
+        "top_solder",
+        "top_layer",
+        "dielectric_2",
+        "layer_1",
+        "dielectric_1",
+        "layer_2",
+        "dielectric_3",
+        "bottom_layer",
+        "bottom_solder",
+      ];
+      const layers = physical(DAISY);
+      expect(layers.map((l) => l.name.toLowerCase().replace(/ /g, "_"))).toEqual(rows);
+      layers.forEach((layer, k) => {
+        // the job states a copper layer's thickness as its weight and any other layer's as its height
+        const key = layer.type === "copper" ? "copper_weight" : "layer_dielectric";
+        const stated = odbAttribute(DAISY, rows[k], key) * (layer.type === "copper" ? 1 : 1000);
+        expect(layer.thickness, layer.name).toBeCloseTo(stated, 2);
+        if (layer.type === "copper") return;
+        expect(layer.dielectricConstant).toBe(odbAttribute(DAISY, rows[k], "dielectric_constant"));
+        expect(layer.lossTangent ?? 0).toBe(odbAttribute(DAISY, rows[k], "loss_tangent"));
+      });
+      // the job's matrix names the material of each dielectric row
+      expect(layers.filter((l) => l.type === "dielectric").map((l) => l.material)).toEqual([
+        "PP-006",
+        "FR-4",
+        "PP-006",
+      ]);
+      // and its type: the two PP-006 rows are DIELECTRIC_TYPE=PREPREG, the FR-4 row states none
+      const matrix = readFileSync(path.join(path.dirname(DAISY), "odb/matrix/matrix"), "utf8");
+      expect(matrix.match(/DIELECTRIC_TYPE=PREPREG/g)).toHaveLength(2);
+      expect(layers.filter((l) => l.type === "dielectric").map((l) => l.dielectricType)).toEqual([
+        "prepreg",
+        undefined,
+        "prepreg",
+      ]);
     });
-    // the job's matrix names the material of each dielectric row
-    expect(layers.filter((l) => l.type === "dielectric").map((l) => l.material)).toEqual([
-      "PP-006",
-      "FR-4",
-      "PP-006",
-    ]);
-    // and its type: the two PP-006 rows are DIELECTRIC_TYPE=PREPREG, the FR-4 row states none
-    const matrix = readFileSync(path.join(path.dirname(DAISY), "odb/matrix/matrix"), "utf8");
-    expect(matrix.match(/DIELECTRIC_TYPE=PREPREG/g)).toHaveLength(2);
-    expect(layers.filter((l) => l.type === "dielectric").map((l) => l.dielectricType)).toEqual([
-      "prepreg",
-      undefined,
-      "prepreg",
-    ]);
-  });
 
-  it("states a core where the board's own names say core", () => {
-    const dielectrics = board(MISKO).layers.filter(
-      (l) => l.type === "dielectric" && l.thickness !== undefined
-    );
-    expect(dielectrics.map((l) => [l.name, l.dielectricType])).toEqual([
-      ["Dielectric 1", "prepreg"],
-      ["Core 1", "core"],
-      ["Dielectric 2", "prepreg"],
-      ["Core 2", "core"],
-      ["Dielectric 3", "prepreg"],
-    ]);
-  });
-
-  it("states each dielectric with the height the job gives under the copper above it", () => {
-    const layers = physical(ESC);
-    // an older job, in inches: the dielectric under a copper layer is that layer's height
-    for (const [copper, under] of [
-      ["top", "Dielectric 1"],
-      ["plane1", "Dielectric 3"],
-      ["plane2", "Dielectric 4"],
-      ["bottom", "Bottom Solder"],
-    ])
-      expect(layers.find((l) => l.name === under)?.thickness, under).toBeCloseTo(
-        odbAttribute(ESC, copper, "layer_dielectric") * 25400,
-        2
+    it("states a core where the board's own names say core", () => {
+      const dielectrics = board(MISKO).layers.filter(
+        (l) => l.type === "dielectric" && l.thickness !== undefined
       );
-  });
+      expect(dielectrics.map((l) => [l.name, l.dielectricType])).toEqual([
+        ["Dielectric 1", "prepreg"],
+        ["Core 1", "core"],
+        ["Dielectric 2", "prepreg"],
+        ["Core 2", "core"],
+        ["Dielectric 3", "prepreg"],
+      ]);
+    });
 
-  it("reads an older board's stack from its copper layers: the dielectric under each, and its masks", () => {
-    expect(
-      physical(FMC).map((l) => [l.name, l.type, Math.round(l.thickness!), l.material])
-    ).toEqual([
-      ["Top Solder", "soldermask", 10, "Solder Resist"],
-      ["Top Layer", "copper", 56, undefined],
-      ["dielectric 1", "dielectric", 110, "FR-4"],
-      ["G", "copper", 18, undefined],
-      ["dielectric 2", "dielectric", 1080, "FR-4"],
-      ["SUP", "copper", 18, undefined],
-      ["dielectric 3", "dielectric", 110, "FR-4"],
-      ["Bottom Layer", "copper", 56, undefined],
-      ["Bottom Solder", "soldermask", 10, "Solder Resist"],
-    ]);
-  });
+    it("states each dielectric with the height the job gives under the copper above it", () => {
+      const layers = physical(ESC);
+      // an older job, in inches: the dielectric under a copper layer is that layer's height
+      for (const [copper, under] of [
+        ["top", "Dielectric 1"],
+        ["plane1", "Dielectric 3"],
+        ["plane2", "Dielectric 4"],
+        ["bottom", "Bottom Solder"],
+      ])
+        expect(layers.find((l) => l.name === under)?.thickness, under).toBeCloseTo(
+          odbAttribute(ESC, copper, "layer_dielectric") * 25400,
+          2
+        );
+    });
 
-  it("answers get_board_stackup", async () => {
-    const context = serviceContextFromEnvironment();
-    const result = (await callTool("get_board_stackup", { board: DAISY }, context)) as Record<
-      string,
-      unknown
-    >;
-    expect(result).not.toHaveProperty("error");
-    expect(JSON.stringify(result)).toContain("PP-006");
-    // mask to mask: the paste and overlay the board lists outside them state no thickness
-    expect((result.layers as UniversalBoard["layers"]).map((l) => l.type)).toEqual(
-      "soldermask copper dielectric copper dielectric copper dielectric copper soldermask".split(
-        " "
-      )
-    );
-    expect(result.totalThickness).toBeCloseTo(623.7224, 3);
-  });
-});
+    it("reads an older board's stack from its copper layers: the dielectric under each, and its masks", () => {
+      expect(
+        physical(FMC).map((l) => [l.name, l.type, Math.round(l.thickness!), l.material])
+      ).toEqual([
+        ["Top Solder", "soldermask", 10, "Solder Resist"],
+        ["Top Layer", "copper", 56, undefined],
+        ["dielectric 1", "dielectric", 110, "FR-4"],
+        ["G", "copper", 18, undefined],
+        ["dielectric 2", "dielectric", 1080, "FR-4"],
+        ["SUP", "copper", 18, undefined],
+        ["dielectric 3", "dielectric", 110, "FR-4"],
+        ["Bottom Layer", "copper", 56, undefined],
+        ["Bottom Solder", "soldermask", 10, "Solder Resist"],
+      ]);
+    });
+
+    it("answers get_board_stackup", async () => {
+      const context = serviceContextFromEnvironment();
+      const result = (await callTool("get_board_stackup", { board: DAISY }, context)) as Record<
+        string,
+        unknown
+      >;
+      expect(result).not.toHaveProperty("error");
+      expect(JSON.stringify(result)).toContain("PP-006");
+      // mask to mask: the paste and overlay the board lists outside them state no thickness
+      expect((result.layers as UniversalBoard["layers"]).map((l) => l.type)).toEqual(
+        "soldermask copper dielectric copper dielectric copper dielectric copper soldermask".split(
+          " "
+        )
+      );
+      expect(result.totalThickness).toBeCloseTo(623.7224, 3);
+    });
+  }
+);
 
 const LIME_BOARDS = [
   ["plug/1v2", "LimeSDR_1v2", "LimeSDR_1v2"],

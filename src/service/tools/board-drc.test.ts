@@ -158,6 +158,39 @@ describe("runChecks on the sample board", () => {
     expect(runChecks(board, ["off_board"]).checks.off_board).toBe(0);
   });
 
+  it("leaves out a track on no net drawn along the edge, and keeps one across it", () => {
+    const along = changed((b) => {
+      b.copper![""] = {
+        tracks: [
+          {
+            layer: "TOP",
+            width: 100,
+            points: [
+              [0, 0],
+              [30000, 0],
+            ],
+          },
+        ],
+      };
+    });
+    expect(runChecks(along, ["off_board"]).checks.off_board).toBe(0);
+    const across = changed((b) => {
+      b.copper![""] = {
+        tracks: [
+          {
+            layer: "TOP",
+            width: 100,
+            points: [
+              [1000, 1000],
+              [1000, -1000],
+            ],
+          },
+        ],
+      };
+    });
+    expect(runChecks(across, ["off_board"]).checks.off_board).toBe(1);
+  });
+
   it("says so where the board has no outline", () => {
     const board = changed((b) => delete b.drawings!.outline);
     expect(runChecks(board, ["off_board"]).notes).toContain(
@@ -268,6 +301,46 @@ describe("runChecks on a board with planes", () => {
   );
 });
 
+describe("runChecks on the same board read from two files", () => {
+  const shorts = async (file: string) => {
+    const loaded = await loadBoard(path.join(FIXTURES, file), nodeFileReader);
+    if (typeof loaded === "string") throw new Error(loaded);
+    return runChecks(loaded.board, ["short", "off_board"]).checks;
+  };
+
+  it(
+    "finds no short on the ODB++ jobs of two Allegro boards, as on their .brd files",
+    { timeout: 120_000 },
+    async () => {
+      // each plane clearance of these jobs is a hole of one whole circle
+      for (const job of [
+        "odbpp/allegro-parallella-meta-carrier/meta_carrier_odb_rev1.zip",
+        "odbpp/allegro-pc069c/pc069c_toplevel_25.tgz",
+      ])
+        expect(await shorts(job), job).toEqual({ short: 0, off_board: 0 });
+    }
+  );
+
+  it(
+    "leaves no strip of one split-plane region against the region inside it",
+    { timeout: 120_000 },
+    async () => {
+      // plane G of fmc-dio: LVDS_REF regions inside a P3V3 region. The four shorts left are the
+      // shield slots of J41, whose antipad on a plane no file shows (docs/altium-pcbdoc-format.md)
+      const loaded = await loadBoard(
+        path.join(FIXTURES, "altium/fmc-dio-32chlvdsa/PCB-Layout/FMC_DIO_32ch_lvds_a.PcbDoc"),
+        nodeFileReader
+      );
+      if (typeof loaded === "string") throw new Error(loaded);
+      const found = runChecks(loaded.board, ["short", "isolated_pour"]);
+      expect(found.checks).toEqual({ short: 4, isolated_pour: 0 });
+      expect(
+        found.violations.every((v) => v.check === "short" && v.objects[1].pin === "J41.SHIELD")
+      ).toBe(true);
+    }
+  );
+});
+
 describe("run_drc", () => {
   it("pages the violations and keeps each check's true count", async () => {
     const result = (await callTool("run_drc", {
@@ -280,11 +353,13 @@ describe("run_drc", () => {
     expect(result.checks).toMatchObject({ short: 9 });
   });
 
-  it("refuses a check it does not run", async () => {
+  it("refuses a check it does not run, naming the argument and the checks", async () => {
     const result = (await callTool("run_drc", {
       board: path.join(FIXTURES, "kicad/kicad-make-test-project/test_project.kicad_pcb"),
       checks: ["clearance"],
     })) as { error: string };
-    expect(result.error).toMatch(/checks/);
+    expect(result.error).toContain(
+      `Each item of "checks" is one of 'open', 'short', 'dangling_track', 'dangling_via', 'off_board', 'hole_overlap', 'isolated_pour', not 'clearance'.`
+    );
   });
 });

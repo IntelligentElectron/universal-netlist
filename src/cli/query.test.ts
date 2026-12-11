@@ -127,6 +127,16 @@ describe("query command line", () => {
     }
     // one process per case: a loaded CI runner takes several seconds for them all
   }, 60_000);
+
+  it("names the argument of a wrong choice and its values, as a flag", () => {
+    const { code, stderr } = cli(["run_drc", "a.kicad_pcb", "--checks", "clearance"]);
+    expect(code).toBe(2);
+    expect(stderr).toContain("Each item of --checks is one of 'open', 'short',");
+    expect(stderr).not.toContain("--open");
+    expect(cli(["list_board_components", "a.brd", "--side", "middle"]).stderr).toContain(
+      "--side takes one of 'top', 'bottom', not 'middle'."
+    );
+  });
 });
 
 describe.skipIf(!hasFixtures)("query command line on a design", () => {

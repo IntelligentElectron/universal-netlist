@@ -303,6 +303,21 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
       })
     );
 
+  /** A track on no net drawn along the board edge: the outline itself drawn in copper. */
+  const edgeDrawing = (item: CopperItem): boolean =>
+    !item.net &&
+    item.kind === "track" &&
+    outlines.some(({ o }) =>
+      item.path!.every(
+        (p, k) =>
+          Math.abs(depth(o, p)) <= SLACK &&
+          (k === 0 ||
+            Math.abs(
+              depth(o, [(p[0] + item.path![k - 1][0]) / 2, (p[1] + item.path![k - 1][1]) / 2])
+            ) <= SLACK)
+      )
+    );
+
   if (run.has("dangling_track")) {
     for (const { on, owner, all } of trees) {
       for (const k of on) {
@@ -380,7 +395,7 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
           item.kind === "via" || item.kind === "pad"
             ? `${item.kind}\n${item.net}\n${item.index ?? `${item.refdes}.${item.pin}`}\n${item.x},${item.y}`
             : undefined;
-        if (key !== undefined && named.has(key)) continue;
+        if ((key !== undefined && named.has(key)) || edgeDrawing(item)) continue;
         let at: XY | undefined;
         for (const shape of item.shapes) {
           // off the board only where every outline puts it off; copper on no net wholly off
