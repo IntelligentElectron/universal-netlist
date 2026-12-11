@@ -26,6 +26,7 @@ import { extractNets } from "./net-extractor.js";
 import { renderAltiumSheet } from "./page-render.js";
 import { parameterResolver } from "./parameters.js";
 import { parseProjectParameters } from "./project-options.js";
+import { altiumHandler } from "./index.js";
 import { loadAltiumProject, parseAltiumProject } from "./project.js";
 import { field, fieldText, toNumber } from "./records.js";
 import { RECORD_TYPES, type AltiumRecord } from "./types.js";
@@ -106,7 +107,10 @@ export const parseAltiumPages = async (
   draw = false
 ): Promise<DesignPages> => {
   const project = await loadAltiumProject(projectPath, options);
-  const netlist = await parseAltiumProject(projectPath, options, project);
+  // a standalone sheet's nets as the netlist tools name them
+  const netlist = projectPath.toLowerCase().endsWith(".schdoc")
+    ? await altiumHandler.parse(projectPath, options)
+    : await parseAltiumProject(projectPath, options, project);
   const projectParameters = parseProjectParameters(project.projectText);
   const names = new Set(Object.keys(netlist.nets));
   const pinNet = (refdes: string, number: string): string | undefined => {

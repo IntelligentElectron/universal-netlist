@@ -12,7 +12,7 @@ An Altium page is drawn from its `.SchDoc` records: the drawn part of each compo
 
 Pass `focus` to crop to one part (a refdes) or to everything on one net, with a margin. Over MCP the image comes back as image content, followed by a short JSON result; on the command line the PNG is written to a file.
 
-Pages are read from Cadence OrCAD `.DSN` schematics, KiCad designs and Altium projects.
+Pages are read from Cadence OrCAD `.DSN` schematics, KiCad designs and Altium projects or sheets.
 
 The page is the drawing as saved, the same in every design variant, so the tool takes no `design_variant`.
 

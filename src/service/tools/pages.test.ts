@@ -172,7 +172,9 @@ describe("list_pages and query_page", () => {
     const result = (await callTool("list_pages", { schematic: "board.netlist.json" })) as {
       error?: string;
     };
-    expect(result.error).toMatch(/Cadence \.DSN, KiCad and Altium \.PrjPcb designs only/);
+    expect(result.error).toMatch(
+      /Cadence \.DSN, KiCad and Altium \(\.PrjPcb or \.SchDoc\) designs only/
+    );
   }, 60_000);
 });
 
@@ -313,7 +315,9 @@ describe("text notes", () => {
     expect(
       await callTool("search_notes", { schematic: "board.SchLib", pattern: "x" })
     ).toMatchObject({
-      error: expect.stringContaining("Cadence .DSN, KiCad and Altium .PrjPcb designs only"),
+      error: expect.stringContaining(
+        "Cadence .DSN, KiCad and Altium (.PrjPcb or .SchDoc) designs only"
+      ),
     });
   });
 });
@@ -415,6 +419,19 @@ describe("Altium pages", () => {
       page: "analog_sensor_input.SchDoc (sensor1)",
     })) as PageView;
     expect(sensor1.parts.find((p) => p.refdes === "C149B")?.pins[0]?.net).toBe("AIN1_1");
+  }, 60_000);
+
+  it("reads a standalone .SchDoc that list_schematics lists, on the nets list_nets gives", async () => {
+    const sheet = join(FIXTURES, "../altium/aberrant-sound-module/main_board.SchDoc");
+    const { pages } = (await callTool("list_pages", { schematic: sheet })) as Pages;
+    expect(pages.map((p) => p.page)).toEqual(["main_board.SchDoc"]);
+    const view = (await wholePage({ schematic: sheet, page: "main_board.SchDoc" })) as PageView;
+    const { nets } = (await callTool("list_nets", { schematic: sheet, max_results: 1000 })) as {
+      nets: string[];
+    };
+    const onPage = view.parts.flatMap((p) => p.pins.map((pin) => pin.net));
+    expect(onPage).toContain("AD0");
+    for (const net of onPage) if (net && net !== "NC") expect(nets).toContain(net);
   }, 60_000);
 
   it("places parts and pins in mils with y down, on the nets query_component gives", async () => {
