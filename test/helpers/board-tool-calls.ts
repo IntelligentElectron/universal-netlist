@@ -58,6 +58,7 @@ export const calls = async (board: string): Promise<Array<[string, Record<string
   return [
     ["get_board_overview", {}],
     ["get_board_stackup", {}],
+    ["list_board_components", { detail: "full" }],
     ...(refdes
       ? [["query_board_component", { refdes, detail: "full" }] as [string, Record<string, string>]]
       : []),

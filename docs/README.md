@@ -96,6 +96,7 @@ A tool's name says what it does: `list_` tools list everything of a kind, `searc
 |------|-------------|
 | [`list_boards`](tools/list_boards.md) | Find the Cadence Allegro `.brd`, IPC-2581 `.xml`, Altium `.PcbDoc`, KiCad `.kicad_pcb` and Universal Board `.board.json` board files and the ODB++ jobs (folders and archives) in a directory, recognised by their content |
 | [`get_board_overview`](tools/get_board_overview.md) | Get an overview of a board: where the file comes from, its size, component and net counts, layers and outline |
+| [`list_board_components`](tools/list_board_components.md) | List the components a board places, narrowed by refdes pattern, side and area, with their placement, pad count and pad bounds |
 | [`query_board_component`](tools/query_board_component.md) | Look up one component by exact refdes: footprint, position, properties, the nets on its pins and its pads |
 | [`query_board_net`](tools/query_board_net.md) | Look up nets by pattern: pins, copper per layer (track lengths and widths, pour areas), vias, and the copper itself |
 | [`query_board_layer`](tools/query_board_layer.md) | List what is on the layers matching a pattern: tracks and pours with their net, and drawn lines, areas and texts |
