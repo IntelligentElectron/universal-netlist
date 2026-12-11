@@ -37,7 +37,10 @@ Altium's Default stroke font, measured the same way (`docs/altium-pcbdoc-format.
 reader;
 `placement.ts` is the schema's placement rule, `naming.ts` the names a reader gives where a
 file gives none, `measure.ts` and `view.ts` the lengths, areas and placed pads the tools
-compute from a document. `model.ts` is the Allegro reader's own older model, used inside
+compute from a document. `shapes.ts` is the edges of copper, holes and drawings as shapes, with the
+gap between two sets of them, and `connectivity.ts` the copper of a board item by item, the
+graph a net's tracks, pads and vias make, and the shortest path along it; `query_board_distance`
+answers from both. `model.ts` is the Allegro reader's own older model, used inside
 `allegro/` only.
 
 The board tools are `src/service/tools/board-*.ts`. They answer from the Universal Board

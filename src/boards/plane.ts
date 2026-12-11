@@ -22,7 +22,7 @@ type XY = [number, number];
 type Ring = XY[];
 
 /** The points of an arc from `from` to `to`, `to` included, `from` left out. */
-const arc = (from: XY, to: BoardPoint): XY[] => {
+const arc = (from: XY, to: BoardPoint, chord = CHORD): XY[] => {
   const [cx, cy] = [to[2]!, to[3]!];
   const radius = Math.hypot(to[0] - cx, to[1] - cy);
   const a = Math.atan2(from[1] - cy, from[0] - cx);
@@ -30,7 +30,7 @@ const arc = (from: XY, to: BoardPoint): XY[] => {
   const full = 2 * Math.PI;
   const turn = to[4] === "ccw" ? b - a : a - b;
   const sweep = (((turn % full) + full) % full || full) * (to[4] === "ccw" ? 1 : -1);
-  const step = 2 * Math.acos(Math.max(0, 1 - CHORD / Math.max(radius, CHORD)));
+  const step = 2 * Math.acos(Math.max(0, 1 - chord / Math.max(radius, chord)));
   const n = Math.max(2, Math.ceil(Math.abs(sweep) / step));
   const out: XY[] = [];
   for (let k = 1; k < n; k++)
@@ -42,12 +42,15 @@ const arc = (from: XY, to: BoardPoint): XY[] => {
   return out;
 };
 
-/** A path with its arcs as chords. A closed path comes back to its first point. */
-export const straight = (points: readonly BoardPoint[], closed: boolean): XY[] => {
+/**
+ * A path with its arcs as chords, each within `chord` micrometres of its arc. A closed path
+ * comes back to its first point.
+ */
+export const straight = (points: readonly BoardPoint[], closed: boolean, chord = CHORD): XY[] => {
   const out: XY[] = [[points[0][0], points[0][1]]];
   const all = closed ? [...points.slice(1), points[0]] : points.slice(1);
   for (const to of all)
-    if (to.length === 5) out.push(...arc(out.at(-1)!, to));
+    if (to.length === 5) out.push(...arc(out.at(-1)!, to, chord));
     else out.push([to[0], to[1]]);
   return out;
 };

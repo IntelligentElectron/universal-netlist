@@ -55,6 +55,11 @@ export const calls = async (board: string): Promise<Array<[string, Record<string
   const net = Object.keys(loaded.board.nets)
     .filter(Boolean)
     .sort((a, b) => size(b) - size(a))[0];
+  const outlined = loaded.board.layers.some(
+    (layer) =>
+      layer.type === "outline" &&
+      (loaded.board.drawings?.[layer.name] ?? []).some((figure) => !("text" in figure))
+  );
   return [
     ["get_board_overview", {}],
     ["get_board_stackup", {}],
@@ -76,6 +81,24 @@ export const calls = async (board: string): Promise<Array<[string, Record<string
     ...RULE_SECTIONS.map(
       (section) => ["get_board_rules", { section }] as [string, Record<string, string>]
     ),
+    ...(refdes && net
+      ? [
+          [
+            "query_board_distance",
+            // on the part's own layer: a net's planes on every layer take seconds to work out
+            { from: refdes, to: net, copper_layer: loaded.board.components[refdes].layer },
+          ] as [string, Record<string, unknown>],
+        ]
+      : []),
+    ...(refdes
+      ? [
+          [
+            "query_board_distance",
+            // the board edge, or a point on a board that states no outline
+            { from: refdes, to: outlined ? "outline" : "0,0" },
+          ] as [string, Record<string, unknown>],
+        ]
+      : []),
     ["render_board", {}],
     ...(refdes || net
       ? [

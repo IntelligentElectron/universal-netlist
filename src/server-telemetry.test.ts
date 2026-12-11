@@ -62,6 +62,8 @@ const SAMPLES: Record<string, unknown> = {
     "CC13xxEM_5XD_7793_4L.brd"
   ),
   layer: ".",
+  from: "0,0",
+  to: "1000,1000",
 };
 
 /** Pages are read from .DSN schematics only, so the page tools get one. */

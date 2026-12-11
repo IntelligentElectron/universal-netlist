@@ -45,6 +45,7 @@ import {
   LIST_BOARDS_DESCRIPTION,
   GET_BOARD_STACKUP_DESCRIPTION,
   RENDER_BOARD_DESCRIPTION,
+  QUERY_BOARD_DISTANCE_DESCRIPTION,
 } from "../descriptions.js";
 import { getDesignOverview } from "../service/tools/board-overview.js";
 import { queryComponent as queryBoardComponent } from "../service/tools/board-component.js";
@@ -61,6 +62,7 @@ import { listNets } from "../service/tools/list-nets.js";
 import { getPage, listPages, searchNotes } from "../service/tools/pages.js";
 import { renderPage } from "../service/tools/render-page.js";
 import { renderBoard } from "../service/tools/render-board.js";
+import { queryDistance } from "../service/tools/board-distance.js";
 import { queryComponent } from "../service/tools/query-component.js";
 import { queryXnetByNetName, queryXnetByPinName } from "../service/tools/query-xnet.js";
 import { runErc } from "../service/tools/run-erc.js";
@@ -928,6 +930,35 @@ export const renderBoardTool = defineTool({
     renderBoard(board, { focus, side, layers }, context),
 });
 
+const THING =
+  "a point 'x,y' in micrometres, a pin 'U13.A3', a component 'U13', a net name, 'at x,y' for the copper object at that point, or 'outline' for the board edge";
+
+export const queryBoardDistanceTool = defineTool({
+  name: "query_board_distance",
+  title: "Query board distance",
+  description: QUERY_BOARD_DISTANCE_DESCRIPTION,
+  annotations: READ_ONLY,
+  inputSchema: toolArguments({
+    board: BOARD,
+    from: z.string().min(1).max(300).describe(`The first thing: ${THING}`),
+    to: z.string().min(1).max(300).describe(`The second thing: ${THING}`),
+    copper_layer: z
+      .string()
+      .optional()
+      .describe(
+        "A copper layer, as get_board_stackup names it: copper is measured on this layer only, and 'at x,y' finds the object on it. Omit for every copper layer both things are on"
+      ),
+    body_layer: z
+      .string()
+      .optional()
+      .describe(
+        "A drawing layer that holds component bodies, such as the courtyard layer: adds body, the gap between what each component draws on it. A thing with nothing on it is measured from its copper"
+      ),
+  }),
+  run: ({ board, from, to, copper_layer, body_layer }, context) =>
+    queryDistance(board, from, to, { copperLayer: copper_layer, bodyLayer: body_layer }, context),
+});
+
 // =============================================================================
 // Registry
 // =============================================================================
@@ -959,6 +990,7 @@ export const TOOLS: readonly AnyToolDefinition[] = Object.freeze([
   getBoardRulesTool,
   getBoardStackupTool,
   renderBoardTool,
+  queryBoardDistanceTool,
 ] as AnyToolDefinition[]);
 
 /** The tool with this exact name, or undefined when this build offers none. */
