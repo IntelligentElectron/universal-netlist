@@ -159,7 +159,12 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
   const etchList = w[(0x42c >>> 2) + 2 * 6];
   const extra = v174 ? 1 : 0;
   const entry = pre165 ? 9 : 3;
-  let etchEntries: Array<{ name: string; plane: boolean; copper: boolean }> = [];
+  let etchEntries: Array<{
+    name: string;
+    plane: boolean;
+    copper: boolean;
+    unconnectedPads?: false;
+  }> = [];
   const etch = etchList ? find(etchList, 0x2a) : undefined;
   if (etch !== undefined) {
     const count = w[etch] >>> 16;
@@ -173,12 +178,19 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
         name: name || `ETCH_${j + 1}`,
         plane: !(flags & 0x8000),
         copper: (flags & 0x8100) !== 0,
+        // 0x200: the layer leaves out the pads nothing connects (docs/cadence-brd-format.md, 9.6)
+        // from 17.2 on, where the padstack's own keep flag is read too
+        ...(!v16 && flags & 0x200 ? { unconnectedPads: false as const } : {}),
       };
     });
   }
   const copperLayers: BoardLayout["copperLayers"] = etchEntries
     .filter((l) => l.copper)
-    .map(({ name, plane }) => ({ name, plane }));
+    .map(({ name, plane, unconnectedPads }) => ({
+      name,
+      plane,
+      ...(unconnectedPads === false ? { unconnectedPads } : {}),
+    }));
   const layerName = (index: number) => etchEntries[index]?.name ?? `ETCH_${index + 1}`;
   // The 1-based position among the copper layers of the list entry at or before `index`.
   const copperNumber = (index: number) =>
@@ -809,6 +821,8 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
     if (!v16) {
       // byte 2 of word 7 bit 0x20: a plated hole (Allegro's IPC-2581 export agrees on every hole)
       if (drill) ps.plated = Boolean((w[p + 7] >>> 16) & 0x20);
+      // word 8 bit 0x100: the padstack keeps its unconnected pads (docs/cadence-brd-format.md, 10.3)
+      if (w[p + 8] & 0x100) ps.unconnectedPads = true;
       const sym = p + (v18 ? 30 : 23);
       if (w[sym + 2] || i32(sym)) {
         const text = buf.toString("latin1", (sym + 3) * 4, (sym + 4) * 4).replace(/\0.*$/s, "");

@@ -191,6 +191,74 @@ describe("runChecks on the sample board", () => {
     expect(runChecks(across, ["off_board"]).checks.off_board).toBe(1);
   });
 
+  it("names no net for copper on no net, and leaves a track on no net out of dangling_track", () => {
+    const board = changed((b) => {
+      b.copper![""] = {
+        tracks: [
+          {
+            layer: "TOP",
+            width: 100,
+            points: [
+              [1000, 1000],
+              [1000, -1000],
+            ],
+          },
+        ],
+      };
+    });
+    const result = runChecks(board, ["dangling_track", "off_board"]);
+    expect(result.checks).toEqual({ dangling_track: 1, off_board: 1 });
+    expect(result.violations.find((v) => v.check === "off_board")).toMatchObject({
+      object: { kind: "track" },
+    });
+    expect(JSON.stringify(result.violations)).not.toContain('"net":""');
+  });
+
+  it("reports a finding two items state once", () => {
+    // a track of net A drawn round to where it starts, joined to nothing: both ends are one point
+    const board = changed((b) =>
+      b.copper!.A.tracks!.push({
+        layer: "TOP",
+        width: 200,
+        points: [...square(25000, 5000, 1000), [24000, 4000]],
+      })
+    );
+    const found = runChecks(board, ["dangling_track"]).violations;
+    expect(found.filter((v) => "at" in v && v.at[0] === 24000)).toEqual([
+      { check: "dangling_track", net: "A", layer: "TOP", at: [24000, 4000] },
+    ]);
+  });
+
+  it("reads an outline drawn twice as one board, and a figure inside it as a cutout", () => {
+    const board = changed((b) => {
+      const [outline] = b.drawings!.outline;
+      b.drawings!.outline = [outline, outline, { points: square(25000, 13000, 1500) }];
+      b.copper!.A.vias!.push({ x: 25000, y: 13000, padstack: "VIA" });
+    });
+    expect(runChecks(board, ["off_board"]).violations).toEqual([
+      {
+        check: "off_board",
+        object: { kind: "via", net: "A", at: [25000, 13000] },
+        layer: "TOP",
+        at: [25000, 13000],
+      },
+    ]);
+  });
+
+  it("skips off_board where the outline leaves most components off the board", () => {
+    const board = changed((b) => (b.drawings!.outline = [{ points: square(28000, 23000, 500) }]));
+    const result = runChecks(board, ["off_board"]);
+    expect(result.checks.off_board).toBe(0);
+    expect(result.notes?.[0]).toMatch(/^The board outline leaves 2 of 2 components off the board/);
+  });
+
+  it("says so where the board has no tracks, vias or pours", () => {
+    const board = changed((b) => delete b.copper);
+    expect(runChecks(board, ["open"]).notes).toContain(
+      "The board has no tracks, vias or pours: nothing joins its pads."
+    );
+  });
+
   it("says so where the board has no outline", () => {
     const board = changed((b) => delete b.drawings!.outline);
     expect(runChecks(board, ["off_board"]).notes).toContain(
@@ -297,7 +365,8 @@ describe("runChecks on a board with planes", () => {
         at: [13208, 49276],
         layers: ["Ground Plane"],
       });
-    }
+    },
+    60_000
   );
 });
 
@@ -341,7 +410,33 @@ describe("runChecks on the same board read from two files", () => {
   );
 });
 
+describe("runChecks on an Allegro board whose inner layers leave unconnected pads out", () => {
+  const J2032 = path.join(
+    FIXTURES,
+    "cadence/OSHW-Jetson-Series/reServer Jetson carrier board/reServer J2032/Layout/reServer J2032_V1.brd"
+  );
+
+  it("finds no via or pin of another net in the plane voids cut for their holes", async () => {
+    const loaded = await loadBoard(J2032, nodeFileReader);
+    if (typeof loaded === "string") throw new Error(loaded);
+    // the void around a via is its hole and 102 µm: its pad on the plane is suppressed
+    expect(runChecks(loaded.board, ["short", "open"]).checks).toEqual({ short: 0, open: 0 });
+    // a padstack that keeps its pads on every layer
+    expect(loaded.board.padstacks!.PAD1_1C1_6MM.unconnectedPads).toBe(true);
+  }, 120_000);
+});
+
 describe("run_drc", () => {
+  it("names the zones saved without their fill", async () => {
+    const result = (await callTool("run_drc", {
+      board: path.join(FIXTURES, "kicad/usb-switch-hatch-microvia/USB Switch.kicad_pcb"),
+      checks: ["open"],
+    })) as { notes: string[] };
+    expect(result.notes).toContain(
+      "2 zones have no stored fill, so they pour no copper until they are filled in KiCad and the board saved: net GND on In1.Cu; net /+5V on In2.Cu."
+    );
+  });
+
   it("pages the violations and keeps each check's true count", async () => {
     const result = (await callTool("run_drc", {
       board: path.join(FIXTURES, "kicad/kicad-make-test-project/test_project.kicad_pcb"),

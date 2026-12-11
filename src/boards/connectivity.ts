@@ -709,11 +709,15 @@ export const islands = (
 /**
  * The plated holes on each negative layer they pass through, as copper: on a plane layer a
  * via or a pin is joined by the plane copper its hole wall touches, through a thermal, and
- * kept apart by an antipad.
+ * kept apart by an antipad. Also on each layer that leaves unconnected pads out: a hole whose
+ * pad is gone there is still joined by copper of its net that covers it.
  */
 export const planeHoles = (board: UniversalBoard): CopperItem[] => {
   const order = copperNames(board);
-  const negative = new Set(board.layers.filter((l) => l.negative).map((l) => l.name));
+  // and on a layer that leaves unconnected pads out, where the wall is copper with no pad round it
+  const negative = new Set(
+    board.layers.filter((l) => l.negative || l.unconnectedPads === false).map((l) => l.name)
+  );
   if (!negative.size) return [];
   return holes(board).flatMap((hole) =>
     board.padstacks?.[hole.padstack]?.plated === false

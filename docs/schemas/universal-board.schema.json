@@ -389,6 +389,10 @@
             "type": "boolean",
             "const": false
           },
+          "unconnectedPads": {
+            "type": "boolean",
+            "const": true
+          },
           "pads": {
             "$ref": "#/definitions/PadsByLayer"
           },

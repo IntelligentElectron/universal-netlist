@@ -4,6 +4,7 @@
  * pieces, this track ends in nothing.
  */
 
+import { difference, union } from "polyclip-ts";
 import { readOnce } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
@@ -17,7 +18,7 @@ import {
   planeHoles,
   type CopperItem,
 } from "../../boards/connectivity.js";
-import { loadBoard } from "../../boards/load.js";
+import { UNFILLED_ZONES, loadBoard } from "../../boards/load.js";
 import { boundsOf, ringArea } from "../../boards/measure.js";
 import {
   areaShape,
@@ -48,7 +49,8 @@ export type DrcCheck = (typeof DRC_CHECKS)[number];
 /** A piece of copper a violation names. */
 export interface DrcObject {
   kind: CopperItem["kind"];
-  net: string;
+  /** Left out for copper on no net. */
+  net?: string;
   /** A pad's pin, as `refdes.pin`, or the component that draws the copper. */
   pin?: string;
   refdes?: string;
@@ -66,7 +68,7 @@ export type DrcViolation =
       at: XY;
     }
   | { check: "dangling_track"; net: string; layer: string; at: XY }
-  | { check: "dangling_via"; net: string; at: XY; layers: string[] }
+  | { check: "dangling_via"; net?: string; at: XY; layers: string[] }
   | { check: "off_board"; object: DrcObject; layer: string; at: XY }
   | { check: "hole_overlap"; holes: [DrcObject, DrcObject]; at: XY }
   | { check: "isolated_pour"; net: string; layer: string; area: number; at: XY };
@@ -89,7 +91,7 @@ const point = ([x, y]: XY): XY => [round(x), round(y)];
 
 const objectOf = (item: CopperItem): DrcObject => ({
   kind: item.kind,
-  net: item.net,
+  ...(item.net ? { net: item.net } : {}),
   ...(item.kind === "pad" && item.pin !== undefined
     ? { pin: `${item.refdes}.${item.pin}` }
     : item.refdes !== undefined
@@ -121,6 +123,45 @@ const areaOf = (shape: Shape): number =>
   shape.rings.reduce((sum, ring, k) => sum + (k ? -1 : 1) * ringArea(ring), 0);
 
 /**
+ * The board an outline layer states, as one filled shape. A closed figure inside an odd number
+ * of others is a cutout and the rest are board, so a figure drawn twice, or two that overlap,
+ * add up to one board rather than cancel.
+ */
+const boardArea = (drawn: ReturnType<typeof areaShape>[]): Shape => {
+  const ring = (points: XY[]): Shape => ({ rings: [points], filled: true, r: 0, what: "" });
+  const area = drawn.map((f) => Math.abs(ringArea(f.rings[0])));
+  const box = drawn.map((f) => boundsOf([f.rings[0]])!);
+  /** Whether figure a's box lies within figure b's, the cheap test before the ring itself. */
+  const within = (a: number, b: number) =>
+    box[a].minX >= box[b].minX - SLACK &&
+    box[a].maxX <= box[b].maxX + SLACK &&
+    box[a].minY >= box[b].minY - SLACK &&
+    box[a].maxY <= box[b].maxY + SLACK;
+  const onOrIn = (a: number, b: number, test: (d: number) => boolean) =>
+    within(a, b) && drawn[a].rings[0].every((v) => test(depth(ring(drawn[b].rings[0]), v)));
+  // a copy of a figure, drawn the other way round, differs in area by its chords alone
+  const copy = (a: number, b: number) =>
+    Math.abs(area[a] - area[b]) <= area[b] * 1e-6 && onOrIn(a, b, (d) => Math.abs(d) <= SLACK);
+  const kept = drawn.map((_, a) => a).filter((a) => !drawn.slice(0, a).some((_, b) => copy(a, b)));
+  const cut = new Set(
+    kept.filter(
+      (a) => kept.filter((b) => area[a] < area[b] && onOrIn(a, b, (d) => d <= SLACK)).length % 2
+    )
+  );
+  const holes = kept.flatMap((a) => (cut.has(a) ? [drawn[a].rings[0]] : drawn[a].rings.slice(1)));
+  const board = kept.filter((a) => !cut.has(a)).map((a) => [drawn[a].rings[0]]);
+  if (board.length === 1 && !holes.length) return { ...drawn[kept[0]], what: "board outline" };
+  try {
+    const whole = board.length ? (union(board[0], ...board.slice(1)) as XY[][][]) : [];
+    const rest = holes.length ? (difference(whole, ...holes.map((h) => [h])) as XY[][][]) : whole;
+    return { rings: rest.flat(), filled: true, r: 0, what: "board outline" };
+  } catch {
+    // shortcut: figures the clipper cannot take are read as drawn, each edge a boundary
+    return { rings: drawn.flatMap((f) => f.rings), filled: true, r: 0, what: "board outline" };
+  }
+};
+
+/**
  * The board outline of each outline layer as one filled shape, cutouts as its further rings.
  * Several outline layers (a design outline beside a routed one) each state the whole board.
  */
@@ -129,14 +170,15 @@ const outlinesOf = (board: UniversalBoard): Shape[] =>
     .filter((l) => l.type === "outline")
     .map((layer) => (board.drawings?.[layer.name] ?? []).filter((f) => !("text" in f)))
     // a layer that draws its outline as an open line states no area
-    .filter((figures) => figures.every((f) => !("width" in f)))
+    .filter((figures) => figures.length && figures.every((f) => !("width" in f)))
     .map((figures) =>
-      figures.flatMap((f) =>
-        "width" in f || "text" in f ? [] : areaShape(f.points, f.voids, "board outline").rings
+      boardArea(
+        figures.flatMap((f) =>
+          "width" in f || "text" in f ? [] : [areaShape(f.points, f.voids, "board outline")]
+        )
       )
     )
-    .filter((rings) => rings.length)
-    .map((rings) => ({ rings, filled: true, r: 0, what: "board outline" }));
+    .filter((shape) => shape.rings.length);
 
 /**
  * A point of a shape that lies off the board an outline states, if one does; with `crossing`,
@@ -292,17 +334,6 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
   }
 
   const outlines = outlinesOf(board).map((o) => ({ o, edge: tree([{ ...o, filled: false }]) }));
-  /** Copper on no net wholly off the board: artwork beside it, a title or a drill chart. */
-  const artwork = (item: CopperItem): boolean =>
-    !item.net &&
-    outlines.length > 0 &&
-    item.shapes.every((shape) =>
-      outlines.every(({ o, edge }) => {
-        const nearest = closest(edge, tree([shape]));
-        return !!nearest && nearest.gap > SLACK && depth(o, shape.rings[0][0]) > 0;
-      })
-    );
-
   /** A track on no net drawn along the board edge: the outline itself drawn in copper. */
   const edgeDrawing = (item: CopperItem): boolean =>
     !item.net &&
@@ -322,7 +353,8 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
     for (const { on, owner, all } of trees) {
       for (const k of on) {
         const track = items[k];
-        if (track.kind !== "track" || artwork(track)) continue;
+        // a track on no net (artwork, a logo) has no net to dangle from
+        if (track.kind !== "track" || !track.net) continue;
         const ends = [track.path![0], track.path!.at(-1)!];
         /** The copper of the net other than this track within reach of a circle at an end. */
         const reached = (end: XY, r: number) =>
@@ -330,7 +362,7 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
             [...around(all, end, r, SLACK)]
               .map((s) => owner[s])
               // a track on no net is joined by any copper it reaches, as KiCad joins it
-              .filter((o) => o !== k && (items[o].net === track.net || !track.net))
+              .filter((o) => o !== k && items[o].net === track.net)
           );
         ends.forEach((end) => {
           // the end point lies in copper of its net, or the round end reaches a pad, a via or
@@ -359,14 +391,19 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
     });
     for (const own of vias.values()) {
       const via = items[own[0]];
-      const layers = own
-        .filter((k) =>
-          touching[k].some(
-            // another via joins nothing: two vias that only touch each other still lead nowhere
-            (o) => items[o].net === via.net && items[o].kind !== "via"
-          )
-        )
-        .map((k) => items[k].layer);
+      // a layer once: a via's pad and its hole wall are two items on it
+      const layers = [
+        ...new Set(
+          own
+            .filter((k) =>
+              touching[k].some(
+                // another via joins nothing: two vias that only touch each other still lead nowhere
+                (o) => items[o].net === via.net && items[o].kind !== "via"
+              )
+            )
+            .map((k) => items[k].layer)
+        ),
+      ];
       // a hole with no plating, or a padstack with no hole (a pad placed on its own), joins no
       // layers by design; a via on no net that touches nothing is a hole of its own, as KiCad
       // has it. A drilled via with a pad on one layer is a via whose other pads were removed,
@@ -378,7 +415,7 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
       if (layers.length < 2)
         found.dangling_via.push({
           check: "dangling_via",
-          net: via.net,
+          ...(via.net ? { net: via.net } : {}),
           at: point([via.x!, via.y!]),
           layers,
         });
@@ -386,7 +423,14 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
   }
 
   if (run.has("off_board")) {
+    // an outline that leaves most components off the board is not the board's
+    const placed = Object.values(board.components);
+    const outside = placed.filter((c) => outlines.every(({ o }) => depth(o, [c.x, c.y]) > 0));
     if (!outlines.length) notes.push("The board has no closed outline, so off_board did not run.");
+    else if (outside.length > placed.length / 2)
+      notes.push(
+        `The board outline leaves ${outside.length} of ${placed.length} components off the board, so it is not read with confidence and off_board did not run.`
+      );
     else {
       // a via or a pad is one object on all its layers, named once
       const named = new Set<string>();
@@ -423,7 +467,7 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
       if (Math.max(p.first, q.first) > Math.min(p.last, q.last)) continue;
       const object = (h: (typeof all)[number]): DrcObject => ({
         kind: h.refdes === undefined ? "via" : "pad",
-        net: h.net,
+        ...(h.net ? { net: h.net } : {}),
         ...(h.refdes !== undefined
           ? h.pin !== undefined
             ? { pin: `${h.refdes}.${h.pin}` }
@@ -457,11 +501,16 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
     });
   }
 
+  if (!items.some((item) => item.kind !== "pad" && item.kind !== "drawn"))
+    notes.push("The board has no tracks, vias or pours: nothing joins its pads.");
   if (items.some((item) => item.kind === "pour"))
     notes.push(
       "Pours are read as the file stores them; a pour not refilled since its last edit is checked as it stands."
     );
   const ran = DRC_CHECKS.filter((c) => run.has(c));
+  // two items can state one finding (two tracks ending at one point): it is reported once
+  for (const c of ran)
+    found[c] = [...new Map(found[c].map((v) => [JSON.stringify(v), v])).values()];
   const violations = ran.flatMap((c) => found[c]);
   return {
     checks: Object.fromEntries(ran.map((c) => [c, found[c].length])),
@@ -487,7 +536,12 @@ export const runDrc = async (
   if (typeof loaded === "string") return { error: loaded };
   const { notes: found = [], ...result } = runChecks(loaded.board, checks);
   const page = pageEntries(result.violations, "violations", maxResults, offset);
-  const notes = [...found, ...(page.note ? [page.note] : [])];
+  const notes = [
+    ...found,
+    // the zones the file keeps unfilled, as its reader's note names them
+    ...(loaded.note?.match(UNFILLED_ZONES) ?? []),
+    ...(page.note ? [page.note] : []),
+  ];
   return {
     board: filePath,
     ...result,
