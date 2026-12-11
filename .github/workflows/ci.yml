@@ -3,6 +3,9 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  # The merge queue tests a group of queued pull requests on top of `main` in
+  # one run, and the required `build` check has to report on that group.
+  merge_group:
   workflow_call:
     inputs:
       release_tag:
@@ -22,7 +25,7 @@ jobs:
   # so it skips `build`. GitHub counts a skipped job as passed, which keeps the
   # required `build` check satisfied. Markdown under plugins/ and
   # docs/decision-tables/ belongs to what the tests check, so it still builds.
-  # A release call is not a pull request and always builds.
+  # A release call or a merge queue group is not a pull request and always builds.
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -51,14 +54,61 @@ jobs:
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
-  build:
+  # The test suite, split over several machines that run at the same time. Each
+  # machine runs its share of the test files; `build` below waits for all of them.
+  test:
     needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    strategy:
+      # one share failing does not hide what the others find
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          # A manual release retry runs the current workflow from main while
+          # rebuilding the immutable source tag that was originally pushed.
+          ref: ${{ inputs.release_tag || github.ref }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      # A release tag is the source of the published version. Stamp it only in
+      # this disposable checkout; main stays at an unmistakable dev version.
+      - name: Stamp release version
+        if: inputs.release_tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: npm version "${RELEASE_TAG#v}" --no-git-tag-version --allow-same-version --ignore-scripts
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npx vitest run --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  build:
+    needs: [changes, test]
     # Only an explicit "no code changed" skips the build. If `changes` itself
     # fails, the build still runs, so a broken detector cannot pass the check.
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
 
     steps:
+      # `build` is the required check, and a skipped job counts as passed. So it
+      # runs even when a test machine failed, and fails here by name.
+      - name: Tests passed on every machine
+        env:
+          TESTS: ${{ needs.test.result }}
+        run: test "$TESTS" = success
+
       - uses: actions/checkout@v7
         with:
           submodules: true
@@ -88,9 +138,6 @@ jobs:
 
       - name: Lint
         run: npm run lint
-
-      - name: Test
-        run: npm test
 
       - name: Build
         run: npm run build
