@@ -99,6 +99,8 @@ export interface KicadProjectSchematic {
   };
   /** The project's text variables (`text_variables`), which `${NAME}` in a sheet resolves to. */
   readonly textVariables?: Readonly<Record<string, string>>;
+  /** The drawing sheet the schematic names (`schematic.page_layout_descr_file`), as written. */
+  readonly drawingSheetFile?: string;
 }
 
 const NO_PROJECT_SCHEMATIC: KicadProjectSchematic = { busAliases: {}, topLevelSheets: [] };
@@ -134,6 +136,7 @@ export const readKicadProjectSchematic = async (
           intersheets_ref_prefix?: unknown;
           intersheets_ref_suffix?: unknown;
         };
+        page_layout_descr_file?: unknown;
         subpart_id_separator?: unknown;
         subpart_first_id?: unknown;
       }
@@ -165,9 +168,13 @@ export const readKicadProjectSchematic = async (
   const { subpart_id_separator: separator, subpart_first_id: firstId } = schematic ?? {};
   const drawing = schematic?.drawing;
   const text = (v: unknown) => (typeof v === "string" ? v : "");
+  const drawingSheetFile = schematic?.page_layout_descr_file;
   return {
     busAliases,
     topLevelSheets: listed.length > 1 ? sheets : [],
+    ...(typeof drawingSheetFile === "string" && drawingSheetFile.trim()
+      ? { drawingSheetFile: drawingSheetFile.trim() }
+      : {}),
     ...(typeof pinSymbolSize === "number" && pinSymbolSize >= 0 ? { pinSymbolSize } : {}),
     ...(drawing?.intersheets_ref_show === true
       ? {
