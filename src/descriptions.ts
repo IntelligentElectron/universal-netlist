@@ -132,7 +132,7 @@ mils. Search a net or part name to find the notes that mention it. ${paged("text
 export const RENDER_PAGE_DESCRIPTION = `\
 Render one schematic page of a Cadence .DSN, KiCad or Altium design as a PNG image, drawn from the design \
 files: symbols, pins with their numbers and names, wires, junctions, net labels, ports, \
-power and ground symbols, off-page connectors, text and the title block (Cadence). \
+power and ground symbols, off-page connectors, text and the title block (Cadence and KiCad). \
 Pass focus to crop to one part (a refdes) or everything on one net, with a margin. \
 Name the page as list_pages reports it. The page is the drawing as saved, the same in every \
 design variant.`;
