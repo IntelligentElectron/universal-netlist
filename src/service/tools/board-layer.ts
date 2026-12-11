@@ -14,6 +14,8 @@ import type { BoardLayer, BoardNetCopper, UniversalBoard } from "../../boards/un
 import {
   figureBounds,
   kindOf,
+  overlaps,
+  parseWithin,
   placedDrawings,
   pointCount,
   withoutPoints,
@@ -115,19 +117,11 @@ export const queryLayer = async (
   const filePath = resolvePath(board, context.root);
   const v = validatePattern(pattern);
   if ("error" in v) return v;
-  let box: number[] | undefined;
-  if (opts.within) {
-    const parts = opts.within.split(",");
-    box = parts.map(Number);
-    if (
-      box.length !== 4 ||
-      parts.some((part, k) => !part.trim() || !Number.isFinite(box![k])) ||
-      box[0] > box[2] ||
-      box[1] > box[3]
-    )
-      return {
-        error: `'within' must be minX,minY,maxX,maxY in micrometres, not '${opts.within}'`,
-      };
+  let box: Bounds | undefined;
+  if (opts.within !== undefined) {
+    const parsed = parseWithin(opts.within);
+    if ("error" in parsed) return parsed;
+    box = parsed;
   }
   const loaded = await loadBoard(filePath, readOnce(context.parser.files));
   if (typeof loaded === "string") return { error: loaded };
@@ -138,13 +132,7 @@ export const queryLayer = async (
   const matched = entries(document, opts.refdes).filter(({ item, bounds }) => {
     if (!v.regex.test(item.layer)) return false;
     if (!box) return true;
-    return (
-      bounds !== undefined &&
-      bounds.maxX >= box[0] &&
-      bounds.minX <= box[2] &&
-      bounds.maxY >= box[1] &&
-      bounds.minY <= box[3]
-    );
+    return bounds !== undefined && overlaps(bounds, box);
   });
   // A layer the board has answers with its counts, nothing on it included; only a pattern
   // that names no layer, or a part or an area with nothing on the layers, is refused.

@@ -1,0 +1,111 @@
+{
+  "name": "filters",
+  "rules": [
+    {
+      "when": {
+        "pattern": [
+          "invalid"
+        ]
+      },
+      "outcome": "refused: invalid pattern",
+      "next": "",
+      "cells": 48
+    },
+    {
+      "when": {
+        "pattern": [
+          "none",
+          "matches",
+          "matches_nothing"
+        ],
+        "within": [
+          "malformed"
+        ]
+      },
+      "outcome": "refused: malformed within",
+      "next": "",
+      "cells": 36
+    },
+    {
+      "when": {
+        "board": [
+          "placed"
+        ],
+        "pattern": [
+          "none",
+          "matches",
+          "matches_nothing"
+        ],
+        "within": [
+          "empty_area"
+        ]
+      },
+      "outcome": "no match, matchCount 0",
+      "next": "",
+      "cells": 18
+    },
+    {
+      "when": {
+        "board": [
+          "placed"
+        ],
+        "pattern": [
+          "matches_nothing"
+        ],
+        "within": [
+          "none",
+          "overlaps"
+        ]
+      },
+      "outcome": "no match, matchCount 0",
+      "next": "",
+      "cells": 12
+    },
+    {
+      "when": {
+        "board": [
+          "placed"
+        ],
+        "pattern": [
+          "none",
+          "matches"
+        ],
+        "within": [
+          "none",
+          "overlaps"
+        ],
+        "detail": [
+          "full"
+        ]
+      },
+      "outcome": "lists matches with properties",
+      "next": "",
+      "cells": 12
+    },
+    {
+      "when": {
+        "board": [
+          "placed"
+        ],
+        "pattern": [
+          "none",
+          "matches"
+        ],
+        "within": [
+          "none",
+          "overlaps"
+        ],
+        "detail": [
+          "summary"
+        ]
+      },
+      "outcome": "lists matches",
+      "next": "",
+      "cells": 12
+    }
+  ],
+  "default": {
+    "outcome": "empty list with a note",
+    "next": ""
+  }
+}

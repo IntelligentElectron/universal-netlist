@@ -39,6 +39,7 @@ import {
   QUERY_BOARD_COMPONENT_DESCRIPTION,
   QUERY_BOARD_NET_DESCRIPTION,
   QUERY_BOARD_LAYER_DESCRIPTION,
+  LIST_BOARD_COMPONENTS_DESCRIPTION,
   QUERY_BOARD_FOOTPRINT_DESCRIPTION,
   GET_BOARD_RULES_DESCRIPTION,
   LIST_BOARDS_DESCRIPTION,
@@ -48,6 +49,7 @@ import { getDesignOverview } from "../service/tools/board-overview.js";
 import { queryComponent as queryBoardComponent } from "../service/tools/board-component.js";
 import { queryNet as queryBoardNet } from "../service/tools/board-net.js";
 import { queryLayer } from "../service/tools/board-layer.js";
+import { listComponents as listBoardComponents } from "../service/tools/board-components.js";
 import { queryFootprint } from "../service/tools/board-footprint.js";
 import { queryRules } from "../service/tools/board-rules.js";
 import { listBoards } from "../service/tools/list-boards.js";
@@ -721,6 +723,46 @@ export const getBoardOverviewTool = defineTool({
   run: ({ board }, context) => getDesignOverview(board, context),
 });
 
+export const listBoardComponentsTool = defineTool({
+  name: "list_board_components",
+  title: "List board components",
+  description: LIST_BOARD_COMPONENTS_DESCRIPTION,
+  annotations: READ_ONLY,
+  inputSchema: toolArguments({
+    board: BOARD,
+    pattern: z
+      .string()
+      .optional()
+      .describe(
+        "Case-insensitive regex on reference designators (e.g. '^C', '^U13$'). Omit for every component"
+      ),
+    side: z
+      .enum(["top", "bottom"])
+      .optional()
+      .describe("Only components mounted on this side. Omit for both"),
+    within: z
+      .string()
+      .optional()
+      .describe(
+        "Only components whose pads overlap this box: 'minX,minY,maxX,maxY' in micrometres"
+      ),
+    detail: z
+      .enum(["summary", "full"])
+      .default("summary")
+      .describe(
+        "'summary' (default) gives each component's placement, pad count and bounds. 'full' adds its properties; a page holds up to 300 property values."
+      ),
+    max_results: maxResults("components"),
+    offset: offset("components", "nextOffset"),
+  }),
+  run: ({ board, pattern, side, within, detail, max_results, offset }, context) =>
+    listBoardComponents(
+      board,
+      { pattern, side, within, detail, maxResults: max_results, offset },
+      context
+    ),
+});
+
 export const queryBoardComponentTool = defineTool({
   name: "query_board_component",
   title: "Query board component",
@@ -874,6 +916,7 @@ export const TOOLS: readonly AnyToolDefinition[] = Object.freeze([
   renderPageTool,
   listBoardsTool,
   getBoardOverviewTool,
+  listBoardComponentsTool,
   queryBoardComponentTool,
   queryBoardNetTool,
   queryBoardLayerTool,

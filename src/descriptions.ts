@@ -31,7 +31,7 @@ Supported formats:
 
 ## Board Workflow
 
-Board tools take a board in \`board\`, schematic tools a schematic in \`schematic\`. \`list_boards\` finds boards; \`get_board_overview\`, \`get_board_stackup\`, \`get_board_rules\`, \`query_board_*\`. Lengths are in micrometres.
+Board tools take a board in \`board\`, schematic tools a schematic in \`schematic\`. \`list_boards\` finds boards; \`get_board_*\`, \`list_board_components\`, \`query_board_*\`. Lengths are in micrometres.
 
 ## Conventions
 
@@ -259,6 +259,9 @@ checked: they cannot be told apart from intentional no-connects.`;
 
 export const GET_BOARD_OVERVIEW_DESCRIPTION =
   "Get an overview of a board: where the file comes from (origin), the board's size, its component and net counts, its layers in order with each one's type and how many items it holds, and its outline. Lengths are in micrometres. A long outline is cut and marked truncated.";
+
+export const LIST_BOARD_COMPONENTS_DESCRIPTION =
+  "List the components a board places, in natural reference designator order (C2 before C10). pattern is a case-insensitive regular expression on reference designators, side is 'top' or 'bottom', and within is a box 'minX,minY,maxX,maxY' that a component's pads overlap (a component with no pad by its placement point); the filters combine. Each component gives its footprint, layer, position and rotation, its pad count and the bounds of its pads on the board, pad shapes included. componentCount is every component on the board, matchCount the true number that pass the filters, and layers the matches per layer, over all of them. The list is paged: max_results from offset, with nextOffset the next page. detail='full' adds each component's properties where the board states them, up to 300 property values a page. No match answers matchCount 0. Positions are in micrometres, rotation in degrees counterclockwise seen from the top.";
 
 export const QUERY_BOARD_COMPONENT_DESCRIPTION =
   "Look up one component by its exact reference designator: its footprint, position, rotation, layer and properties, the name and electrical type of its pins where the board states them, the nets on its pins, its pad count and the padstacks its pads use. detail='full' adds every pad where the component puts it, with its pin, padstack and net. Positions are in micrometres, rotation in degrees counterclockwise seen from the top.";
