@@ -11,6 +11,8 @@ import { loadBoard } from "../../boards/load.js";
 import { NUMERIC_RULES } from "../../boards/universal-board.js";
 import { nodeFileReader } from "../../parsers/context.js";
 import { callTool } from "../../tools/index.js";
+import { netsByPin, placedPads } from "../../boards/view.js";
+import { colourCount, pngPixels } from "../../../test/helpers/png-pixels.js";
 
 /** The formats every tool answers for in full. */
 const read = (board: string) => /\.(brd|xml)$/.test(board);
@@ -41,6 +43,34 @@ const fieldNames = (value: unknown, into = new Set<string>(), named = false): Se
   return into;
 };
 
+/** A render_board picture: its size, more than a couple of colours, and the focused pads inside it. */
+const checkPicture = async (
+  board: string,
+  args: Record<string, unknown>,
+  result: Record<string, unknown>
+) => {
+  const { area, width, height, image } = result as {
+    area: { minX: number; minY: number; maxX: number; maxY: number };
+    width: number;
+    height: number;
+    image: { data: string };
+  };
+  expect(Math.max(width, height)).toBe(args.focus ? 1600 : 2400);
+  expect(colourCount(await pngPixels(image.data, width, height))).toBeGreaterThan(2);
+  const loaded = await loadBoard(board, nodeFileReader);
+  if (typeof loaded === "string") return;
+  const refdes = (args.focus as string[] | undefined)?.find((f) =>
+    Object.hasOwn(loaded.board.components, f)
+  );
+  if (!refdes) return;
+  for (const pad of placedPads(loaded.board, refdes, netsByPin(loaded.board))) {
+    expect(pad.x).toBeGreaterThanOrEqual(area.minX);
+    expect(pad.x).toBeLessThanOrEqual(area.maxX);
+    expect(pad.y).toBeGreaterThanOrEqual(area.minY);
+    expect(pad.y).toBeLessThanOrEqual(area.maxY);
+  }
+};
+
 describe("board tool results on every fixture board", () => {
   it("finds the fixture boards", () => {
     expect(boards.length).toBeGreaterThanOrEqual(12);
@@ -56,6 +86,7 @@ describe("board tool results on every fixture board", () => {
           expect(result, `${tool} ${JSON.stringify(args)}`).not.toHaveProperty("error");
         // this section is net name to property name: both are the file's names
         if (args.section === "netProperties") delete result.entries;
+        if (tool === "render_board" && !result.error) await checkPicture(board, args, result);
         for (const name of fieldNames(result)) {
           expect(name, `${tool} ${JSON.stringify(args)}`).not.toMatch(VENDOR);
           // a field is written in camelCase: a name in capitals came from the file.

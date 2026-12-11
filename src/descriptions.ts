@@ -31,7 +31,7 @@ Supported formats:
 
 ## Board Workflow
 
-Board tools take a board in \`board\`, schematic tools a schematic in \`schematic\`. \`list_boards\` finds boards; \`get_board_*\`, \`list_board_components\`, \`query_board_*\`. Lengths are in micrometres.
+Board tools take a board in \`board\`, schematic tools a schematic in \`schematic\`. \`list_boards\` finds boards; \`get_board_*\`, \`list_board_components\`, \`query_board_*\`, \`render_board\` (PNG). Lengths are in micrometres.
 
 ## Conventions
 
@@ -262,6 +262,9 @@ export const GET_BOARD_OVERVIEW_DESCRIPTION =
 
 export const LIST_BOARD_COMPONENTS_DESCRIPTION =
   "List the components a board places, in natural reference designator order (C2 before C10). pattern is a case-insensitive regular expression on reference designators, side is 'top' or 'bottom', and within is a box 'minX,minY,maxX,maxY' that a component's pads overlap (a component with no pad by its placement point); the filters combine. Each component gives its footprint, layer, position and rotation, its pad count and the bounds of its pads on the board, pad shapes included. componentCount is every component on the board, matchCount the true number that pass the filters, and layers the matches per layer, over all of them. The list is paged: max_results from offset, with nextOffset the next page. detail='full' adds each component's properties where the board states them, up to 300 property values a page. No match answers matchCount 0. Positions are in micrometres, rotation in degrees counterclockwise seen from the top.";
+
+export const RENDER_BOARD_DESCRIPTION =
+  "Render a board as a PNG image, drawn from the board file: the outline, the copper of the viewed side's outer layer with the opposite outer layer faded, pads, vias and holes, the viewed side's silkscreen lines, and each part's reference designator. focus takes reference designators and net names: the picture is cropped to them with a 2 mm margin, focused parts' pads are yellow with their pin numbers, and a focused net's copper stays bright while other nets are dimmed. side picks top or bottom; the bottom is seen from below, mirrored left to right, with labels upright. layers names the copper layers to draw instead. The answer gives the area shown in micrometres, in board coordinates, and micrometresPerPixel, so a pixel maps back to the board, and otherSide lists the focused parts mounted on the side not drawn.";
 
 export const QUERY_BOARD_COMPONENT_DESCRIPTION =
   "Look up one component by its exact reference designator: its footprint, position, rotation, layer and properties, the name and electrical type of its pins where the board states them, the nets on its pins, its pad count and the padstacks its pads use. detail='full' adds every pad where the component puts it, with its pin, padstack and net. Positions are in micrometres, rotation in degrees counterclockwise seen from the top.";

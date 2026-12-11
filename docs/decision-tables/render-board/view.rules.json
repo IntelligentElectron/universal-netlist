@@ -1,0 +1,237 @@
+{
+  "name": "view",
+  "rules": [
+    {
+      "when": {
+        "focus": [
+          "unknown"
+        ]
+      },
+      "outcome": "refused: focus",
+      "next": "",
+      "cells": 12
+    },
+    {
+      "when": {
+        "focus": [
+          "top-parts",
+          "nets",
+          "parts-and-nets"
+        ],
+        "side": [
+          "omitted",
+          "top"
+        ],
+        "layers": [
+          "named",
+          "negative"
+        ]
+      },
+      "outcome": "top; as named; focus; no otherSide",
+      "next": "",
+      "cells": 12
+    },
+    {
+      "when": {
+        "focus": [
+          "bottom-parts",
+          "nets"
+        ],
+        "side": [
+          "omitted",
+          "bottom"
+        ],
+        "layers": [
+          "named",
+          "negative"
+        ]
+      },
+      "outcome": "bottom; as named; focus; no otherSide",
+      "next": "",
+      "cells": 6
+    },
+    {
+      "when": {
+        "focus": [
+          "bottom-parts",
+          "tied-parts"
+        ],
+        "side": [
+          "omitted",
+          "top"
+        ],
+        "layers": [
+          "named",
+          "negative"
+        ]
+      },
+      "outcome": "top; as named; focus; otherSide",
+      "next": "",
+      "cells": 6
+    },
+    {
+      "when": {
+        "focus": [
+          "top-parts",
+          "tied-parts",
+          "parts-and-nets"
+        ],
+        "side": [
+          "bottom"
+        ],
+        "layers": [
+          "named",
+          "negative"
+        ]
+      },
+      "outcome": "bottom; as named; focus; otherSide",
+      "next": "",
+      "cells": 6
+    },
+    {
+      "when": {
+        "focus": [
+          "top-parts",
+          "nets",
+          "parts-and-nets"
+        ],
+        "side": [
+          "omitted",
+          "top"
+        ],
+        "layers": [
+          "omitted"
+        ]
+      },
+      "outcome": "top; far outer faded; focus; no otherSide",
+      "next": "",
+      "cells": 6
+    },
+    {
+      "when": {
+        "focus": [
+          "none"
+        ],
+        "side": [
+          "omitted",
+          "top"
+        ],
+        "layers": [
+          "named",
+          "negative"
+        ]
+      },
+      "outcome": "top; as named; whole board; no otherSide",
+      "next": "",
+      "cells": 4
+    },
+    {
+      "when": {
+        "focus": [
+          "bottom-parts",
+          "nets"
+        ],
+        "side": [
+          "omitted",
+          "bottom"
+        ],
+        "layers": [
+          "omitted"
+        ]
+      },
+      "outcome": "bottom; far outer faded; focus; no otherSide",
+      "next": "",
+      "cells": 3
+    },
+    {
+      "when": {
+        "focus": [
+          "bottom-parts",
+          "tied-parts"
+        ],
+        "side": [
+          "omitted",
+          "top"
+        ],
+        "layers": [
+          "omitted"
+        ]
+      },
+      "outcome": "top; far outer faded; focus; otherSide",
+      "next": "",
+      "cells": 3
+    },
+    {
+      "when": {
+        "focus": [
+          "top-parts",
+          "tied-parts",
+          "parts-and-nets"
+        ],
+        "side": [
+          "bottom"
+        ],
+        "layers": [
+          "omitted"
+        ]
+      },
+      "outcome": "bottom; far outer faded; focus; otherSide",
+      "next": "",
+      "cells": 3
+    },
+    {
+      "when": {
+        "focus": [
+          "none"
+        ],
+        "side": [
+          "bottom"
+        ],
+        "layers": [
+          "named",
+          "negative"
+        ]
+      },
+      "outcome": "bottom; as named; whole board; no otherSide",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
+        "focus": [
+          "none"
+        ],
+        "side": [
+          "omitted",
+          "top"
+        ],
+        "layers": [
+          "omitted"
+        ]
+      },
+      "outcome": "top; far outer faded; whole board; no otherSide",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
+        "focus": [
+          "none"
+        ],
+        "side": [
+          "bottom"
+        ],
+        "layers": [
+          "omitted"
+        ]
+      },
+      "outcome": "bottom; far outer faded; whole board; no otherSide",
+      "next": "",
+      "cells": 1
+    }
+  ],
+  "default": {
+    "outcome": "refused: layers",
+    "next": ""
+  }
+}

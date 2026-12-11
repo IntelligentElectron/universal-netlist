@@ -43,7 +43,7 @@ const arc = (from: XY, to: BoardPoint): XY[] => {
 };
 
 /** A path with its arcs as chords. A closed path comes back to its first point. */
-const straight = (points: readonly BoardPoint[], closed: boolean): XY[] => {
+export const straight = (points: readonly BoardPoint[], closed: boolean): XY[] => {
   const out: XY[] = [[points[0][0], points[0][1]]];
   const all = closed ? [...points.slice(1), points[0]] : points.slice(1);
   for (const to of all)

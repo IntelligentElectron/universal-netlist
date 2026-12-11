@@ -1,0 +1,15 @@
+{
+  "name": "view",
+  "assumes": [
+    "the board loads and has something to draw: an outline, a component or copper; a board with none of them is refused before any cell applies",
+    "the board has at least two copper layers, so the outer layers of the two sides differ",
+    "'top-parts' and 'bottom-parts' are focused parts all mounted on that side; 'tied-parts' is as many on each side; 'parts-and-nets' is top parts with a net",
+    "'negative' names a copper layer with negative: true; it is drawn as the copper it leaves, which changes nothing of what this table resolves",
+    "an unknown focus entry is refused before an unknown layer"
+  ],
+  "dimensions": {
+    "focus": ["none", "top-parts", "bottom-parts", "tied-parts", "nets", "parts-and-nets", "unknown"],
+    "side": ["omitted", "top", "bottom"],
+    "layers": ["omitted", "named", "unknown", "negative"]
+  }
+}
