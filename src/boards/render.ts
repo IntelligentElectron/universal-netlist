@@ -311,8 +311,13 @@ export const renderBoardSvg = (
     [...(board.drawings?.[layer] ?? []), ...(placedByLayer.get(layer) ?? [])].filter((f) =>
       overlaps(area, figureBox(f))
     );
+  // resvg 2.6 panics on an opacity group drawn wholly outside the picture (a large part's
+  // far pads), so each such group also holds an invisible rectangle over the area
+  const inArea = `<rect x="${n(area.minX)}" y="${n(area.minY)}" width="${n(area.maxX - area.minX)}" height="${n(area.maxY - area.minY)}" fill-opacity="0" stroke="none"/>`;
   const group = (attributes: string, body: string[]): string =>
-    body.length ? `<g ${attributes}>${body.join("")}</g>` : "";
+    body.length
+      ? `<g ${attributes}>${attributes.includes("opacity=") ? inArea : ""}${body.join("")}</g>`
+      : "";
   /** Items split by whether they are dimmed: the dimmed ones drawn first, faint. */
   const split = (items: Array<[string, boolean]>, opacity = 1): string =>
     group(
