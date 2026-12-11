@@ -1,5 +1,5 @@
 #
-# Universal Netlist MCP Server Installer for Windows
+# Universal Netlist Installer for Windows
 #
 # Usage:
 #   irm https://raw.githubusercontent.com/IntelligentElectron/universal-netlist/main/install.ps1 | iex
@@ -118,7 +118,7 @@ function Install-UniversalNetlistMcp {
 
     Write-Host ""
     Write-Host "=====================================================" -ForegroundColor Cyan
-    Write-Host "    Universal Netlist MCP Server Installer" -ForegroundColor Cyan
+    Write-Host "    Universal Netlist Installer" -ForegroundColor Cyan
     Write-Host "=====================================================" -ForegroundColor Cyan
     Write-Host ""
 

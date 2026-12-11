@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Ported from westworld lib/kicad-builder/segment-index.ts at commit 255bbfb (same author,
-// Valentino Zegna), relicensed under Apache-2.0. universal-netlist is now this
-// reader's home; westworld is to consume it from here.
+// Ported from the author's earlier code (Valentino Zegna), relicensed under Apache-2.0.
 
 /**
  * Which wire or bus segments pass through a point, without testing the point

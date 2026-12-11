@@ -43,6 +43,7 @@ telemetry-*.zip
 # Private files and plans
 private/
 .plans/
+plans/
 tmp/
 
 # Playwright artifacts

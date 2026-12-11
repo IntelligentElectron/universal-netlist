@@ -154,4 +154,4 @@ A page is drawn at its sheet size and everything outside the sheet is cut off, a
 
 ## Provenance
 
-The reader began as `lib/kicad-builder/connectivity.ts` and `segment-index.ts` in IntelligentElectron's westworld (commit 255bbfb), by the same author, and is maintained here under Apache-2.0. Here it gained the netlist writer, the file reader, KiCad 6 support, and bus member naming across the hierarchy.
+The reader began as the author's earlier `connectivity.ts` and `segment-index.ts`, and is maintained here under Apache-2.0. Here it gained the netlist writer, the file reader, KiCad 6 support, and bus member naming across the hierarchy.
