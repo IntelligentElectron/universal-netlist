@@ -448,6 +448,7 @@ One text record per placed component; a primitive names its component by the rec
 
 - 22,862 of the `TOP` components have a pad on layer 1, 2,083 have pads on layer 74 only, and 2 have pads on layer 32 only. 16,093 of the `BOTTOM` components have a pad on layer 32, 643 have pads on layer 74 only, and 4 have pads on layer 3 only. All 9 components on `MID1` or `MID4` have their pads on layer 2 or 5.
 - The fixture board whose ASCII export is held beside it (§6) has 858 components and 627 nets in both files.
+- A component's parameters are held in `PrimitiveParameters`, and its comment in its comment text (§16). 10 of the 19 fixture board files hold `PrimitiveParameters`, with 31,073 records over them; one board of 35 components holds 1,123, named as the part's parameters are (`Manufacturer`, `Tolerance`, `Package Reference`). The reader states neither as a component's `properties`, so every Altium board answers with none. **Unknown.** How a `PrimitiveParameters` record names the component it belongs to.
 
 ### A component on the bottom side
 
@@ -788,6 +789,7 @@ Altium plots a stroke text as line draws of a round aperture of the stroke width
 - The layer numbers of the tokens marked † and the layer `CONNECT` names (§6).
 - What Altium draws for a board shape arc whose ends do not lie on its vertices (§7).
 - The keys of `Components6` not listed (§9).
+- How a `PrimitiveParameters` record names its component, so that a component's parameters and comment can be stated as its `properties` (§9).
 - What Altium shows as the designator of a component whose designator text is empty (§9).
 - The point a rotated fill turns about (§10).
 - A via's diameters in modes 1 and 2, and what the per-layer entries hold in mode 0 where they differ from the diameter (§11).

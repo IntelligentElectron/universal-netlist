@@ -1,0 +1,17 @@
+{
+  "name": "filters",
+  "assumes": [
+    "a board file the readers load; a board that cannot be read is refused with the reader's sentence before any filter applies",
+    "board placed holds two components with pads, C1 mounted on the top copper layer and C2 on the bottom one, both inside the box called overlaps",
+    "pattern matches is '^C', matching both; matches_nothing is '^Q'; invalid is '(' , which RegExp refuses",
+    "within overlaps is a box around both parts; empty_area is a well-formed box away from both; malformed is three numbers",
+    "side and detail outside their values, a wrong type and an unknown argument are refused by the argument schema before the tool runs"
+  ],
+  "dimensions": {
+    "board": ["placed", "no_component"],
+    "pattern": ["none", "matches", "matches_nothing", "invalid"],
+    "side": ["none", "top", "bottom"],
+    "within": ["none", "overlaps", "empty_area", "malformed"],
+    "detail": ["summary", "full"]
+  }
+}
