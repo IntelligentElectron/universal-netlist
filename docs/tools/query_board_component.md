@@ -27,6 +27,7 @@ interface BoardComponentResult {
   y: number;
   rotation: number;
   properties?: Record<string, string>;
+  pins?: Record<string, { name?: string; type?: string; noConnect?: true }>; // pin number to its name and electrical type, where the board states them
   nets: Record<string, string[]>;   // net name to the component's pins on it
   padCount: number;
   padstackNames: string[];          // the padstacks its pads use

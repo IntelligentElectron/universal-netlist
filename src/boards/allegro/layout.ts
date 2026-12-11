@@ -1,5 +1,5 @@
 /**
- * Layout geometry from the binary object database of an Allegro `.brd` file (16.0 to 25.1): copper
+ * Layout geometry from the binary object database of an Allegro `.brd` file (Allegro 16.4 to 25.1, the releases its spec verifies): copper
  * layers, placed components with their pads, and every net's pads, tracks, vias and shapes.
  * Lengths are returned in microns, rounded.
  */

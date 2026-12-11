@@ -10,7 +10,7 @@ It reads Cadence, Altium, and KiCad design files, and IPC-2581 and ODB++ board d
 
 | Format | Schematic | Board |
 |--------|-----------|-------|
-| Cadence | `.DSN` (OrCAD / CIS) | `.brd` (Allegro 16.0 to 25.1) |
+| Cadence | `.DSN` (OrCAD / CIS) | `.brd` (Allegro 16.4 to 25.1) |
 | Altium Designer | `.SchDoc` | `.PcbDoc` |
 | KiCad | `.kicad_pro` (or root `.kicad_sch`) | `.kicad_pcb` (KiCad 4 to 10), with the `.kicad_pro` and `.kicad_dru` beside it for its rules |
 | IPC-2581 | | `.xml` (RevA, RevB, RevC) |

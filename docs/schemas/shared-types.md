@@ -128,6 +128,10 @@ Used in `query_xnet_*` results. Groups components by MPN with orientation tracki
       "type": "integer",
       "description": "Total components with this MPN"
     },
+    "error": {
+      "type": "string",
+      "description": "\"Reference designator is duplicated\" when this is one of several parts sharing its refdes"
+    },
     "refdes": {
       "type": "array",
       "items": { "type": "string" },
@@ -397,6 +401,15 @@ Response type for `query_xnet_by_net` and `query_xnet_by_pin`.
       "type": "array",
       "items": { "$ref": "#/$defs/NetNameWarning" },
       "description": "Nets in this result whose names the Allegro netlister writes differently; see Net Name Warnings"
+    },
+    "net_properties": {
+      "type": "object",
+      "additionalProperties": { "type": "object", "additionalProperties": { "type": "string" } },
+      "description": "The design's own properties of nets in this result, such as DIFFERENTIAL_PAIR and VOLTAGE, by net name"
+    },
+    "next_offset": {
+      "type": "integer",
+      "description": "The offset of the next page of components_by_mpn, when this page is not the last"
     }
   },
   "required": ["design_variant", "starting_point", "total_components", "unique_configurations", "components_by_mpn", "visited_nets", "circuit_hash"]

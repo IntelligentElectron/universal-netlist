@@ -33,6 +33,7 @@ interface FootprintQueryResult {
     componentCount: number;
     pads?: Array<{ pin?: string; x: number; y: number; rotation?: number; padstack: string }>; // detail "full"
     drawings?: Record<string, Figure[]>;   // detail "full": layer name to lines, areas and texts
+    drawingCount?: number;                 // detail "full": how many figures the footprint draws
   }>;
   footprintCount: number;
   padstacks: Array<{

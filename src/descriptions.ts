@@ -31,7 +31,7 @@ Supported formats:
 
 ## Board Workflow
 
-Board tools take a board in \`board\`, schematic tools a schematic in \`schematic\`. \`list_boards\` finds boards; \`get_board_*\`, \`list_board_components\`, \`query_board_*\`, \`render_board\` (PNG). Lengths are in micrometres.
+Board tools take a board in \`board\`, schematic tools a schematic in \`schematic\`. \`list_boards\` finds boards; \`get_board_*\`, \`list_board_components\`, \`query_board_*\`, \`run_drc\` (copper defects), \`render_board\` (PNG). Lengths are in micrometres.
 
 ## Conventions
 
@@ -91,8 +91,7 @@ DNS returns an empty list with a note saying so; pass include_dns=true to list t
 ${paged("components")}`;
 
 export const LIST_NETS_DESCRIPTION = `\
-List all net names in a design, sorted alphabetically. \
-Prefer search_nets for targeted queries. ${paged("nets")}`;
+List all net names in a design, sorted alphabetically. ${paged("nets")}`;
 
 export const LIST_PAGES_DESCRIPTION = `\
 List the schematic pages of a Cadence .DSN, KiCad or Altium design: a .DSN in the order the netlist \
@@ -102,7 +101,7 @@ Each page has its name, schematic, sheet size, title and page number from its ti
 and counts of parts, nets, ports and off-page connectors. \
 A Cadence schematic placed by several hierarchical blocks appears once per placement, \
 named \`<page> (block <path>)\`; a KiCad sheet is named by its sheet path, such as \`Power/LDO\`, \
-and the root sheet by its name. Use query_page for one page's contents.`;
+and the root sheet by its name.`;
 
 export const GET_PAGE_DESCRIPTION = `\
 One schematic page of a Cadence .DSN, KiCad or Altium design as drawn: its parts (refdes, value, symbol, \
@@ -112,9 +111,9 @@ global labels), \
 off-page connectors, bus entries, hierarchical blocks, the title-block fields, text_notes (free \
 text the designer placed on the page, such as jumper defaults and current ratings), and \
 erc_markers (messages Capture's own design rules check left on the page; KiCad and Altium save none). \
-Net names match list_nets. \
+Net names are the design's net names. \
 Coordinates are in mils (1/1000 inch), x to the right and y down from the sheet's top-left corner. \
-Name the page as list_pages reports it. The page is the drawing as saved, the same in every \
+Name the page by its full page name, block or room suffix included. The page is the drawing as saved, the same in every \
 design variant: a part shows the value drawn on the page and none is marked DNS. \
 A dense page is paged: max_results items (default 300) from offset, counted across parts, blocks, \
 wires, net_labels, ports, globals, off_page_connectors, bus_entries, text_notes and erc_markers in \
@@ -126,7 +125,7 @@ export const SEARCH_NOTES_DESCRIPTION = `\
 Search the notes on every schematic page of a Cadence .DSN, KiCad or Altium design: free text the designer \
 placed on a page, such as default jumper settings, current ratings, assembly options and \
 references to other sheets, which no netlist carries. Returns each note matching a regex \
-pattern (case-insensitive) with its page, as list_pages names it, and its position in \
+pattern (case-insensitive) with its full page name and its position in \
 mils. Search a net or part name to find the notes that mention it. ${paged("text_notes")}`;
 
 export const RENDER_PAGE_DESCRIPTION = `\
@@ -134,7 +133,7 @@ Render one schematic page of a Cadence .DSN, KiCad or Altium design as a PNG ima
 files: symbols, pins with their numbers and names, wires, junctions, net labels, ports, \
 power and ground symbols, off-page connectors, text and the title block (Cadence and KiCad). \
 Pass focus to crop to one part (a refdes) or everything on one net, with a margin. \
-Name the page as list_pages reports it. The page is the drawing as saved, the same in every \
+Name the page by its full page name, block or room suffix included. The page is the drawing as saved, the same in every \
 design variant.`;
 
 export const SEARCH_NETS_DESCRIPTION = `\
@@ -149,7 +148,7 @@ A name with leading or trailing whitespace also matches as trimmed, so "^SIG$" f
 \`net_properties\` gives the design's own properties of the nets listed, such as \
 DIFFERENTIAL_PAIR (the pair a net belongs to: Capture's own property, an Altium Differential \
 Pair directive on both nets, or KiCad's +/- or P/N pair naming less pairs carrying a supply pin) and VOLTAGE, where the design sets them. \
-Rejects patterns that match all items; use list_nets for full results. ${paged("results")}`;
+Rejects a pattern that matches every net. ${paged("results")}`;
 
 export const SEARCH_COMPONENTS_BY_REFDES_DESCRIPTION = `\
 Search for components by refdes pattern. Matching is case-insensitive. \
@@ -157,25 +156,23 @@ Identical components are grouped for compact output, on MPN, description, commen
 value together, so every field a group reports is true of every part in it. \
 \`component_notes\` names the parts with no MPN. \
 A notes field is returned when nothing matches. \
-Rejects patterns that match all items; use list_components for full results. \
+Rejects a pattern that matches every component. \
 ${paged("results")}`;
 
 export const SEARCH_COMPONENTS_BY_MPN_DESCRIPTION = `\
 Search for components by MPN (Manufacturer Part Number) pattern. \
 Not all netlists include MPN data; if unavailable, \
-fall back to search_components_by_refdes or search_components_by_description, \
-or ask the user for a BOM. \
+search by refdes or description instead, or ask the user for a BOM. \
 \`component_notes\` names the parts with no MPN. \
-Rejects patterns that match all items; use list_components for full results. \
+Rejects a pattern that matches every component. \
 ${paged("results")}`;
 
 export const SEARCH_COMPONENTS_BY_DESCRIPTION_DESCRIPTION = `\
 Search for components by description pattern. \
 Not all netlists include description data; if unavailable, \
-fall back to search_components_by_refdes or search_components_by_mpn, \
-or ask the user for a BOM. \
+search by refdes or MPN instead, or ask the user for a BOM. \
 \`component_notes\` names the parts with no MPN. \
-Rejects patterns that match all items; use list_components for full results. \
+Rejects a pattern that matches every component. \
 ${paged("results")}`;
 
 export const QUERY_XNET_BY_NET_NAME_DESCRIPTION = `\
@@ -194,8 +191,7 @@ then as the 31-character name a PSTWRITER 16.6 Allegro export gives a longer net
 \`component_notes\` names the parts with no MPN. \
 \`net_properties\` gives the design's own properties of the nets listed, such as \
 DIFFERENTIAL_PAIR (the pair a net belongs to: Capture's own property, an Altium Differential \
-Pair directive on both nets, or KiCad's +/- or P/N pair naming less pairs carrying a supply pin) and VOLTAGE, where the design sets them. \
-If the net is not found, \`search_nets\` finds the name.`;
+Pair directive on both nets, or KiCad's +/- or P/N pair naming less pairs carrying a supply pin) and VOLTAGE, where the design sets them.`;
 
 export const QUERY_XNET_BY_PIN_NAME_DESCRIPTION = `\
 Get full XNET connectivity starting from a component pin, named REFDES.PIN \
@@ -204,7 +200,7 @@ electrical node; \`circuit_hash\` identifies unique topologies. Traversal stops 
 and ground nets, recognised by name (VCC*, VDD*, 3V3, GND, GND1, VSS, ...), by a supply \
 or ground pin on the net, or by carrying more than 40 pins; \`visited_nets\` names every \
 net the result crossed. \`skip_prefixes\` leaves series passives out, for example \
-\`skip_prefixes=['C','L','R']\`. \`components_by_mpn\` is paged like query_xnet_by_net's. \
+\`skip_prefixes=['C','L','R']\`. ${paged("components_by_mpn")} \
 A pin on no net reads as the net \`NC\` and returns an empty result. \
 \`component_notes\` names the parts with no MPN. \
 \`net_properties\` gives the design's own properties of the nets listed, such as \
@@ -219,12 +215,11 @@ Returns MPN, description, value, and pin-to-net mappings when available. \
 Each pin maps to its net name, or to {name, net, type, hidden} carrying whichever of these \
 it has: a function name that differs from its number, the electrical type its symbol declares \
 (input, output, bidirectional, tristate, open_collector, open_emitter, passive, power and the \
-like), and hidden: true for a pin the symbol does not draw. A pin connected to nothing is on the net "NC", which list_nets lists, as Capture's netlist does; a design's own net named NC is that net. \
+like), and hidden: true for a pin the symbol does not draw. A pin connected to nothing is on the net "NC", listed among the design's nets, as Capture's netlist does; a design's own net named NC is that net. \
 If the schematic gives the refdes to several different parts, the result lists every part \
 under \`components\`, each carrying \`error\`: "Reference designator is duplicated". \
 ${paged("pins")} A duplicated refdes counts its parts' pins together. \
-If the refdes is not found, \`search_components_by_refdes\` finds it; \
-errors include guidance and suggestions.`;
+If the refdes is not found, the error includes guidance and suggestions.`;
 
 export const RUN_ERC_DESCRIPTION = `\
 Run electrical rule checks (ERC) on a design's netlist and return findings grouped \
@@ -304,7 +299,7 @@ then answers with what it found and a note saying it stopped; name a narrower fo
 \`nextOffset\` is set when there are more.
 
 Each board gives its \`name\`, \`path\` and \`format\` (\`Cadence Allegro\`, \`IPC-2581\`, \`Altium Designer\`, \`KiCad\`, \`ODB++\` or \`Universal Board\`). \
-Schematic designs are found by list_schematics.`;
+Schematic designs are not listed.`;
 
 export const GET_BOARD_STACKUP_DESCRIPTION =
   "Get a board's physical layers from top to bottom: each layer's name and type (copper, dielectric, soldermask, paste, silkscreen...), and, where the file states them, its thickness in micrometres, material, dielectric constant and loss tangent, plus the total thickness when every layer states one.";

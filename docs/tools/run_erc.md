@@ -73,7 +73,10 @@ An unknown rule id in `include_rules` or `exclude_rules` returns an `ErrorResult
   "warnings": {
     "<rule_id>": { "<net>": ["REFDES.PIN"] },
     "net.unnamed": ["<net>"]
-  }
+  },
+  "totals": { "<rule_id>": 0 },
+  "notes": ["string"],
+  "next_offset": 0
 }
 ```
 
@@ -84,6 +87,8 @@ An unknown rule id in `include_rules` or `exclude_rules` returns an `ErrorResult
 - `skipped` is always present. `skipped.dns` counts the DNS parts left out of the scan; it reads `0` when `include_dns` is `true` or when nothing was skipped, so a clean scan and a scan that never looked at DNS parts read differently.
 - Empty buckets and empty rule groups are omitted.
 - `net.unnamed`'s value is a bare array of net names (no endpoints).
+- `totals` gives each rule that found anything its count of findings across every page; it is absent when nothing was found.
+- `notes` and `next_offset` are present only when there is something to say or another page to read.
 
 ## Example
 
@@ -109,7 +114,8 @@ Response:
   "warnings": {
     "net.testpoint_stub": { "DDR_CLK": ["TP9.1", "U12.AB3"] },
     "net.unnamed": ["Net-(R5-Pad2)", "unconnected-(U9-IO14-Pad88)"]
-  }
+  },
+  "totals": { "net.single_pin": 1, "net.testpoint_orphan": 1, "net.testpoint_stub": 1, "net.unnamed": 2 }
 }
 ```
 

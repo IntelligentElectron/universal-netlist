@@ -278,7 +278,7 @@ export const argumentRefusal = (schema: z.ZodObject, error: z.ZodError): string 
 /** The schematic a schematic tool reads. */
 export const SCHEMATIC = z
   .string()
-  .describe("Path to the schematic design, as returned by list_schematics");
+  .describe("Path to the schematic design: a .DSN, a .PrjPcb, a .kicad_pro or root .kicad_sch, or a .netlist.json");
 
 /** One native design variant, or the explicit base build. */
 export const DESIGN_VARIANT_ARGUMENT = z
@@ -286,7 +286,7 @@ export const DESIGN_VARIANT_ARGUMENT = z
   .min(1)
   .optional()
   .describe(
-    "Design variant name from list_schematics' design_variants. Required when the design records named variants, which are its only builds. <Default> (alias: default) is the one build of a design that records none"
+    "Design variant name, one of the design's design_variants. Required when the design records named variants, which are its only builds. <Default> (alias: default) is the one build of a design that records none"
   );
 
 /** Listing and search tools show DNS parts unless asked not to. */
@@ -651,7 +651,7 @@ export const getPageTool = defineTool({
       .string()
       .min(1)
       .describe(
-        "Page as list_pages names it; its plain name, or <schematic>/<page>, when only one page has that name"
+        "Full page name, block or room suffix included; its plain name, or <schematic>/<page>, when only one page has that name"
       ),
     max_results: z
       .number()
@@ -686,7 +686,7 @@ export const searchNotesTool = defineTool({
 /** render_page's arguments; the command line adds --output. */
 export const RENDER_PAGE_ARGUMENTS = {
   schematic: SCHEMATIC,
-  page: z.string().min(1).describe("Page as list_pages names it"),
+  page: z.string().min(1).describe("Full page name, block or room suffix included"),
   focus: z
     .string()
     .min(1)
@@ -715,7 +715,7 @@ export const BOARD = z
     (path) => path.trim() !== "",
     '"board" takes the path of a board file or an ODB++ job folder, not a blank text.'
   )
-  .describe("Path to the board, as returned by list_boards");
+  .describe("Path to the board: an Allegro .brd, an IPC-2581 .xml, an Altium .PcbDoc, a KiCad .kicad_pcb, a Universal Board .board.json, or an ODB++ job folder or archive");
 
 export const listBoardsTool = defineTool({
   name: "list_boards",
@@ -941,7 +941,7 @@ export const RENDER_BOARD_ARGUMENTS = {
     .array(z.string())
     .optional()
     .describe(
-      "Copper layers to draw, as get_board_stackup names them. Omit for the viewed side's outer layer, with the opposite outer layer faded"
+      "Copper layers to draw, by their stackup names. Omit for the viewed side's outer layer, with the opposite outer layer faded"
     ),
 };
 
@@ -971,7 +971,7 @@ export const queryBoardDistanceTool = defineTool({
       .string()
       .optional()
       .describe(
-        "A copper layer, as get_board_stackup names it: copper is measured on this layer only, and 'at x,y' finds the object on it. Omit for every copper layer both things are on"
+        "A copper layer, by its stackup name: copper is measured on this layer only, and 'at x,y' finds the object on it. Omit for every copper layer both things are on"
       ),
     body_layer: z
       .string()

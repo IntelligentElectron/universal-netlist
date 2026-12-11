@@ -17,7 +17,7 @@ Universal Netlist is a plugin for coding agents such as Claude Code and Codex. I
 
 | Format | Input Files | Description |
 |--------|------------|-------------|
-| Cadence Allegro | `.brd` board | Reads the binary board database directly (Allegro 16.0 to 25.1), with no Cadence install: copper layers, placement, pads, routing, vias, copper pours, drawn layers, footprint and padstack definitions, and the design rules stored in the board |
+| Cadence Allegro | `.brd` board | Reads the binary board database directly (Allegro 16.4 to 25.1), with no Cadence install: copper layers, placement, pads, routing, vias, copper pours, drawn layers, footprint and padstack definitions, and the design rules stored in the board |
 | Altium Designer | `.PcbDoc` board | Reads the binary PCB document directly, with no Altium install: layer stackup, placement, pads, routing, vias, copper pours, drawn layers and texts, footprint and padstack definitions, and the net classes, differential pairs and design rules stored in the board |
 | KiCad | `.kicad_pcb` board | Reads the board file directly (KiCad 4 to 10), with no KiCad install: layer stackup, placement, pads, routing, vias, zone fills, drawn layers, dimensions and texts, footprint and padstack definitions, and the net classes, constraints and custom rules of the board, its `.kicad_pro` and its `.kicad_dru` |
 | IPC-2581 | `.xml` board layout | RevA, RevB and RevC files exported from any compliant EDA tool: layer stackup, placement, BOM properties, pads, routing, vias, copper pours, drawn layers, and footprint and padstack definitions |

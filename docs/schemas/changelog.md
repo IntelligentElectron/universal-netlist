@@ -174,6 +174,8 @@ A copper layer states `use`, the word its file labels it with: `power`, `mixed` 
 
 A copper layer's `opposite` is the copper layer as far from the bottom as it is from the top, on an inner layer as on an outer one, from every reader. A pour on a plane is the copper that is there: the plane's area less the copper its layer draws as removed.
 
-A padstack states `unconnectedPads: true` where its file keeps its pads on a layer that leaves unconnected pads out.
+A copper layer states `unconnectedPads: false` where its file leaves out the pads nothing of their net touches, and a padstack states `unconnectedPads: true` where its file keeps its pads on such a layer.
+
+A copper layer states `negative: true` where its figures are copper removed, and a padstack states `antipads` and `thermals`, the pads it draws on a negative layer off and on the plane's net.
 
 `metadata.origin.source` states `producer`, the tool that wrote the file, where the file names it; and its `fileType` is absent where the board is a folder of files, as an ODB++ job kept unpacked is.

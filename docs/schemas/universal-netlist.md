@@ -152,7 +152,7 @@ The root schema representing a complete netlist.
   "universalNetlistSchemaVersion": 4,
   "metadata": {
     "generatedAt": "2026-09-01T12:34:56.789Z",
-    "netlistHash": "sha256:d162573135e49348295f639ec3485dc0cb233cebbb56bbbb4f8055bc202e3649",
+    "netlistHash": "sha256:102387f6c9f8135da22c7f433e45122d31377d4b43cd24b13f0edc1b1fff92d5",
     "origin": {
       "type": "vendor",
       "source": {
@@ -166,7 +166,7 @@ The root schema representing a complete netlist.
   "nets": {
     "PP3V3": { "U1": "3", "C1": "1", "R1": "1" },
     "GND": { "U1": "2", "C1": "2" },
-    "I2C_SDA": { "U1": "10", "R5": "2" }
+    "I2C_SDA": { "U1": "10", "R1": "2" }
   },
   "components": {
     "U1": {
@@ -188,7 +188,7 @@ The root schema representing a complete netlist.
     "R1": {
       "mpn": "RC0402FR-071KL",
       "value": "1k",
-      "pins": { "1": "PP3V3", "2": "U1_EN" }
+      "pins": { "1": "PP3V3", "2": "I2C_SDA" }
     }
   }
 }
@@ -269,6 +269,10 @@ Maps reference designators to component information including pin-to-net mapping
       "value": {
         "type": "string",
         "description": "Component value (e.g., '10uF', '4.7k')"
+      },
+      "dns": {
+        "type": "boolean",
+        "description": "True when the part is Do Not Stuff in the build the file records"
       },
       "pins": {
         "type": "object",

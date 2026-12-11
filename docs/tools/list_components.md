@@ -4,7 +4,7 @@ List components of a specific type in a design.
 
 ## Description
 
-Lists the components whose reference designator prefix is exactly `prefix` (e.g., `U` for ICs, `R` for resistors). Components are grouped by MPN for compact output. DNS (Do Not Stuff) parts are listed and flagged `dns: true`; pass `include_dns: false` to hide them. Every result names the `design_variant` it describes, and a part the selected variant substitutes for the base one is flagged `alternate_part: true`.
+Lists the components whose reference designator prefix is exactly `prefix` (e.g., `U` for ICs, `R` for resistors). Components are grouped for compact output. Parts share a group only when their MPN, description, comment, value and the rest of the fields a group reports all agree, so every field of a group is true of every part in it. DNS (Do Not Stuff) parts are listed and flagged `dns: true`; pass `include_dns: false` to hide them. Every result names the `design_variant` it describes, and a part the selected variant substitutes for the base one is flagged `alternate_part: true`.
 
 The prefix is matched whole, not as a leading substring: `U` returns `U1` and `U2` but **not** `USB1`, whose prefix is `USB`. A partial prefix therefore returns nothing rather than everything beneath it, so a part that seems to be missing is usually filed under a prefix of its own. The error for an unmatched type lists the prefixes the same query would return; with `include_dns: false` it names apart any prefix whose components are all DNS.
 
@@ -163,7 +163,7 @@ Response:
 
 - The `prefix` parameter is case-insensitive (`u` and `U` both work)
 - `prefix` matches the whole prefix, so `U` does not return `USB1`, and `TP` returns the test points. Query each prefix you need, or read the list the unmatched-type error gives you
-- Components are grouped by MPN; components without MPN are listed individually
+- Components are grouped when their MPN, description, comment and value all agree; components without MPN are listed individually
 - Components without MPN are named once in `component_notes`, beside the note suggesting next steps (see [`ComponentNote`](../schemas/shared-types.md#componentnote))
 - DNS components are listed by default and marked `dns: true`. With `include_dns: false` they are hidden: a prefix whose components are all DNS then returns an empty list with a `notes` entry saying so, and the unmatched-type error lists such prefixes apart from the ones the query would return
 - `design_variant` names the assembly the result describes. A design that records named variants requires it on every call; those variants are its only builds and `<Default>` is refused on it. `<Default>` (alias `default`) is the one build of a design that records no variant, the design with every part's own Do Not Stuff state, and names match case-insensitively
