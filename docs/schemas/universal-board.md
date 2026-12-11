@@ -262,7 +262,8 @@ any tool reads it, and refused on the first defect with a message that names it.
    per-layer rule value.
 3. Every footprint a component names is in `footprints`, and every padstack a footprint
    pad, a via or a `viaPadstacks` rule names is in `padstacks`.
-4. Every pin `nets` lists for a placed component is the `pin` of a pad of its footprint.
+4. Every pin `nets` lists for a placed component, and every pin a footprint's `netTies` names, is
+   the `pin` of a pad of its footprint.
 5. Every net `netProperties` names is in `nets`.
 6. `metadata.boardHash` matches the content.
 

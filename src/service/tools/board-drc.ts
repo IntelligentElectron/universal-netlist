@@ -421,14 +421,14 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
     }
   }
 
-  if (run.has("isolated_pour"))
+  if (run.has("isolated_pour")) {
+    // an island of a net that holds pours alone is joined to nothing else of its net
+    const joined = new Set(
+      items.flatMap((item, k) => (item.kind === "pour" || item.kind === "drawn" ? [] : [island[k]]))
+    );
     items.forEach((pour, k) => {
       // a pour on no net has no net to be cut off from
-      if (pour.kind !== "pour" || !pour.net) return;
-      const joined = touching[k].some(
-        (o) => items[o].net === pour.net && items[o].kind !== "drawn"
-      );
-      if (joined) return;
+      if (pour.kind !== "pour" || !pour.net || joined.has(island[k])) return;
       found.isolated_pour.push({
         check: "isolated_pour",
         net: pour.net,
@@ -437,6 +437,7 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
         at: pointInside(pour.shapes[0]),
       });
     });
+  }
 
   if (items.some((item) => item.kind === "pour"))
     notes.push(

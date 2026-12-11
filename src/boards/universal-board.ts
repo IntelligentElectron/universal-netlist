@@ -321,6 +321,10 @@ const checkReferences = (board: UniversalBoard, fail: Fail): void => {
       padstackOf(footprintPad.padstack, `footprint '${footprintName}'`);
     }
     drawingLayers(body.drawings, `footprint '${footprintName}'`);
+    const padPins = new Set(body.pads.map((p) => p.pin));
+    for (const pin of (body.netTies ?? []).flat())
+      if (!padPins.has(pin))
+        fail(`footprint '${footprintName}' ties pin '${pin}', which none of its pads has`);
   }
   const pins = new Map<string, Set<string>>();
   for (const [refdes, placed] of Object.entries(board.components)) {

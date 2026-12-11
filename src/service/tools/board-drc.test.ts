@@ -2,7 +2,11 @@ import path from "path";
 import { describe, expect, it } from "vitest";
 import { distanceBoard } from "../../../test/helpers/board-distance-sample.js";
 import { loadBoard } from "../../boards/load.js";
-import type { UniversalBoard } from "../../boards/universal-board.js";
+import {
+  toUniversalBoardDocument,
+  validateUniversalBoard,
+  type UniversalBoard,
+} from "../../boards/universal-board.js";
 import { nodeFileReader } from "../../parsers/context.js";
 import { callTool } from "../../tools/index.js";
 import { runChecks } from "./board-drc.js";
@@ -165,6 +169,16 @@ describe("runChecks on the sample board", () => {
     ]);
   });
 
+  it("reports pieces of pour that touch only each other", () => {
+    const board = changed((b) => {
+      b.copper!.A.pours = [
+        { layer: "BOTTOM", points: square(25000, 20000, 1000) },
+        { layer: "BOTTOM", points: square(26500, 20000, 1000) },
+      ];
+    });
+    expect(runChecks(board, ["isolated_pour"]).checks.isolated_pour).toBe(2);
+  });
+
   it("reports a piece of pour that touches no other copper of its net", () => {
     const board = changed((b) => {
       b.copper!.A.pours = [
@@ -182,6 +196,15 @@ describe("runChecks on the sample board", () => {
         at: [25000, 20000],
       },
     ]);
+  });
+});
+
+describe("net ties in a board file", () => {
+  it("refuses a tie of a pin no pad of the footprint has", () => {
+    const board = changed((b) => (b.footprints!.RES.netTies = [["1", "9"]]));
+    expect(() => validateUniversalBoard(toUniversalBoardDocument(board))).toThrow(
+      /ties pin '9'/
+    );
   });
 });
 

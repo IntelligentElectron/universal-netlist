@@ -27,6 +27,8 @@ const NAMED = new Set<string>([
   "drawings",
   "antipads",
   "thermals",
+  // run_drc: each check it ran, by the check's name
+  "checks",
   ...NUMERIC_RULES,
 ]);
 const VENDOR =
