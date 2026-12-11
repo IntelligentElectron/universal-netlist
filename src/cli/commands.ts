@@ -296,8 +296,43 @@ export const handleQueryCommand = async (
   return { errorMessage: outcome.errorMessage, design: outcome.design };
 };
 
+/**
+ * 1.x and pcb-lens tool names, each with what replaces it in 2.0; an empty
+ * string is a tool removed with nothing in its place. docs/migrating-to-2.0.md
+ * has the same table.
+ */
+export const RENAMED_TOOLS: Readonly<Record<string, string>> = {
+  list_designs: "list_schematics",
+  query_xnet_by_net_name: "query_xnet_by_net",
+  query_xnet_by_pin_name: "query_xnet_by_pin",
+  get_page: "query_page",
+  export_design: "export_schematic",
+  export_cadence_netlist: "",
+  get_pcb_metadata: "get_board_overview",
+  get_pcb_component: "query_board_component",
+  get_pcb_net: "query_board_net",
+  get_pcb_layer: "query_board_layer",
+  get_pcb_footprint: "query_board_footprint",
+  get_constraints: "get_board_rules",
+  get_pcb_drc: "",
+  get_pcb_object: "",
+  export_cadence_ipc2581: "",
+  export_cadence_constraints: "",
+};
+
 /** A first word that is neither a command nor a tool: say what is, and exit 2. */
 export const handleUnknownCommand = (word: string): CommandReport => {
+  const old = word.replace(/^--?/, "");
+  if (Object.hasOwn(RENAMED_TOOLS, old)) {
+    const now = RENAMED_TOOLS[old];
+    process.stderr.write(
+      now
+        ? `error: '${old}' is '${now}' since 2.0.0; run '${BINARY_NAME} ${now} --help' for its flags.\n`
+        : `error: '${old}' was removed in 2.0.0; run '${BINARY_NAME} help' for the tools.\n`
+    );
+    process.exitCode = 2;
+    return { errorMessage: now ? "Renamed tool" : "Removed tool" };
+  }
   process.stderr.write(
     `error: '${shown(word)}' is not a command or a tool.\n` +
       `Tools (run '${BINARY_NAME} <tool> --help' for one's flags):\n${toolList()}\n` +

@@ -77,6 +77,23 @@ describe("query command line", () => {
     expect(tool.stderr).toContain("query_board_layer");
   });
 
+  it("names the 2.0 tool and flag in place of a 1.x or pcb-lens one", () => {
+    const renamed = cli(["query_xnet_by_net_name", "board.DSN"]);
+    expect(renamed.code).toBe(2);
+    expect(renamed.stderr).toBe(
+      "error: 'query_xnet_by_net_name' is 'query_xnet_by_net' since 2.0.0; run 'universal-netlist query_xnet_by_net --help' for its flags.\n"
+    );
+    expect(cli(["--get_pcb_net", "a.brd"]).stderr).toContain("is 'query_board_net' since 2.0.0");
+    const removed = cli(["get_pcb_drc", "a.brd"]);
+    expect(removed.code).toBe(2);
+    expect(removed.stderr).toContain("'get_pcb_drc' was removed in 2.0.0");
+    const flag = cli(["query_xnet_by_net", "--design", "board.DSN", "--net", "X"]);
+    expect(flag.code).toBe(2);
+    expect(flag.stderr).toContain("Unknown flag '--design'. It is --schematic since 2.0.0.");
+    // a 1.x flag the tool has no replacement for gets no hint
+    expect(cli(["get_board_overview", "a.brd", "--type", "x"]).stderr).not.toContain("since 2.0.0");
+  }, 60_000);
+
   it("prints a tool's help from the registry", () => {
     const { code, stdout } = cli(["query_xnet_by_net", "--help"]);
     expect(code).toBe(0);

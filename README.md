@@ -172,6 +172,8 @@ See **[Observability (OpenTelemetry)](docs/observability.md)** for setup, config
 
 ## Documentation
 
+Coming from 1.x or pcb-lens? [Migrating to 2.0](docs/migrating-to-2.0.md) maps the old tool names, arguments and flags to the new ones.
+
 See [docs/](docs/README.md) for API documentation, response schemas and [supported platforms](docs/README.md#supported-platforms), [docs/cli.md](docs/cli.md) for the binary's command line, [docs/library.md](docs/library.md) for calling the tools in-process from your own code, [docs/parse-cache.md](docs/parse-cache.md) for how parses are reused between queries, and [docs/password-protected-designs.md](docs/password-protected-designs.md) for OrCAD designs saved with a password.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines.

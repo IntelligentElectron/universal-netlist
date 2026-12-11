@@ -68,6 +68,10 @@ All EDA formats convert to one compact JSON structure that captures connectivity
 
 The schema captures identification (MPN, description) but not electrical specifications like voltage ratings or tolerances. These details belong in datasheets - let the LLM fetch them when needed rather than bloating the netlist.
 
+## Migrating to 2.0
+
+[Migrating to 2.0](migrating-to-2.0.md) maps the 1.x and pcb-lens tool names, arguments and command-line flags to their 2.0 replacements.
+
 ## Available Tools
 
 A tool's name says what it does: `list_` tools list everything of a kind, `search_` tools find names by a pattern, `query_` tools give the detail of what you name, and `get_` tools give a view of the whole file.
