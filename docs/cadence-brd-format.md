@@ -4251,13 +4251,15 @@ Entry `i` describes conductor `i`, from TOP (0) to BOTTOM (`n − 1`). The ETCH 
 | `0x00000100` | plane conductor (cross-section row type 3) |
 | `0x00000200` | the layer suppresses unconnected pads (below). Inner layers only. |
 | `0x00000400` | **Unknown.** Inner layers only. Set on every layer that has `0x200`; alone it suppresses no pad (below). |
-| `0x00000800` | **Unconfirmed:** negative artwork. Not known to be set. |
+| `0x00000800` | on a plane conductor (`0x100`): the plane is drawn in the negative (below). On a signal conductor (`0x8800`): **Unverified** |
 | `0x00004000` | **Unknown.** Rare. The entry has neither `0x8000` nor `0x0100` and no conductor row in the cross-section. |
 | `0x00008000` | signal conductor (cross-section row type 1) |
 | `0x00080000` | first conductor (TOP); always set on the first entry |
 | `0x00100000` | last conductor (BOTTOM); always set on the last entry |
 | `0x00200000` | **Unknown** |
 | `0x00400000` | **Unknown** |
+
+**Negative planes (`0x800`).** A plane entry (`0x100`) with bit `0x800` is drawn in the negative: its shape is the plane's extent, and each hole through it takes its padstack's antipad, or its thermal where the plane is of its net. The Parallella board (`parallella_layout.brd`, whose IPC-2581 export is the fixture `parallella-RevB.xml`) has the bit on six layers, `L2_GND`, `L4_GND`, `L6_PWR`, `L7_PWR`, `L9_GND` and `L11_GND`, and the export states exactly those six layers as negative; the other six copper layers have neither. Of the antipad figures both files state for one padstack and layer, 102 of 102 agree in shape and size (12 of them ovals the export writes with the long side as width, as §10 notes). In the corpus, 45 boards have the bit on 106 layers. On 32 of them, revisions of one design, it is also set on a signal conductor (`0x8800`), a routed layer: what it means there is **Unverified**, and the reader reads that layer as positive.
 
 **Suppressed unconnected pads (`0x200`).** On an inner layer with bit `0x200`, the pad of a pin or via is absent when the schema's test leaves it out (§24.2): the layer is not the first or last of its padstack, no track or shape of its net reaches it, and its padstack has `+0x21` = 0 (§10.3). The evidence is the voids Allegro cuts in a dynamic shape around the holes of other nets, which clear every pad the layer has by the shape-to-pin spacing and clear a hole with no pad by the hole spacing. Measured on 26 Allegro boards (the five Seeed carrier boards of the fixtures and 21 others), over each round void centred on a hole of another net, on inner layers, where the pad is at least 20 µm wider than the hole: of the pads the test leaves out, 67,920 of 67,920 via voids and 4,556 of 4,556 pin voids lie at one of the board's one to three hole clearances from the hole (for example `reServer J2032`: 102 µm on all 2,958), and 7,371 of them are smaller than the pad they would hold; of the pads it keeps, 10,989 of 10,989 via voids and 1,010 of 1,046 pin voids lie at the pad clearance from the pad, and none is smaller than the pad. Ten boards have `0x400` without `0x200` on their inner layers; on two of them that have shapes (11,387 voids), every pad is kept. No board has `0x200` without `0x400`, and no fixture board with Gerber films has either bit. **Unverified:** on a film: none of the 38 boards with the bits ships one.
 | `0x00800000` | **Unknown.** Rare. |
@@ -4428,7 +4430,7 @@ Codes 4 and 6 and above do not occur. Their meaning: **Unknown.**
 ### Planes and polarity
 
 - A plane row has type 3, shield word 1, function 3, and its ETCH entry has `0x0100` instead of `0x8000`.
-- **Unconfirmed:** negative artwork is ETCH flag `0x0800` (9.6). It is not known to be set.
+- A plane drawn in the negative has ETCH flag `0x0800` beside `0x0100` (9.6).
 - Header word F (§2.5: `0x25C` in g14.xx and g15.00, `0x27C` in g15.02 and g16.01): usually `0x00020000` plus 0–`0x12`, in every family; sometimes 0. Its bit `0x20000` is set when a negative plane is written, and it stays set when the plane returns to positive. Since it is also set when no plane is negative, it is not a polarity indicator. Meaning of the word: **Unknown.**
 
 ### Stackups (rigid-flex zones)
@@ -7694,8 +7696,8 @@ Facts about the format that careful software still gets wrong. Each item states 
     Consequence: mask the slot with `0x7FFF`.
  2. **The colour wheel has 274 entries of 28 bytes from `+0x18`,** but only entries 0–223 follow the entry layout; 224–273 are mostly zero (§9.7).
     Consequence: read the palette from entries 0–223.
- 3. **ETCH flag `0x0800` is not known to be set;** **Unconfirmed:** negative artwork (§9.6).
-    Consequence: do not rely on it to find negative planes.
+ 3. **ETCH flag `0x0800` marks a negative plane** (§9.6); on a signal conductor its meaning is unverified.
+    Consequence: read it on plane entries only.
 
 ## Attachments
 
@@ -10232,7 +10234,7 @@ How the reader states an Allegro board in the terms of the [Universal Board sche
 - **Unconfirmed:** an octagon is drawn as a regular octagon in its box. No fixture board has an octagon or a donut figure.
 - The soldermask and pastemask figures (fixed slots 14 to 17; §10.4 before g14.04) are pads on `PIN/SOLDERMASK_TOP`, `PIN/SOLDERMASK_BOTTOM`, `PIN/PASTEMASK_TOP` and `PIN/PASTEMASK_BOTTOM` for a padstack a pin uses, and on the same subclasses of `VIA CLASS` for a padstack a via uses. A padstack both use has the figure on both. Allegro keeps the two apart: the soldermask films of `BeagleBone-Black` and the top soldermask film of the CC13xx evaluation module list `PIN/SOLDERMASK_TOP` and no `VIA CLASS/SOLDERMASK_TOP`, and leave the vias covered (831 and 21 vias whose padstack has a soldermask figure) while opening the pins; the evaluation module's bottom film lists both and opens both. Padstacks keyed on `VIA CLASS` on the fixture boards with films: 3 on `BeagleBone-Black`, 4 on `BeagleBoard-xM`, 1 on `LAUNCHXL-CC1310`, 2 on the evaluation module, none on `CutiePi`; no padstack of those boards has a mask figure and is used by both a pin and a via.
 - From g13.10 to g13.15 the figure of fixed slot 8 is a pad on `PIN/FILMMASKTOP` (§10.4), a layer of type `drawing`. From g14.04 the film-mask slots are not read (§10.6).
-- `antipads` and `thermals` are not written, and no layer is stated as `negative`. Whether a board plots a plane in the negative is not read, and no fixture board decides it: all 68 Gerber films the five boards with Gerbers ship state `Mode: Positive`, the films of their plane layers included. **Unverified:** how a negative plane is stored.
+- A plane whose ETCH entry has `0x800` (§9.6) is stated as `negative`, and each padstack states its `antipads` and `thermals` on the negative layers only, from its per-layer figures (§10.6). All 68 Gerber films the five boards with Gerbers ship state `Mode: Positive`, the films of their plane layers included, and none of those boards has the bit. A padstack mounted from the bottom has its antipads and thermals turned with its pads.
 - A slotted hole is a `slot` with no `drill`. `plated: false` follows the plating flag (§10.3).
 - **16.x boards.** A 16.x board's padstacks state no plating (§10.4): every hole is read as plated.
 

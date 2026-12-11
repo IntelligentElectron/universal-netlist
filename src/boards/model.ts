@@ -146,7 +146,13 @@ export interface BoardItem {
 
 export interface BoardLayout {
   /** `unconnectedPads: false` on a layer that leaves out the pads nothing connects. */
-  copperLayers: Array<{ name: string; plane: boolean; unconnectedPads?: false }>;
+  copperLayers: Array<{
+    name: string;
+    plane: boolean;
+    unconnectedPads?: false;
+    /** Drawn in the negative: its figures are copper removed. */
+    negative?: true;
+  }>;
   /** Allegro: the whole conductor list, which on some boards also names the dielectrics between. */
   etchList?: Array<{ name: string; plane: boolean; copper: boolean }>;
   /** Every layer class with its subclasses, user ones first, as CLASS/SUBCLASS names. */

@@ -164,6 +164,7 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
     plane: boolean;
     copper: boolean;
     unconnectedPads?: false;
+    negative?: true;
   }> = [];
   const etch = etchList ? find(etchList, 0x2a) : undefined;
   if (etch !== undefined) {
@@ -181,15 +182,19 @@ export const readBrdLayout = (buf: Buffer, info: BrdInfo, exact = false): BoardL
         // 0x200: the layer leaves out the pads nothing connects (docs/cadence-brd-format.md, 9.6)
         // from 17.2 on, where the padstack's own keep flag is read too
         ...(!v16 && flags & 0x200 ? { unconnectedPads: false as const } : {}),
+        // 0x800 on a plane: drawn in the negative (docs/cadence-brd-format.md, 9.6); on a
+        // signal layer it is unverified, and its tracks are read as copper
+        ...(flags & 0x800 && !(flags & 0x8000) ? { negative: true as const } : {}),
       };
     });
   }
   const copperLayers: BoardLayout["copperLayers"] = etchEntries
     .filter((l) => l.copper)
-    .map(({ name, plane, unconnectedPads }) => ({
+    .map(({ name, plane, unconnectedPads, negative }) => ({
       name,
       plane,
       ...(unconnectedPads === false ? { unconnectedPads } : {}),
+      ...(negative ? { negative } : {}),
     }));
   const layerName = (index: number) => etchEntries[index]?.name ?? `ETCH_${index + 1}`;
   // The 1-based position among the copper layers of the list entry at or before `index`.
