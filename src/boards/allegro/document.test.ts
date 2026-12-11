@@ -1,9 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { alignedBuffer } from "../load.js";
+import { nodeFileReader } from "../../parsers/context.js";
+import { alignedBuffer, loadBoard } from "../load.js";
 import { placePoints, placer } from "../placement.js";
-import { toUniversalBoardDocument, type UniversalBoard } from "../universal-board.js";
+import {
+  toUniversalBoardDocument,
+  type BoardPad,
+  type UniversalBoard,
+} from "../universal-board.js";
 import { readBrdInfo, type BrdInfo } from "./brd.js";
 import { readBrdBoard } from "./document.js";
 
@@ -20,6 +25,9 @@ const LAUNCHXL = path.join(
   "LAUNCHXL-CC1310/doc/hardware/cc1310/launchpad/design_files/Cadence/Allegro/LAUNCHXL-CC1310.brd"
 );
 const DUNE = path.join(CADENCE, "dune-gps-interface-board/gps_interface_boardv49dc_downrev.brd");
+const PARALLELLA = path.join(CADENCE, "parallella-board/parallella_layout.brd");
+const PARALLELLA_IPC = path.join(FIXTURES, "ipc2581/parallella-RevB.xml");
+const META = path.join(FIXTURES, "odbpp/allegro-parallella-meta-carrier/meta_carrier_lay_rev1.brd");
 
 const boardFiles = (dir: string): string[] =>
   readdirSync(dir).flatMap((entry) => {
@@ -114,6 +122,44 @@ describe("an Allegro board as a Universal Board", () => {
       expect(exported.size).toBe(1903);
       expect([...exported.keys()].filter((k) => k.endsWith(`@${outer[1]}`)).length).toBe(775);
       expect(Object.fromEntries(placed)).toEqual(Object.fromEntries(exported));
+    },
+    180_000
+  );
+
+  it.skipIf(!existsSync(PARALLELLA) || !existsSync(PARALLELLA_IPC))(
+    "states the negative planes and their antipads as Allegro's IPC-2581 export of the board does",
+    async () => {
+      const board = read(PARALLELLA);
+      const exported = await loadBoard(PARALLELLA_IPC, nodeFileReader);
+      if (typeof exported === "string") throw new Error(exported);
+      const negative = (b: UniversalBoard) => b.layers.filter((l) => l.negative).map((l) => l.name);
+      expect(negative(board)).toEqual([
+        "L2_GND",
+        "L4_GND",
+        "L6_PWR",
+        "L7_PWR",
+        "L9_GND",
+        "L11_GND",
+      ]);
+      expect(negative(board)).toEqual(negative(exported.board));
+      // the export writes an oval with its long side as width
+      const size = (f: BoardPad) => {
+        const { width = 0, height = width } = f as { width?: number; height?: number };
+        return [f.shape, Math.max(width, height), Math.min(width, height)];
+      };
+      const pairs = Object.entries(board.padstacks ?? {}).flatMap(([name, stack]) =>
+        Object.entries(stack.antipads ?? {}).flatMap(([layer, figure]) => {
+          const other = exported.board.padstacks?.[name]?.antipads?.[layer];
+          return other ? [[size(figure), size(other)]] : [];
+        })
+      );
+      expect(pairs.length).toBe(102);
+      for (const [mine, theirs] of pairs)
+        expect(mine.map((v) => (typeof v === "number" ? Math.round(v) : v))).toEqual(
+          theirs.map((v) => (typeof v === "number" ? Math.round(v) : v))
+        );
+      // a board whose planes are drawn positive, as its ODB++ export has them, states none
+      expect(negative(read(META))).toEqual([]);
     },
     180_000
   );

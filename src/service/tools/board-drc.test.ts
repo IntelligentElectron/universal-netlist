@@ -426,6 +426,20 @@ describe("runChecks on an Allegro board whose inner layers leave unconnected pad
   }, 120_000);
 });
 
+describe("runChecks on an Allegro board with negative planes", () => {
+  const PARALLELLA = path.join(FIXTURES, "cadence/parallella-board/parallella_layout.brd");
+
+  it.skipIf(!existsSync(PARALLELLA))(
+    "cuts each hole's antipad from the planes, so no via of another net shorts them",
+    async () => {
+      const loaded = await loadBoard(PARALLELLA, nodeFileReader);
+      if (typeof loaded === "string") throw new Error(loaded);
+      expect(runChecks(loaded.board, ["short", "open"]).checks).toEqual({ short: 0, open: 0 });
+    },
+    120_000
+  );
+});
+
 describe("run_drc", () => {
   it("names the zones saved without their fill", async () => {
     const result = (await callTool("run_drc", {

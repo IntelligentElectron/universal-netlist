@@ -472,11 +472,19 @@ export const brdToUniversalBoard = (
 
   // --- padstacks --------------------------------------------------------------------
   const defined = new Map<string, BoardPadstack>();
+  // a negative layer draws each hole's antipad, or its thermal where its plane holds it
+  const negative = new Set(layout.copperLayers.filter((l) => l.negative).map((l) => l.name));
   for (const ps of layout.padstacks) {
     const pads: BoardPadstack["pads"] = {};
+    const antipads: BoardPadstack["pads"] = {};
+    const thermals: BoardPadstack["pads"] = {};
     for (const l of ps.layers) {
       const figure = pad(l.pad);
       if (figure) pads[l.layer] = figure;
+      if (!negative.has(l.layer)) continue;
+      const [antipad, thermal] = [pad(l.antipad), pad(l.thermal)];
+      if (antipad) antipads[l.layer] = antipad;
+      if (thermal) thermals[l.layer] = thermal;
     }
     for (const [key, layer] of Object.entries(PAD_LAYERS)) {
       const figure = pad(ps[key as keyof typeof PAD_LAYERS]);
@@ -489,6 +497,8 @@ export const brdToUniversalBoard = (
       ...((ps.drill > 0 || slot) && ps.plated === false ? { plated: false as const } : {}),
       ...(ps.unconnectedPads ? { unconnectedPads: true as const } : {}),
       pads,
+      ...(Object.keys(antipads).length ? { antipads } : {}),
+      ...(Object.keys(thermals).length ? { thermals } : {}),
     });
   }
   const padstacks: NonNullable<UniversalBoard["padstacks"]> = {};
@@ -501,29 +511,39 @@ export const brdToUniversalBoard = (
     const stack = defined.get(name);
     if (!stack) return name;
     const still = { x: 0, y: 0, rotation: 0 };
-    const turned = Object.entries(stack.pads).map(([layer, figure]): [string, BoardPad] => [
-      opposite(layer) ?? layer,
-      {
-        ...figure,
-        ...(figure.x ? { x: -figure.x } : {}),
-        ...(figure.shape === "polygon"
-          ? {
-              points: placePoints(figure.points, still, true),
-              ...(figure.voids
-                ? { voids: figure.voids.map((hole) => placePoints(hole, still, true)) }
-                : {}),
-            }
-          : {}),
-      },
-    ]);
-    const same =
-      turned.length === Object.keys(stack.pads).length &&
-      turned.every(
-        ([layer, figure]) => JSON.stringify(stack.pads[layer]) === JSON.stringify(figure)
+    const turn = (figures: BoardPadstack["pads"]): Array<[string, BoardPad]> =>
+      Object.entries(figures).map(([layer, figure]): [string, BoardPad] => [
+        opposite(layer) ?? layer,
+        {
+          ...figure,
+          ...(figure.x ? { x: -figure.x } : {}),
+          ...(figure.shape === "polygon"
+            ? {
+                points: placePoints(figure.points, still, true),
+                ...(figure.voids
+                  ? { voids: figure.voids.map((hole) => placePoints(hole, still, true)) }
+                  : {}),
+              }
+            : {}),
+        },
+      ]);
+    const turned = turn(stack.pads);
+    const unchanged = (figures: BoardPadstack["pads"] = {}) => {
+      const back = turn(figures);
+      return (
+        back.length === Object.keys(figures).length &&
+        back.every(([layer, figure]) => JSON.stringify(figures[layer]) === JSON.stringify(figure))
       );
-    if (same) return name;
+    };
+    if (unchanged(stack.pads) && unchanged(stack.antipads) && unchanged(stack.thermals))
+      return name;
     const mirroredName = mirroredPadstackName(name);
-    padstacks[mirroredName] = { ...stack, pads: Object.fromEntries(turned) };
+    padstacks[mirroredName] = {
+      ...stack,
+      pads: Object.fromEntries(turned),
+      ...(stack.antipads ? { antipads: Object.fromEntries(turn(stack.antipads)) } : {}),
+      ...(stack.thermals ? { thermals: Object.fromEntries(turn(stack.thermals)) } : {}),
+    };
     return mirroredName;
   };
 
@@ -624,6 +644,7 @@ export const brdToUniversalBoard = (
       name: copper[k].name,
       type: "copper",
       ...(copper[k].plane ? { plane: true as const } : {}),
+      ...(copper[k].negative ? { negative: true as const } : {}),
       ...(copper[k].unconnectedPads === false ||
       (drawnBy.length && drawnBy.every((film) => !film.keepsUnconnectedPads))
         ? { unconnectedPads: false as const }
