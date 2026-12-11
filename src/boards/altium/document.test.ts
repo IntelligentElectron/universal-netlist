@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { serviceContextFromEnvironment } from "../../service/context.js";
@@ -10,9 +10,16 @@ import { withFailureCause } from "../../telemetry/failure-cause.js";
 import type { UniversalBoard } from "../universal-board.js";
 import { validateUniversalBoard, toUniversalBoardDocument } from "../universal-board.js";
 import type { BoardOverview } from "../../service/tools/board-overview.js";
-import { layerOfToken, readLayers, readPcbDocDocument, readVertices } from "./document.js";
+import {
+  componentParameters,
+  layerOfToken,
+  readLayers,
+  readPcbDocDocument,
+  readVertices,
+  type ParameterCounts,
+} from "./document.js";
 import { laterMechanical, readArcs, readTracks } from "./primitives.js";
-import { openPcbDoc, type PcbDoc } from "./pcbdoc.js";
+import { openPcbDoc, readStream, readTextRecords, type PcbDoc } from "./pcbdoc.js";
 import { readPads, readVias, type Pad, type Via } from "./primitives.js";
 
 const FIXTURES = path.resolve(import.meta.dirname, "../../../test/fixtures");
@@ -1062,6 +1069,110 @@ describe("component names and layers a file leaves open", () => {
   });
 });
 
+// Every binary fixture board: the ASCII exports are refused by the reader.
+const PCBDOCS = (readdirSync(FIXTURES, { recursive: true }) as string[])
+  .filter((f) => /\.pcbdoc$/i.test(f) && !path.basename(f).startsWith("ASCII_"))
+  .map((f) => path.join(FIXTURES, f));
+
+/** The fields of every record of a text stream. */
+const textRecords = (doc: PcbDoc, storage: string) => {
+  const data = readStream(doc, `${storage}/Data`);
+  const read = data ? readTextRecords(data) : [];
+  if (typeof read === "string") throw new Error(read);
+  return read.map((r) => r.fields);
+};
+
+describe.skipIf(!existsSync(STM32))("component parameters (PrimitiveParameters)", () => {
+  it("accounts for every parameter record of every fixture board", () => {
+    const sum: ParameterCounts = {
+      groups: 0,
+      stated: 0,
+      empty: 0,
+      repeated: 0,
+      library: 0,
+      unowned: 0,
+    };
+    let records = 0;
+    for (const file of PCBDOCS) {
+      const doc = openPcbDoc(readFileSync(file), path.basename(file));
+      if (typeof doc === "string") throw new Error(doc);
+      const parameters = textRecords(doc, "PrimitiveParameters");
+      const { counts } = componentParameters(parameters, textRecords(doc, "Components6"));
+      const total = Object.values(counts).reduce((a, b) => a + b, 0);
+      expect(total, file).toBe(parameters.length);
+      records += parameters.length;
+      for (const key of Object.keys(sum) as Array<keyof ParameterCounts>) sum[key] += counts[key];
+    }
+    expect(records).toBe(31073);
+    // every group names a component by its UNIQUEID; no part repeats a parameter name
+    expect(sum).toEqual({
+      groups: 4988,
+      stated: 25221,
+      empty: 438,
+      repeated: 0,
+      library: 426,
+      unowned: 0,
+    });
+  });
+
+  it("states a part's parameters as its properties, under the names and values Altium shows", () => {
+    expect(board(STM32).components.U1.properties).toEqual({
+      Automotive: "No",
+      Category: "IC",
+      ComponentLink2Description: "Datasheet",
+      ComponentLink2URL: "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+      "Device Class L1": "Integrated Circuits (ICs)",
+      "Device Class L2": "Power Management ICs",
+      "Device Class L3": "Voltage Regulators - Linear",
+      "Dropout Voltage": "1.1V",
+      Height: "1.8mm",
+      "Ipc Land Pattern Name": "SOT229P700X180-4",
+      "Lead Free": "Yes",
+      Manufacturer: "Advanced Monolithic Systems",
+      "Manufacturer Part Number": "AMS1117-3.3",
+      "Max Junction Temp": "+125°C",
+      "Max Power Dissipation": "1.2W",
+      "Max Supply Voltage": "15V",
+      "Nominal Supply Current": "5mA",
+      "Number Of Outputs": "1",
+      Octopart: "https://octopart.com/ams1117-3.3-advanced+monolithic+systems-25899300",
+      "Output Current": "1A",
+      "Output Type": "Fixed",
+      "Output Voltage": "3.3V",
+      Package: "AMS1117",
+      RoHS: "TRUE",
+      "Standoff Height": "0.64mm",
+      Temperature: "-40°C to +125°C",
+      "Temperature Range High": "+125°C",
+      "Temperature Range Low": "-40°C",
+    });
+    // UNICODE__VALUE holds the Greek mu the code page wrote as the micro sign
+    expect(board(STM32).components.C1.properties).toMatchObject({
+      Capacitance: "0.10\u03bcF",
+      Value: "0.10\u03bcF",
+    });
+  });
+
+  it("gives a part with no parameter group, or an empty one, no properties", () => {
+    const groups: Array<Record<string, string>> = [
+      { PRIMITIVEID: "A", VARIANTGUID: "", COUNT: "2" },
+      { NAME: "Value", VALUE: "" },
+      { NAME: "PN", VALUE: "1", UNICODE__VALUE: "49,8482" },
+      { PRIMITIVEID: "A", APPURTENANCE: "System", VARIANTGUID: "System", COUNT: "1" },
+      { NAME: "Component.VaultGUID", VALUE: "X" },
+      { PRIMITIVEID: "Z", VARIANTGUID: "", COUNT: "1" },
+      { NAME: "Value", VALUE: "1k" },
+      { NAME: "stray" },
+    ];
+    const { properties, counts } = componentParameters(groups, [
+      { UNIQUEID: "B" },
+      { UNIQUEID: "A" },
+    ]);
+    expect([...properties]).toEqual([[1, { PN: "1\u2122" }]]);
+    expect(counts).toEqual({ groups: 3, stated: 1, empty: 1, repeated: 0, library: 1, unowned: 2 });
+  });
+});
+
 describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
   const context = serviceContextFromEnvironment();
 
@@ -1124,6 +1235,17 @@ describe.skipIf(!existsSync(STM32))("board tools on an Altium .PcbDoc", () => {
     );
     expect(component).not.toHaveProperty("error");
     expect(JSON.stringify(component)).toContain('"layer":"Top Layer"');
+    expect(component).toMatchObject({
+      properties: { "Manufacturer Part Number": "AMS1117-3.3" },
+    });
+    const listed = await callTool(
+      "list_board_components",
+      { board: STM32, pattern: "^U1$", detail: "full" },
+      context
+    );
+    expect(listed).toMatchObject({
+      components: [{ refdes: "U1", properties: { Manufacturer: "Advanced Monolithic Systems" } }],
+    });
     for (const [tool, args] of [
       ["query_board_net", { pattern: "^GND$" }],
       ["query_board_layer", { pattern: "Top Layer" }],

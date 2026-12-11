@@ -829,6 +829,80 @@ export const textStated = (
   return { text: t.text, strokes };
 };
 
+/**
+ * A text record's value under `key`, or the string its `UNICODE__<key>` spells as UTF-16
+ * code units where the record has one: the code page could not hold every character (§4).
+ */
+const unicodeText = (record: TextRecord, key: string): string | undefined => {
+  const codes = record[`UNICODE__${key}`]?.split(",").map(Number);
+  return codes?.every((c) => Number.isInteger(c) && c >= 0 && c <= 0xffff)
+    ? String.fromCharCode(...codes)
+    : record[key];
+};
+
+/** Where each record of `PrimitiveParameters` went (§9); the counts add up to the records. */
+export interface ParameterCounts {
+  /** Group records: a component's id and how many parameter records follow. */
+  groups: number;
+  /** Parameters stated as a component's property. */
+  stated: number;
+  /** Parameters of a component's part group with an empty value. */
+  empty: number;
+  /** Parameters of a later part group under a name already stated for the component. */
+  repeated: number;
+  /** Parameters of a `System` or `Footprint` group: the ids of the library item the part came from. */
+  library: number;
+  /** Parameters of a group whose id names no component, and records in no group. */
+  unowned: number;
+}
+
+/**
+ * Each component's parameters from `PrimitiveParameters` (§9): a group record names the
+ * component by its `UNIQUEID` and counts the parameter records that follow. The part's
+ * own parameters are the group with no `APPURTENANCE` and an empty `VARIANTGUID`; a
+ * `Footprint` group holds none and a `System` group the library item's ids.
+ */
+export const componentParameters = (
+  parameters: readonly TextRecord[],
+  components: readonly TextRecord[]
+): { properties: Map<number, Record<string, string>>; counts: ParameterCounts } => {
+  const byId = new Map<string, number>();
+  components.forEach((c, index) => c.UNIQUEID && byId.set(c.UNIQUEID, index));
+  const properties = new Map<number, Record<string, string>>();
+  const counts: ParameterCounts = {
+    groups: 0,
+    stated: 0,
+    empty: 0,
+    repeated: 0,
+    library: 0,
+    unowned: 0,
+  };
+  for (let at = 0; at < parameters.length;) {
+    const group = parameters[at++];
+    if (group.PRIMITIVEID === undefined) {
+      counts.unowned++;
+      continue;
+    }
+    counts.groups++;
+    const count = Math.min(Number(group.COUNT) || 0, parameters.length - at);
+    const owner = byId.get(group.PRIMITIVEID);
+    const part = group.APPURTENANCE === undefined && group.VARIANTGUID === "";
+    for (const p of parameters.slice(at, at + count)) {
+      const [name, value] = [unicodeText(p, "NAME"), unicodeText(p, "VALUE")];
+      if (owner === undefined || name === undefined) counts.unowned++;
+      else if (!part) counts.library++;
+      else if (!value) counts.empty++;
+      else {
+        const stated = properties.get(owner) ?? properties.set(owner, {}).get(owner)!;
+        if (name in stated) counts.repeated++;
+        else [stated[name], counts.stated] = [value, counts.stated + 1];
+      }
+    }
+    at += count;
+  }
+  return { properties, counts };
+};
+
 /** Read a .PcbDoc as a Universal Board document, or return an error message. */
 export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
   const boards = records(doc, "Board6");
@@ -841,6 +915,9 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
   if (typeof componentRecords === "string") return componentRecords;
   const polygonRecords = records(doc, "Polygons6");
   if (typeof polygonRecords === "string") return polygonRecords;
+  const parameterRecords = records(doc, "PrimitiveParameters");
+  if (typeof parameterRecords === "string") return parameterRecords;
+  const parameters = componentParameters(parameterRecords, componentRecords).properties;
   // The designator each component shows on the board: the string of its designator text.
   const texts = readTexts(doc);
   if (typeof texts === "string") return texts;
@@ -964,7 +1041,15 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     const stated = textNumber(c.ROTATION) || 0;
     const rotation = mirrored ? turned(stated + 180) : stated;
     const [x, y] = point(milText(c.X), milText(c.Y));
-    components[refdes] = { footprint: "", layer: layers.name(layer), x, y, rotation };
+    const properties = parameters.get(index);
+    components[refdes] = {
+      footprint: "",
+      layer: layers.name(layer),
+      x,
+      y,
+      rotation,
+      ...(properties ? { properties } : {}),
+    };
     // the placement rule undone: turned back, then mirrored left to right on the bottom
     const [cos, sin] = turn(-rotation);
     const [atX, atY] = [units(c.X), units(c.Y)];
