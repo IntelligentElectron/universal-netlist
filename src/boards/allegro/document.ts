@@ -528,12 +528,15 @@ export const brdToUniversalBoard = (
         },
       ]);
     const turned = turn(stack.pads);
-    const same =
-      turned.length === Object.keys(stack.pads).length &&
-      turned.every(
-        ([layer, figure]) => JSON.stringify(stack.pads[layer]) === JSON.stringify(figure)
+    const unchanged = (figures: BoardPadstack["pads"] = {}) => {
+      const back = turn(figures);
+      return (
+        back.length === Object.keys(figures).length &&
+        back.every(([layer, figure]) => JSON.stringify(figures[layer]) === JSON.stringify(figure))
       );
-    if (same && !stack.antipads && !stack.thermals) return name;
+    };
+    if (unchanged(stack.pads) && unchanged(stack.antipads) && unchanged(stack.thermals))
+      return name;
     const mirroredName = mirroredPadstackName(name);
     padstacks[mirroredName] = {
       ...stack,
