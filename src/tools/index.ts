@@ -278,7 +278,9 @@ export const argumentRefusal = (schema: z.ZodObject, error: z.ZodError): string 
 /** The schematic a schematic tool reads. */
 export const SCHEMATIC = z
   .string()
-  .describe("Path to the schematic design: a .DSN, a .PrjPcb, a .kicad_pro or root .kicad_sch, or a .netlist.json");
+  .describe(
+    "Path to the schematic design: a .DSN, a .PrjPcb, a .kicad_pro or root .kicad_sch, or a .netlist.json"
+  );
 
 /** One native design variant, or the explicit base build. */
 export const DESIGN_VARIANT_ARGUMENT = z
@@ -715,7 +717,9 @@ export const BOARD = z
     (path) => path.trim() !== "",
     '"board" takes the path of a board file or an ODB++ job folder, not a blank text.'
   )
-  .describe("Path to the board: an Allegro .brd, an IPC-2581 .xml, an Altium .PcbDoc, a KiCad .kicad_pcb, a Universal Board .board.json, or an ODB++ job folder or archive");
+  .describe(
+    "Path to the board: an Allegro .brd, an IPC-2581 .xml, an Altium .PcbDoc, a KiCad .kicad_pcb, a Universal Board .board.json, or an ODB++ job folder or archive"
+  );
 
 export const listBoardsTool = defineTool({
   name: "list_boards",

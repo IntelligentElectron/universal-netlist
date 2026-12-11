@@ -113,7 +113,7 @@ text the designer placed on the page, such as jumper defaults and current rating
 erc_markers (messages Capture's own design rules check left on the page; KiCad and Altium save none). \
 Net names are the design's net names. \
 Coordinates are in mils (1/1000 inch), x to the right and y down from the sheet's top-left corner. \
-Name the page by its full page name, block or room suffix included. The page is the drawing as saved, the same in every \
+Name the page by its page name; a block or room suffix is part of it. The page is the drawing as saved, the same in every \
 design variant: a part shows the value drawn on the page and none is marked DNS. \
 A dense page is paged: max_results items (default 300) from offset, counted across parts, blocks, \
 wires, net_labels, ports, globals, off_page_connectors, bus_entries, text_notes and erc_markers in \
@@ -133,7 +133,7 @@ Render one schematic page of a Cadence .DSN, KiCad or Altium design as a PNG ima
 files: symbols, pins with their numbers and names, wires, junctions, net labels, ports, \
 power and ground symbols, off-page connectors, text and the title block (Cadence and KiCad). \
 Pass focus to crop to one part (a refdes) or everything on one net, with a margin. \
-Name the page by its full page name, block or room suffix included. The page is the drawing as saved, the same in every \
+Name the page by its page name; a block or room suffix is part of it. The page is the drawing as saved, the same in every \
 design variant.`;
 
 export const SEARCH_NETS_DESCRIPTION = `\

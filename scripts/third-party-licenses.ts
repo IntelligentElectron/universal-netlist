@@ -52,7 +52,10 @@ export const renderThirdPartyLicenses = (root: string): string => {
       };
       const repo =
         typeof manifest.repository === "string" ? manifest.repository : manifest.repository?.url;
-      withoutText.push(`${label}: ships no licence file; source at ${repo ?? manifest.homepage}`);
+      const source = (repo ?? manifest.homepage ?? "")
+        .replace(/^git\+/, "")
+        .replace(/^git@([^:]+):/, "https://$1/");
+      withoutText.push(`${label}: ships no licence file; source at ${source}`);
       continue;
     }
     const text = texts.join("\n\n");

@@ -70,8 +70,8 @@ their names.
   export does, and `list_nets` lists it. A design's own net named `NC` is that net.
 - `query_page` pages a dense page: `max_results` items from `offset`, with `next_offset`
   and a note giving each list's true count. A page that fits comes whole.
-- A search pattern that matches every one of several names is refused; the error says
-  where the whole list is.
+- A search pattern that matches the only name a design has answers it; one that matches
+  every one of several names is still refused, and the error says where the whole list is.
 - On the command line, a first word that is neither a command nor a tool, a dash-word
   included, is refused with the list of tools instead of starting the server. The server
   starts only with no arguments.
