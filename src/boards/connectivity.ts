@@ -662,7 +662,7 @@ export const contacts = (
  * Where an item's copper goes on through the board: a via, or a pad with a plated hole, is
  * one place on every layer it has copper on. Undefined for copper that stays on its layer.
  */
-export const throughKey = (board: UniversalBoard, item: CopperItem): string | undefined => {
+const throughKey = (board: UniversalBoard, item: CopperItem): string | undefined => {
   if (item.kind !== "via" && item.kind !== "pad") return undefined;
   const stack = board.padstacks?.[item.padstack!];
   if (!stack || (!stack.drill && !stack.slot) || stack.plated === false) return undefined;

@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import path from "path";
 import { describe, expect, it } from "vitest";
 import { distanceBoard } from "../../../test/helpers/board-distance-sample.js";
@@ -130,6 +131,14 @@ describe("runChecks on the sample board", () => {
     ]);
   });
 
+  it("leaves out a via that has copper on one layer only, a pad placed on its own", () => {
+    const board = changed((b) => {
+      b.padstacks!.TESTPAD = { drill: 300, pads: { TOP: { shape: "circle", width: 600 } } };
+      b.copper!.A.vias!.push({ x: 25000, y: 13000, padstack: "TESTPAD" });
+    });
+    expect(runChecks(board, ["dangling_via"]).checks.dangling_via).toBe(0);
+  });
+
   it("reports copper off the board, and a via once for all its layers", () => {
     const board = changed((b) => b.copper!.A.vias!.push({ x: 30000, y: 13000, padstack: "VIA" }));
     expect(runChecks(board, ["off_board"]).violations).toEqual([
@@ -202,9 +211,7 @@ describe("runChecks on the sample board", () => {
 describe("net ties in a board file", () => {
   it("refuses a tie of a pin no pad of the footprint has", () => {
     const board = changed((b) => (b.footprints!.RES.netTies = [["1", "9"]]));
-    expect(() => validateUniversalBoard(toUniversalBoardDocument(board))).toThrow(
-      /ties pin '9'/
-    );
+    expect(() => validateUniversalBoard(toUniversalBoardDocument(board))).toThrow(/ties pin '9'/);
   });
 });
 
@@ -238,6 +245,27 @@ describe("runChecks on KiCad boards, as KiCad's own rule check reports them", ()
       dangling_via: 6,
     });
   });
+});
+
+describe("runChecks on a board with planes", () => {
+  const ESC = path.join(FIXTURES, "odbpp/altium-infinity-esc/ESC.PcbDoc");
+
+  it.skipIf(!existsSync(ESC))(
+    "joins the vias and pins of a plane's net through the plane",
+    async () => {
+      const loaded = await loadBoard(ESC, nodeFileReader);
+      if (typeof loaded === "string") throw new Error(loaded);
+      const result = runChecks(loaded.board, ["open", "dangling_via"]);
+      expect(result.checks.open).toBe(0);
+      // a GND via whose only copper is the plane it reaches through its thermal
+      expect(result.violations).toContainEqual({
+        check: "dangling_via",
+        net: "GND",
+        at: [13208, 49276],
+        layers: ["Ground Plane"],
+      });
+    }
+  );
 });
 
 describe("run_drc", () => {
