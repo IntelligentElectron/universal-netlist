@@ -391,14 +391,19 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
     });
     for (const own of vias.values()) {
       const via = items[own[0]];
-      const layers = own
-        .filter((k) =>
-          touching[k].some(
-            // another via joins nothing: two vias that only touch each other still lead nowhere
-            (o) => items[o].net === via.net && items[o].kind !== "via"
-          )
-        )
-        .map((k) => items[k].layer);
+      // a layer once: a via's pad and its hole wall are two items on it
+      const layers = [
+        ...new Set(
+          own
+            .filter((k) =>
+              touching[k].some(
+                // another via joins nothing: two vias that only touch each other still lead nowhere
+                (o) => items[o].net === via.net && items[o].kind !== "via"
+              )
+            )
+            .map((k) => items[k].layer)
+        ),
+      ];
       // a hole with no plating, or a padstack with no hole (a pad placed on its own), joins no
       // layers by design; a via on no net that touches nothing is a hole of its own, as KiCad
       // has it. A drilled via with a pad on one layer is a via whose other pads were removed,
