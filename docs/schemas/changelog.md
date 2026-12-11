@@ -168,6 +168,8 @@ A rule states the limits of a differential pair: `minDiffPairWidth`, `maxDiffPai
 
 A rule states where a line may narrow: `minNeckWidth`, the least width of the narrow stretch; `maxNeckLength`, the longest such stretch; and `diffPairNeckGap`, the gap of a differential pair along it.
 
+A footprint states `netTies`: the groups of pin numbers a net tie joins on purpose.
+
 A copper layer states `use`, the word its file labels it with: `power`, `mixed` or `jumper`. A layer labelled `signal` states none.
 
 A copper layer's `opposite` is the copper layer as far from the bottom as it is from the top, on an inner layer as on an outer one, from every reader. A pour on a plane is the copper that is there: the plane's area less the copper its layer draws as removed.

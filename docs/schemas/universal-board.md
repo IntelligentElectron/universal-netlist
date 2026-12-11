@@ -153,6 +153,9 @@ A pad has `x`, `y` in the footprint's frame, an optional `rotation`, a `padstack
 and an optional `pin`. Several pads may share a pin number (a thermal pad drawn as an
 array), and a mechanical pad has none.
 
+`netTies`, optional, lists the groups of pin numbers a net tie joins on purpose: copper of the
+nets on one group's pins may touch inside the footprint's pads without being a short.
+
 ### padstacks
 
 Padstack name to its hole and its pads.

@@ -162,6 +162,8 @@ const footprint = z.strictObject({
     })
   ),
   drawings: drawings.optional(),
+  // Groups of pin numbers the footprint joins on purpose: a net tie.
+  netTies: z.array(z.array(name).min(2)).optional(),
 });
 
 const offset = { x: length.optional(), y: length.optional(), rotation: angle.optional() };
