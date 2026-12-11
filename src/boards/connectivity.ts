@@ -327,6 +327,9 @@ export interface Hole {
   x: number;
   y: number;
   shape: Shape;
+  padstack: string;
+  /** A via's place in its net's list. */
+  index?: number;
 }
 
 /** The holes of a board, or of what `select` names: each pad's and each via's drill or slot. */
@@ -340,7 +343,7 @@ export const holes = (board: UniversalBoard, select: Select = {}): Hole[] => {
     at: { x: number; y: number; rotation?: number },
     mirrored: boolean,
     what: string,
-    owner: Pick<Hole, "net" | "refdes" | "pin">
+    owner: Pick<Hole, "net" | "refdes" | "pin" | "index">
   ) => {
     const stack = board.padstacks?.[padstack];
     const shape = stack && holeShape(stack, { ...at, rotation: at.rotation ?? 0 }, mirrored, what);
@@ -359,12 +362,15 @@ export const holes = (board: UniversalBoard, select: Select = {}): Hole[] => {
       x: at.x,
       y: at.y,
       shape,
+      padstack,
     });
   };
   if (select.refdes === undefined)
     for (const [net, copper] of Object.entries(board.copper ?? {}))
       if (select.net === undefined || net === select.net)
-        for (const via of copper.vias ?? []) add(via.padstack, via, false, "via hole", { net });
+        (copper.vias ?? []).forEach((via, index) =>
+          add(via.padstack, via, false, "via hole", { net, index })
+        );
   const parts =
     select.refdes !== undefined
       ? [select.refdes]
@@ -679,4 +685,35 @@ export const islands = (
     if (item.kind === "pad" && item.pin !== undefined) same(pinNode(item.refdes!, item.pin), k);
   });
   return items.map((_, k) => find(k));
+};
+
+/**
+ * The plated holes on each negative layer they pass through, as copper: on a plane layer a
+ * via or a pin is joined by the plane copper its hole wall touches, through a thermal, and
+ * kept apart by an antipad.
+ */
+export const planeHoles = (board: UniversalBoard): CopperItem[] => {
+  const order = copperNames(board);
+  const negative = new Set(board.layers.filter((l) => l.negative).map((l) => l.name));
+  if (!negative.size) return [];
+  return holes(board).flatMap((hole) =>
+    board.padstacks?.[hole.padstack]?.plated === false
+      ? []
+      : order
+          .slice(hole.first, hole.last + 1)
+          .filter((layer) => negative.has(layer))
+          .map(
+            (layer): CopperItem => ({
+              kind: hole.refdes === undefined ? "via" : "pad",
+              layer,
+              net: hole.net,
+              ...(hole.refdes === undefined ? { index: hole.index } : { refdes: hole.refdes }),
+              ...(hole.pin === undefined ? {} : { pin: hole.pin }),
+              x: hole.x,
+              y: hole.y,
+              padstack: hole.padstack,
+              shapes: [hole.shape],
+            })
+          )
+  );
 };

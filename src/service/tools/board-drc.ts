@@ -13,6 +13,7 @@ import {
   copperItems,
   holes,
   islands,
+  planeHoles,
   type CopperItem,
 } from "../../boards/connectivity.js";
 import { loadBoard } from "../../boards/load.js";
@@ -134,13 +135,21 @@ const outlinesOf = (board: UniversalBoard): Shape[] =>
     .filter((rings) => rings.length)
     .map((rings) => ({ rings, filled: true, r: 0, what: "board outline" }));
 
-/** A point of a shape that lies off the board an outline states, if one does. */
-const offOutline = (outline: Shape, edge: Tree, shape: Shape): XY | undefined => {
+/**
+ * A point of a shape that lies off the board an outline states, if one does; with `crossing`,
+ * only of a shape that crosses the edge.
+ */
+const offOutline = (
+  outline: Shape,
+  edge: Tree,
+  shape: Shape,
+  crossing: boolean
+): XY | undefined => {
   const nearest = closest(edge, tree([shape]));
   if (!nearest) return undefined;
   // clear of the edge: wholly on the board or wholly off it
   if (nearest.gap > SLACK)
-    return depth(outline, shape.rings[0][0]) > 0 ? shape.rings[0][0] : undefined;
+    return !crossing && depth(outline, shape.rings[0][0]) > 0 ? shape.rings[0][0] : undefined;
   if (shape.r > 0 && nearest.gap <= -SLACK) return nearest.from;
   // at the edge: a vertex off the board, or an area over a corner of the edge
   return (
@@ -153,7 +162,7 @@ const offOutline = (outline: Shape, edge: Tree, shape: Shape): XY | undefined =>
 export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): DrcResult => {
   const run = new Set(only?.length ? only : DRC_CHECKS);
   const notes: string[] = [];
-  const items = copperItems(board);
+  const items = [...copperItems(board), ...planeHoles(board)];
   const touches = contacts(items);
   const island = islands(board, items, touches);
   const touching = items.map(() => [] as number[]);
@@ -181,6 +190,10 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
   }
 
   if (run.has("short")) {
+    // an item's tree is built once: a pour may meet many items
+    const trees = new Map<CopperItem, Tree>();
+    const treeOf = (item: CopperItem): Tree =>
+      trees.get(item) ?? trees.set(item, tree(item.shapes)).get(item)!;
     // the pads of each net tie, by the pair of nets it joins on purpose
     const tied = new Map<string, CopperItem[]>();
     const pairKey = (a: string, b: string) => (a < b ? `${a}\n${b}` : `${b}\n${a}`);
@@ -202,18 +215,21 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
         objects: [objectOf(p), objectOf(q)],
         at: point(at),
       });
-    // a track, pad, via or pour on no net is copper of its own; drawn copper is on no net and
-    // shorts the nets it bridges
-    const bridged = new Map<number, number[]>();
+    // copper on no net (a footprint's drawn copper, a track, via or pour the file puts on
+    // none) joins the net it touches; a piece of it that touches two nets shorts them
+    const bridged = new Map<number, Map<string, { item: number; at: number }>>();
     for (const [a, b] of touches) {
       const [p, q] = [items[a], items[b]];
-      if (p.kind === "drawn" || q.kind === "drawn") {
-        const [d, o] = p.kind === "drawn" ? [a, b] : [b, a];
-        if (items[o].kind !== "drawn") bridged.set(d, [...(bridged.get(d) ?? []), o]);
+      if (!p.net || !q.net) {
+        if (!p.net && !q.net) continue;
+        const [d, o] = p.net ? [b, a] : [a, b];
+        const nets = bridged.get(island[d]) ?? new Map<string, { item: number; at: number }>();
+        bridged.set(island[d], nets);
+        if (!nets.has(items[o].net)) nets.set(items[o].net, { item: o, at: d });
         continue;
       }
       if (p.net === q.net) continue;
-      const at = closest(tree(p.shapes), tree(q.shapes))!.from;
+      const at = closest(treeOf(p), treeOf(q))!.from;
       // two nets a net tie joins touch inside its pads on purpose
       const tie = tied.get(pairKey(p.net, q.net));
       if (
@@ -222,22 +238,39 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
         continue;
       short(p, q, at);
     }
-    // shortcut: one piece of drawn copper bridges; a chain of touching drawn pieces is not followed
-    for (const [d, touched] of bridged) {
-      const first = new Map<string, number>();
-      for (const o of touched) if (!first.has(items[o].net)) first.set(items[o].net, o);
-      const owner = items[d].refdes;
-      const nets = [...first.keys()];
-      for (const [i, n] of nets.entries())
-        for (const m of nets.slice(i + 1)) {
+    // the components whose copper is in each piece on no net
+    const owners = new Map<number, Set<string>>();
+    items.forEach((item, k) => {
+      if (!item.net && item.refdes !== undefined)
+        owners.set(island[k], (owners.get(island[k]) ?? new Set()).add(item.refdes));
+    });
+    for (const [piece, nets] of bridged) {
+      const names = [...nets.keys()];
+      for (const [i, n] of names.entries())
+        for (const m of names.slice(i + 1)) {
           // a net tie's own copper joins its nets on purpose
-          if (owner !== undefined && tied.get(pairKey(n, m))?.some((pad) => pad.refdes === owner))
-            continue;
-          const [p, q] = [items[first.get(n)!], items[first.get(m)!]];
-          short(p, q, closest(tree(items[d].shapes), tree(p.shapes))!.from);
+          if (tied.get(pairKey(n, m))?.some((pad) => owners.get(piece)?.has(pad.refdes!))) continue;
+          const [p, q] = [nets.get(n)!, nets.get(m)!];
+          short(
+            items[p.item],
+            items[q.item],
+            closest(treeOf(items[p.at]), treeOf(items[p.item]))!.from
+          );
         }
     }
   }
+
+  const outlines = outlinesOf(board).map((o) => ({ o, edge: tree([{ ...o, filled: false }]) }));
+  /** Copper on no net wholly off the board: artwork beside it, a title or a drill chart. */
+  const artwork = (item: CopperItem): boolean =>
+    !item.net &&
+    outlines.length > 0 &&
+    item.shapes.every((shape) =>
+      outlines.every(({ o, edge }) => {
+        const nearest = closest(edge, tree([shape]));
+        return !!nearest && nearest.gap > SLACK && depth(o, shape.rings[0][0]) > 0;
+      })
+    );
 
   if (run.has("dangling_track")) {
     const byLayer = new Map<string, number[]>();
@@ -249,7 +282,7 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
       const all = tree(on.flatMap((k) => items[k].shapes.map((s) => (owner.push(k), s))));
       for (const k of on) {
         const track = items[k];
-        if (track.kind !== "track") continue;
+        if (track.kind !== "track" || artwork(track)) continue;
         const ends = [track.path![0], track.path!.at(-1)!];
         /** The copper of the net other than this track within reach of a circle at an end. */
         const reached = (end: XY, r: number) =>
@@ -310,25 +343,34 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
   }
 
   if (run.has("off_board")) {
-    const outlines = outlinesOf(board).map((o) => ({ o, edge: tree([{ ...o, filled: false }]) }));
     if (!outlines.length) notes.push("The board has no outline, so off_board did not run.");
-    else
+    else {
+      // a via or a pad is one object on all its layers, named once
+      const named = new Set<string>();
       for (const item of items) {
+        const key =
+          item.kind === "via" || item.kind === "pad"
+            ? `${item.kind}\n${item.net}\n${item.index ?? `${item.refdes}.${item.pin}`}\n${item.x},${item.y}`
+            : undefined;
+        if (key !== undefined && named.has(key)) continue;
         let at: XY | undefined;
         for (const shape of item.shapes) {
-          // off the board only where every outline puts it off
-          const off = outlines.map(({ o, edge }) => offOutline(o, edge, shape));
+          // off the board only where every outline puts it off; copper on no net wholly off
+          // the board is artwork beside it (a title, a drill chart), not copper of the board
+          const off = outlines.map(({ o, edge }) => offOutline(o, edge, shape, !item.net));
           if (off.every(Boolean)) at = off[0];
           if (at) break;
         }
-        if (at)
-          found.off_board.push({
-            check: "off_board",
-            object: objectOf(item),
-            layer: item.layer,
-            at: point(at),
-          });
+        if (!at) continue;
+        if (key !== undefined) named.add(key);
+        found.off_board.push({
+          check: "off_board",
+          object: objectOf(item),
+          layer: item.layer,
+          at: point(at),
+        });
       }
+    }
   }
 
   if (run.has("hole_overlap")) {
