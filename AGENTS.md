@@ -319,7 +319,7 @@ carries both sections; `gh pr create --body` skips it, so add them by hand.
 
 ## CI/CD
 
-- **CI** (`ci.yml`): One required PR run — type-check, lint, test, build. A PR that changes only Markdown outside `plugins/` and `docs/decision-tables/` skips the build; the required `build` check still passes
+- **CI** (`ci.yml`): One required check, `build`: type-check, lint and build, after the `test` job has run the suite split over several machines at once. It runs for a PR and for a merge queue group. A PR that changes only Markdown outside `plugins/` and `docs/decision-tables/` skips both jobs; the required `build` check still passes
 - **Release** (`release.yml`): One `v*` tag run — calls CI, then signs/releases binaries
   and publishes the CI-built npm tarball
 
