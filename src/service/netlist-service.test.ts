@@ -196,6 +196,21 @@ describe.skipIf(!hasFixtures)("createNetlistService with a file reader", () => {
 describe("createNetlistService options", () => {
   afterEach(() => vi.unstubAllEnvs());
 
+  it("offers every registered tool as the method named after it in camelCase", async () => {
+    const service = createNetlistService() as unknown as Record<
+      string,
+      (args: unknown) => Promise<{ error?: string }>
+    >;
+    for (const { name } of createNetlistService().tools) {
+      const method = name.replace(/_(\w)/g, (_, c: string) => c.toUpperCase());
+      expect(typeof service[method], name).toBe("function");
+      // an argument no tool takes is refused by the tool the method calls, before any read
+      expect((await service[method]({ no_such_argument: 1 })).error).toContain(
+        `Invalid arguments for ${name}:`
+      );
+    }
+  });
+
   it("reads nothing from the environment", () => {
     vi.stubEnv(DSN_PASSWORD, "from the environment");
     vi.stubEnv(KICAD_CLI_PATH, "/opt/kicad-cli");
