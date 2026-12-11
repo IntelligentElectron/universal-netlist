@@ -21,7 +21,7 @@ Every design reports one path to query. For Cadence, it is the `.DSN` schematic,
 | `path` | string | No | Current working directory | Path to directory to search |
 | `pattern` | string | No | `".*"` | Regex pattern to filter design names |
 | `max_depth` | integer | No | Unlimited | Max directory recursion depth (0 = no recursion) |
-| `max_results` | integer | No | 50 | Max `schematics` entries to return |
+| `max_results` | integer | No | 50 | Max `schematics` entries to return; a larger value counts as 100 |
 | `offset` | integer | No | 0 | Index of the first `schematics` entry to return, from `next_offset` |
 
 `schematics` is paged. When a page does not hold every entry, `notes` says which entries it holds, and `next_offset` is the offset of the next page while more remain.

@@ -19,7 +19,7 @@ A pattern that matches every net of the board, such as `.`, lists them all, a pa
 | `board` | string | Yes | - | Path to the board, as returned by `list_boards` |
 | `pattern` | string | Yes | - | Regular expression on net names, case-insensitive (e.g. `^DDR_D0$`, `CLK`) |
 | `detail` | `"summary"` \| `"full"` | No | `"summary"` | `"full"` adds the net's copper with its points, capped |
-| `max_results` | number | No | 50 | How many nets one page holds |
+| `max_results` | number | No | 50 | How many nets one page holds; a larger value counts as 100 |
 | `offset` | number | No | 0 | Index of the first of them, from `nextOffset` |
 
 ## Response Schema

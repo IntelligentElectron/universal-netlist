@@ -25,7 +25,7 @@ Positions are in micrometres. `rotation` is in degrees counterclockwise seen fro
 | `side` | `"top"` \| `"bottom"` | No | - | Only components mounted on this side |
 | `within` | string | No | - | `minX,minY,maxX,maxY` in micrometres: only components whose pads overlap this box |
 | `detail` | `"summary"` \| `"full"` | No | `"summary"` | `"full"` adds each component's `properties` |
-| `max_results` | number | No | 50 | Components a page holds at most |
+| `max_results` | number | No | 50 | Components a page holds at most; a larger value counts as 100 |
 | `offset` | number | No | 0 | Index of the first component, from `nextOffset` |
 
 An invalid regular expression, a malformed `within`, a `side` outside its two values and an unknown argument are refused with one sentence.

@@ -101,7 +101,7 @@ A design marked `unsupported: true` cannot be read (for example an OrCAD design 
 - `--path` (string). Path to directory to search for schematic designs.
 - `--pattern` (string). Regex pattern to filter schematic names.
 - `--max_depth` (number). Max directory recursion depth (0 = no recursion). Omit for unlimited.
-- `--max_results` (number; default 50). Max schematics entries to return. Default: 50.
+- `--max_results` (number; default 50). Max schematics entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first schematics entry to return, from next_offset. Default: 0.
 
 ### list_components
@@ -110,14 +110,14 @@ List the components of one refdes prefix in a design. The prefix is matched whol
 
 - `--prefix` (required; string). Component prefix: U, C, R, L, etc.
 - `--include_dns` (true or false; alone means true; default true). Include DNS (Do Not Stuff) components, flagged dns=true. Pass false to list only fitted parts.
-- `--max_results` (number; default 50). Max components entries to return. Default: 50.
+- `--max_results` (number; default 50). Max components entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first components entry to return, from next_offset. Default: 0.
 
 ### list_nets
 
 List all net names in a design, sorted alphabetically. Prefer search_nets for targeted queries. `nets` is paged: `max_results` entries (default 50) from `offset`, and `next_offset` is set when there are more. Notes about parts and nets cover the page only.
 
-- `--max_results` (number; default 50). Max nets entries to return. Default: 50.
+- `--max_results` (number; default 50). Max nets entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first nets entry to return, from next_offset. Default: 0.
 
 ### search_nets
@@ -125,7 +125,7 @@ List all net names in a design, sorted alphabetically. Prefer search_nets for ta
 Search for nets matching a regex pattern. Matching is case-insensitive by default. Returns sorted results keyed by design name, with a notes field when nothing matches. KiCad nets declared inside a hierarchical sheet are sheet-path-prefixed (e.g. a "D0" data line on the Peripherals sheet is named "/Peripherals/D0", not "/D0"), so prefer unanchored patterns like "D0" over "^/D0$" or you may miss bussed/hierarchical nets. A name with leading or trailing whitespace also matches as trimmed, so "^SIG$" finds "SIG ". `net_properties` gives the design's own properties of the nets listed, such as DIFFERENTIAL_PAIR (the pair a net belongs to: Capture's own property, an Altium Differential Pair directive on both nets, or KiCad's +/- or P/N pair naming less pairs carrying a supply pin) and VOLTAGE, where the design sets them. Rejects patterns that match all items; use list_nets for full results. `results` is paged: `max_results` entries (default 50) from `offset`, and `next_offset` is set when there are more. Notes about parts and nets cover the page only.
 
 - `--pattern` (required; string). Regex pattern.
-- `--max_results` (number; default 50). Max results entries to return. Default: 50.
+- `--max_results` (number; default 50). Max results entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first results entry to return, from next_offset. Default: 0.
 
 ### search_components_by_refdes
@@ -134,7 +134,7 @@ Search for components by refdes pattern. Matching is case-insensitive. Identical
 
 - `--pattern` (required; string). Regex pattern for refdes.
 - `--include_dns` (true or false; alone means true; default true). Include DNS components, flagged dns=true. Pass false for fitted parts only.
-- `--max_results` (number; default 50). Max results entries to return. Default: 50.
+- `--max_results` (number; default 50). Max results entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first results entry to return, from next_offset. Default: 0.
 
 ### search_components_by_mpn
@@ -143,7 +143,7 @@ Search for components by MPN (Manufacturer Part Number) pattern. Not all netlist
 
 - `--pattern` (required; string). Regex pattern for MPN.
 - `--include_dns` (true or false; alone means true; default true). Include DNS components, flagged dns=true. Pass false for fitted parts only.
-- `--max_results` (number; default 50). Max results entries to return. Default: 50.
+- `--max_results` (number; default 50). Max results entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first results entry to return, from next_offset. Default: 0.
 
 ### search_components_by_description
@@ -152,7 +152,7 @@ Search for components by description pattern. Not all netlists include descripti
 
 - `--pattern` (required; string). Regex pattern for description.
 - `--include_dns` (true or false; alone means true; default true). Include DNS components, flagged dns=true. Pass false for fitted parts only.
-- `--max_results` (number; default 50). Max results entries to return. Default: 50.
+- `--max_results` (number; default 50). Max results entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first results entry to return, from next_offset. Default: 0.
 
 ### query_xnet_by_net
@@ -162,7 +162,7 @@ Get full XNET (Extended Net) connectivity for a net. Traces through series compo
 - `--net` (required; string). Net name. An exact match wins; otherwise it is matched ignoring leading and trailing whitespace, and for Cadence as a 31-character PSTWRITER 16.6 name.
 - `--skip_prefixes` (text, repeat the flag for each). Component prefixes to exclude (e.g., ['C', 'L']).
 - `--include_dns` (true or false; alone means true; default false). Include DNS components.
-- `--max_results` (number; default 50). Max components_by_mpn entries to return. Default: 50.
+- `--max_results` (number; default 50). Max components_by_mpn entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first components_by_mpn entry to return, from next_offset. Default: 0.
 
 ### query_xnet_by_pin
@@ -172,7 +172,7 @@ Get full XNET connectivity starting from a component pin, named REFDES.PIN (e.g.
 - `--pin` (required; string). Pin spec: REFDES.PIN (e.g., U2.10, U1.A5).
 - `--skip_prefixes` (text, repeat the flag for each). Component prefixes to exclude.
 - `--include_dns` (true or false; alone means true; default false). Include DNS components.
-- `--max_results` (number; default 50). Max components_by_mpn entries to return. Default: 50.
+- `--max_results` (number; default 50). Max components_by_mpn entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first components_by_mpn entry to return, from next_offset. Default: 0.
 
 ### query_component
@@ -180,7 +180,7 @@ Get full XNET connectivity starting from a component pin, named REFDES.PIN (e.g.
 Get full component details including all pin connections. Refdes lookup is case-insensitive. Returns MPN, description, value, and pin-to-net mappings when available. Each pin maps to its net name, or to {name, net, type, hidden} carrying whichever of these it has: a function name that differs from its number, the electrical type its symbol declares (input, output, bidirectional, tristate, open_collector, open_emitter, passive, power and the like), and hidden: true for a pin the symbol does not draw. A pin connected to nothing is on the net "NC", which list_nets lists, as Capture's netlist does; a design's own net named NC is that net. If the schematic gives the refdes to several different parts, the result lists every part under `components`, each carrying `error`: "Reference designator is duplicated". `pins` is paged: `max_results` entries (default 50) from `offset`, and `next_offset` is set when there are more. Notes about parts and nets cover the page only. A duplicated refdes counts its parts' pins together. If the refdes is not found, `search_components_by_refdes` finds it; errors include guidance and suggestions.
 
 - `--refdes` (required; string). Component reference designator.
-- `--max_results` (number; default 50). Max pins entries to return. Default: 50.
+- `--max_results` (number; default 50). Max pins entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first pins entry to return, from next_offset. Default: 0.
 
 ### run_erc
@@ -190,7 +190,7 @@ Run electrical rule checks (ERC) on a design's netlist and return findings group
 - `--include_dns` (true or false; alone means true; default false). Include DNS (Do Not Stuff) components in the checks.
 - `--include_rules` (text, repeat the flag for each). Only run these rule ids (e.g., ['net.single_pin']). Omit for all.
 - `--exclude_rules` (text, repeat the flag for each). Skip these rule ids.
-- `--max_results` (number; default 50). Max findings entries to return. Default: 50.
+- `--max_results` (number; default 50). Max findings entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first findings entry to return, from next_offset. Default: 0.
 
 ### list_pages
@@ -210,7 +210,7 @@ One schematic page of a Cadence .DSN, KiCad or Altium design as drawn: its parts
 Search the notes on every schematic page of a Cadence .DSN, KiCad or Altium design: free text the designer placed on a page, such as default jumper settings, current ratings, assembly options and references to other sheets, which no netlist carries. Returns each note matching a regex pattern (case-insensitive) with its page, as list_pages names it, and its position in mils. Search a net or part name to find the notes that mention it. `text_notes` is paged: `max_results` entries (default 50) from `offset`, and `next_offset` is set when there are more. Notes about parts and nets cover the page only.
 
 - `--pattern` (required; string). Regex pattern, matched case-insensitively against each note.
-- `--max_results` (number; default 50). Max text_notes entries to return. Default: 50.
+- `--max_results` (number; default 50). Max text_notes entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first text_notes entry to return, from next_offset. Default: 0.
 
 ### render_page
@@ -232,7 +232,7 @@ Each board gives its `name`, `path` and `format` (`Cadence Allegro`, `IPC-2581`,
 - `--path` (string). Path to directory to search for boards.
 - `--pattern` (string). Regex pattern to filter board names.
 - `--max_depth` (number). Max directory recursion depth (0 = no recursion). Omit for unlimited.
-- `--max_results` (number; default 50). Max boards entries to return. Default: 50.
+- `--max_results` (number; default 50). Max boards entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first boards entry to return, from nextOffset. Default: 0.
 
 ### get_board_overview
@@ -250,7 +250,7 @@ List the components a board places, in natural reference designator order (C2 be
 - `--side` (string). Only components mounted on this side. Omit for both.
 - `--within` (string). Only components whose pads overlap this box: 'minX,minY,maxX,maxY' in micrometres.
 - `--detail` (string; default "summary"). 'summary' (default) gives each component's placement, pad count and bounds. 'full' adds its properties; a page holds up to 300 property values.
-- `--max_results` (number; default 50). Max components entries to return. Default: 50.
+- `--max_results` (number; default 50). Max components entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first components entry to return, from nextOffset. Default: 0.
 
 ### query_board_component
@@ -268,7 +268,7 @@ Look up nets by a regular expression on their names. Each matching net gives its
 - `--board` (required; string). Path to the board, as returned by list_boards.
 - `--pattern` (required; string). Regex pattern for net name, case-insensitive (e.g., '^DDR_D0$', 'CLK', '^VCC_3V3$').
 - `--detail` (string; default "summary"). 'summary' (default) gives each net's routing per layer and its via counts. 'full' adds the net's copper: every track, via and pour with its points, capped.
-- `--max_results` (number; default 50). Max matches entries to return. Default: 50.
+- `--max_results` (number; default 50). Max matches entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first matches entry to return, from nextOffset. Default: 0.
 
 ### query_board_layer
@@ -280,7 +280,7 @@ List what is on the layers whose name matches a regular expression: copper track
 - `--refdes` (string). Only items drawn by this component (exact refdes).
 - `--within` (string). Only items overlapping this box: 'minX,minY,maxX,maxY' in micrometres.
 - `--detail` (string; default "summary"). 'summary' (default) gives counts and bounds per layer. 'full' adds one page of the items with their points and text; a page holds up to 1,000 points.
-- `--max_results` (number; default 50). Max items entries to return. Default: 50.
+- `--max_results` (number; default 50). Max items entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first items entry to return, from nextOffset. Default: 0.
 
 ### query_board_footprint
@@ -290,7 +290,7 @@ Look up footprint and padstack definitions by a regular expression on their name
 - `--board` (required; string). Path to the board, as returned by list_boards.
 - `--pattern` (required; string). Case-insensitive regex on footprint and padstack names (e.g. '^SOIC', 'QFN48', 'VIA').
 - `--detail` (string; default "summary"). 'summary' (default) describes each definition. 'full' adds each footprint's pads and drawings, capped.
-- `--max_results` (number; default 50). Max definitions entries to return. Default: 50.
+- `--max_results` (number; default 50). Max definitions entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first definitions entry to return, from nextOffset. Default: 0.
 
 ### get_board_rules
@@ -299,7 +299,7 @@ Read a board's design rules. Without a section, returns the sections with the nu
 
 - `--board` (required; string). Path to the board, as returned by list_boards.
 - `--section` (string). The section to return: 'defaults', 'netClasses', 'nets', 'diffPairs', 'matchGroups' or 'netProperties'. Omit for the count of each.
-- `--max_results` (number; default 50). Max section entries to return. Default: 50.
+- `--max_results` (number; default 50). Max section entries to return. Default: 50; a larger value than 100 counts as 100.
 - `--offset` (number; default 0). Index of the first section entry to return, from nextOffset. Default: 0.
 
 ### get_board_stackup

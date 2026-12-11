@@ -23,7 +23,7 @@ A pattern that names layers holding nothing, such as a mask or a dielectric, ans
 | `refdes` | string | No | - | Only the drawings of this component's footprint (exact reference designator) |
 | `within` | string | No | - | Only items overlapping this box: `minX,minY,maxX,maxY` in micrometres |
 | `detail` | `"summary"` \| `"full"` | No | `"summary"` | `"full"` adds one page of the items |
-| `max_results` | number | No | 50 | How many items one page holds |
+| `max_results` | number | No | 50 | How many items one page holds; a larger value counts as 100 |
 | `offset` | number | No | 0 | Index of the first of them, from `nextOffset` |
 
 [`get_board_overview`](get_board_overview.md) lists a board's layers and how many items each holds.

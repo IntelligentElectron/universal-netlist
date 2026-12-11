@@ -28,7 +28,7 @@ A rule set a file applies to several objects is resolved onto each of them, so e
 |-----------|------|----------|---------|-------------|
 | `board` | string | Yes | - | Path to the board, as returned by `list_boards` |
 | `section` | string | No | - | `defaults`, `netClasses`, `nets`, `diffPairs`, `matchGroups` or `netProperties`. Omit for the overview. |
-| `max_results` | number | No | 50 | How many entries of a section one page holds |
+| `max_results` | number | No | 50 | How many entries of a section one page holds; a larger value counts as 100 |
 | `offset` | number | No | 0 | Index of the first of them, from `nextOffset` |
 
 ## Response Schema

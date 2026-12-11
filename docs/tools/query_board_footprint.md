@@ -17,7 +17,7 @@ The board's document states the footprints and padstacks the board uses. Lengths
 | `board` | string | Yes | - | Path to the board, as returned by `list_boards` |
 | `pattern` | string | Yes | - | Case-insensitive regular expression on footprint and padstack names |
 | `detail` | `"summary"` \| `"full"` | No | `"summary"` | `"full"` adds each footprint's pads and drawings, capped |
-| `max_results` | number | No | 50 | How many definitions one page holds |
+| `max_results` | number | No | 50 | How many definitions one page holds; a larger value counts as 100 |
 | `offset` | number | No | 0 | Index of the first of them, from `nextOffset` |
 
 ## Response Schema
