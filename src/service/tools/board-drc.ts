@@ -48,7 +48,8 @@ export type DrcCheck = (typeof DRC_CHECKS)[number];
 /** A piece of copper a violation names. */
 export interface DrcObject {
   kind: CopperItem["kind"];
-  net: string;
+  /** Left out for copper on no net. */
+  net?: string;
   /** A pad's pin, as `refdes.pin`, or the component that draws the copper. */
   pin?: string;
   refdes?: string;
@@ -66,7 +67,7 @@ export type DrcViolation =
       at: XY;
     }
   | { check: "dangling_track"; net: string; layer: string; at: XY }
-  | { check: "dangling_via"; net: string; at: XY; layers: string[] }
+  | { check: "dangling_via"; net?: string; at: XY; layers: string[] }
   | { check: "off_board"; object: DrcObject; layer: string; at: XY }
   | { check: "hole_overlap"; holes: [DrcObject, DrcObject]; at: XY }
   | { check: "isolated_pour"; net: string; layer: string; area: number; at: XY };
@@ -89,7 +90,7 @@ const point = ([x, y]: XY): XY => [round(x), round(y)];
 
 const objectOf = (item: CopperItem): DrcObject => ({
   kind: item.kind,
-  net: item.net,
+  ...(item.net ? { net: item.net } : {}),
   ...(item.kind === "pad" && item.pin !== undefined
     ? { pin: `${item.refdes}.${item.pin}` }
     : item.refdes !== undefined
@@ -292,17 +293,6 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
   }
 
   const outlines = outlinesOf(board).map((o) => ({ o, edge: tree([{ ...o, filled: false }]) }));
-  /** Copper on no net wholly off the board: artwork beside it, a title or a drill chart. */
-  const artwork = (item: CopperItem): boolean =>
-    !item.net &&
-    outlines.length > 0 &&
-    item.shapes.every((shape) =>
-      outlines.every(({ o, edge }) => {
-        const nearest = closest(edge, tree([shape]));
-        return !!nearest && nearest.gap > SLACK && depth(o, shape.rings[0][0]) > 0;
-      })
-    );
-
   /** A track on no net drawn along the board edge: the outline itself drawn in copper. */
   const edgeDrawing = (item: CopperItem): boolean =>
     !item.net &&
@@ -322,7 +312,8 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
     for (const { on, owner, all } of trees) {
       for (const k of on) {
         const track = items[k];
-        if (track.kind !== "track" || artwork(track)) continue;
+        // a track on no net (artwork, a logo) has no net to dangle from
+        if (track.kind !== "track" || !track.net) continue;
         const ends = [track.path![0], track.path!.at(-1)!];
         /** The copper of the net other than this track within reach of a circle at an end. */
         const reached = (end: XY, r: number) =>
@@ -330,7 +321,7 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
             [...around(all, end, r, SLACK)]
               .map((s) => owner[s])
               // a track on no net is joined by any copper it reaches, as KiCad joins it
-              .filter((o) => o !== k && (items[o].net === track.net || !track.net))
+              .filter((o) => o !== k && items[o].net === track.net)
           );
         ends.forEach((end) => {
           // the end point lies in copper of its net, or the round end reaches a pad, a via or
@@ -378,7 +369,7 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
       if (layers.length < 2)
         found.dangling_via.push({
           check: "dangling_via",
-          net: via.net,
+          ...(via.net ? { net: via.net } : {}),
           at: point([via.x!, via.y!]),
           layers,
         });
@@ -423,7 +414,7 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
       if (Math.max(p.first, q.first) > Math.min(p.last, q.last)) continue;
       const object = (h: (typeof all)[number]): DrcObject => ({
         kind: h.refdes === undefined ? "via" : "pad",
-        net: h.net,
+        ...(h.net ? { net: h.net } : {}),
         ...(h.refdes !== undefined
           ? h.pin !== undefined
             ? { pin: `${h.refdes}.${h.pin}` }
@@ -462,6 +453,8 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
       "Pours are read as the file stores them; a pour not refilled since its last edit is checked as it stands."
     );
   const ran = DRC_CHECKS.filter((c) => run.has(c));
+  // two items can state one finding (two tracks ending at one point): it is reported once
+  for (const c of ran) found[c] = [...new Map(found[c].map((v) => [JSON.stringify(v), v])).values()];
   const violations = ran.flatMap((c) => found[c]);
   return {
     checks: Object.fromEntries(ran.map((c) => [c, found[c].length])),
