@@ -158,6 +158,39 @@ describe("runChecks on the sample board", () => {
     expect(runChecks(board, ["off_board"]).checks.off_board).toBe(0);
   });
 
+  it("leaves out a track on no net drawn along the edge, and keeps one across it", () => {
+    const along = changed((b) => {
+      b.copper![""] = {
+        tracks: [
+          {
+            layer: "TOP",
+            width: 100,
+            points: [
+              [0, 0],
+              [30000, 0],
+            ],
+          },
+        ],
+      };
+    });
+    expect(runChecks(along, ["off_board"]).checks.off_board).toBe(0);
+    const across = changed((b) => {
+      b.copper![""] = {
+        tracks: [
+          {
+            layer: "TOP",
+            width: 100,
+            points: [
+              [1000, 1000],
+              [1000, -1000],
+            ],
+          },
+        ],
+      };
+    });
+    expect(runChecks(across, ["off_board"]).checks.off_board).toBe(1);
+  });
+
   it("says so where the board has no outline", () => {
     const board = changed((b) => delete b.drawings!.outline);
     expect(runChecks(board, ["off_board"]).notes).toContain(
