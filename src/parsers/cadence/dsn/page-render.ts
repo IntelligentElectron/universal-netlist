@@ -12,6 +12,7 @@ import type { PageView } from "../../../pages/page-view.js";
 import type { GraphicInst, SymbolDisplayProp } from "./structures.js";
 import {
   placement,
+  placedSymbol,
   type Point,
   type Primitive,
   type SymbolGraphics,
@@ -180,7 +181,7 @@ export function renderPageSvg(page: PageData, view: PageView, ctx: RenderContext
   // Parts.
   page.placedInstances.forEach((inst, i) => {
     const part = view.parts[i];
-    const sym = symbols.get(inst.pkgName);
+    const sym = placedSymbol(inst, symbols);
     const t = sym
       ? placement(sym.box, inst.locX, inst.locY, inst.rotation, inst.mirrored)
       : undefined;

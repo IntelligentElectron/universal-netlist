@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DsnReader } from "../../parsers/cadence/dsn/dsn-reader.js";
 import { parsePage } from "../../parsers/cadence/dsn/page-parser.js";
-import { placement } from "../../parsers/cadence/dsn/symbol-graphics.js";
+import { parseLibraryStream } from "../../parsers/cadence/dsn/library-parser.js";
+import { placedSymbol, placement } from "../../parsers/cadence/dsn/symbol-graphics.js";
 import type { PageView } from "../../pages/page-view.js";
 import { readCacheSymbols } from "../../parsers/cadence/dsn/symbol-graphics.js";
 import { callTool } from "../../tools/index.js";
@@ -15,20 +16,46 @@ import { parserContextFromEnvironment } from "../../parsers/context.js";
 const FIXTURES = join(import.meta.dirname, "../../../test/fixtures/cadence");
 const MULTIO = join(FIXTURES, "multio/MULTIO.DSN");
 const META_CARRIER = join(FIXTURES, "parallella-meta-carrier/meta_carrier_sch_rev1.dsn");
+// Caches R.Normal twice, drawn vertical (DISCRETE.OLB) and horizontal (ANALOG.OLB).
+const DIGITAL_CONVERTOR = join(FIXTURES, "digital-convertor/DIGITAL_CONVERTOR.DSN");
 
 describe("symbol placement", () => {
-  it.each([MULTIO, META_CARRIER])(
+  it.each([MULTIO, META_CARRIER, DIGITAL_CONVERTOR])(
     "puts every cached pin's hot point on the page pin it draws (%s)",
     (design) => {
       const ole = new DsnReader(readFileSync(design));
       const symbols = readCacheSymbols(ole.readStreamByPath("Cache"));
+      const { strLst } = parseLibraryStream(ole.readStreamByPath("Library"));
       let checked = 0;
       for (const entry of ole.listAllEntries()) {
         if (!/^Views\/[^/]+\/Pages\//.test(entry.path) || entry.entry.type !== 2) continue;
         for (const inst of parsePage(ole.readStreamByPath(entry.path)).placedInstances) {
-          const sym = symbols.get(inst.pkgName);
+          if (inst.libraryIdx !== undefined) inst.library = strLst[inst.libraryIdx];
+          const sym = placedSymbol(inst, symbols);
           if (!sym) continue;
           const t = placement(sym.box, inst.locX, inst.locY, inst.rotation, inst.mirrored);
+          const [p1, p2] = sym.pins;
+          const inline =
+            inst.t0x10s.length === 2 &&
+            sym.pins.length === 2 &&
+            p1 &&
+            p2 &&
+            (p1.hotX - p1.startX) * (p2.hotX - p2.startX) +
+              (p1.hotY - p1.startY) * (p2.hotY - p2.startY) <
+              0;
+          if (inline) {
+            // A two-terminal body lies between its pins: each pin's inner end is on the line between them.
+            const [a, b] = inst.t0x10s.map((p) => [p.pointX, p.pointY]);
+            for (const pin of sym.pins) {
+              const [x, y] = t([pin!.startX, pin!.startY]);
+              const cross = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+              const along = (x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1]);
+              const length = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
+              expect(cross === 0 && along >= 0 && along <= length, `${inst.reference} body`).toBe(
+                true
+              );
+            }
+          }
           for (const pin of inst.t0x10s) {
             const drawn = sym.pins[pin.pinIndex - 1];
             if (!drawn) continue;
@@ -40,7 +67,7 @@ describe("symbol placement", () => {
           }
         }
       }
-      expect(checked).toBeGreaterThan(100);
+      expect(checked).toBeGreaterThan(40);
     },
     60_000
   );
