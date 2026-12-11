@@ -187,6 +187,8 @@ const padstack = z.strictObject({
   slot: z.strictObject({ width: size, height: size, rotation: angle.optional() }).optional(),
   square: z.literal(true).optional(),
   plated: z.literal(false).optional(),
+  // Its pads are drawn on a layer with `unconnectedPads: false` whether or not anything connects them.
+  unconnectedPads: z.literal(true).optional(),
   pads: padsByLayer,
   // Drawn on a negative layer: the antipad where the pin is off the plane's net, the thermal where it is on it.
   antipads: padsByLayer.optional(),

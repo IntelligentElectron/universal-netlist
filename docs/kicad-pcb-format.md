@@ -303,9 +303,11 @@ The exact stamp of each change is to be read off the corpus in the sweep.
   (corpus: 173 boards say `true` or `yes`, 20,314 `false` or `no`), so the open half is unproven. The project file
   beside a board holds nothing on tenting.
 - Corpus: `(tenting front back)` 5,284 boards, `(tenting none)` 54, one side alone 13, the form with `yes` and `no`
-  495; `remove_unused_layers yes` 263 boards; `filled_areas_thickness no` 14,968 boards. A board older than KiCad 6
-  whose zones say `filled_areas_thickness no` is read with its fills as stored, with no stroke: no fixture has one,
-  open.
+  495; `remove_unused_layers yes` 263 boards; `filled_areas_thickness no` 14,968 boards. The token is a child of the zone, beside
+  `min_thickness`, never of its `fill`, in all 14,968 boards. A board older than KiCad 6 whose zones say
+  `filled_areas_thickness no` is read with its fills as stored, with no stroke: no fixture has one. On the one corpus
+  board of that kind the stress test compared with `kicad-cli pcb drc`, read so, the fills touch no other net (0 shorts,
+  as kicad-cli finds), and stroked they gave 815 shorts.
 - A zone fill on a mask or paste layer is an opening of that layer (46 fills of one fixture, equal on its paste
   films). The reader states it as a figure drawn on the layer.
 - Film check of this reader, both ways, 25 µm a pixel: 34,958 segments, 5,935 arcs, 8,242 vias and 2,039 fills on

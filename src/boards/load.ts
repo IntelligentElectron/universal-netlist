@@ -97,6 +97,8 @@ export interface LoadedDocument {
   readonly rulesNote?: string;
   /** One sentence on what the file holds that its reader does not state yet. */
   readonly note?: string;
+  /** The net and layers of each pour the file keeps unfilled, which states no copper. */
+  readonly unfilledPours?: ReadonlyArray<{ net: string; layers: string[] }>;
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -714,6 +716,7 @@ const documentOfKicad = (
     board: read.board,
     note: kicadNote(read.leftOut),
     rulesNote: kicadRulesNote(read.rules, !!customRules),
+    ...(read.unfilledZones.length ? { unfilledPours: read.unfilledZones } : {}),
     origin: {
       type: "vendor",
       source: {

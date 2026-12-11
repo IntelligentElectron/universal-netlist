@@ -150,6 +150,7 @@ export const padRules = (board: UniversalBoard, suppressUnconnectedPads = false)
     ): boolean =>
       !(suppressUnconnectedPads || leavesOut.has(layer)) ||
       !copper.has(layer) ||
+      board.padstacks?.[padstack]?.unconnectedPads === true ||
       endsOf(padstack).includes(key) ||
       connected(net, layer, x, y, padReach(shape)),
 

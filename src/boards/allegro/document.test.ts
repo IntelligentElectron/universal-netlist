@@ -57,13 +57,17 @@ describe("an Allegro board as a Universal Board", () => {
         (c.pours ?? []).flatMap((pour) => [pour.points, ...(pour.voids ?? [])])
       );
       expect(rings.filter((ring) => ring.length < 3)).toEqual([]);
-      // the copper layers whose film leaves the unconnected pads out: six, on two boards
+      // the copper layers that leave the unconnected pads out: six by their films, on two
+      // boards, and every inner layer of the Seeed boards by its ETCH entry
+      const inner = board.layers.filter((l) => l.type === "copper").slice(1, -1);
       expect(board.layers.filter((l) => l.unconnectedPads === false).map((l) => l.name)).toEqual(
         file === XM
           ? ["LYR2-GND", "LYR3-SIG", "LYR4-SIG", "LYR5-PWR"]
           : file === BBB
             ? ["LYR2_GND", "LYR5_PWR"]
-            : []
+            : file.includes("OSHW-Jetson-Series")
+              ? inner.map((l) => l.name)
+              : []
       );
     },
     180_000

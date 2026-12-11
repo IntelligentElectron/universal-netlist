@@ -487,6 +487,7 @@ export const brdToUniversalBoard = (
       ...(ps.drill > 0 && !slot ? { drill: ps.drill } : {}),
       ...(slot ? { slot } : {}),
       ...((ps.drill > 0 || slot) && ps.plated === false ? { plated: false as const } : {}),
+      ...(ps.unconnectedPads ? { unconnectedPads: true as const } : {}),
       pads,
     });
   }
@@ -623,7 +624,8 @@ export const brdToUniversalBoard = (
       name: copper[k].name,
       type: "copper",
       ...(copper[k].plane ? { plane: true as const } : {}),
-      ...(drawnBy.length && drawnBy.every((film) => !film.keepsUnconnectedPads)
+      ...(copper[k].unconnectedPads === false ||
+      (drawnBy.length && drawnBy.every((film) => !film.keepsUnconnectedPads))
         ? { unconnectedPads: false as const }
         : {}),
       ...(other ? { opposite: other } : {}),

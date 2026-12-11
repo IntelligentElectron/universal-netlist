@@ -4,6 +4,7 @@
  * pieces, this track ends in nothing.
  */
 
+import { difference, union } from "polyclip-ts";
 import { readOnce } from "../../parsers/context.js";
 import { resolvePath } from "../../paths.js";
 import type { ErrorResult } from "../../types.js";
@@ -122,6 +123,30 @@ const areaOf = (shape: Shape): number =>
   shape.rings.reduce((sum, ring, k) => sum + (k ? -1 : 1) * ringArea(ring), 0);
 
 /**
+ * The board an outline layer states, as one filled shape. A closed figure inside an odd number
+ * of others is a cutout and the rest are board, so a figure drawn twice, or two that overlap,
+ * add up to one board rather than cancel.
+ */
+const boardArea = (drawn: ReturnType<typeof areaShape>[]): Shape => {
+  const ring = (points: XY[]): Shape => ({ rings: [points], filled: true, r: 0, what: "" });
+  const areaOf = (f: Shape) => Math.abs(ringArea(f.rings[0]));
+  // a copy of a figure, drawn the other way round, differs in area by its chords alone
+  const copy = (f: Shape, g: Shape) =>
+    Math.abs(areaOf(f) - areaOf(g)) <= areaOf(g) * 1e-6 &&
+    f.rings[0].every((v) => Math.abs(depth(ring(g.rings[0]), v)) <= SLACK);
+  const figures = drawn.filter((f, k) => !drawn.slice(0, k).some((g) => copy(f, g)));
+  const inside = (f: Shape, g: Shape) =>
+    areaOf(f) < areaOf(g) && f.rings[0].every((v) => depth(ring(g.rings[0]), v) <= SLACK);
+  const cut = figures.map((f) => figures.filter((g) => inside(f, g)).length % 2 === 1);
+  const holes = figures.flatMap((f, k) => (cut[k] ? [f.rings[0]] : f.rings.slice(1)));
+  const board = figures.filter((_, k) => !cut[k]).map((f) => [f.rings[0]]);
+  if (board.length === 1 && !holes.length) return { ...figures[0], what: "board outline" };
+  const area = board.length ? (union(board[0], ...board.slice(1)) as XY[][][]) : [];
+  const rest = holes.length ? (difference(area, ...holes.map((h) => [h])) as XY[][][]) : area;
+  return { rings: rest.flat(), filled: true, r: 0, what: "board outline" };
+};
+
+/**
  * The board outline of each outline layer as one filled shape, cutouts as its further rings.
  * Several outline layers (a design outline beside a routed one) each state the whole board.
  */
@@ -130,14 +155,15 @@ const outlinesOf = (board: UniversalBoard): Shape[] =>
     .filter((l) => l.type === "outline")
     .map((layer) => (board.drawings?.[layer.name] ?? []).filter((f) => !("text" in f)))
     // a layer that draws its outline as an open line states no area
-    .filter((figures) => figures.every((f) => !("width" in f)))
+    .filter((figures) => figures.length && figures.every((f) => !("width" in f)))
     .map((figures) =>
-      figures.flatMap((f) =>
-        "width" in f || "text" in f ? [] : areaShape(f.points, f.voids, "board outline").rings
+      boardArea(
+        figures.flatMap((f) =>
+          "width" in f || "text" in f ? [] : [areaShape(f.points, f.voids, "board outline")]
+        )
       )
     )
-    .filter((rings) => rings.length)
-    .map((rings) => ({ rings, filled: true, r: 0, what: "board outline" }));
+    .filter((shape) => shape.rings.length);
 
 /**
  * A point of a shape that lies off the board an outline states, if one does; with `crossing`,
@@ -377,7 +403,14 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
   }
 
   if (run.has("off_board")) {
+    // an outline that leaves most components off the board is not the board's
+    const placed = Object.values(board.components);
+    const outside = placed.filter((c) => outlines.every(({ o }) => depth(o, [c.x, c.y]) > 0));
     if (!outlines.length) notes.push("The board has no closed outline, so off_board did not run.");
+    else if (outside.length > placed.length / 2)
+      notes.push(
+        `The board outline leaves ${outside.length} of ${placed.length} components off the board, so it is not read with confidence and off_board did not run.`
+      );
     else {
       // a via or a pad is one object on all its layers, named once
       const named = new Set<string>();
@@ -448,13 +481,16 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
     });
   }
 
+  if (!items.some((item) => item.kind !== "pad" && item.kind !== "drawn"))
+    notes.push("The board has no tracks, vias or pours: nothing joins its pads.");
   if (items.some((item) => item.kind === "pour"))
     notes.push(
       "Pours are read as the file stores them; a pour not refilled since its last edit is checked as it stands."
     );
   const ran = DRC_CHECKS.filter((c) => run.has(c));
   // two items can state one finding (two tracks ending at one point): it is reported once
-  for (const c of ran) found[c] = [...new Map(found[c].map((v) => [JSON.stringify(v), v])).values()];
+  for (const c of ran)
+    found[c] = [...new Map(found[c].map((v) => [JSON.stringify(v), v])).values()];
   const violations = ran.flatMap((c) => found[c]);
   return {
     checks: Object.fromEntries(ran.map((c) => [c, found[c].length])),
@@ -462,6 +498,17 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
     violations,
     ...(notes.length ? { notes } : {}),
   };
+};
+
+/** The pours a file keeps unfilled, by net: none of their copper is checked. */
+const unfilledNote = (pours: ReadonlyArray<{ net: string; layers: string[] }>): string => {
+  const byNet = new Map<string, Set<string>>();
+  for (const { net, layers } of pours)
+    for (const layer of layers) byNet.set(net, (byNet.get(net) ?? new Set()).add(layer));
+  const named = [...byNet].map(
+    ([net, layers]) => `${net ? `net ${net}` : "no net"} on ${[...layers].join(", ")}`
+  );
+  return `${pours.length === 1 ? "1 zone has" : `${pours.length} zones have`} no stored fill, so the copper they would pour is not checked: ${named.join("; ")}. Their nets may show as open until the zones are filled and the board saved.`;
 };
 
 export interface DrcOptions {
@@ -480,7 +527,11 @@ export const runDrc = async (
   if (typeof loaded === "string") return { error: loaded };
   const { notes: found = [], ...result } = runChecks(loaded.board, checks);
   const page = pageEntries(result.violations, "violations", maxResults, offset);
-  const notes = [...found, ...(page.note ? [page.note] : [])];
+  const notes = [
+    ...found,
+    ...(loaded.unfilledPours ? [unfilledNote(loaded.unfilledPours)] : []),
+    ...(page.note ? [page.note] : []),
+  ];
   return {
     board: filePath,
     ...result,

@@ -54,6 +54,8 @@ export interface BoardPadstack {
   filmmaskTop?: BoardPadFigure;
   drillSymbol?: { figure: number; width: number; height: number; text?: string };
   properties?: Record<string, string>;
+  /** Its pads are kept on a layer that leaves out unconnected pads. */
+  unconnectedPads?: true;
 }
 
 export interface BoardFootprint {
@@ -143,7 +145,8 @@ export interface BoardItem {
 }
 
 export interface BoardLayout {
-  copperLayers: Array<{ name: string; plane: boolean }>;
+  /** `unconnectedPads: false` on a layer that leaves out the pads nothing connects. */
+  copperLayers: Array<{ name: string; plane: boolean; unconnectedPads?: false }>;
   /** Allegro: the whole conductor list, which on some boards also names the dielectrics between. */
   etchList?: Array<{ name: string; plane: boolean; copper: boolean }>;
   /** Every layer class with its subclasses, user ones first, as CLASS/SUBCLASS names. */

@@ -18,14 +18,17 @@ Every check states a fact about the copper and compares nothing with a number: i
 
 Copper is the copper the board has:
 
-- A pour is read as the file stores it; nothing is refilled. A pour not refilled since its last edit is checked as it stands, and the answer's note says so.
+- A pour is read as the file stores it; nothing is refilled. A pour not refilled since its last edit is checked as it stands, and the answer's note says so. A KiCad zone saved with no fill pours no copper: the note names each such zone's net and layers, since its net may show as open until the zone is filled. A board with no tracks, vias or pours says so in a note.
 - A pad is the figure its padstack has on each layer. On a layer that leaves out unconnected pads, a pad with nothing joined to it there is left out.
 - On a layer drawn in the negative, copper is the plane less what the layer draws and less each hole's antipad or thermal. A plated hole is joined by the plane copper its wall touches.
 - Copper touches where the gap is zero, with half a micrometre of slack for the rounding of a file.
 - A via, and a pad with a plated hole, joins every layer it has copper on. The pads of one pin are one place: a pin drawn as several pads is not open between them.
-- Copper on no net (a footprint's drawn copper, a track or a via the file puts on no net) joins the net it touches. A connected piece of it that touches two nets shorts them.
+- Copper on no net (a footprint's drawn copper, a track or a via the file puts on no net) joins the net it touches. A connected piece of it that touches two nets shorts them. A track on no net has no net to dangle from and is not checked by `dangling_track`. An entry names no `net` for copper on no net.
 - Two nets a net tie joins touch inside the tie's pads on purpose and are no short. KiCad's `net_tie_pad_groups` and Altium's Net Tie component kind state the tie.
+- An outline layer's closed figures are the board, and a figure inside an odd number of others is a cutout: a figure drawn twice, or two that overlap, add up to one board. If the outline leaves more than half of the components off the board, it is not read with confidence: `off_board` does not run, and the note says so.
 - An outline layer that draws the board as an open line states no area; with no closed outline `off_board` does not run, and the note says so. Where several outline layers each state the board, copper is off the board only where every one of them puts it off. Copper on no net wholly outside the board (a title, a drill chart beside it) is artwork and is not reported, nor is a track on no net drawn along the board edge, the outline itself drawn in copper.
+
+Two items that state the same finding (two ends of one track at one point) give one entry.
 
 ## Input Parameters
 

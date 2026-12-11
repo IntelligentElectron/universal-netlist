@@ -72,6 +72,8 @@ export interface KicadDocument {
   leftOut: KicadLeftOut;
   /** The rules read, with what the rule files hold that the document states another way or not at all. */
   rules: KicadRules;
+  /** The net and layers of each zone saved unfilled, which states no copper. */
+  unfilledZones: Array<{ net: string; layers: string[] }>;
 }
 
 /** A board file begins with this word; one real file has it on a line of its own after the bracket. */
@@ -1919,17 +1921,31 @@ export const readKicadDocument = (
     if (!copper[net].tracks!.length) delete copper[net].tracks;
   }
   const stamp = Number(str(childByTag(root, "version")) ?? 0);
+  const unfilledZones: KicadDocument["unfilledZones"] = [];
   for (const zone of childrenByTag(root, "zone")) {
     const conductors = copperOf(zone);
     const fill = childByTag(zone, "fill");
     const stroked =
-      stamp < 20211014 && str(childByTag(fill, "filled_areas_thickness")) !== "no"
+      stamp < 20211014 && str(childByTag(zone, "filled_areas_thickness")) !== "no"
         ? um(num(childByTag(zone, "min_thickness")) ?? 0)
         : 0;
     if (childByTag(zone, "fill_segments")) leftOut.fillSegments++;
     // a filled zone says `fill yes`; one that does not was saved unfilled and stores no copper
-    if (!childByTag(zone, "keepout") && fill?.[1] !== "yes" && !childByTag(zone, "filled_polygon"))
+    if (
+      !childByTag(zone, "keepout") &&
+      fill?.[1] !== "yes" &&
+      !childByTag(zone, "filled_polygon")
+    ) {
       leftOut.unfilledZones++;
+      const named = [
+        ...(childByTag(zone, "layer") ?? []).slice(1),
+        ...(childByTag(zone, "layers") ?? []).slice(1),
+      ].map(String);
+      unfilledZones.push({
+        net: netOf(childByTag(zone, "net")) ?? "",
+        layers: named.map((l) => (all.nameOf.has(l) ? docName(l) : l)),
+      });
+    }
     for (const filled of childrenByTag(zone, "filled_polygon")) {
       const layer = copperLayer(filled) ?? copperLayer(zone);
       const pts = childByTag(filled, "pts");
@@ -2016,5 +2032,6 @@ export const readKicadDocument = (
     rules: read,
     formatVersion: str(childByTag(root, "version")),
     leftOut,
+    unfilledZones,
   };
 };

@@ -102,13 +102,14 @@ one type, and several of type `outline`.
 The first copper layer is the top of the board and the last is the bottom.
 
 On a copper layer with `unconnectedPads: false`, the pad of a pin or via is not drawn when
-all three hold:
+all four hold:
 
+- the pad's padstack does not state `unconnectedPads: true`;
 - the layer is neither the first nor the last copper layer the pad's padstack has a pad on;
 - no track of the pad's net on the layer has a vertex on the pad;
 - no pour of the pad's net on the layer touches the pad.
 
-A pad on no net has no track and no pour of its net, so the first condition alone decides
+A pad on no net has no track and no pour of its net, so the first two conditions alone decide
 it. The key says how the layer is drawn and removes nothing from the document: the padstack
 still states its pad on the layer, and every pin and via is listed. The only value is
 `false`. A layer without the key is a layer whose file does not say the pads are left out.
@@ -166,6 +167,7 @@ Padstack name to its hole and its pads.
 | `slot` | A slotted hole: `width`, `height` and an optional `rotation`. |
 | `square` | `true` for a square hole. |
 | `plated` | `false` for an unplated hole. |
+| `unconnectedPads` | `true` on a padstack whose pads are drawn on every layer it has a pad on, a layer with `unconnectedPads: false` included. |
 | `pads` | Layer name to the pad on that layer. |
 | `antipads`, `thermals` | Layer name to the figure drawn on a negative layer: the antipad where the pin is not on the plane's net, the thermal where it is. Present only for negative layers. |
 

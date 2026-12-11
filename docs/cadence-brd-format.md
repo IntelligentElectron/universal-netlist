@@ -4249,8 +4249,8 @@ Entry `i` describes conductor `i`, from TOP (0) to BOTTOM (`n − 1`). The ETCH 
 | Bit | Meaning |
 | --- | --- |
 | `0x00000100` | plane conductor (cross-section row type 3) |
-| `0x00000200` | **Unknown.** Inner layers only. |
-| `0x00000400` | **Unknown.** Inner layers only. |
+| `0x00000200` | the layer suppresses unconnected pads (below). Inner layers only. |
+| `0x00000400` | **Unknown.** Inner layers only. Set on every layer that has `0x200`; alone it suppresses no pad (below). |
 | `0x00000800` | **Unconfirmed:** negative artwork. Not known to be set. |
 | `0x00004000` | **Unknown.** Rare. The entry has neither `0x8000` nor `0x0100` and no conductor row in the cross-section. |
 | `0x00008000` | signal conductor (cross-section row type 1) |
@@ -4258,6 +4258,8 @@ Entry `i` describes conductor `i`, from TOP (0) to BOTTOM (`n − 1`). The ETCH 
 | `0x00100000` | last conductor (BOTTOM); always set on the last entry |
 | `0x00200000` | **Unknown** |
 | `0x00400000` | **Unknown** |
+
+**Suppressed unconnected pads (`0x200`).** On an inner layer with bit `0x200`, the pad of a pin or via is absent when the schema's test leaves it out (§24.2): the layer is not the first or last of its padstack, no track or shape of its net reaches it, and its padstack has `+0x21` = 0 (§10.3). The evidence is the voids Allegro cuts in a dynamic shape around the holes of other nets, which clear every pad the layer has by the shape-to-pin spacing and clear a hole with no pad by the hole spacing. Measured on 26 Allegro boards (the five Seeed carrier boards of the fixtures and 21 others), over each round void centred on a hole of another net, on inner layers, where the pad is at least 20 µm wider than the hole: of the pads the test leaves out, 67,920 of 67,920 via voids and 4,556 of 4,556 pin voids lie at one of the board's one to three hole clearances from the hole (for example `reServer J2032`: 102 µm on all 2,958), and 7,371 of them are smaller than the pad they would hold; of the pads it keeps, 10,989 of 10,989 via voids and 1,010 of 1,046 pin voids lie at the pad clearance from the pad, and none is smaller than the pad. Ten boards have `0x400` without `0x200` on their inner layers; on two of them that have shapes (11,387 voids), every pad is kept. No board has `0x200` without `0x400`, and no fixture board with Gerber films has either bit. **Unverified:** on a film: none of the 38 boards with the bits ships one.
 | `0x00800000` | **Unknown.** Rare. |
 | `0x02000000` | **Unknown** |
 
@@ -4535,7 +4537,7 @@ All fields up to `+0x58` sit at the same offset in every family. g15.00 inserts 
 | `+0x1E` | u8 | attribute flags (below) | |
 | `+0x1F` | u8 | 0 | |
 | `+0x20` | u8 | 1; bit `0x40` set exactly when a slot holds a donut | |
-| `+0x21` | u8 | Known values: 1 (usual), 0; meaning unknown | |
+| `+0x21` | u8 | 1: the padstack keeps its unconnected pads on a layer that suppresses them (§9.6); 0: it does not. Known values: 1, 0 | |
 | `+0x24` (w9) | u32 | Known values: usually 0; otherwise numbers that look like keys but do not resolve; meaning unknown | |
 | `+0x28` | u16 | usually 1, rarely 2. **Unconfirmed:** drill rows | |
 | `+0x2A` | u16 | 1. **Unconfirmed:** drill columns | |
@@ -6964,7 +6966,7 @@ With that rule the six films are reproduced with no differing pixel. On them the
 
 **A film is not a layer.** A film lists classes and subclasses, and a layer could be on several films or on none. On the fixture boards no film lists two copper layers, and each of the 64 copper layers is listed by a film. Two copper layers of `dune-gps-interface-board` are each listed by two films, and both films of each have the byte at 1. No copper layer is on films that disagree. **Unverified:** what a layer is when its films disagree, or when no film lists it; no fixture board has either case, and the reader then states nothing for the layer (§24.2).
 
-**Open.** Allegro has other places where a pad can be left off an inner layer: a setting of the whole board for unused pads, and an option of a padstack. Where a file stores them, and whether a film then draws the pad: **Unknown.** The reader decodes the film byte alone.
+**Other places a pad is left off.** Allegro also suppresses unconnected pads by a setting of each layer, ETCH bit `0x200` (§9.6), with an option of each padstack to keep them, `0x1C` byte `+0x21` (§10.3); the shapes of 26 boards prove both. Whether a film then also leaves the pad out: **Unknown.**
 
 ### `0x3A` ARTWORK CLASS
 
@@ -10207,7 +10209,7 @@ How the reader states an Allegro board in the terms of the [Universal Board sche
 ## 24.2 Layers
 
 - **Copper** layers are the entries of the ETCH list with a conductor or plane flag (§9.6), named as the list names them. `plane` follows the plane flag.
-- **`unconnectedPads`.** A copper layer states `unconnectedPads: false` when a film lists `ETCH/` and its name and every film that does has byte `+0x2E` of its `0x39` at 0 (§15.1). Six layers of the fixture boards state it: `LYR2-GND`, `LYR3-SIG`, `LYR4-SIG` and `LYR5-PWR` of `BeagleBoard-xM`, `LYR2_GND` and `LYR5_PWR` of `BeagleBone-Black`. The other 58 copper layers do not, each on a film with the byte at 1. The key removes nothing: the padstacks, pins and vias of the board are stated in full. This is a fact of the board's films, which another file of the same board need not hold: the IPC-2581 export of `BeagleBone-Black`, which holds the two outer copper layers of the board, says of no layer that its pads are left out.
+- **`unconnectedPads`.** A copper layer states `unconnectedPads: false` when its ETCH entry has bit `0x200` (§9.6), and when a film lists `ETCH/` and its name and every film that does has byte `+0x2E` of its `0x39` at 0 (§15.1). A padstack whose `+0x21` is 1 (§10.3) states `unconnectedPads: true`, from g14.04 on; on the 16.x boards the byte is not decoded and no fixture board needs it. The 20 inner copper layers of the five Seeed fixture boards state it from the ETCH bit. Six layers of the fixture boards state it from their films: `LYR2-GND`, `LYR3-SIG`, `LYR4-SIG` and `LYR5-PWR` of `BeagleBoard-xM`, `LYR2_GND` and `LYR5_PWR` of `BeagleBone-Black`. The other copper layers do not: none has the ETCH bit, and each is on a film with the byte at 1 or on no film. The key removes nothing: the padstacks, pins and vias of the board are stated in full. This is a fact of the board's films, which another file of the same board need not hold: the IPC-2581 export of `BeagleBone-Black`, which holds the two outer copper layers of the board, says of no layer that its pads are left out.
 - **The stackup** comes from the cross-section (§14), when the board has one whose conductor and plane rows are as many as the copper layers. Its `SURFACE` rows (air) are left out. Every other row that is not copper is a `dielectric` with the thickness, material, dielectric constant and loss tangent the row states. A cross-section row has no name. A row between two copper layers takes the name the ETCH list gives a non-copper entry at that place, where the board lists its dielectrics there (`dune-gps-interface-board`: 15 named dielectrics). Any other row is named `dielectric 1`, `dielectric 2`, … from the top. A board with no usable cross-section (every 16.x board) lists the ETCH list's entries alone, with no thickness.
 - The two cross-section rows of `dune-gps-interface-board` with material `SOLDERMASK`, outside the outer copper layers, have a row type this reader does not name. They are `dielectric` layers with that material. **Unknown:** the type code of a soldermask row.
 - **Every other layer** is named `CLASS/SUBCLASS`, as Allegro shows it. Only the layers something is drawn on are listed, and the counterpart of each, in the order of the class and subclass lists (§9). Type: a subclass with `SOLDERMASK` in its name is `soldermask`, `PASTEMASK` is `paste`, `SILKSCREEN` or `AUTOSILK` is `silkscreen`; `BOARD GEOMETRY/OUTLINE`, `DESIGN_OUTLINE` and `CUTOUT` are `outline`; any other is `drawing`.

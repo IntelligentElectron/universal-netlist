@@ -202,6 +202,12 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
       ]);
     expect(tracks(20171130)).toEqual([[250, 4]]);
     expect(tracks(20240108)).toBeUndefined();
+    // a zone that says `filled_areas_thickness no`, beside its minimum width, is not stroked
+    const unstroked = zone.replace(
+      "(min_thickness 0.25)",
+      "(min_thickness 0.25) (filled_areas_thickness no)"
+    );
+    expect(stacks(tiny(unstroked, 20210606)).doc.board.copper!.A.tracks).toBeUndefined();
   });
 
   it("lists the copper layers top to bottom where the file has no stackup", () => {
@@ -460,6 +466,7 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
     const zone = (fill: string) =>
       `(zone (net 1) (net_name "A") (layer "F.Cu") (polygon (pts (xy 0 0) (xy 1 0) (xy 1 1))) ${fill})`;
     expect(drawn(zone("")).leftOut.unfilledZones).toBe(1);
+    expect(drawn(zone("")).unfilledZones).toEqual([{ net: "A", layers: ["F.Cu"] }]);
     expect(
       drawn(zone('(filled_polygon (layer "F.Cu") (pts (xy 0 0) (xy 1 0) (xy 1 1)))')).leftOut
         .unfilledZones
