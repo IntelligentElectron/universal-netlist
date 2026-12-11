@@ -620,3 +620,18 @@ describe.skipIf(!boards.length)("a KiCad board as a Universal Board", () => {
     });
   });
 });
+
+describe.skipIf(!boards.length)("net ties", () => {
+  it("states the pad groups a footprint's net_tie_pad_groups joins", () => {
+    const { board } = read("cynthion-usb-fpga/cynthion.kicad_pcb");
+    const tied = Object.entries(board.components).filter(
+      ([, c]) => board.footprints![c.footprint].netTies
+    );
+    // the four current sense resistors
+    expect(tied.map(([refdes]) => refdes).sort()).toEqual(["R1", "R2", "R42", "R59"]);
+    expect(board.footprints![tied[0][1].footprint].netTies).toEqual([
+      ["1", "2"],
+      ["3", "4"],
+    ]);
+  });
+});

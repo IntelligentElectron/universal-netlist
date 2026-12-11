@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { serviceContextFromEnvironment } from "../../service/context.js";
 import { callTool } from "../../tools/index.js";
 import { loadBoard, pcbDocNote } from "../load.js";
+import { nodeFileReader } from "../../parsers/context.js";
 import { ringArea } from "../measure.js";
 import { netsByPin, placedPads } from "../view.js";
 import { withFailureCause } from "../../telemetry/failure-cause.js";
@@ -1281,5 +1282,21 @@ describe("a board file the reader cannot follow", () => {
     expect(result).toMatch(/^'cut.PcbDoc' could not be read as an Altium PCB document: /);
     expect(result).not.toMatch(/buffer|stream|record|byte|Board6/i);
     expect(cause).toBeInstanceOf(Error);
+  });
+});
+
+const EPS = fixture("altium/cube-sat-eps/pcb/EPS.PcbDoc");
+
+describe.skipIf(!existsSync(EPS))("net ties", () => {
+  it("states a component of the Net Tie kind as a footprint that ties all its pins", async () => {
+    const loaded = await loadBoard(EPS, nodeFileReader);
+    if (typeof loaded === "string") throw new Error(loaded);
+    const { components, footprints } = loaded.board;
+    // COMPONENTKIND=4 on the six parts of NT300 to NT302, 0 on the rest
+    const tied = Object.keys(components).filter(
+      (refdes) => footprints![components[refdes].footprint].netTies
+    );
+    expect(tied.sort()).toEqual(["NT300A", "NT300B", "NT301A", "NT301B", "NT302A", "NT302B"]);
+    expect(footprints![components.NT300A.footprint].netTies).toEqual([["2", "1"]]);
   });
 });

@@ -13,11 +13,12 @@ import {
   copperItems,
   holes,
   islands,
+  layerTrees,
   planeHoles,
   type CopperItem,
 } from "../../boards/connectivity.js";
 import { loadBoard } from "../../boards/load.js";
-import { ringArea } from "../../boards/measure.js";
+import { boundsOf, ringArea } from "../../boards/measure.js";
 import {
   areaShape,
   around,
@@ -99,8 +100,7 @@ const objectOf = (item: CopperItem): DrcObject => ({
 
 /** A point inside a filled shape: the middle of the first stretch a level line runs inside it. */
 const pointInside = (shape: Shape): XY => {
-  const ys = shape.rings[0].map((p) => p[1]);
-  const [lo, hi] = [Math.min(...ys), Math.max(...ys)];
+  const { minY: lo, maxY: hi } = boundsOf([shape.rings[0]])!;
   for (const f of [0.5, 0.25, 0.75, 0.1, 0.9, 0.37, 0.63]) {
     const y = lo + (hi - lo) * f;
     const xs: number[] = [];
@@ -127,9 +127,12 @@ const areaOf = (shape: Shape): number =>
 const outlinesOf = (board: UniversalBoard): Shape[] =>
   board.layers
     .filter((l) => l.type === "outline")
-    .map((layer) =>
-      (board.drawings?.[layer.name] ?? []).flatMap((f) =>
-        "text" in f || "width" in f ? [] : areaShape(f.points, f.voids, "board outline").rings
+    .map((layer) => (board.drawings?.[layer.name] ?? []).filter((f) => !("text" in f)))
+    // a layer that draws its outline as an open line states no area
+    .filter((figures) => figures.every((f) => !("width" in f)))
+    .map((figures) =>
+      figures.flatMap((f) =>
+        "width" in f || "text" in f ? [] : areaShape(f.points, f.voids, "board outline").rings
       )
     )
     .filter((rings) => rings.length)
@@ -145,12 +148,39 @@ const offOutline = (
   shape: Shape,
   crossing: boolean
 ): XY | undefined => {
-  const nearest = closest(edge, tree([shape]));
+  // the box around the shape first: most copper is nowhere near the edge
+  const bounds = boundsOf(shape.rings)!;
+  const [x0, x1, y0, y1] = [
+    bounds.minX - shape.r,
+    bounds.maxX + shape.r,
+    bounds.minY - shape.r,
+    bounds.maxY + shape.r,
+  ];
+  const box: Shape = {
+    rings: [
+      [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1],
+        [x0, y0],
+      ],
+    ],
+    filled: true,
+    r: 0,
+    what: "",
+  };
+  const clear = closest(edge, tree([box]));
+  const nearest = clear && clear.gap > SLACK ? clear : closest(edge, tree([shape]));
   if (!nearest) return undefined;
   // clear of the edge: wholly on the board or wholly off it
   if (nearest.gap > SLACK)
     return !crossing && depth(outline, shape.rings[0][0]) > 0 ? shape.rings[0][0] : undefined;
-  if (shape.r > 0 && nearest.gap <= -SLACK) return nearest.from;
+  // grown past the edge: its centre line nearer the edge than its radius
+  if (shape.r > 0) {
+    const centre = closest(edge, tree([{ ...shape, r: 0 }]))!;
+    if (centre.gap < shape.r - SLACK) return centre.from;
+  }
   // at the edge: a vertex off the board, or an area over a corner of the edge
   return (
     shape.rings.flat().find((v) => depth(outline, v) > SLACK) ??
@@ -163,7 +193,8 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
   const run = new Set(only?.length ? only : DRC_CHECKS);
   const notes: string[] = [];
   const items = [...copperItems(board), ...planeHoles(board)];
-  const touches = contacts(items);
+  const trees = layerTrees(items);
+  const touches = contacts(items, trees);
   const island = islands(board, items, touches);
   const touching = items.map(() => [] as number[]);
   for (const [a, b] of touches) {
@@ -191,9 +222,9 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
 
   if (run.has("short")) {
     // an item's tree is built once: a pour may meet many items
-    const trees = new Map<CopperItem, Tree>();
+    const own = new Map<CopperItem, Tree>();
     const treeOf = (item: CopperItem): Tree =>
-      trees.get(item) ?? trees.set(item, tree(item.shapes)).get(item)!;
+      own.get(item) ?? own.set(item, tree(item.shapes)).get(item)!;
     // the pads of each net tie, by the pair of nets it joins on purpose
     const tied = new Map<string, CopperItem[]>();
     const pairKey = (a: string, b: string) => (a < b ? `${a}\n${b}` : `${b}\n${a}`);
@@ -273,13 +304,7 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
     );
 
   if (run.has("dangling_track")) {
-    const byLayer = new Map<string, number[]>();
-    items.forEach((item, k) => {
-      if (!byLayer.get(item.layer)?.push(k)) byLayer.set(item.layer, [k]);
-    });
-    for (const on of byLayer.values()) {
-      const owner: number[] = [];
-      const all = tree(on.flatMap((k) => items[k].shapes.map((s) => (owner.push(k), s))));
+    for (const { on, owner, all } of trees) {
       for (const k of on) {
         const track = items[k];
         if (track.kind !== "track" || artwork(track)) continue;
@@ -343,7 +368,7 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
   }
 
   if (run.has("off_board")) {
-    if (!outlines.length) notes.push("The board has no outline, so off_board did not run.");
+    if (!outlines.length) notes.push("The board has no closed outline, so off_board did not run.");
     else {
       // a via or a pad is one object on all its layers, named once
       const named = new Set<string>();

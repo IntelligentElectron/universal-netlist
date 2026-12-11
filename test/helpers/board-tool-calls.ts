@@ -99,6 +99,7 @@ export const calls = async (board: string): Promise<Array<[string, Record<string
           ] as [string, Record<string, unknown>],
         ]
       : []),
+    ["run_drc", {}],
     ["render_board", {}],
     ...(refdes || net
       ? [

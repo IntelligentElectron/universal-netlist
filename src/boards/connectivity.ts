@@ -26,6 +26,7 @@ import {
   touchingPairs,
   tree,
   type Shape,
+  type Tree,
   type XY,
 } from "./shapes.js";
 import { straight } from "./plane.js";
@@ -617,16 +618,34 @@ export const touching = (items: readonly CopperItem[], from: string, to: string)
   return find(from) === find(to);
 };
 
-/** Each pair of items, by their place in the list, whose copper touches on the layer they share. */
-export const contacts = (items: readonly CopperItem[]): Array<[number, number]> => {
-  const out: Array<[number, number]> = [];
+/** The copper of one layer: the items on it, their shapes in one tree, and the item of each shape. */
+export interface LayerTree {
+  layer: string;
+  on: number[];
+  owner: number[];
+  all: Tree;
+}
+
+/** The items of each layer in one tree. */
+export const layerTrees = (items: readonly CopperItem[]): LayerTree[] => {
   const byLayer = new Map<string, number[]>();
   items.forEach((item, k) => {
     if (!byLayer.get(item.layer)?.push(k)) byLayer.set(item.layer, [k]);
   });
-  for (const on of byLayer.values()) {
+  return [...byLayer].map(([layer, on]) => {
     const owner: number[] = [];
     const all = tree(on.flatMap((k) => items[k].shapes.map((s) => (owner.push(k), s))));
+    return { layer, on, owner, all };
+  });
+};
+
+/** Each pair of items, by their place in the list, whose copper touches on the layer they share. */
+export const contacts = (
+  items: readonly CopperItem[],
+  trees: readonly LayerTree[] = layerTrees(items)
+): Array<[number, number]> => {
+  const out: Array<[number, number]> = [];
+  for (const { owner, all } of trees) {
     const seen = new Set<string>();
     for (const [i, j] of touchingPairs(all, SLACK)) {
       const [a, b] = [owner[i], owner[j]];

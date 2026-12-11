@@ -104,6 +104,7 @@ A tool's name says what it does: `list_` tools list everything of a kind, `searc
 | [`get_board_rules`](tools/get_board_rules.md) | Read a board's design rules: defaults, net classes, per-net rules, differential pairs, match groups and net properties |
 | [`get_board_stackup`](tools/get_board_stackup.md) | Get a board's physical layers from top to bottom: types, thickness, materials and dielectric properties |
 | [`query_board_distance`](tools/query_board_distance.md) | Measure between two points, pins, components, nets or the board outline: centre to centre, copper gap on each layer, hole and body gaps, and routed length |
+| [`run_drc`](tools/run_drc.md) | Check the copper for opens, shorts, dangling tracks and vias, copper off the board, overlapping holes and isolated pours |
 | [`render_board`](tools/render_board.md) | Render a board, or the area around the parts and nets you name, as a PNG image |
 
 ## Schematic Authoring
