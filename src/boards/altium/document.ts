@@ -834,9 +834,9 @@ export const textStated = (
  * code units where the record has one: the code page could not hold every character (§4).
  */
 const unicodeText = (record: TextRecord, key: string): string | undefined => {
-  const codes = record[`UNICODE__${key}`]?.split(",").map(Number);
+  const codes = record[`UNICODE__${key}`]?.split(",").map((c) => (c ? Number(c) : NaN));
   return codes?.every((c) => Number.isInteger(c) && c >= 0 && c <= 0xffff)
-    ? String.fromCharCode(...codes)
+    ? codes.map((c) => String.fromCharCode(c)).join("")
     : record[key];
 };
 
@@ -867,7 +867,10 @@ export const componentParameters = (
   components: readonly TextRecord[]
 ): { properties: Map<number, Record<string, string>>; counts: ParameterCounts } => {
   const byId = new Map<string, number>();
-  components.forEach((c, index) => c.UNIQUEID && byId.set(c.UNIQUEID, index));
+  // an id two components share names neither: its groups are counted as unowned
+  components.forEach((c, index) => {
+    if (c.UNIQUEID) byId.set(c.UNIQUEID, byId.has(c.UNIQUEID) ? -1 : index);
+  });
   const properties = new Map<number, Record<string, string>>();
   const counts: ParameterCounts = {
     groups: 0,
@@ -884,18 +887,29 @@ export const componentParameters = (
       continue;
     }
     counts.groups++;
-    const count = Math.min(Number(group.COUNT) || 0, parameters.length - at);
-    const owner = byId.get(group.PRIMITIVEID);
+    const stated = Number(group.COUNT);
+    const count =
+      Number.isInteger(stated) && stated > 0 ? Math.min(stated, parameters.length - at) : 0;
+    const owner = byId.get(group.PRIMITIVEID) ?? -1;
     const part = group.APPURTENANCE === undefined && group.VARIANTGUID === "";
     for (const p of parameters.slice(at, at + count)) {
       const [name, value] = [unicodeText(p, "NAME"), unicodeText(p, "VALUE")];
-      if (owner === undefined || name === undefined) counts.unowned++;
+      if (owner < 0 || name === undefined) counts.unowned++;
       else if (!part) counts.library++;
       else if (!value) counts.empty++;
       else {
-        const stated = properties.get(owner) ?? properties.set(owner, {}).get(owner)!;
-        if (name in stated) counts.repeated++;
-        else [stated[name], counts.stated] = [value, counts.stated + 1];
+        const named = properties.get(owner) ?? properties.set(owner, {}).get(owner)!;
+        if (Object.hasOwn(named, name)) counts.repeated++;
+        else {
+          // defined, not assigned: a parameter may be named `__proto__`
+          Object.defineProperty(named, name, {
+            value,
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          });
+          counts.stated++;
+        }
       }
     }
     at += count;
@@ -915,9 +929,12 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
   if (typeof componentRecords === "string") return componentRecords;
   const polygonRecords = records(doc, "Polygons6");
   if (typeof polygonRecords === "string") return polygonRecords;
+  // a parameter stream that does not walk to its end gives no properties, not a failed board
   const parameterRecords = records(doc, "PrimitiveParameters");
-  if (typeof parameterRecords === "string") return parameterRecords;
-  const parameters = componentParameters(parameterRecords, componentRecords).properties;
+  const parameters = componentParameters(
+    typeof parameterRecords === "string" ? [] : parameterRecords,
+    componentRecords
+  ).properties;
   // The designator each component shows on the board: the string of its designator text.
   const texts = readTexts(doc);
   if (typeof texts === "string") return texts;

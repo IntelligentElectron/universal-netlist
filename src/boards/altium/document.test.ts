@@ -1163,13 +1163,29 @@ describe.skipIf(!existsSync(STM32))("component parameters (PrimitiveParameters)"
       { PRIMITIVEID: "Z", VARIANTGUID: "", COUNT: "1" },
       { NAME: "Value", VALUE: "1k" },
       { NAME: "stray" },
+      { PRIMITIVEID: "A", VARIANTGUID: "", COUNT: "-1" },
+      { PRIMITIVEID: "A", VARIANTGUID: "", COUNT: "1.5" },
+      { PRIMITIVEID: "A", VARIANTGUID: "", COUNT: "3" },
+      { NAME: "constructor", VALUE: "c" },
+      { NAME: "__proto__", VALUE: "p" },
+      { NAME: "Empty", VALUE: "v", UNICODE__VALUE: "" },
     ];
     const { properties, counts } = componentParameters(groups, [
       { UNIQUEID: "B" },
       { UNIQUEID: "A" },
     ]);
-    expect([...properties]).toEqual([[1, { PN: "1\u2122" }]]);
-    expect(counts).toEqual({ groups: 3, stated: 1, empty: 1, repeated: 0, library: 1, unowned: 2 });
+    // a COUNT that is not a positive whole number heads a group of none
+    expect(Object.entries(properties.get(1)!)).toEqual([
+      ["PN", "1\u2122"],
+      ["constructor", "c"],
+      ["__proto__", "p"],
+      ["Empty", "v"],
+    ]);
+    expect(counts).toEqual({ groups: 6, stated: 4, empty: 1, repeated: 0, library: 1, unowned: 2 });
+    // an id two components share names neither
+    expect(
+      componentParameters(groups, [{ UNIQUEID: "A" }, { UNIQUEID: "A" }]).properties.size
+    ).toBe(0);
   });
 });
 
