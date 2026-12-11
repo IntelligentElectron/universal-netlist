@@ -448,7 +448,19 @@ One text record per placed component; a primitive names its component by the rec
 
 - 22,862 of the `TOP` components have a pad on layer 1, 2,083 have pads on layer 74 only, and 2 have pads on layer 32 only. 16,093 of the `BOTTOM` components have a pad on layer 32, 643 have pads on layer 74 only, and 4 have pads on layer 3 only. All 9 components on `MID1` or `MID4` have their pads on layer 2 or 5.
 - The fixture board whose ASCII export is held beside it (§6) has 858 components and 627 nets in both files.
-- A component's parameters are held in `PrimitiveParameters`, and its comment in its comment text (§16). 10 of the 19 fixture board files hold `PrimitiveParameters`, with 31,073 records over them; one board of 35 components holds 1,123, named as the part's parameters are (`Manufacturer`, `Tolerance`, `Package Reference`). The reader states neither as a component's `properties`, so every Altium board answers with none. **Unknown.** How a `PrimitiveParameters` record names the component it belongs to.
+- A component's parameters are held in `PrimitiveParameters` (below), and its comment in its comment text (§16).
+
+### A component's parameters: `PrimitiveParameters`
+
+The stream is a run of groups. A group is a text record with `PRIMITIVEID`, `VARIANTGUID` and `COUNT`, often with `ID` and `APPURTENANCE` as well, followed by `COUNT` parameter records, each with `NAME`, `VALUE` and usually `ISIMPORTED`. `PRIMITIVEID` is the `UNIQUEID` of the component's `Components6` record, and the storage's `Header` counts groups.
+
+- 10 of the 19 fixture board files hold `PrimitiveParameters` (one of them empty), with 31,073 records: 4,988 groups and 26,085 parameter records. No record lies outside a group, and every group's `PRIMITIVEID` is the `UNIQUEID` of one component of its board. Where a group has `ID` (4,711 groups) it is `Component#n`, `n` that component's index in `Components6`.
+- A group of the part's own parameters has no `APPURTENANCE` and an empty `VARIANTGUID`: 1,960 groups with 25,659 parameters, at most one group per component, and no name twice within one. The names are the schematic part's parameter names (`Manufacturer`, `Manufacturer Part Number`, `Value`, `Tolerance`).
+- A group with `APPURTENANCE=Footprint` (1,345 groups) holds no parameter. A group with `APPURTENANCE=System` (1,683 groups) holds 426 parameters, all named `Component.VaultGUID`, `Component.ItemGUID` or `Component.RevisionGUID`: the ids of the library item the part was placed from. Both kinds write `VARIANTGUID` equal to `APPURTENANCE`.
+- 438 part parameters have an empty `VALUE`.
+- A record whose code page cannot hold a character of its name or value writes `UNICODE=EXISTS` and repeats the string under `UNICODE__NAME` or `UNICODE__VALUE` as comma-separated UTF-16 code units (§4). Of the 1,211 such strings in the fixtures, 770 spell what `NAME` or `VALUE` reads as, and 441 differ. Of these, 94 hold a character the code page wrote otherwise or left out (a Greek mu written as the micro sign, `Ω` written as `?`, a `™` left out), and 347 hold the UTF-8 bytes of a character read as Windows-1252 characters (`Â±` for `±`), where `VALUE`, read as UTF-8, gives the character. The reader states the `UNICODE__` string, as stored. **Unconfirmed:** that Altium shows that string, mangled characters included; no output of Altium for these boards shows a parameter.
+- The parameters agree with the schematic of the same project. On the STM32 fixture, the 18 board components that have a `Manufacturer Part Number` have the one their schematic part has. On the solar car BMS fixture, 794 components agree with the schematic part of their designator on `Manufacturer Part Number` and `Value`; the 16 that disagree have, on the board, the part number that their own `SOURCELIBREFERENCE` and footprint name: that board was not updated from its schematic for those parts.
+- **Unknown.** Whether a board with variants writes a group whose `VARIANTGUID` is a variant's GUID; no fixture board has variants.
 
 ### A component on the bottom side
 
@@ -785,11 +797,11 @@ Altium plots a stroke text as line draws of a round aperture of the stroke width
 - The framing and contents of the storages marked **Unknown.** in §2.
 - The other flag bits of the common header, and the polygon indexes past the end of `Polygons6` (§5).
 - What the GUID entries of `FileVersionInfo` mark (§3).
-- The code page of bytes above `0x7F`, and what the repeated `UNICODE` key carries (§4).
+- The code page of bytes above `0x7F`, and what the repeated `UNICODE` key carries outside `PrimitiveParameters` (§4), and whether Altium shows a parameter's `UNICODE__` string where it holds UTF-8 bytes read as Windows-1252 (§9).
 - The layer numbers of the tokens marked † and the layer `CONNECT` names (§6).
 - What Altium draws for a board shape arc whose ends do not lie on its vertices (§7).
 - The keys of `Components6` not listed (§9).
-- How a `PrimitiveParameters` record names its component, so that a component's parameters and comment can be stated as its `properties` (§9).
+- Whether a board with variants writes parameter groups for a variant, and what Altium shows as a component's description and comment, which the reader does not state as `properties` (§9).
 - What Altium shows as the designator of a component whose designator text is empty (§9).
 - The point a rotated fill turns about (§10).
 - A via's diameters in modes 1 and 2, and what the per-layer entries hold in mode 0 where they differ from the diameter (§11).
@@ -816,6 +828,7 @@ Altium plots a stroke text as line draws of a round aperture of the stroke width
 | A component's key | Its designator text; where that is empty, `SOURCEDESIGNATOR`; where both are missing, `component 1`, `component 2` in file order. A designator a board shows twice gets ` (2)` on the later component. |
 | A component's `layer` | A copper layer: the stack layer `LAYER` names; for an overlay, paste or solder token the outer copper layer of that side; for a token with no side (`DRILLGUIDE`) the top layer, since the file places such a component unmirrored. |
 | A component's `rotation` | `ROTATION` on the top side. On the bottom side `ROTATION` plus half a turn: the document mirrors a bottom footprint left to right, which is the file's flip (§9) turned half way round. |
+| A component's `properties` | The parameters of its part's group in `PrimitiveParameters` (§9), under their names, each the `UNICODE__` string where the record has one. A parameter with an empty value is left out, and so are the library ids of a `System` group. A component with no such parameter states no `properties`. |
 | A component's `footprint` | `PATTERN`; where it is empty, `footprint 1`, `footprint 2` in file order. The footprint is the component's own primitives with its placement undone. Components whose footprints agree to within the grid's rounding (§12) share one entry, stated with the coordinates of an unrotated top-side component where there is one, else of the first in file order. A footprint that differs beyond that under the same name gets ` (2)`, ` (3)` after it. A component's placed pad therefore lies within 14.4 nm of the file's coordinate, because equal footprint instances share one entry; copper on a net keeps the file's coordinates exactly. |
 | A footprint's pads | The component's pads: `pin` the pad's name, `padstack` its padstack, and its rotation in the footprint's frame. A pad with no name states no pin. |
 | A padstack | A pad's figures by layer, its hole and whether the hole is plated. A slot is a hole with a width, a height and a rotation. Equal padstacks are one entry, named `padstack 1`, `padstack 2` in the order first met; the file names none. A figure on layer 74 is stated on every copper layer. |
