@@ -4,7 +4,7 @@
  * over the whole board, and compared pixel by pixel with `drawFilm`'s picture of that
  * layer, which test/integration/board-render.test.ts checks against the Gerber files the
  * boards ship with. A negative layer is drawn as the copper it leaves, so it is compared
- * with the outline less the film's removed copper.
+ * with its pours, or the outline where it has none, less the film's removed copper.
  *
  * Both pictures are on one grid. A pixel one fills with no filled pixel of the other
  * within one pixel counts as a difference. Most layers agree with no differing pixel, and
@@ -18,7 +18,7 @@ import { describe, expect, it } from "vitest";
 import { loadBoard } from "../../src/boards/load.js";
 import { boundsOf, joinBounds, type Bounds } from "../../src/boards/measure.js";
 import { renderBoardSvg } from "../../src/boards/render.js";
-import type { UniversalBoard } from "../../src/boards/universal-board.js";
+import type { BoardPoint, UniversalBoard } from "../../src/boards/universal-board.js";
 import { nodeFileReader } from "../../src/parsers/context.js";
 import { boards, jobs } from "../helpers/board-tool-calls.js";
 import { Raster, compare, drawFilm, flatten } from "../helpers/board-render.js";
@@ -64,17 +64,25 @@ describe("render_board copper matches the film drawn from the document", () => {
         const expected = film.like();
         if (layer.negative) {
           drawFilm(board, [`PLANE/${layer.name}`], expected, { undefinedLineWidth: 0 });
+          // the plane is the layer's pours, or the board outline where it has none
           const outline = film.like();
-          for (const l of board.layers.filter((x) => x.type === "outline"))
-            for (const f of board.drawings?.[l.name] ?? [])
-              if (!("text" in f) && !("width" in f))
-                outline.fill(
-                  [
-                    flatten(f.points, true, pixel / 4),
-                    ...(f.voids ?? []).map((v) => flatten(v, true, pixel / 4)),
-                  ],
-                  1
-                );
+          const pours = Object.values(board.copper ?? {}).flatMap((c) =>
+            (c.pours ?? []).filter((p) => p.layer === layer.name)
+          );
+          const areas = pours.length
+            ? pours
+            : board.layers
+                .filter((x) => x.type === "outline")
+                .flatMap((l) => board.drawings?.[l.name] ?? [])
+                .filter((f) => !("text" in f) && !("width" in f));
+          for (const f of areas as Array<{ points: BoardPoint[]; voids?: BoardPoint[][] }>)
+            outline.fill(
+              [
+                flatten(f.points, true, pixel / 4),
+                ...(f.voids ?? []).map((v) => flatten(v, true, pixel / 4)),
+              ],
+              1
+            );
           for (let k = 0; k < expected.data.length; k++)
             expected.data[k] = outline.data[k] && !expected.data[k] ? 1 : 0;
         } else

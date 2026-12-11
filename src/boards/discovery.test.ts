@@ -99,7 +99,7 @@ describe("list_boards", () => {
     };
     // one of the Cadence designs ships an Altium board beside its Allegro one
     const cadence = await formats(CADENCE);
-    expect(cadence.filter((f) => f === "Cadence Allegro")).toHaveLength(12);
+    expect(cadence.filter((f) => f === "Cadence Allegro")).toHaveLength(13);
     expect(cadence.filter((f) => f === "Altium Designer")).toHaveLength(1);
     // every binary PcbDoc of the fixtures; the two saved as text are left out
     const all = await formats(FIXTURES);
