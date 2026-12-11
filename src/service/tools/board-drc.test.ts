@@ -131,9 +131,9 @@ describe("runChecks on the sample board", () => {
     ]);
   });
 
-  it("leaves out a via that has copper on one layer only, a pad placed on its own", () => {
+  it("leaves out a via with no hole, a pad placed on its own", () => {
     const board = changed((b) => {
-      b.padstacks!.TESTPAD = { drill: 300, pads: { TOP: { shape: "circle", width: 600 } } };
+      b.padstacks!.TESTPAD = { pads: { TOP: { shape: "circle", width: 600 } } };
       b.copper!.A.vias!.push({ x: 25000, y: 13000, padstack: "TESTPAD" });
     });
     expect(runChecks(board, ["dangling_via"]).checks.dangling_via).toBe(0);

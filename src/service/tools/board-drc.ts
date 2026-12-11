@@ -31,7 +31,6 @@ import {
   type XY,
 } from "../../boards/shapes.js";
 import type { UniversalBoard } from "../../boards/universal-board.js";
-import { copperNames } from "../../boards/view.js";
 import { pageEntries } from "../pagination.js";
 import type { ServiceContext } from "../context.js";
 
@@ -353,18 +352,13 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
           )
         )
         .map((k) => items[k].layer);
-      // a hole with no plating, or a padstack with no hole or copper on one layer only (a pad
-      // placed on its own), joins no layers by design; a via on no net that touches nothing
-      // is a hole of its own, as KiCad has it
+      // a hole with no plating, or a padstack with no hole (a pad placed on its own), joins no
+      // layers by design; a via on no net that touches nothing is a hole of its own, as KiCad
+      // has it. A drilled via with a pad on one layer is a via whose other pads were removed,
+      // and KiCad reports it.
       const stack = board.padstacks?.[via.padstack!];
-      const copperLayers = copperNames(board).filter((l) => stack?.pads[l]).length;
       const alone = own.every((k) => !touching[k].some((o) => items[o].net === via.net));
-      if (
-        stack?.plated === false ||
-        (!stack?.drill && !stack?.slot) ||
-        copperLayers < 2 ||
-        (!via.net && alone)
-      )
+      if (stack?.plated === false || (!stack?.drill && !stack?.slot) || (!via.net && alone))
         continue;
       if (layers.length < 2)
         found.dangling_via.push({
