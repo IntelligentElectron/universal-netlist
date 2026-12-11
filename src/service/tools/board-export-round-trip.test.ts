@@ -1,8 +1,7 @@
 /**
  * The export's round trip, on every fixture board and ODB++ job: the written
  * `.board.json` reads back as the same document, and answers every board tool as its
- * source does. It is a file of its own so
- * that it runs beside `board-results.test.ts`; together they are the longest tests.
+ * source does. It is a file of its own so that it runs beside `board-results.test.ts`.
  */
 
 import { mkdtempSync, rmSync } from "node:fs";
@@ -54,9 +53,9 @@ describe("a board exported and read back", () => {
       const fromSource: string[] = [];
       for (const [tool, args] of asked) fromSource.push(await answer(board, tool, args));
       expect((await document(output)) === sourceDocument, "the document").toBe(true);
-      for (const [i, [tool, args]] of asked.entries())
+      for (const [n, [tool, args]] of asked.entries())
         expect(
-          (await answer(output, tool, args)) === fromSource[i],
+          (await answer(output, tool, args)) === fromSource[n],
           `${tool} ${JSON.stringify(args)}`
         ).toBe(true);
       rmSync(output);
