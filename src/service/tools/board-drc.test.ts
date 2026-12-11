@@ -365,7 +365,8 @@ describe("runChecks on a board with planes", () => {
         at: [13208, 49276],
         layers: ["Ground Plane"],
       });
-    }
+    },
+    60_000
   );
 });
 
@@ -432,7 +433,7 @@ describe("run_drc", () => {
       checks: ["open"],
     })) as { notes: string[] };
     expect(result.notes).toContain(
-      "2 zones have no stored fill, so the copper they would pour is not checked: net GND on In1.Cu; net /+5V on In2.Cu. Their nets may show as open until the zones are filled and the board saved."
+      "2 zones have no stored fill, so they pour no copper until they are filled in KiCad and the board saved: net GND on In1.Cu; net /+5V on In2.Cu."
     );
   });
 

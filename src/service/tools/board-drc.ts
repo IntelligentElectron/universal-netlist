@@ -18,7 +18,7 @@ import {
   planeHoles,
   type CopperItem,
 } from "../../boards/connectivity.js";
-import { loadBoard } from "../../boards/load.js";
+import { UNFILLED_ZONES, loadBoard } from "../../boards/load.js";
 import { boundsOf, ringArea } from "../../boards/measure.js";
 import {
   areaShape,
@@ -520,17 +520,6 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
   };
 };
 
-/** The pours a file keeps unfilled, by net: none of their copper is checked. */
-const unfilledNote = (pours: ReadonlyArray<{ net: string; layers: string[] }>): string => {
-  const byNet = new Map<string, Set<string>>();
-  for (const { net, layers } of pours)
-    for (const layer of layers) byNet.set(net, (byNet.get(net) ?? new Set()).add(layer));
-  const named = [...byNet].map(
-    ([net, layers]) => `${net ? `net ${net}` : "no net"} on ${[...layers].join(", ")}`
-  );
-  return `${pours.length === 1 ? "1 zone has" : `${pours.length} zones have`} no stored fill, so the copper they would pour is not checked: ${named.join("; ")}. Their nets may show as open until the zones are filled and the board saved.`;
-};
-
 export interface DrcOptions {
   checks?: readonly DrcCheck[];
   maxResults: number;
@@ -549,7 +538,8 @@ export const runDrc = async (
   const page = pageEntries(result.violations, "violations", maxResults, offset);
   const notes = [
     ...found,
-    ...(loaded.unfilledPours ? [unfilledNote(loaded.unfilledPours)] : []),
+    // the zones the file keeps unfilled, as its reader's note names them
+    ...(loaded.note?.match(UNFILLED_ZONES) ?? []),
     ...(page.note ? [page.note] : []),
   ];
   return {

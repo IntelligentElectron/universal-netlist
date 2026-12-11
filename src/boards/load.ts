@@ -97,9 +97,25 @@ export interface LoadedDocument {
   readonly rulesNote?: string;
   /** One sentence on what the file holds that its reader does not state yet. */
   readonly note?: string;
-  /** The net and layers of each pour the file keeps unfilled, which states no copper. */
-  readonly unfilledPours?: ReadonlyArray<{ net: string; layers: string[] }>;
 }
+
+/** The sentence of a board's note naming the zones saved with no fill, which pour no copper. */
+export const UNFILLED_ZONES = /\d+ zones? (?:has|have) no stored fill.*?\.(?= |$)/;
+
+/** The zones a file keeps unfilled, by net, as one sentence that `UNFILLED_ZONES` finds. */
+const unfilledNote = (zones: ReadonlyArray<{ net: string; layers: string[] }>): string => {
+  const byNet = new Map<string, Set<string>>();
+  for (const { net, layers } of zones)
+    for (const layer of layers) byNet.set(net, (byNet.get(net) ?? new Set()).add(layer));
+  const named = [...byNet].map(
+    ([net, layers]) => `${net ? `net ${net}` : "no net"} on ${[...layers].join(", ")}`
+  );
+  const [has, it, is] =
+    zones.length === 1
+      ? ["1 zone has", "it pours", "it is"]
+      : [`${zones.length} zones have`, "they pour", "they are"];
+  return `${has} no stored fill, so ${it} no copper until ${is} filled in KiCad and the board saved: ${named.join("; ")}.`;
+};
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -607,7 +623,10 @@ const documentOfIpc2581 = (bytes: Uint8Array, filePath: string): LoadedDocument 
 };
 
 /** What is read of a KiCad board so far, and what this board holds that the document does not state. */
-export const kicadNote = (leftOut: KicadLeftOut): string => {
+export const kicadNote = (
+  leftOut: KicadLeftOut,
+  unfilledZones: ReadonlyArray<{ net: string; layers: string[] }> = []
+): string => {
   const parts = [
     leftOut.graphics &&
       plural(leftOut.graphics, "arc, curve or polygon", "arcs, curves or polygons") +
@@ -660,9 +679,11 @@ export const kicadNote = (leftOut: KicadLeftOut): string => {
     (leftOut.texts
       ? ` ${plural(leftOut.texts, "text is", "texts are")} stated without the lines that draw ${leftOut.texts === 1 ? "it" : "them"}: markup, a variable, a knockout or a character outside KiCad's stroke font.`
       : "") +
-    (leftOut.unfilledZones
-      ? ` ${plural(leftOut.unfilledZones, "zone was", "zones were")} saved unfilled and ${leftOut.unfilledZones === 1 ? "states" : "state"} no copper: fill the zones in KiCad and save the board to get it.`
-      : "") +
+    (unfilledZones.length
+      ? ` ${unfilledNote(unfilledZones)}`
+      : leftOut.unfilledZones
+        ? ` ${plural(leftOut.unfilledZones, "zone was", "zones were")} saved unfilled and ${leftOut.unfilledZones === 1 ? "states" : "state"} no copper: fill the zones in KiCad and save the board to get it.`
+        : "") +
     (leftOut.openOutlines
       ? ` ${plural(leftOut.openOutlines, "line of the outline closes", "lines of the outline close")} no shape and ${leftOut.openOutlines === 1 ? "is" : "are"} stated as drawn.`
       : "")
@@ -714,9 +735,8 @@ const documentOfKicad = (
   if (typeof read === "string") return read;
   return {
     board: read.board,
-    note: kicadNote(read.leftOut),
+    note: kicadNote(read.leftOut, read.unfilledZones),
     rulesNote: kicadRulesNote(read.rules, !!customRules),
-    ...(read.unfilledZones.length ? { unfilledPours: read.unfilledZones } : {}),
     origin: {
       type: "vendor",
       source: {
