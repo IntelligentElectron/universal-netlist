@@ -27,7 +27,7 @@ the net data (`odbpp/eda.ts`), and each layer's copper, holes and drawings under
 `odbpp/figures.ts` states them in the document, `odbpp/rout.ts` the slots and cutouts of a rout
 layer, `odbpp/stackup.ts` the thickness
 and material a layer's attributes state). `odbpp/job.ts` opens a job from a folder or
-from a `.zip`, `.tgz` or `.tar` archive (`odbpp/archive.ts`), and reads a file stored compressed
+from a `.zip`, `.tgz`, `.tar.gz` or `.tar` archive (`odbpp/archive.ts`), and reads a file stored compressed
 (`odbpp/lzw.ts`). A job is the one board that may be a folder: `load.ts` and `discovery.ts` ask
 `isOdbFolder` for a path that is no file.
 `allegro/glyphs.ts` is Allegro's stroke font, the lines that draw a text, measured from the
@@ -289,11 +289,11 @@ Developer and agent utility scripts for golden file generation, DSN parser cover
 
 ## Testing
 
-Tests are colocated with source files (e.g., `service.test.ts`). Run with:
+Tests are colocated with source files (e.g., `net-names.test.ts`). Run with:
 
 ```bash
 npm test                           # Run all tests
-npm test -- src/service.test.ts    # Run specific file
+npm test -- src/service/net-names.test.ts  # Run specific file
 npm run test:watch                 # Watch mode
 ```
 
@@ -355,7 +355,7 @@ so it is not a source of truth and is not required reading. Treat it as read-onl
 
 ### Additional resources
 
-- **Cadence schemas**: `docs/olb.xsd`
+- **Cadence schemas**: `docs/olb.xsd`, a local file that is not in the repository (`*.xsd` is gitignored)
 - **Coverage scripts**: `scripts/dsn-vs-dat-coverage.ts`, `scripts/dsn-coverage-report.ts`, `scripts/dsn-definition-check.ts`, `scripts/dsn-inspect.ts` (see `scripts/AGENTS.md`)
 
 ## Board Reader Reference

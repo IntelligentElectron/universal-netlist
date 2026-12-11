@@ -68,7 +68,13 @@ This project is maintained by:
 ### Project Structure
 
 - `src/` - Main source code
-- `src/parsers/` - Format-specific parsers (Cadence, Altium, KiCad)
+- `src/parsers/` - Schematic readers (Cadence, Altium, KiCad, Universal Netlist)
+- `src/boards/` - Board readers (Allegro, IPC-2581, Altium, KiCad, ODB++, Universal Board)
+- `src/service/` - The tools' logic, shared by the MCP server, the command line and the library
+- `src/tools/` - The tool registry and argument checking
+- `src/cli/` - The command line
+- `src/render/` - Rasterizing drawn pages and boards to PNG
+- `src/telemetry/` - OpenTelemetry instrumentation
 - `test/fixtures/` - Test fixture designs (git submodule)
 - `test/golden/` - Golden reference outputs for regression testing
 - `docs/` - API documentation
@@ -77,7 +83,8 @@ This project is maintained by:
 
 `test/fixtures` is a git submodule of
 [IntelligentElectron/test-fixtures](https://github.com/IntelligentElectron/test-fixtures),
-a curated corpus of open-source hardware designs covering Altium, Cadence, and KiCad.
+a curated set of open-source hardware designs: Altium, Cadence and KiCad schematics and
+boards, and IPC-2581 and ODB++ boards.
 Its `NOTICE.md` records the upstream source, license, and copyright of every fixture.
 
 ## Development Workflow

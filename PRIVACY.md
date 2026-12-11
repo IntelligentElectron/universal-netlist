@@ -32,6 +32,10 @@ ask it to search:
 - Cadence `.DSN` schematics
 - Altium `.PrjPcb` projects and `.SchDoc` documents
 - KiCad `.kicad_pro` projects, `.kicad_sch` schematics, and `.net` exports
+- Universal Netlist `.netlist.json` files
+- Boards: Cadence Allegro `.brd`, IPC-2581 `.xml`, Altium `.PcbDoc`, KiCad
+  `.kicad_pcb` with the `.kicad_pro` and `.kicad_dru` beside it, ODB++ jobs as
+  folders or archives, and Universal Board `.board.json` files
 
 It reads these from your local filesystem, on demand, when a tool is called. It
 holds their contents in memory for the life of the query. It writes nothing back
@@ -109,7 +113,10 @@ All registered MCP tools are annotated as read-only and leave source designs unc
 A KiCad query may generate a temporary netlist, which is removed after reading.
 When you set `UNIVERSAL_NETLIST_OTEL_DIR`, telemetry is appended to files in that
 directory, readable only by your account. Commands you run by hand write to disk:
-`export_schematic` writes a `.netlist.json` file, and `update` replaces the standalone
+`export_schematic` writes a `.netlist.json` file, `export_board` a `.board.json` file,
+`render_page` and `render_board` write a PNG (to `--output`, or to the working directory), the disk cache that `--cache`
+or `UNIVERSAL_NETLIST_CACHE` turns on keeps parses between calls
+([parse cache](docs/parse-cache.md)), and `update` replaces the standalone
 binary. `uninstall` removes the standalone binary and the PATH entries in your shell
 profile; in the installer's `universal-netlist/bin/` directory it also removes a
 `telemetry.jsonl` an earlier version left beside `bin/`, and elsewhere it names the

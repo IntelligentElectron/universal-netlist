@@ -124,7 +124,7 @@ These are this program's own, named outside the `OTEL_` prefix the specification
 |----------|---------|
 | `UNIVERSAL_NETLIST_OTEL_DIR` | Write telemetry to [OTLP JSON Lines files](#files) in this directory. |
 | `UNIVERSAL_NETLIST_CAPTURE_ARGS` | `true` also records raw arguments: `gen_ai.tool.call.arguments` for a tool call, `process.command_args` for a command. Off by default, since arguments may be sensitive. |
-| `UNIVERSAL_NETLIST_DESIGN_ROOT` | Records `universal_netlist.design.path`, a design file's path relative to this directory. Unset, it is not recorded, unless a [packaged build](#packaged-builds) names a `designRoot`. A path outside the root, or a file without a design's extension, is not recorded either, so an absolute path never is. |
+| `UNIVERSAL_NETLIST_DESIGN_ROOT` | Records `universal_netlist.design.path`, a schematic's path relative to this directory; board tools and commands record none. Unset, it is not recorded, unless a [packaged build](#packaged-builds) names a `designRoot`. A path outside the root, or a file without a design's extension, is not recorded either, so an absolute path never is. |
 | `OTEL_CAPTURE_TOOL_ARGS` | Deprecated name for `UNIVERSAL_NETLIST_CAPTURE_ARGS`. It still takes `1` or `true`, with a warning, and the new name wins when both are set. |
 
 ## What gets emitted
@@ -151,7 +151,7 @@ One span of kind `SERVER` per call, named `tools/call <tool_name>`. When the req
 | `universal_netlist.error.category` | Present on failure: see [Tool call failures](#tool-call-failures). |
 | `error.class` | Runtime exception class, present only when the handler throws an `Error`. Intended for debugging, not grouping. |
 | `gen_ai.tool.call.arguments` | Full tool arguments as JSON text, since a span attribute cannot hold an object. Only present when [capture](#configuration-reference) asks for it. |
-| `universal_netlist.design.path` | The design's path relative to `UNIVERSAL_NETLIST_DESIGN_ROOT`, or to a packaged build's `designRoot`. Only present when one of them is set and the path qualifies. |
+| `universal_netlist.design.path` | The schematic's path relative to `UNIVERSAL_NETLIST_DESIGN_ROOT`, or to a packaged build's `designRoot`. Only present when one of them is set and the path qualifies; a board tool or command records none. |
 
 ### Tool call metrics
 
@@ -200,7 +200,7 @@ Log/label-based backends typically index only log-record attributes (resource at
 
 ### Migrating from the earlier tool call names
 
-Releases before this one used names of their own. They changed in one release, with no period of emitting both, so a dashboard or alert built on them needs this mapping:
+Releases before 1.14.2 used names of their own. They changed in one release, with no period of emitting both, so a dashboard or alert built on them needs this mapping:
 
 | Earlier name | Current name |
 |--------------|--------------|
@@ -238,7 +238,7 @@ One span of kind `INTERNAL`, named `universal-netlist <command>`, the low-cardin
 | `error.class` | Runtime exception class, when the command threw, or of the error behind a failure stated in plain words. |
 | `universal_netlist.error.cause` | The message of the error behind a failure the command states in plain words. The failure's `error.type` is of this error. |
 | `process.command_args` | All arguments, starting with the executable. Only present when `UNIVERSAL_NETLIST_CAPTURE_ARGS` is enabled, as the convention asks. |
-| `universal_netlist.design.path` | The design's path relative to `UNIVERSAL_NETLIST_DESIGN_ROOT`, or to a packaged build's `designRoot`. Only present when one of them is set and the path qualifies. |
+| `universal_netlist.design.path` | The schematic's path relative to `UNIVERSAL_NETLIST_DESIGN_ROOT`, or to a packaged build's `designRoot`. Only present when one of them is set and the path qualifies; a board tool or command records none. |
 
 One metric, a histogram `universal_netlist.command.duration` in seconds, with the labels `universal_netlist.command` and, on failure, `error.type`. Its count is the number of runs, and `error.type` separates the failures, so no separate counters are needed.
 
