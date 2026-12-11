@@ -199,10 +199,13 @@ const refusalOf = (name: string, issue: z.core.$ZodRawIssue): string | undefined
 };
 
 /** What is wrong with an item of the list argument `name`. */
-const itemRefusalOf = (name: string, issue: z.core.$ZodRawIssue): string | undefined =>
-  issue.code === "invalid_type"
-    ? `Each item of "${name}" is ${KINDS[issue.expected] ?? issue.expected}, not ${given(issue.input)}.`
-    : undefined;
+const itemRefusalOf = (name: string, issue: z.core.$ZodRawIssue): string | undefined => {
+  if (issue.code === "invalid_type")
+    return `Each item of "${name}" is ${KINDS[issue.expected] ?? issue.expected}, not ${given(issue.input)}.`;
+  if (issue.code === "invalid_value")
+    return `Each item of "${name}" is one of ${issue.values.map(quoted).join(", ")}, not ${quoted(issue.input)}.`;
+  return undefined;
+};
 
 type ErrorMap = (issue: z.core.$ZodRawIssue) => string | undefined;
 

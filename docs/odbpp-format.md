@@ -330,6 +330,11 @@ feature. A user symbol is the same file under `symbols/<name>/features`.
   fixture job does it; such a pad is counted as left out.
 - An arc that ends where it begins is a full circle. T (the circles of the NFC-WISP silkscreen
   films)
+- A surface contour of one `OC` that ends where its `OB` begins is a whole circle: the reader
+  states it as two half arcs. The Allegro jobs write every clearance of a pad in a plane this
+  way, a hole of the plane's surface (840 on `GND_L2` of the parallella job, as many as the
+  `.brd`'s plane has voids). A contour of one point would leave the hole out and the plane over
+  the pad. S
 - After `;` a record states attributes, `0=3,1=0,2`, each number before `=` an index into the
   file's attribute names. One tool separates them with spaces. The attributes are not in the
   document yet, apart from `.drill` (§11).

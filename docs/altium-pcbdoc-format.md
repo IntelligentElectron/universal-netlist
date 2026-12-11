@@ -655,7 +655,7 @@ A pad and a via carry the expansion in force for them, whether a rule or their o
 
 An internal plane (layers 39 to 54, §6) is copper everywhere except where something removes it. 17 boards have planes in their copper stack, 29 planes in all.
 
-**The areas.** Each plane has one `Polygons6` record or more with `POLYGONTYPE=Split Plane`, `LAYER=PLANEn`, a `NET` index and the vertices `VXn`, `VYn`. An area's outline runs along the edge of the board pullback and of the lines that split the plane. No area of the 29 planes has an arc vertex. An area that lies inside another is cut out of it. 3 planes have an area on no net.
+**The areas.** Each plane has one `Polygons6` record or more with `POLYGONTYPE=Split Plane`, `LAYER=PLANEn`, a `NET` index and the vertices `VXn`, `VYn`. An area's outline runs along the edge of the board pullback and of the lines that split the plane. No area of the 29 planes has an arc vertex. An area that lies inside another is cut out of it, with a line along its edge as wide as the narrowest line the plane draws: the area's stored edge lies within about 1.5 µm of the edge of the split line that bounds it (fmc-dio, plane `PLANE2`, two `LVDS_REF` areas inside a `P3V3` area), so the cut alone leaves a strip of the outer area, about 1.5 µm wide, touching the inner one where the split line separates them. No fixture with a plane film has a nested area: unverified against a film. 3 planes have an area on no net.
 
 **What is drawn on the layer.** A track, arc, fill or region on a plane layer removes copper: the split lines, the pullback along the board edge, and drawn cutouts. All 1,207 primitives on layers 39 to 54 are of this kind. A region marked as a board cutout (§13) removes copper from every plane.
 

@@ -117,6 +117,12 @@ const contour = (lines: readonly string[][], unit: number): BoardPoint[] => {
       if (last.length === 5) points[0] = last;
     }
   }
+  // a contour that is one arc ending where it begins is a whole circle: two half arcs
+  if (points.length === 1 && points[0].length === 5) {
+    const [x, y, cx, cy, turn] = points[0];
+    const half: BoardPoint = [clean(2 * cx - x), clean(2 * cy - y), cx, cy, turn];
+    return [[x, y, cx, cy, turn], half];
+  }
   return points;
 };
 

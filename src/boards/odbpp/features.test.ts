@@ -139,6 +139,28 @@ describe("a features file", () => {
   });
 });
 
+describe("a contour that is one whole circle", () => {
+  it("is a hole of two half arcs, as the Allegro jobs write each pad's clearance in a plane", () => {
+    // the clearance around TP15 on GND_L2 of the parallella job: one arc from a point back to it
+    const surface = readFeatures(
+      "U MM\nS P 0\nOB 30 0 I\nOS 40 0\nOS 40 10\nOS 30 10\nOS 30 0\nOE\nOB 36.5503 5.7 H\nOC 36.5503 5.7 35.9 5.7 N\nOE\nSE\n"
+    ).features[0];
+    expect(surface).toMatchObject({
+      kind: "surface",
+      islands: [
+        {
+          holes: [
+            [
+              [36550.3, 5700, 35900, 5700, "ccw"],
+              [35249.7, 5700, 35900, 5700, "ccw"],
+            ],
+          ],
+        },
+      ],
+    });
+  });
+});
+
 describe("the standard symbols", () => {
   it("reads each form seen in a job as a pad", () => {
     expect(standardSymbol("r10", 25.4)).toEqual({ shape: "circle", width: 254 });
