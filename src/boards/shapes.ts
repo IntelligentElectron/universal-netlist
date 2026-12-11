@@ -382,6 +382,77 @@ export const near = (T: Tree, other: Tree, slack = 0): Set<number> => {
   return out;
 };
 
+/** The shapes of a tree that come within `slack` of a circle of radius `r` around a point, by their place in the tree. */
+export const around = (T: Tree, at: XY, r: number, slack = 0): Set<number> => {
+  const out = new Set<number>();
+  pairs(
+    T,
+    tree([{ rings: [[at]], filled: false, r, what: "" }]),
+    () => slack,
+    (i) => out.add(T.owner[i])
+  );
+  // a shape that holds the point: a shape the circle lies in is found by its edges or here
+  for (const i of holding(T, at)) out.add(i);
+  return out;
+};
+
+/** The one shape every step of a box belongs to, or -1 when the steps of several are in it. */
+const soleOwner = (T: Tree, n: Node, kept: Map<Node, number>): number => {
+  let own = kept.get(n);
+  if (own === undefined) {
+    own = T.owner[T.order[n.lo]];
+    for (let q = n.lo + 1; q < n.hi && own >= 0; q++) if (T.owner[T.order[q]] !== own) own = -1;
+    kept.set(n, own);
+  }
+  return own;
+};
+
+/** Each pair of shapes of one tree, by their place in it, that come within `slack` of each other; each pair once, the lower place first. */
+export const touchingPairs = (T: Tree, slack = 0): Array<[number, number]> => {
+  const seen = new Set<number>();
+  const out: Array<[number, number]> = [];
+  const add = (i: number, j: number) => {
+    if (i === j) return;
+    const [a, b] = i < j ? [i, j] : [j, i];
+    const key = a * T.shapes.length + b;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push([a, b]);
+  };
+  const sole = new Map<Node, number>();
+  // every pair of boxes once: a box with itself, and its two halves with each other
+  const go = (a: Node, b: Node): void => {
+    if (boxGap(a, b) > slack) return;
+    const [oa, ob] = [soleOwner(T, a, sole), soleOwner(T, b, sole)];
+    if (oa >= 0 && oa === ob) return;
+    if (!a.kids && !b.kids) {
+      for (let q = a.lo; q < a.hi; q++)
+        for (let p = a === b ? q + 1 : b.lo; p < b.hi; p++) {
+          const [i, j] = [T.order[q], T.order[p]];
+          if (T.owner[i] === T.owner[j]) continue;
+          if (stepGap(T.seg, i * 5, T.seg, j * 5) - T.seg[i * 5 + 4] - T.seg[j * 5 + 4] <= slack)
+            add(T.owner[i], T.owner[j]);
+        }
+      return;
+    }
+    if (a === b) {
+      const [l, r] = a.kids!;
+      go(l, l);
+      go(r, r);
+      go(l, r);
+    } else if (a.kids && (!b.kids || a.hi - a.lo >= b.hi - b.lo)) {
+      go(a.kids[0], b);
+      go(a.kids[1], b);
+    } else {
+      go(a, b.kids![0]);
+      go(a, b.kids![1]);
+    }
+  };
+  if (T.root) go(T.root, T.root);
+  for (const [i, j] of inside(T, T)) add(i, j);
+  return out;
+};
+
 /** How far a point is outside a shape; negative where the shape covers it. */
 export const depth = (shape: Shape, [px, py]: XY): number => {
   let nearest = Infinity;

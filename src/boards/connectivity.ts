@@ -23,8 +23,10 @@ import {
   padShape,
   project,
   strokeShapes,
+  touchingPairs,
   tree,
   type Shape,
+  type Tree,
   type XY,
 } from "./shapes.js";
 import { straight } from "./plane.js";
@@ -326,6 +328,9 @@ export interface Hole {
   x: number;
   y: number;
   shape: Shape;
+  padstack: string;
+  /** A via's place in its net's list. */
+  index?: number;
 }
 
 /** The holes of a board, or of what `select` names: each pad's and each via's drill or slot. */
@@ -339,7 +344,7 @@ export const holes = (board: UniversalBoard, select: Select = {}): Hole[] => {
     at: { x: number; y: number; rotation?: number },
     mirrored: boolean,
     what: string,
-    owner: Pick<Hole, "net" | "refdes" | "pin">
+    owner: Pick<Hole, "net" | "refdes" | "pin" | "index">
   ) => {
     const stack = board.padstacks?.[padstack];
     const shape = stack && holeShape(stack, { ...at, rotation: at.rotation ?? 0 }, mirrored, what);
@@ -358,12 +363,15 @@ export const holes = (board: UniversalBoard, select: Select = {}): Hole[] => {
       x: at.x,
       y: at.y,
       shape,
+      padstack,
     });
   };
   if (select.refdes === undefined)
     for (const [net, copper] of Object.entries(board.copper ?? {}))
       if (select.net === undefined || net === select.net)
-        for (const via of copper.vias ?? []) add(via.padstack, via, false, "via hole", { net });
+        (copper.vias ?? []).forEach((via, index) =>
+          add(via.padstack, via, false, "via hole", { net, index })
+        );
   const parts =
     select.refdes !== undefined
       ? [select.refdes]
@@ -386,7 +394,7 @@ export const holes = (board: UniversalBoard, select: Select = {}): Hole[] => {
 };
 
 /** Copper within this of other copper touches it: half a micrometre covers a file's rounding. */
-const SLACK = 0.5;
+export const SLACK = 0.5;
 
 interface Edge {
   to: string;
@@ -608,4 +616,123 @@ export const touching = (items: readonly CopperItem[], from: string, to: string)
         parent.set(find(name(item, k)), find(name(on[owner[s]].item, on[owner[s]].k)));
   }
   return find(from) === find(to);
+};
+
+/** The copper of one layer: the items on it, their shapes in one tree, and the item of each shape. */
+export interface LayerTree {
+  layer: string;
+  on: number[];
+  owner: number[];
+  all: Tree;
+}
+
+/** The items of each layer in one tree. */
+export const layerTrees = (items: readonly CopperItem[]): LayerTree[] => {
+  const byLayer = new Map<string, number[]>();
+  items.forEach((item, k) => {
+    if (!byLayer.get(item.layer)?.push(k)) byLayer.set(item.layer, [k]);
+  });
+  return [...byLayer].map(([layer, on]) => {
+    const owner: number[] = [];
+    const all = tree(on.flatMap((k) => items[k].shapes.map((s) => (owner.push(k), s))));
+    return { layer, on, owner, all };
+  });
+};
+
+/** Each pair of items, by their place in the list, whose copper touches on the layer they share. */
+export const contacts = (
+  items: readonly CopperItem[],
+  trees: readonly LayerTree[] = layerTrees(items)
+): Array<[number, number]> => {
+  const out: Array<[number, number]> = [];
+  for (const { owner, all } of trees) {
+    const seen = new Set<string>();
+    for (const [i, j] of touchingPairs(all, SLACK)) {
+      const [a, b] = [owner[i], owner[j]];
+      const key = a < b ? `${a} ${b}` : `${b} ${a}`;
+      if (a === b || seen.has(key)) continue;
+      seen.add(key);
+      out.push(a < b ? [a, b] : [b, a]);
+    }
+  }
+  return out;
+};
+
+/**
+ * Where an item's copper goes on through the board: a via, or a pad with a plated hole, is
+ * one place on every layer it has copper on. Undefined for copper that stays on its layer.
+ */
+const throughKey = (board: UniversalBoard, item: CopperItem): string | undefined => {
+  if (item.kind !== "via" && item.kind !== "pad") return undefined;
+  const stack = board.padstacks?.[item.padstack!];
+  if (!stack || (!stack.drill && !stack.slot) || stack.plated === false) return undefined;
+  return item.kind === "via"
+    ? `${item.net}\nvia:${item.index}`
+    : `pad:${item.refdes}.${item.pin ?? ""}@${item.x},${item.y}`;
+};
+
+/**
+ * The islands of each net's copper: a number per item, the same for items of one net that its
+ * own copper joins, on a layer by touching and across layers through vias and plated holes.
+ * The pads of one pin are one place, as KiCad's ratsnest has them. Copper of another net that
+ * touches joins nothing.
+ */
+export const islands = (
+  board: UniversalBoard,
+  items: readonly CopperItem[],
+  touches: ReadonlyArray<readonly [number, number]>
+): number[] => {
+  const parent = items.map((_, k) => k);
+  const find = (k: number): number => {
+    while (parent[k] !== k) k = parent[k] = parent[parent[k]];
+    return k;
+  };
+  const join = (a: number, b: number) => {
+    const [ra, rb] = [find(a), find(b)];
+    if (ra !== rb) parent[Math.max(ra, rb)] = Math.min(ra, rb);
+  };
+  for (const [a, b] of touches) if (items[a].net === items[b].net) join(a, b);
+  const through = new Map<string, number>();
+  const same = (key: string | undefined, k: number) => {
+    if (key === undefined) return;
+    const first = through.get(key);
+    if (first === undefined) through.set(key, k);
+    else join(first, k);
+  };
+  items.forEach((item, k) => {
+    same(throughKey(board, item), k);
+    if (item.kind === "pad" && item.pin !== undefined) same(pinNode(item.refdes!, item.pin), k);
+  });
+  return items.map((_, k) => find(k));
+};
+
+/**
+ * The plated holes on each negative layer they pass through, as copper: on a plane layer a
+ * via or a pin is joined by the plane copper its hole wall touches, through a thermal, and
+ * kept apart by an antipad.
+ */
+export const planeHoles = (board: UniversalBoard): CopperItem[] => {
+  const order = copperNames(board);
+  const negative = new Set(board.layers.filter((l) => l.negative).map((l) => l.name));
+  if (!negative.size) return [];
+  return holes(board).flatMap((hole) =>
+    board.padstacks?.[hole.padstack]?.plated === false
+      ? []
+      : order
+          .slice(hole.first, hole.last + 1)
+          .filter((layer) => negative.has(layer))
+          .map(
+            (layer): CopperItem => ({
+              kind: hole.refdes === undefined ? "via" : "pad",
+              layer,
+              net: hole.net,
+              ...(hole.refdes === undefined ? { index: hole.index } : { refdes: hole.refdes }),
+              ...(hole.pin === undefined ? {} : { pin: hole.pin }),
+              x: hole.x,
+              y: hole.y,
+              padstack: hole.padstack,
+              shapes: [hole.shape],
+            })
+          )
+  );
 };

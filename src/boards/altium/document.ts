@@ -1039,6 +1039,8 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     readonly frame: Frame;
     readonly pads: BoardFootprint["pads"];
     readonly drawings: BoardDrawings;
+    /** A net tie: Altium's component kinds 3 and 4, Net Tie in the BOM and Net Tie. */
+    readonly netTie: boolean;
   }
   const components: UniversalBoard["components"] = {};
   const taken = new Set<string>();
@@ -1084,6 +1086,7 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
       },
       pads: [],
       drawings: {},
+      netTie: c.COMPONENTKIND === "3" || c.COMPONENTKIND === "4",
     };
   });
 
@@ -1508,23 +1511,28 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
   const footprints: NonNullable<UniversalBoard["footprints"]> = {};
   const entries = new Map<
     string,
-    Array<{ name: string; items: FootprintItem[]; quarterTurn: boolean }>
+    Array<{ name: string; items: FootprintItem[]; quarterTurn: boolean; netTie: boolean }>
   >();
   const plain = (part: Part) => !part.frame.mirrored && part.rotation === 0;
   for (const part of [...parts.filter(plain), ...parts.filter((part) => !plain(part))]) {
+    // a net tie joins the nets on all its pins on purpose
+    const pins = [...new Set(part.pads.flatMap((pad) => (pad.pin ? [pad.pin] : [])))];
     const body: BoardFootprint = {
       pads: part.pads,
       ...(Object.keys(part.drawings).length ? { drawings: part.drawings } : {}),
+      ...(part.netTie && pins.length > 1 ? { netTies: [pins] } : {}),
     };
     const items = footprintItems(body);
     const known = entries.get(part.name) ?? entries.set(part.name, []).get(part.name)!;
     const quarterTurn = part.rotation % 90 === 0;
-    let entry = known.find((one) =>
-      sameFootprint(items, one.items, sameWithin(quarterTurn && one.quarterTurn))
+    let entry = known.find(
+      (one) =>
+        one.netTie === part.netTie &&
+        sameFootprint(items, one.items, sameWithin(quarterTurn && one.quarterTurn))
     );
     if (!entry) {
       const name = uniqueName(part.name, new Set(Object.keys(footprints)));
-      entry = { name, items, quarterTurn };
+      entry = { name, items, quarterTurn, netTie: part.netTie };
       known.push(entry);
       footprints[entry.name] = body;
     }

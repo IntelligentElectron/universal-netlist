@@ -153,6 +153,9 @@ A pad has `x`, `y` in the footprint's frame, an optional `rotation`, a `padstack
 and an optional `pin`. Several pads may share a pin number (a thermal pad drawn as an
 array), and a mechanical pad has none.
 
+`netTies`, optional, lists the groups of pin numbers a net tie joins on purpose: copper of the
+nets on one group's pins may touch inside the footprint's pads without being a short.
+
 ### padstacks
 
 Padstack name to its hole and its pads.
@@ -259,7 +262,8 @@ any tool reads it, and refused on the first defect with a message that names it.
    per-layer rule value.
 3. Every footprint a component names is in `footprints`, and every padstack a footprint
    pad, a via or a `viaPadstacks` rule names is in `padstacks`.
-4. Every pin `nets` lists for a placed component is the `pin` of a pad of its footprint.
+4. Every pin `nets` lists for a placed component, and every pin a footprint's `netTies` names, is
+   the `pin` of a pad of its footprint.
 5. Every net `netProperties` names is in `nets`.
 6. `metadata.boardHash` matches the content.
 

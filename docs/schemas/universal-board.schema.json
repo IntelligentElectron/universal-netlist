@@ -328,6 +328,17 @@
                 "$ref": "#/definitions/Drawings"
               }
             ]
+          },
+          "netTies": {
+            "type": "array",
+            "items": {
+              "minItems": 2,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
           }
         },
         "required": [

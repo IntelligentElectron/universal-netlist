@@ -1261,6 +1261,26 @@ export const readKicadDocument = (
     const compPins: NonNullable<UniversalBoard["components"][string]["pins"]> = {};
 
     const body: BoardFootprint = { pads: [] };
+    // a net tie: the pad groups it joins, or, in a file before KiCad 7, every pad of a footprint tagged "net tie"
+    const tieNode = childByTag(fp, "net_tie_pad_groups");
+    const ties = tieNode
+      ? tieNode.slice(1).map((g) =>
+          String(g)
+            .split(",")
+            .map((n) => n.trim())
+            .filter(Boolean)
+        )
+      : /^net tie/i.test(str(childByTag(fp, "tags")) ?? "")
+        ? [
+            [
+              ...new Set(
+                childrenByTag(fp, "pad")
+                  .map((p) => str(p, 1))
+                  .filter((n): n is string => !!n)
+              ),
+            ],
+          ]
+        : [];
     for (const pad of childrenByTag(fp, "pad")) {
       const type = str(pad, 2) ?? "";
       const pin = str(pad, 1) || undefined;
@@ -1715,9 +1735,10 @@ export const readKicadDocument = (
     for (const item of fp.filter(onEdge))
       outlineItem(item, flip, ([x, y]) => toBoard(x, y), bottom);
 
+    if (ties.some((g) => g.length > 1)) body.netTies = ties.filter((g) => g.length > 1);
     const libName = str(fp, 1) || footprintName(++unnamedFootprints);
     // two placements of one footprint may list its pads in another order
-    const content = `${libName}\0${JSON.stringify(body.pads.map((p) => JSON.stringify(p)).sort())}\0${JSON.stringify(body.drawings ?? {})}`;
+    const content = `${libName}\0${JSON.stringify(body.pads.map((p) => JSON.stringify(p)).sort())}\0${JSON.stringify(body.drawings ?? {})}\0${JSON.stringify(body.netTies ?? [])}`;
     let fpName = footprintByContent.get(content);
     if (!fpName) {
       fpName = uniqueName(libName, footprintNames);

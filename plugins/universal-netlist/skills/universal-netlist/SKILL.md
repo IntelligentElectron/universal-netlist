@@ -57,7 +57,7 @@ Parsing a large design takes a second or two; a query on a parsed design takes m
 3. `query_component` and `query_xnet_by_*` give detail and connectivity.
 4. `run_erc` runs the electrical rule checks.
 5. `list_pages` and `query_page` read a Cadence, KiCad or Altium page as drawn: what sits where, and its nets; `render_page` writes it as a PNG (`--output`).
-6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, `list_board_components` lists its parts, then `query_board_component`, `query_board_net`, `query_board_layer` and `query_board_footprint` look things up by name, `get_board_rules` reads its design rules, `query_board_distance` measures between two things (points, pins, components, nets, the outline), and `render_board` writes the board, or the area around parts and nets, as a PNG (`--output`).
+6. `list_boards --path <dir>` finds the board files. For each, `get_board_overview` and `get_board_stackup` first, `list_board_components` lists its parts, then `query_board_component`, `query_board_net`, `query_board_layer` and `query_board_footprint` look things up by name, `get_board_rules` reads its design rules, `query_board_distance` measures between two things (points, pins, components, nets, the outline), `run_drc` checks the copper for opens, shorts, dangling tracks and vias, copper off the board, overlapping holes and isolated pours, and `render_board` writes the board, or the area around parts and nets, as a PNG (`--output`).
 
 Answer questions about a design with these query tools. `export_schematic` writes a whole design as a `.netlist.json` file and `export_board` a whole board as a `.board.json` file; each is only for a program that post-processes the file in that format; see [Command-line-only tools](#command-line-only-tools).
 
@@ -81,7 +81,7 @@ universal-netlist query_xnet_by_net hardware/board.DSN --net SPI_CLK --skip_pref
 
 Each description is the MCP tool's own.
 
-Every tool but `list_schematics`, `list_boards`, `get_board_overview`, `list_board_components`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules`, `get_board_stackup`, `render_board` and `query_board_distance` also takes `--schematic`, and every tool but `list_schematics`, `list_pages`, `query_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `list_board_components`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules`, `get_board_stackup`, `render_board` and `query_board_distance` also takes `--design_variant`; neither is repeated below, and `--schematic` may be the first argument instead:
+Every tool but `list_schematics`, `list_boards`, `get_board_overview`, `list_board_components`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules`, `get_board_stackup`, `render_board`, `query_board_distance` and `run_drc` also takes `--schematic`, and every tool but `list_schematics`, `list_pages`, `query_page`, `search_notes`, `render_page`, `list_boards`, `get_board_overview`, `list_board_components`, `query_board_component`, `query_board_net`, `query_board_layer`, `query_board_footprint`, `get_board_rules`, `get_board_stackup`, `render_board`, `query_board_distance` and `run_drc` also takes `--design_variant`; neither is repeated below, and `--schematic` may be the first argument instead:
 
 - `--schematic` (required; string). Path to the schematic design, as returned by list_schematics.
 - `--design_variant` (string). Design variant name from list_schematics' design_variants. Required when the design records named variants, which are its only builds. <Default> (alias: default) is the one build of a design that records none.
@@ -327,6 +327,15 @@ Measure between two things on a board, in micrometres. from and to each take a p
 - `--to` (required; string). The second thing: a point 'x,y' in micrometres, a pin 'U13.A3', a component 'U13', a net name, 'at x,y' for the copper object at that point, or 'outline' for the board edge.
 - `--copper_layer` (string). A copper layer, as get_board_stackup names it: copper is measured on this layer only, and 'at x,y' finds the object on it. Omit for every copper layer both things are on.
 - `--body_layer` (string). A drawing layer that holds component bodies, such as the courtyard layer: adds body, the gap between what each component draws on it. A thing with nothing on it is measured from its copper.
+
+### run_drc
+
+Check a board's copper for the defects that are wrong on any board, whatever its rules: open, a net whose pins the copper does not all join, with its separate groups of pins; short, copper of two nets touching on a layer, with both nets, the two objects and the point; dangling_track, a track end that meets no copper of its net; dangling_via, a via joined to copper of its net on fewer than two layers, with the layers it does join; off_board, copper outside the board outline or over a cutout; hole_overlap, two holes that overlap; isolated_pour, a piece of pour that touches no other copper of its net, with its area and a point inside it. checks names the checks to run; omitted, every one runs. Two nets a net tie joins on purpose may touch inside its pads. Nothing is compared with a clearance, a width or any other number, so a board that passes can still break its own rules. The answer gives each check's true count in checks, then the violations, paged: max_results from offset, with violationCount the true total and nextOffset the next page. Positions are in micrometres. Pours are read as the file stores them.
+
+- `--board` (required; string). Path to the board, as returned by list_boards.
+- `--checks` (text, repeat the flag for each). Only run these checks (open, short, dangling_track, dangling_via, off_board, hole_overlap, isolated_pour). Omit for every one.
+- `--max_results` (number; default 50). Max violations entries to return. Default: 50; a larger value than 100 counts as 100.
+- `--offset` (number; default 0). Index of the first violations entry to return, from nextOffset. Default: 0.
 
 ## Command-line-only tools
 

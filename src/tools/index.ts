@@ -46,6 +46,7 @@ import {
   GET_BOARD_STACKUP_DESCRIPTION,
   RENDER_BOARD_DESCRIPTION,
   QUERY_BOARD_DISTANCE_DESCRIPTION,
+  RUN_DRC_DESCRIPTION,
 } from "../descriptions.js";
 import { getDesignOverview } from "../service/tools/board-overview.js";
 import { queryComponent as queryBoardComponent } from "../service/tools/board-component.js";
@@ -63,6 +64,7 @@ import { getPage, listPages, searchNotes } from "../service/tools/pages.js";
 import { renderPage } from "../service/tools/render-page.js";
 import { renderBoard } from "../service/tools/render-board.js";
 import { queryDistance } from "../service/tools/board-distance.js";
+import { DRC_CHECKS, runDrc } from "../service/tools/board-drc.js";
 import { queryComponent } from "../service/tools/query-component.js";
 import { queryXnetByNetName, queryXnetByPinName } from "../service/tools/query-xnet.js";
 import { runErc } from "../service/tools/run-erc.js";
@@ -979,6 +981,24 @@ export const queryBoardDistanceTool = defineTool({
     queryDistance(board, from, to, { copperLayer: copper_layer, bodyLayer: body_layer }, context),
 });
 
+export const runDrcTool = defineTool({
+  name: "run_drc",
+  title: "Run board rule checks",
+  description: RUN_DRC_DESCRIPTION,
+  annotations: READ_ONLY,
+  inputSchema: toolArguments({
+    board: BOARD,
+    checks: z
+      .array(z.enum(DRC_CHECKS))
+      .optional()
+      .describe(`Only run these checks (${DRC_CHECKS.join(", ")}). Omit for every one`),
+    max_results: maxResults("violations"),
+    offset: offset("violations", "nextOffset"),
+  }),
+  run: ({ board, checks, max_results, offset }, context) =>
+    runDrc(board, { checks, maxResults: max_results, offset }, context),
+});
+
 // =============================================================================
 // Registry
 // =============================================================================
@@ -1011,6 +1031,7 @@ export const TOOLS: readonly AnyToolDefinition[] = Object.freeze([
   getBoardStackupTool,
   renderBoardTool,
   queryBoardDistanceTool,
+  runDrcTool,
 ] as AnyToolDefinition[]);
 
 /** The tool with this exact name, or undefined when this build offers none. */

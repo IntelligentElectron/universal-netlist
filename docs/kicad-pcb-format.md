@@ -156,6 +156,12 @@ The exact stamp of each change is to be read off the corpus in the sweep.
   The reader states the name as written, which is the name the schematic tools give the net. O
 - Corpus: oval holes 6,419 boards, `solder_mask_margin` 4,828, `solder_paste_margin` 831, chamfers 667, trapezoids
   206, `die_length` 142, pin functions 17,057.
+- `net_tie_pad_groups` lists the groups of pad numbers a net-tie footprint joins on purpose, each a string of
+  numbers parted by commas. The reader states them as the footprint's `netTies`. Open: a footprint of a file before
+  KiCad 7 tagged `net tie`; the reader states it as one group of all its pads, which no fixture or KiCad output has
+  shown yet. Fixture: the four current sense
+  resistors of `cynthion-usb-fpga`, `"1, 2" "3, 4"`. X: KiCad's rule check reports no short between two pads of a
+  group.
 - Open: pads on inner layers of a through pad;
   `padstack` blocks (KiCad 9 and later); `remove_unused_layers` and `keep_end_layers` (9,489 and 376 boards).
 

@@ -260,6 +260,20 @@ node --import tsx scripts/board-inspect.ts <board> --attachment Models/3
 
 The logic is in `scripts/lib/board-inspect.ts` (Allegro) and `scripts/lib/pcbdoc-inspect.ts` (Altium).
 
+## board-drc-vs-kicad.ts
+
+The evidence for `run_drc` on KiCad boards: the count of each check beside the count of the
+KiCad rule-check findings that state the same fact, and the islands of each net beside KiCad's
+missing connections. With a check named, it prints that check's findings from both sides. The
+file's header gives the `kicad-cli` command that writes the report it reads.
+
+```bash
+node --import tsx scripts/board-drc-vs-kicad.ts <board.kicad_pcb> <report.json> [check]
+```
+
+Run it after a change to `src/boards/connectivity.ts`, `src/service/tools/board-drc.ts` or the
+KiCad board reader's copper, and account for every count that differs (`docs/tools/run_drc.md`).
+
 ## board-distance-vs-kicad-drc.ts, board-distance-vs-kicad-lengths.ts
 
 The evidence for `query_board_distance` on KiCad boards. The first compares the tool's gaps
