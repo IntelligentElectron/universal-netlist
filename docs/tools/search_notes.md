@@ -14,7 +14,7 @@ Pages are read from Cadence `.DSN`, KiCad and Altium schematics. Notes do not de
 |-----------|------|----------|---------|-------------|
 | `schematic` | string | Yes | - | Path to the schematic design, as returned by `list_schematics` |
 | `pattern` | string | Yes | - | Regex pattern, matched case-insensitively against each note's text |
-| `max_results` | integer | No | 50 | Max `text_notes` entries to return |
+| `max_results` | integer | No | 50 | Max `text_notes` entries to return; a larger value counts as 100 |
 | `offset` | integer | No | 0 | Index of the first `text_notes` entry to return, from `next_offset` |
 
 ## Response
@@ -44,7 +44,7 @@ Pages are read from Cadence `.DSN`, KiCad and Altium schematics. Notes do not de
 
 **Error (not a Cadence, KiCad or Altium design):**
 ```json
-{ "error": "Pages are read from Cadence .DSN, KiCad and Altium .PrjPcb designs only. Use list_schematics first." }
+{ "error": "Pages are read from Cadence .DSN, KiCad and Altium (.PrjPcb or .SchDoc) designs only; a Universal Netlist file holds no drawn pages." }
 ```
 
 **Error (bad pattern):**

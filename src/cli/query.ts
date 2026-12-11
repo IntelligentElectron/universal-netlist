@@ -22,7 +22,13 @@ import { renderBoardCliTool } from "./render-board.js";
 import { renderPageCliTool } from "./render-page.js";
 import { z } from "zod";
 import { BINARY_NAME } from "../version.js";
-import { TOOLS, findTool, runTool, type AnyToolDefinition } from "../tools/index.js";
+import {
+  TOOLS,
+  agentArguments,
+  findTool,
+  runTool,
+  type AnyToolDefinition,
+} from "../tools/index.js";
 import { exportBoardTool } from "./export-board.js";
 import { exportDesignTool } from "./export-design.js";
 import type { ServiceContext } from "../service/context.js";
@@ -326,7 +332,11 @@ export const runQuery = async (
     );
   }
 
-  const result = await runTool(tool, checked.data, await options.context(parsed.cache));
+  const result = await runTool(
+    tool,
+    agentArguments(tool, checked.data),
+    await options.context(parsed.cache)
+  );
   const json = options.isTTY ? JSON.stringify(result, null, 2) : JSON.stringify(result);
   return {
     exitCode: isErrorResult(result) ? 1 : 0,

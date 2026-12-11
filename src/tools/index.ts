@@ -298,6 +298,24 @@ const INCLUDE_DNS_IN_TRAVERSAL = z
   .default(false)
   .describe("Include DNS components");
 
+/** The most entries one answer to an agent holds, so it stays readable; the paging fields reach the rest. */
+export const MAX_RESULTS = 100;
+
+/**
+ * The arguments an agent's call (MCP or the command line) runs with: `max_results` at most
+ * MAX_RESULTS. query_page is left as it is: it bounds its answer by characters. The exported
+ * functions in `./service` keep returning whole lists.
+ */
+export const agentArguments = (
+  tool: AnyToolDefinition,
+  args: Record<string, unknown>
+): Record<string, unknown> =>
+  typeof args.max_results === "number" &&
+  args.max_results > MAX_RESULTS &&
+  tool.name !== "query_page"
+    ? { ...args, max_results: MAX_RESULTS }
+    : args;
+
 const maxResults = (field: string) =>
   z
     .number()
@@ -305,7 +323,9 @@ const maxResults = (field: string) =>
     .min(1)
     .optional()
     .default(50)
-    .describe(`Max ${field} entries to return. Default: 50.`);
+    .describe(
+      `Max ${field} entries to return. Default: 50; a larger value than ${MAX_RESULTS} counts as ${MAX_RESULTS}.`
+    );
 
 /** `key` is the result key that carries the next offset: a board answer spells it as its schema does. */
 const offset = (field: string, key: "next_offset" | "nextOffset" = "next_offset") =>

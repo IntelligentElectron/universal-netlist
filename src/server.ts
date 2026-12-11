@@ -10,7 +10,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { VERSION } from "./version.js";
 import { withTelemetry, instrumentMcpToolCalls, initOtel } from "./telemetry/index.js";
 import { SERVER_INSTRUCTIONS } from "./descriptions.js";
-import { TOOLS, argumentRefusal, runTool } from "./tools/index.js";
+import { TOOLS, agentArguments, argumentRefusal, runTool } from "./tools/index.js";
 import { serviceContextFromEnvironment, type ServiceContext } from "./service/context.js";
 
 // =============================================================================
@@ -79,7 +79,7 @@ export const createServer = (
         inputSchema: tool.inputSchema,
       },
       withTelemetry(tool.name, async (args: Record<string, unknown>) =>
-        formatResult(await runTool(tool, args, context))
+        formatResult(await runTool(tool, agentArguments(tool, args), context))
       )
     );
   }

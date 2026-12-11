@@ -61,11 +61,11 @@ export const loadPages = async (
   // A suffix test, not path.extname, which reads a file named `.DSN` as having no extension.
   const lower = designPath.toLowerCase();
   const kicad = lower.endsWith(".kicad_pro") || lower.endsWith(".kicad_sch");
-  const altium = lower.endsWith(".prjpcb");
+  const altium = lower.endsWith(".prjpcb") || lower.endsWith(".schdoc");
   if (!lower.endsWith(".dsn") && !kicad && !altium) {
     return {
       error:
-        "Pages are read from Cadence .DSN, KiCad and Altium .PrjPcb designs only. Use list_schematics first.",
+        "Pages are read from Cadence .DSN, KiCad and Altium (.PrjPcb or .SchDoc) designs only; a Universal Netlist file holds no drawn pages.",
     };
   }
   const parser = { ...context.parser, files: readOnce(context.parser.files) };

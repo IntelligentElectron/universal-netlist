@@ -54,7 +54,7 @@ An auto-generated name is one the EDA tool derived from a pin rather than a labe
 | `include_rules` | string[] | No | all | Run only these rule ids (e.g. `["net.single_pin"]`) |
 | `exclude_rules` | string[] | No | none | Skip these rule ids (applied after `include_rules`) |
 | `design_variant` | string | Conditional | - | Design variant name from `list_schematics`' `design_variants`. Required when the design records named variants, which are its only builds. `<Default>` (alias: `default`) is the one build of a design that records none |
-| `max_results` | integer | No | 50 | Max `findings` entries to return |
+| `max_results` | integer | No | 50 | Max `findings` entries to return; a larger value counts as 100 |
 | `offset` | integer | No | 0 | Index of the first `findings` entry to return, from `next_offset` |
 
 `findings` is paged. When a page does not hold every entry, `notes` says which entries it holds, and `next_offset` is the offset of the next page while more remain.

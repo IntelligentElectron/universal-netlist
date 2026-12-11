@@ -149,12 +149,14 @@ export const loadAltiumProject = async (
   parseOptions?: ParseDesignOptions
 ): Promise<LoadedAltiumProject> => {
   const files = parseOptions?.context?.files ?? nodeFileReader;
-  const schdocPaths = await findAltiumSchDocs(projectPath, files);
+  // a standalone sheet is a project of that one sheet, with no project options
+  const standalone = projectPath.toLowerCase().endsWith(".schdoc");
+  const schdocPaths = standalone ? [projectPath] : await findAltiumSchDocs(projectPath, files);
   if (schdocPaths.length === 0) {
     throw new Error(`No schematic documents found for project ${projectPath}`);
   }
 
-  const projectText = await readText(files, projectPath);
+  const projectText = standalone ? "" : await readText(files, projectPath);
   const options = parseProjectOptions(projectText);
   const naming: NetNamingOptions = {
     allowPortNetNames: options.allowPortNetNames,

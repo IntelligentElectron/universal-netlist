@@ -34,7 +34,7 @@ The rule is the golden table [`board-recognition`](../decision-tables/board-reco
 | `path`        | string  | No       | Current working directory | Path to directory to search                                    |
 | `pattern`     | string  | No       | `".*"`                    | Regex pattern to filter board names                            |
 | `max_depth`   | integer | No       | Unlimited                 | Max directory recursion depth (0 = no recursion)               |
-| `max_results` | integer | No       | 50                        | Max `boards` entries to return                                 |
+| `max_results` | integer | No       | 50                        | Max `boards` entries to return; a larger value counts as 100                                 |
 | `offset`      | integer | No       | 0                         | Index of the first `boards` entry to return, from `nextOffset` |
 
 `boards` is paged. When a page does not hold every entry, `notes` says which entries it holds, and `nextOffset` is the offset of the next page while more remain.

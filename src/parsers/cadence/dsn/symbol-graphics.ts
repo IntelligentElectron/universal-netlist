@@ -244,6 +244,22 @@ export function parseSymbolGraphics(buffer: Buffer): SymbolGraphics {
   return { name, primitives, box, pins, displays };
 }
 
+/**
+ * A Cache symbol's key by source library: one name can be cached from two
+ * libraries with different drawings (§5.6), and a placed part names its library.
+ */
+const symbolKey = (library: string, name: string): string => `${library}\n${name}`;
+
+/** The symbol a placed part draws: the one cached from its own library, else the first of its name. */
+export function placedSymbol(
+  inst: { pkgName: string; library?: string },
+  symbols: ReadonlyMap<string, SymbolGraphics>
+): SymbolGraphics | undefined {
+  const own =
+    inst.library === undefined ? undefined : symbols.get(symbolKey(inst.library, inst.pkgName));
+  return own ?? symbols.get(inst.pkgName);
+}
+
 /** Record types that hold symbols in the Cache's tables 1 and 2. */
 const SYMBOL_TYPES = new Set([24, 33, 34, 35, 64, 75]);
 
@@ -251,9 +267,10 @@ const SYMBOL_TYPES = new Set([24, 33, 34, 35, 64, 75]);
 export const CONNECTOR_SYMBOL_TYPES = new Set([33, 34, 35]);
 
 /**
- * The Cache's symbols by name (§5.1), keeping the first variant of each group,
- * of the record `types` given, and only the names in `only` when given. A
- * symbol that will not decode is left out.
+ * The Cache's symbols (§5.1) of the record `types` given, and only the names in
+ * `only` when given, each under `symbolKey(library, name)` and, for the first
+ * variant of each group, under its name alone. A symbol that will not decode is
+ * left out.
  */
 export function readCacheSymbols(
   buffer: Buffer,
@@ -261,10 +278,13 @@ export function readCacheSymbols(
   types: ReadonlySet<number> = SYMBOL_TYPES
 ): Map<string, SymbolGraphics> {
   const symbols = new Map<string, SymbolGraphics>();
-  walkCacheTables(buffer, (type, name, record) => {
-    if (!types.has(type) || symbols.has(name) || (only && !only.has(name))) return;
+  walkCacheTables(buffer, (type, name, record, library) => {
+    const own = symbolKey(library, name);
+    if (!types.has(type) || symbols.has(own) || (only && !only.has(name))) return;
     try {
-      symbols.set(name, parseSymbolGraphics(record));
+      const symbol = parseSymbolGraphics(record);
+      symbols.set(own, symbol);
+      if (!symbols.has(name)) symbols.set(name, symbol);
     } catch {
       // Drawn without this symbol.
     }

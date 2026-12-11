@@ -213,3 +213,34 @@ describe("list_board_components pad bounds", () => {
     expect((await list(budget)).components).toHaveLength(5);
   });
 });
+
+describe("max_results ceiling", () => {
+  it("runs an agent's larger max_results as MAX_RESULTS, with the paging fields reaching the rest", async () => {
+    const { agentArguments, findTool, MAX_RESULTS, runTool } = await import("../../tools/index.js");
+    const agentCall = async (name: string, args: Record<string, unknown>) => {
+      const tool = findTool(name)!;
+      return runTool(tool, agentArguments(tool, tool.inputSchema.parse(args)), context);
+    };
+    const board = path.join(
+      import.meta.dirname,
+      "../../../test/fixtures/odbpp/altium-infinity-esc/ESC.PcbDoc"
+    );
+    const page = (await agentCall("list_board_components", {
+      board,
+      max_results: 100_000,
+    })) as BoardComponentsResult;
+    expect(page.matchCount).toBeGreaterThan(MAX_RESULTS);
+    expect(page.components).toHaveLength(MAX_RESULTS);
+    expect(page.nextOffset).toBe(MAX_RESULTS);
+    const schematic = path.join(
+      import.meta.dirname,
+      "../../../test/fixtures/altium/aberrant-sound-module/aberrant_sound_module.PrjPCB"
+    );
+    const nets = (await agentCall("list_nets", { schematic, max_results: 100_000 })) as {
+      nets: string[];
+      next_offset?: number;
+    };
+    expect(nets.nets).toHaveLength(MAX_RESULTS);
+    expect(nets.next_offset).toBe(MAX_RESULTS);
+  }, 60_000);
+});

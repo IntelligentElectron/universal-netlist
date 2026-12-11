@@ -1,4 +1,8 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { loadBoard } from "../../boards/load.js";
+import { nodeFileReader } from "../../parsers/context.js";
+import { rasterizeSvg } from "../../render/rasterize.js";
 import { sampleBoard } from "../../../test/helpers/render-board-sample.js";
 import { colourCount, pngPixels } from "../../../test/helpers/png-pixels.js";
 import { renderBoardSvg } from "../../boards/render.js";
@@ -94,6 +98,21 @@ describe("renderBoardSvg", () => {
       expect(colourCount(pixels)).toBeGreaterThan(3);
     }
   });
+
+  it("draws every part of a board whose large parts reach past the view", async () => {
+    // A faded group of pads wholly outside the picture once made the rasterizer abort.
+    const zip =
+      "../../../test/fixtures/odbpp/flux-derek-cluster-controller/derek-cluster-controller-v2.zip";
+    const loaded = await loadBoard(join(import.meta.dirname, zip), nodeFileReader);
+    if (typeof loaded === "string") throw new Error(loaded);
+    const failed: string[] = [];
+    for (const refdes of Object.keys(loaded.board.components)) {
+      const plan = planBoard(loaded.board, { focus: [refdes] });
+      if ("error" in plan) throw new Error(plan.error);
+      await rasterizeSvg(renderBoardSvg(loaded.board, plan), 400).catch(() => failed.push(refdes));
+    }
+    expect(failed).toEqual([]);
+  }, 120_000);
 
   it("writes a full circle as two arcs, and escapes labels", () => {
     const board = sampleBoard();
