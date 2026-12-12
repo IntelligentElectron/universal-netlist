@@ -29,6 +29,5 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",mo
 <g fill="none" stroke="#2f9e63" stroke-width="3" stroke-opacity=".8"><path d="M1184 362 L1100 362 L1076 338 L1010 338"/><rect x="1005" y="333" width="10" height="10" fill="#2f9e63" stroke="none"/><path d="M1184 346 L1112 346 L1096 330"/><rect x="1091" y="325" width="10" height="10" fill="#2f9e63" stroke="none"/><path d="M1184 378 L1060 378 L1044 362 L980 362"/><rect x="975" y="357" width="10" height="10" fill="#2f9e63" stroke="none"/><path d="M1184 330 L1150 330 L1134 314 L1090 314"/><rect x="1085" y="309" width="10" height="10" fill="#2f9e63" stroke="none"/></g>
 </g>
 <rect x="40" y="36" width="1200" height="348" fill="url(#scan)"/>
-<ellipse cx="420" cy="60" rx="520" ry="60" fill="#fff" fill-opacity=".035"/>
 </g>
 </svg>
