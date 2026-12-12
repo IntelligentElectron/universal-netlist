@@ -2,9 +2,7 @@
 
 # Universal Netlist
 
-**Universal Netlist** is a plugin for AI agents, such as Claude Code and Codex, that reads schematics and PCB layouts from all major EDA vendors, enabling a new generation of agentic workflows for electrical engineers. An agent uses it to understand and analyze your schematics and PCB layouts, for thorough design reviews through natural conversation.
-
-It reads Cadence, Altium, and KiCad design files, and IPC-2581 and ODB++ board data, directly on macOS, Linux, and Windows, with no Cadence or Altium installation and no EDA license required.
+**Universal Netlist** is a plugin for AI agents, such as Claude Code and Codex, that reads schematics and PCB layouts from all major EDA vendors, enabling a new generation of agentic workflows for electrical engineers. An agent uses it to understand and analyze your schematics and PCB layouts, for thorough design reviews through natural conversation. Works on macOS, Linux, and Windows, no EDA license required.
 
 ## Supported Formats
 
@@ -13,8 +11,8 @@ It reads Cadence, Altium, and KiCad design files, and IPC-2581 and ODB++ board d
 | Cadence | `.DSN` (OrCAD / CIS) | `.brd` (Allegro 16.4 to 25.1) |
 | Altium Designer | `.SchDoc` | `.PcbDoc` |
 | KiCad | `.kicad_pro` (or root `.kicad_sch`) | `.kicad_pcb` (KiCad 4 to 10), with the `.kicad_pro` and `.kicad_dru` beside it for its rules |
-| IPC-2581 | | `.xml` (RevA, RevB, RevC) |
-| ODB++ | | a job, as a folder or as a `.zip`, `.tgz`, `.tar.gz` or `.tar` archive |
+| IPC-2581 | N/A | `.xml` (RevA, RevB, RevC) |
+| ODB++ | N/A | a job, as a folder or as a `.zip`, `.tgz`, `.tar.gz` or `.tar` archive |
 | Universal Netlist | `.netlist.json` | `.board.json` |
 
 ## Install
