@@ -177,7 +177,13 @@ const LEAF = 8;
  * Reorder `order[lo..hi)` so that the `k`th smallest key sits at `k`, with no larger key
  * before it and no smaller one after: the halves a sort would give, in linear time.
  */
-const split = (order: Int32Array, key: Float64Array, lo: number, hi: number, k: number): void => {
+export const split = (
+  order: Int32Array,
+  key: Float64Array,
+  lo: number,
+  hi: number,
+  k: number
+): void => {
   const at = (q: number) => key[order[q]];
   let [l, r] = [lo, hi - 1];
   while (l < r) {
