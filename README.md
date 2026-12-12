@@ -1,8 +1,8 @@
-![Universal Netlist 2.0, a plugin for coding agents: it gives AI agents the tools to read your schematics and PCB layouts, and runs on macOS, Linux and Windows](https://raw.githubusercontent.com/IntelligentElectron/universal-netlist/main/banner.svg)
+![Universal Netlist 2.0, a plugin for AI agents: it reads schematics and PCB layouts from all major EDA vendors, and runs on macOS, Linux and Windows](https://raw.githubusercontent.com/IntelligentElectron/universal-netlist/main/banner.svg)
 
 # Universal Netlist
 
-**Universal Netlist** is a plugin for coding agents such as Claude Code and Codex. It gives an agent the tools to understand and analyze your electrical schematics and PCB layouts, for powerful and comprehensive design reviews through natural conversations.
+**Universal Netlist** is a plugin for AI agents, such as Claude Code and Codex, that reads schematics and PCB layouts from all major EDA vendors, enabling a new generation of agentic workflows for electrical engineers. An agent uses it to understand and analyze your schematics and PCB layouts, for thorough design reviews through natural conversation.
 
 It reads Cadence, Altium, and KiCad design files, and IPC-2581 and ODB++ board data, directly on macOS, Linux, and Windows, with no Cadence or Altium installation and no EDA license required.
 

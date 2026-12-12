@@ -1,7 +1,7 @@
 {
   "name": "@intelligentelectron/universal-netlist",
   "version": "0.0.0-development",
-  "description": "Universal Netlist, a plugin for coding agents that reads schematics (Cadence, Altium, KiCad) and PCB layouts (Allegro, IPC-2581, Altium, KiCad, ODB++) for design review",
+  "description": "A plugin for AI agents that reads schematics and PCB layouts from all major EDA vendors, enabling a new generation of agentic workflows for electrical engineers",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

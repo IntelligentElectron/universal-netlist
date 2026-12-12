@@ -54,7 +54,7 @@ them, readable by software running under your account.
 the point of the server, and it is the most important thing to understand about
 it.
 
-When you ask your AI assistant about a design, the server returns the relevant
+When you ask your AI agent about a design, the server returns the relevant
 component, net, and connectivity data to the client you connected, such as
 Claude Code, the Claude desktop app, or another MCP client. That client sends it on to
 its model provider as part of your conversation. What that provider does with it

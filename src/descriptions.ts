@@ -12,7 +12,7 @@ import { SEARCH_SECONDS } from "./parsers/context.js";
 export const SERVER_INSTRUCTIONS = `
 # Universal Netlist
 
-Tools to query EDA netlists and PCB layouts for design review.
+Tools to read schematics and PCB layouts for design review.
 
 Supported formats:
 - **Cadence OrCAD/CIS**: .DSN schematics.

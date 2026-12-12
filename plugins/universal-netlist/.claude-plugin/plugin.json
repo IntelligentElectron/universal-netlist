@@ -1,6 +1,6 @@
 {
   "name": "universal-netlist",
-  "description": "Query Cadence, Altium, KiCad and Universal Netlist designs, and Allegro, IPC-2581, Altium, KiCad and ODB++ boards, through the universal-netlist MCP server, which the plugin connects, with a skill for its command line where MCP is unavailable. Needs the universal-netlist binary on PATH.",
+  "description": "A plugin for AI agents that reads schematics and PCB layouts from all major EDA vendors, through its MCP server, with a skill for its command line where MCP is unavailable. Needs the universal-netlist binary on PATH.",
   "author": {
     "name": "Valentino Zegna",
     "url": "https://github.com/IntelligentElectron"

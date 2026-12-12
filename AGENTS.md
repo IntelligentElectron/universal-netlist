@@ -2,8 +2,9 @@
 
 ## Overview
 
-Universal Netlist is a plugin for coding agents (Claude Code, Codex and the like) for querying
-EDA netlists and tracing circuit connectivity, and for reading PCB layouts. The plugin connects
+Universal Netlist is a plugin for AI agents, such as Claude Code and Codex, that reads schematics
+and PCB layouts from all major EDA vendors: it queries netlists, traces circuit connectivity and
+reads board layouts for design review. The plugin connects
 to the agent through an MCP server, the `universal-netlist` binary. Schematics: Cadence
 OrCAD/CIS (.DSN), Altium Designer, KiCad, and Universal Netlist. Boards: Cadence Allegro (.brd),
 IPC-2581 (.xml), Altium Designer (.PcbDoc), KiCad (.kicad_pcb), ODB++ jobs and Universal Board

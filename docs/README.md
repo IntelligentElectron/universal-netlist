@@ -2,7 +2,7 @@
 
 ## Overview
 
-Universal Netlist is a plugin for coding agents such as Claude Code and Codex. It provides tools for querying electronic design netlists and PCB layouts; the plugin connects them to the agent through an MCP server, so any MCP-compatible AI assistant can use them. Once configured, you can ask your AI assistant to analyze your circuit designs, find components, trace signal paths, and more.
+Universal Netlist is a plugin for AI agents, such as Claude Code and Codex, that reads schematics and PCB layouts from all major EDA vendors. It provides tools for querying schematics and PCB layouts; the plugin connects them to the agent through an MCP server, so any MCP-compatible AI agent can use them. Once configured, you can ask your AI agent to analyze your circuit designs, find components, trace signal paths, and more.
 
 ## Supported Formats
 
@@ -129,7 +129,7 @@ The server and its command line can emit OpenTelemetry traces, metrics, and logs
 
 ## Example Queries
 
-Once configured, you can ask your AI assistant questions like:
+Once configured, you can ask your AI agent questions like:
 
 - "Find all designs in the current directory"
 - "Which design variants does MyDesign.PrjPcb define?"
