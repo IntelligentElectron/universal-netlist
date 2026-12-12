@@ -2,8 +2,9 @@
 
 ## Overview
 
-Universal Netlist is a plugin for coding agents (Claude Code, Codex and the like) for querying
-EDA netlists and tracing circuit connectivity, and for reading PCB layouts. The plugin connects
+Universal Netlist is a plugin for AI agents, such as Claude Code and Codex, that reads schematics
+and PCB layouts from all major EDA vendors: it queries netlists, traces circuit connectivity and
+reads board layouts for design review. The plugin connects
 to the agent through an MCP server, the `universal-netlist` binary. Schematics: Cadence
 OrCAD/CIS (.DSN), Altium Designer, KiCad, and Universal Netlist. Boards: Cadence Allegro (.brd),
 IPC-2581 (.xml), Altium Designer (.PcbDoc), KiCad (.kicad_pcb), ODB++ jobs and Universal Board
@@ -27,7 +28,7 @@ the net data (`odbpp/eda.ts`), and each layer's copper, holes and drawings under
 `odbpp/figures.ts` states them in the document, `odbpp/rout.ts` the slots and cutouts of a rout
 layer, `odbpp/stackup.ts` the thickness
 and material a layer's attributes state). `odbpp/job.ts` opens a job from a folder or
-from a `.zip`, `.tgz` or `.tar` archive (`odbpp/archive.ts`), and reads a file stored compressed
+from a `.zip`, `.tgz`, `.tar.gz` or `.tar` archive (`odbpp/archive.ts`), and reads a file stored compressed
 (`odbpp/lzw.ts`). A job is the one board that may be a folder: `load.ts` and `discovery.ts` ask
 `isOdbFolder` for a path that is no file.
 `allegro/glyphs.ts` is Allegro's stroke font, the lines that draw a text, measured from the
@@ -140,6 +141,7 @@ regenerate both lockfiles in the same commit:
 ```bash
 bun install                      # updates bun.lock
 npm install --package-lock-only  # updates package-lock.json
+npm ci && npm run gen:licenses   # updates THIRD_PARTY_LICENSES
 ```
 
 CI installs with `npm ci` and binary packaging with `bun install --frozen-lockfile`.
@@ -289,11 +291,11 @@ Developer and agent utility scripts for golden file generation, DSN parser cover
 
 ## Testing
 
-Tests are colocated with source files (e.g., `service.test.ts`). Run with:
+Tests are colocated with source files (e.g., `net-names.test.ts`). Run with:
 
 ```bash
 npm test                           # Run all tests
-npm test -- src/service.test.ts    # Run specific file
+npm test -- src/service/net-names.test.ts  # Run specific file
 npm run test:watch                 # Watch mode
 ```
 
@@ -355,7 +357,7 @@ so it is not a source of truth and is not required reading. Treat it as read-onl
 
 ### Additional resources
 
-- **Cadence schemas**: `docs/olb.xsd`
+- **Cadence schemas**: `docs/olb.xsd`, a local file that is not in the repository (`*.xsd` is gitignored)
 - **Coverage scripts**: `scripts/dsn-vs-dat-coverage.ts`, `scripts/dsn-coverage-report.ts`, `scripts/dsn-definition-check.ts`, `scripts/dsn-inspect.ts` (see `scripts/AGENTS.md`)
 
 ## Board Reader Reference

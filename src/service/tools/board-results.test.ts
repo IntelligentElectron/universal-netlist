@@ -98,7 +98,8 @@ describe("board tool results on every fixture board", () => {
         }
       }
     },
-    120_000
+    // the largest board takes about 25 s alone and over 120 s on a loaded machine
+    300_000
   );
 
   it.each(boards.filter(read).map((b) => [path.basename(b), b]))(

@@ -164,7 +164,7 @@ The `pin` parameter uses `REFDES.PIN` format:
 | Aspect | query_xnet_by_pin | query_xnet_by_net |
 |--------|------------------------|------------------------|
 | Starting point | Component pin | Net name |
-| Response includes | `net` field with connected net | No `net` field |
+| Response includes | `net` field with connected net | `net` only when the name given was not exact |
 | Use case | Trace from IC outward | Trace a known signal |
 
 ## Notes

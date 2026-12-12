@@ -105,6 +105,13 @@ Response:
 }
 ```
 
+**Error (pattern matches everything):** a pattern that matches every one of the nets, when there are several, is refused.
+```json
+{
+  "error": "Pattern '.*' matched all 412 nets. Use a more specific pattern; list_nets lists every net."
+}
+```
+
 ## Example Patterns
 
 | Pattern | Matches |

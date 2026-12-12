@@ -180,7 +180,9 @@ export const extractComponents = (schematic: AltiumSchematic): ComponentDetails 
       // `Electrical` uses Capture's codes; Altium leaves it out for 0, input. A
       // value that is not a code gives no type.
       const electrical = field(child, "Electrical") ?? "0";
-      const type = /^\d$/.test(String(electrical)) ? PIN_TYPE_BY_CODE[Number(electrical)] : undefined;
+      const type = /^\d$/.test(String(electrical))
+        ? PIN_TYPE_BY_CODE[Number(electrical)]
+        : undefined;
       const hidden = pinIsHidden(child) || undefined;
       if (number) {
         pins[number] = createPinEntry(number, fieldText(child, "Name"), "", { type, hidden });

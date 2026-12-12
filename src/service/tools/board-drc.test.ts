@@ -337,7 +337,8 @@ describe("runChecks on KiCad boards, as KiCad's own rule check reports them", ()
 
   it("lets the current sense resistors of Cynthion short their net ties", async () => {
     expect((await check("kicad/cynthion-usb-fpga/cynthion.kicad_pcb")).short).toBe(0);
-  });
+    // a 6 MB board: under 2 s alone, several times that on a loaded machine
+  }, 60_000);
 
   it("finds the shorts, dangling track and vias of the KiCad test project", async () => {
     expect(await check("kicad/kicad-make-test-project/test_project.kicad_pcb")).toMatchObject({

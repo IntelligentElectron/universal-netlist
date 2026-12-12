@@ -6,7 +6,7 @@ Get an overview of a board: where the file comes from, the board's size, its com
 
 Use this first on a board. The result is read from the board's [Universal Board](../schemas/universal-board.md) document, so it has one shape for every board file type. Lengths are in micrometres.
 
-- `layers` is the document's layer list in order: the physical stack from top to bottom first, then the other layers. Each layer adds `items`, the number of tracks, pours and drawings on it, a component's own drawings included. [`query_board_layer`](query_board_layer.md) reads what a layer holds. A copper layer with `unconnectedPads: false` still lists every pad, and the mark tells a renderer which are not drawn ([the test](../schemas/universal-board.md#layers)). A `.PcbDoc` is read in part: its layers state no `items`, and `notes` says what the answer leaves out.
+- `layers` is the document's layer list in order: the physical stack from top to bottom first, then the other layers. Each layer adds `items`, the number of tracks, pours and drawings on it, a component's own drawings included. [`query_board_layer`](query_board_layer.md) reads what a layer holds. A copper layer with `unconnectedPads: false` still lists every pad, and the mark tells a renderer which are not drawn ([the test](../schemas/universal-board.md#layers)). `notes` says what the answer leaves out when the file is read in part.
 - `outline` lists the lines and areas on the layers of type `outline`, each with its `layer`. A board that draws its edge on two layers lists it twice. At most 50 figures and 1,000 points are returned; `outlineCount` is the true number of figures, and `truncated` marks a cut list.
 - `size` is the box around the outline, arcs included. It is absent when the board draws no outline.
 
@@ -27,7 +27,7 @@ interface BoardOverview {
   size?: { width: number; height: number; minX: number; minY: number; maxX: number; maxY: number };
   componentCount: number;
   netCount: number;
-  layers: Array<Layer & { items?: number }>;   // Layer: the schema's layer entry
+  layers: Array<Layer & { items: number }>;   // Layer: the schema's layer entry
   outline: Array<Figure & { layer: string }>; // Figure: a line or an area of the schema's drawings
   outlineCount: number;
   truncated?: true;

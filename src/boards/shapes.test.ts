@@ -5,6 +5,7 @@ import {
   crossings,
   depth,
   padShape,
+  split,
   strokeShapes,
   tree,
   type Shape,
@@ -134,5 +135,32 @@ describe("crossings", () => {
     expect(found).toHaveLength(1);
     expect(found[0].s).toBeCloseTo(3000 + 3000, 3);
     expect(found[0].at[1]).toBeCloseTo(3000, 3);
+  });
+});
+
+describe("split", () => {
+  it("puts the kth smallest key at k, none larger before it and none smaller after", () => {
+    let seed = 7;
+    const random = () => ((seed = (seed * 48271) % 2147483647) / 2147483647) * 10;
+    for (const n of [2, 3, 9, 100, 1001]) {
+      // few distinct values, so ties around the median are common
+      const key = Float64Array.from({ length: n }, () => Math.floor(random()));
+      for (const [lo, hi] of [
+        [0, n],
+        [1, n],
+        [0, n - 1],
+      ]) {
+        if (hi - lo < 2) continue;
+        const order = Int32Array.from({ length: n }, (_, i) => i);
+        const k = (lo + hi) >> 1;
+        split(order, key, lo, hi, k);
+        expect([...order].sort((a, b) => a - b)).toEqual([...Array(n).keys()]);
+        for (let q = lo; q < k; q++) expect(key[order[q]]).toBeLessThanOrEqual(key[order[k]]);
+        for (let q = k; q < hi; q++) expect(key[order[q]]).toBeGreaterThanOrEqual(key[order[k]]);
+        // outside [lo, hi) nothing moves
+        for (let q = 0; q < lo; q++) expect(order[q]).toBe(q);
+        for (let q = hi; q < n; q++) expect(order[q]).toBe(q);
+      }
+    }
   });
 });

@@ -1,8 +1,8 @@
-![Universal Netlist 2.0, a plugin for coding agents: it gives AI agents the tools to read your schematics and PCB layouts, and runs on macOS, Linux and Windows](https://raw.githubusercontent.com/IntelligentElectron/universal-netlist/main/banner.svg)
+![Universal Netlist 2.0, a plugin for AI agents: it reads schematics and PCB layouts from all major EDA vendors, and runs on macOS, Linux and Windows](https://raw.githubusercontent.com/IntelligentElectron/universal-netlist/main/banner.svg)
 
 # Universal Netlist
 
-**Universal Netlist** is a plugin for coding agents such as Claude Code and Codex. It gives an agent the tools to understand and analyze your electrical schematics and PCB layouts, for powerful and comprehensive design reviews through natural conversations.
+**Universal Netlist** is a plugin for AI agents, such as Claude Code and Codex, that reads schematics and PCB layouts from all major EDA vendors, enabling a new generation of agentic workflows for electrical engineers. An agent uses it to understand and analyze your schematics and PCB layouts, for thorough design reviews through natural conversation.
 
 It reads Cadence, Altium, and KiCad design files, and IPC-2581 and ODB++ board data, directly on macOS, Linux, and Windows, with no Cadence or Altium installation and no EDA license required.
 
@@ -10,7 +10,7 @@ It reads Cadence, Altium, and KiCad design files, and IPC-2581 and ODB++ board d
 
 | Format | Schematic | Board |
 |--------|-----------|-------|
-| Cadence | `.DSN` (OrCAD / CIS) | `.brd` (Allegro 16.0 to 25.1) |
+| Cadence | `.DSN` (OrCAD / CIS) | `.brd` (Allegro 16.4 to 25.1) |
 | Altium Designer | `.SchDoc` | `.PcbDoc` |
 | KiCad | `.kicad_pro` (or root `.kicad_sch`) | `.kicad_pcb` (KiCad 4 to 10), with the `.kicad_pro` and `.kicad_dru` beside it for its rules |
 | IPC-2581 | | `.xml` (RevA, RevB, RevC) |
@@ -171,6 +171,8 @@ OpenTelemetry is **disabled by default** and is enabled and configured through t
 See **[Observability (OpenTelemetry)](docs/observability.md)** for setup, configuration, and the full list of emitted spans, metrics, and logs.
 
 ## Documentation
+
+Coming from 1.x or pcb-lens? [Migrating to 2.0](docs/migrating-to-2.0.md) maps the old tool names, arguments and flags to the new ones.
 
 See [docs/](docs/README.md) for API documentation, response schemas and [supported platforms](docs/README.md#supported-platforms), [docs/cli.md](docs/cli.md) for the binary's command line, [docs/library.md](docs/library.md) for calling the tools in-process from your own code, [docs/parse-cache.md](docs/parse-cache.md) for how parses are reused between queries, and [docs/password-protected-designs.md](docs/password-protected-designs.md) for OrCAD designs saved with a password.
 

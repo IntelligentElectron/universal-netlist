@@ -108,6 +108,13 @@ Response:
 }
 ```
 
+**Error (pattern matches everything):** a pattern that matches every one of the components with an MPN, when there are several, is refused.
+```json
+{
+  "error": "Pattern '.*' matched all 120 components. Use a more specific pattern; list_components lists them by prefix: C, D, J, R, U."
+}
+```
+
 ## Example Patterns
 
 | Pattern | Matches |

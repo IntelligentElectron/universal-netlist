@@ -163,7 +163,7 @@ The exact stamp of each change is to be read off the corpus in the sweep.
   resistors of `cynthion-usb-fpga`, `"1, 2" "3, 4"`. X: KiCad's rule check reports no short between two pads of a
   group.
 - Open: pads on inner layers of a through pad;
-  `padstack` blocks (KiCad 9 and later); `remove_unused_layers` and `keep_end_layers` (9,489 and 376 boards).
+  `remove_unused_layers` and `keep_end_layers` (9,489 and 376 boards).
 
 ### Placement and the two sides
 

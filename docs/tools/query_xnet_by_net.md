@@ -11,7 +11,7 @@ Traces circuit connectivity starting from a net name, traversing through series 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
 | `schematic` | string | Yes | - | Path to the schematic design, as returned by `list_schematics` |
-| `net` | string | Yes | - | Exact net name to start from |
+| `net` | string | Yes | - | Net name to start from: an exact name, else the name with leading and trailing whitespace ignored, else the 31-character name a PSTWRITER 16.6 Allegro export gives a longer net |
 | `skip_prefixes` | string[] | No | `[]` | Component prefixes to exclude (e.g., `["C", "L"]`) |
 | `include_dns` | boolean | No | `false` | Include DNS components in the traversal; by default a DNS part is treated as absent from the board |
 | `design_variant` | string | Conditional | - | Design variant name from `list_schematics`' `design_variants`. Required when the design records named variants, which are its only builds. `<Default>` (alias: `default`) is the one build of a design that records none |

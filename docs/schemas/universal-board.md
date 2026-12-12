@@ -13,7 +13,7 @@ The machine-readable definition is
 [`universal-board.schema.json`](universal-board.schema.json) (JSON Schema, draft 07). It
 is generated from the code that validates a document, and a test keeps the two equal.
 [`test/universal/demo-board.board.json`](../../test/universal/demo-board.board.json) is a
-complete small board that uses every key.
+complete small board.
 
 ## Rules
 
@@ -261,7 +261,7 @@ any tool reads it, and refused on the first defect with a message that names it.
 2. Layer names are unique, and every layer a key names is in `layers`: a component's
    layer (which must be a copper layer), a layer's `opposite`, the layers of a padstack's
    `pads`, `antipads` and `thermals`, of tracks and pours, of `drawings` and of a
-   per-layer rule value.
+   per-layer rule value. Only a copper layer states `unconnectedPads`.
 3. Every footprint a component names is in `footprints`, and every padstack a footprint
    pad, a via or a `viaPadstacks` rule names is in `padstacks`.
 4. Every pin `nets` lists for a placed component, and every pin a footprint's `netTies` names, is
@@ -273,6 +273,8 @@ any tool reads it, and refused on the first defect with a message that names it.
 
 Readers are registered by schema version, as for the Universal Netlist. A document with
 an unregistered version is refused and the error lists the versions the build supports.
-Adding a fixed word or a key is a new version: add its reader and writer to the registry,
-keep every older reader registered, keep a fixture for every supported version, and add
-an entry to the [schema changelog](changelog.md#universal-board).
+Adding an optional key stays inside the current version: record it in the
+[schema changelog](changelog.md#universal-board) under that version. Removing or renaming a
+key, or changing what a key means, is a new version: add its reader and writer to the
+registry, keep every older reader registered, keep a fixture for every supported version,
+and add an entry to the changelog.

@@ -24,6 +24,7 @@ interface BoardStackup {
     plane?: true;               // copper: a plane layer
     use?: "power" | "mixed" | "jumper";  // copper: the file's label for the layer, where it is not signal
     unconnectedPads?: false;    // copper: drawn without its unconnected pads
+    negative?: true;            // the layer's figures are copper removed
     opposite?: string;          // the layer a mirrored footprint lands on
     thickness?: number;         // micrometres
     material?: string;

@@ -21,6 +21,15 @@ import {
   type getPageTool,
   type searchNotesTool,
   type renderPageTool,
+  type listBoardsTool,
+  type getBoardOverviewTool,
+  type listBoardComponentsTool,
+  type queryBoardComponentTool,
+  type queryBoardNetTool,
+  type queryBoardLayerTool,
+  type queryBoardFootprintTool,
+  type getBoardStackupTool,
+  type getBoardRulesTool,
   type renderBoardTool,
   type queryBoardDistanceTool,
   type runDrcTool,
@@ -98,7 +107,9 @@ type Method<T> = (args: ToolArgs<T>) => Promise<ToolResult<T> | ErrorResult>;
 
 /** Every tool as a method, plus dispatch by tool name. */
 export interface NetlistService {
-  listSchematics(args?: ToolArgs<typeof listDesignsTool>): Promise<ToolResult<typeof listDesignsTool>>;
+  listSchematics(
+    args?: ToolArgs<typeof listDesignsTool>
+  ): Promise<ToolResult<typeof listDesignsTool>>;
   listComponents: Method<typeof listComponentsTool>;
   listNets: Method<typeof listNetsTool>;
   searchNets: Method<typeof searchNetsTool>;
@@ -113,6 +124,15 @@ export interface NetlistService {
   queryPage: Method<typeof getPageTool>;
   searchNotes: Method<typeof searchNotesTool>;
   renderPage: Method<typeof renderPageTool>;
+  listBoards(args?: ToolArgs<typeof listBoardsTool>): Promise<ToolResult<typeof listBoardsTool>>;
+  getBoardOverview: Method<typeof getBoardOverviewTool>;
+  listBoardComponents: Method<typeof listBoardComponentsTool>;
+  queryBoardComponent: Method<typeof queryBoardComponentTool>;
+  queryBoardNet: Method<typeof queryBoardNetTool>;
+  queryBoardLayer: Method<typeof queryBoardLayerTool>;
+  queryBoardFootprint: Method<typeof queryBoardFootprintTool>;
+  getBoardStackup: Method<typeof getBoardStackupTool>;
+  getBoardRules: Method<typeof getBoardRulesTool>;
   renderBoard: Method<typeof renderBoardTool>;
   queryBoardDistance: Method<typeof queryBoardDistanceTool>;
   runDrc: Method<typeof runDrcTool>;
@@ -154,6 +174,16 @@ export const serviceFor = (context: ServiceContext): NetlistService => {
     queryPage: method<typeof getPageTool>("query_page"),
     searchNotes: method<typeof searchNotesTool>("search_notes"),
     renderPage: method<typeof renderPageTool>("render_page"),
+    listBoards: (args = {}) =>
+      call("list_boards", args) as Promise<ToolResult<typeof listBoardsTool>>,
+    getBoardOverview: method<typeof getBoardOverviewTool>("get_board_overview"),
+    listBoardComponents: method<typeof listBoardComponentsTool>("list_board_components"),
+    queryBoardComponent: method<typeof queryBoardComponentTool>("query_board_component"),
+    queryBoardNet: method<typeof queryBoardNetTool>("query_board_net"),
+    queryBoardLayer: method<typeof queryBoardLayerTool>("query_board_layer"),
+    queryBoardFootprint: method<typeof queryBoardFootprintTool>("query_board_footprint"),
+    getBoardStackup: method<typeof getBoardStackupTool>("get_board_stackup"),
+    getBoardRules: method<typeof getBoardRulesTool>("get_board_rules"),
     renderBoard: method<typeof renderBoardTool>("render_board"),
     queryBoardDistance: method<typeof queryBoardDistanceTool>("query_board_distance"),
     runDrc: method<typeof runDrcTool>("run_drc"),

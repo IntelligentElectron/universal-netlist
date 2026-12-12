@@ -2,7 +2,7 @@
 
 ## Overview
 
-Universal Netlist is a plugin for coding agents such as Claude Code and Codex. It provides tools for querying electronic design netlists and PCB layouts; the plugin connects them to the agent through an MCP server, so any MCP-compatible AI assistant can use them. Once configured, you can ask your AI assistant to analyze your circuit designs, find components, trace signal paths, and more.
+Universal Netlist is a plugin for AI agents, such as Claude Code and Codex, that reads schematics and PCB layouts from all major EDA vendors. It provides tools for querying schematics and PCB layouts; the plugin connects them to the agent through an MCP server, so any MCP-compatible AI agent can use them. Once configured, you can ask your AI agent to analyze your circuit designs, find components, trace signal paths, and more.
 
 ## Supported Formats
 
@@ -17,7 +17,7 @@ Universal Netlist is a plugin for coding agents such as Claude Code and Codex. I
 
 | Format | Input Files | Description |
 |--------|------------|-------------|
-| Cadence Allegro | `.brd` board | Reads the binary board database directly (Allegro 16.0 to 25.1), with no Cadence install: copper layers, placement, pads, routing, vias, copper pours, drawn layers, footprint and padstack definitions, and the design rules stored in the board |
+| Cadence Allegro | `.brd` board | Reads the binary board database directly (Allegro 16.4 to 25.1), with no Cadence install: copper layers, placement, pads, routing, vias, copper pours, drawn layers, footprint and padstack definitions, and the design rules stored in the board |
 | Altium Designer | `.PcbDoc` board | Reads the binary PCB document directly, with no Altium install: layer stackup, placement, pads, routing, vias, copper pours, drawn layers and texts, footprint and padstack definitions, and the net classes, differential pairs and design rules stored in the board |
 | KiCad | `.kicad_pcb` board | Reads the board file directly (KiCad 4 to 10), with no KiCad install: layer stackup, placement, pads, routing, vias, zone fills, drawn layers, dimensions and texts, footprint and padstack definitions, and the net classes, constraints and custom rules of the board, its `.kicad_pro` and its `.kicad_dru` |
 | IPC-2581 | `.xml` board layout | RevA, RevB and RevC files exported from any compliant EDA tool: layer stackup, placement, BOM properties, pads, routing, vias, copper pours, drawn layers, and footprint and padstack definitions |
@@ -67,6 +67,10 @@ All EDA formats convert to one compact JSON structure that captures connectivity
 ### Datasheet-Deferred Details
 
 The schema captures identification (MPN, description) but not electrical specifications like voltage ratings or tolerances. These details belong in datasheets - let the LLM fetch them when needed rather than bloating the netlist.
+
+## Migrating to 2.0
+
+[Migrating to 2.0](migrating-to-2.0.md) maps the 1.x and pcb-lens tool names, arguments and command-line flags to their 2.0 replacements.
 
 ## Available Tools
 
@@ -125,7 +129,7 @@ The server and its command line can emit OpenTelemetry traces, metrics, and logs
 
 ## Example Queries
 
-Once configured, you can ask your AI assistant questions like:
+Once configured, you can ask your AI agent questions like:
 
 - "Find all designs in the current directory"
 - "Which design variants does MyDesign.PrjPcb define?"

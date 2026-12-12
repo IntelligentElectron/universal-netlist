@@ -55,6 +55,16 @@ interface JsonSchemaProperty {
   default?: unknown;
 }
 
+/** 1.x flags, each with the flag that replaces it in 2.0, named when the tool has it. */
+const RENAMED_FLAGS: Readonly<Record<string, string>> = {
+  design: "schematic",
+  net_name: "net",
+  pin_name: "pin",
+  skip_types: "skip_prefixes",
+  type: "prefix",
+  file: "board",
+};
+
 /** A tool's flags, in its schema's order, from the schema's input JSON Schema. */
 export const flagsOf = (tool: AnyToolDefinition): FlagSpec[] => {
   const schema = z.toJSONSchema(tool.inputSchema, { io: "input" }) as {
@@ -162,9 +172,12 @@ export const parseQueryArgs = (tool: AnyToolDefinition, tokens: readonly string[
 
     const flag = flags.get(name);
     if (!flag) {
+      const renamed = RENAMED_FLAGS[name];
       const suggestion = flags.has(name.replace(/-/g, "_"))
         ? ` Did you mean --${name.replace(/-/g, "_")}?`
-        : "";
+        : renamed && flags.has(renamed)
+          ? ` It is --${renamed} since 2.0.0.`
+          : "";
       return usage(`Unknown flag '--${shown(name)}'.${suggestion}`);
     }
     if (flag.kind !== "array" && name in args) {

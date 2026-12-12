@@ -68,8 +68,8 @@ With `max_results: 4`:
     {
       "check": "hole_overlap",
       "holes": [
-        { "kind": "pad", "net": "", "refdes": "Module301", "at": [127250, -77600] },
-        { "kind": "pad", "net": "", "refdes": "Module302", "at": [127250, -77600] }
+        { "kind": "pad", "refdes": "Module301", "at": [127250, -77600] },
+        { "kind": "pad", "refdes": "Module302", "at": [127250, -77600] }
       ],
       "at": [127250, -77600]
     }
@@ -82,13 +82,13 @@ With `max_results: 4`:
 }
 ```
 
-`checks` holds the true count of each check that ran, whatever the page holds; `violationCount` is their sum. Violations come check by check in the order of the table. Positions are in micrometres, with y up; every violation has a point that `render_board` can be pointed at. An object is a `track`, `pour`, `via`, `pad` or `drawn` copper, with its net (empty for no net), its pin as `refdes.pin` or its component, and its position where it has one.
+`checks` holds the true count of each check that ran, whatever the page holds; `violationCount` is their sum. Violations come check by check in the order of the table. Positions are in micrometres, with y up; every violation has a point that `render_board` can be pointed at. An object is a `track`, `pour`, `via`, `pad` or `drawn` copper, with its net (no `net` for copper on no net), its pin as `refdes.pin` or its component, and its position where it has one.
 
 **Errors:**
 
 ```json
 {
-  "error": "Invalid arguments for run_drc: Invalid option: expected one of \"open\"|\"short\"|\"dangling_track\"|\"dangling_via\"|\"off_board\"|\"hole_overlap\"|\"isolated_pour\" The arguments are: board (required), checks, max_results, offset."
+  "error": "Invalid arguments for run_drc: Each item of \"checks\" is one of 'open', 'short', 'dangling_track', 'dangling_via', 'off_board', 'hole_overlap', 'isolated_pour', not 'clearance'. The arguments are: board (required), checks, max_results, offset."
 }
 ```
 

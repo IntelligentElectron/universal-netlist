@@ -25,6 +25,10 @@ const same = await netlist.call("query_xnet_by_net", {
   schematic: "board/board.DSN",
   net: "SPI_CLK",
 });
+
+// Boards take their path in `board`.
+const drc = await netlist.runDrc({ board: "board/board.kicad_pcb", checks: ["short", "open"] });
+const overview = await netlist.getBoardOverview({ board: "board/board.kicad_pcb" });
 ```
 
 | Option                 | Default                                            | What it does                                                                                        |

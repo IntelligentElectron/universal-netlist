@@ -4,7 +4,7 @@ Search for components by reference designator pattern.
 
 ## Description
 
-Searches components using a regex pattern against reference designators. Components are grouped by MPN for compact output.
+Searches components using a regex pattern against reference designators. Components are grouped for compact output. Parts share a group only when their MPN, description, comment, value and the rest of the fields a group reports all agree, so every field of a group is true of every part in it.
 
 ## Input Parameters
 
@@ -85,6 +85,13 @@ Response:
 }
 ```
 
+**Error (pattern matches everything):** a pattern that matches every one of the components, when there are several, is refused.
+```json
+{
+  "error": "Pattern '.*' matched all 186 components. Use a more specific pattern; list_components lists them by prefix: C, D, J, R, U."
+}
+```
+
 ## Example Patterns
 
 | Pattern | Matches |
@@ -97,9 +104,9 @@ Response:
 
 ## Notes
 
-- Pattern matching is **case-insensitive** (unlike `search_nets`)
+- Pattern matching is **case-insensitive**
 - Inline flags like `(?i)` are accepted (matching is already case-insensitive by default)
-- Results are grouped by MPN for compactness
+- Results are grouped when their MPN, description, comment and value all agree
 - Components without MPN are listed individually, and named once in `component_notes` (see [`ComponentNote`](../schemas/shared-types.md#componentnote))
 - DNS components are included by default and flagged `dns: true`; pass `include_dns: false` for fitted parts only
 - `design_variant` names the assembly the result describes. A design that records named variants requires it on every call; those variants are its only builds and `<Default>` is refused on it. `<Default>` (alias `default`) is the one build of a design that records no variant, the design with every part's own Do Not Stuff state
