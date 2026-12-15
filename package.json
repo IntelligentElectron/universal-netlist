@@ -1,7 +1,8 @@
 {
   "name": "@intelligentelectron/universal-netlist",
   "version": "0.0.0-development",
-  "description": "A plugin for AI agents that reads schematics and PCB layouts from all major EDA vendors, enabling a new generation of agentic workflows for electrical engineers",
+  "description": "A plugin for AI agents, with an MCP server and a skill, that reads schematics and PCB layouts from Altium, Cadence, KiCad and other EDA tools for AI-assisted design review",
+  "mcpName": "io.github.IntelligentElectron/universal-netlist",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -55,7 +56,15 @@
   },
   "keywords": [
     "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "ai-agent",
+    "claude-code",
+    "codex",
     "netlist",
+    "schematic",
+    "design-review",
+    "electronics",
     "circuit",
     "cadence",
     "altium",
@@ -63,6 +72,8 @@
     "eda",
     "pcb",
     "allegro",
+    "orcad",
+    "odb++",
     "ipc-2581"
   ],
   "author": "Valentino Zegna <valentino.zegna@gmail.com> (https://github.com/IntelligentElectron)",
@@ -74,7 +85,7 @@
   "bugs": {
     "url": "https://github.com/IntelligentElectron/universal-netlist/issues"
   },
-  "homepage": "https://github.com/IntelligentElectron/universal-netlist#readme",
+  "homepage": "https://intelligentelectron.com/universal-netlist",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@opentelemetry/api": "^1.10.0",

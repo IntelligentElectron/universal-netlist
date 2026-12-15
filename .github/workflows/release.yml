@@ -187,3 +187,40 @@ jobs:
             THIRD_PARTY_LICENSES
           draft: false
           prerelease: ${{ contains(steps.version.outputs.version, '-') }}
+
+      # The MCP Registry listing (server.json) follows each release. It checks the npm
+      # package's mcpName, so it runs after npm publish; a registry outage never fails the release.
+      - name: Install cosign
+        if: ${{ !contains(steps.version.outputs.version, '-') }}
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Publish to the MCP Registry
+        if: ${{ !contains(steps.version.outputs.version, '-') }}
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          MCP_PUBLISHER_VERSION: v1.8.28
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+
+          jq --arg v "$VERSION" '.version = $v | .packages[0].version = $v' server.json > server.tmp
+          mv server.tmp server.json
+
+          PACKAGE_NAME=$(node -p "require('./package.json').name")
+          until npm view "$PACKAGE_NAME@$VERSION" version >/dev/null 2>&1; do sleep 15; done
+
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
