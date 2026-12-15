@@ -10,7 +10,7 @@
 
 - **Faster design reviews.** Your engineers ask questions about a design in plain language, and the agent answers from the design files: it traces nets, checks every part on a rail, runs electrical and design rule checks, and reads the board's stackup and routing.
 - **One tool for every vendor.** Altium, Cadence and KiCad designs all read into one open format, so a team uses the same agent and the same workflow whichever tool drew the board.
-- **Nothing to license, nothing leaves your machine.** It reads the files itself, with no EDA tool installed, and it sends nothing anywhere.
+- **Nothing to license, nothing leaves your machine.** It reads the files itself, with no EDA tool installed, and your designs never leave your machine.
 - **Free and open source**, under the Apache License 2.0.
 
 ## Supported Formats
