@@ -229,6 +229,96 @@ describe("runChecks on the sample board", () => {
     ]);
   });
 
+  it("reports a short track lying on one other track on a KiCad board, at the end KiCad names", () => {
+    // 50 µm of net A drawn on top of net A's long track: both its ends lie in that track
+    const board = changed((b) =>
+      b.copper!.A.tracks!.push({
+        layer: "TOP",
+        width: 200,
+        points: [
+          [15000, 13000],
+          [15050, 13000],
+        ],
+      })
+    );
+    const on = (origin?: Parameters<typeof runChecks>[2]) =>
+      runChecks(board, ["dangling_track"], origin).violations.filter(
+        (v) => "layer" in v && v.layer === "TOP"
+      );
+    // the long track ends nearer the short one's far end, which it joins
+    expect(on({ type: "vendor", source: { vendor: "kicad", fileType: ".kicad_pcb" } })).toEqual([
+      { check: "dangling_track", net: "A", layer: "TOP", at: [15000, 13000] },
+    ]);
+    expect(on({ type: "vendor", source: { vendor: "altium", fileType: ".PcbDoc" } })).toEqual([]);
+    expect(on()).toEqual([]);
+  });
+
+  it("compares the two ends in whole nanometres on a KiCad board, as KiCad does", () => {
+    // four tracks of one corner of a real KiCad board; the third is 1.4 nm long, and the first
+    // ends 33941.125 nm from one of its ends and 33941.1255 nm from the other: a tie
+    const corner: Array<[[number, number], [number, number]]> = [
+      [
+        [79150, -152550],
+        [80653.53, -152550],
+      ],
+      [
+        [80653.53, -152550],
+        [80677.53, -152526],
+      ],
+      [
+        [80677.53, -152526],
+        [80677.529, -152525.999],
+      ],
+      [
+        [80677.53, -152526],
+        [91672.47, -152526],
+      ],
+    ];
+    const board = changed((b) => {
+      b.copper!.C = { tracks: corner.map((points) => ({ layer: "TOP", width: 1500, points })) };
+    });
+    const found = runChecks(board, ["dangling_track"], {
+      type: "vendor",
+      source: { vendor: "kicad", fileType: ".kicad_pcb" },
+    }).violations.filter((v) => "net" in v && v.net === "C");
+    // only the two outer ends are in nothing
+    expect(found.map((v) => "at" in v && v.at)).toEqual([
+      [79150, -152550],
+      [91672.5, -152526],
+    ]);
+  });
+
+  it("reads a track end on copper of another net as a short, not as an end in nothing", () => {
+    const board = changed((b) => {
+      b.copper!.A.tracks!.push({
+        layer: "TOP",
+        width: 200,
+        points: [
+          [16000, 13000],
+          [16000, 16000],
+        ],
+      });
+      b.copper!.B = {
+        tracks: [
+          {
+            layer: "TOP",
+            width: 200,
+            points: [
+              [11270, 10000],
+              [11270, 16000],
+              [16000, 16000],
+            ],
+          },
+        ],
+      };
+    });
+    const result = runChecks(board, ["short", "dangling_track"]);
+    expect(result.violations.filter((v) => v.check === "dangling_track")).toEqual([
+      { check: "dangling_track", net: "A", layer: "BOTTOM", at: [14000, 20000] },
+    ]);
+    expect(result.checks.short).toBeGreaterThan(0);
+  });
+
   it("reads an outline drawn twice as one board, and a figure inside it as a cutout", () => {
     const board = changed((b) => {
       const [outline] = b.drawings!.outline;
@@ -320,7 +410,7 @@ describe("runChecks on KiCad boards, as KiCad's own rule check reports them", ()
   const check = async (file: string) => {
     const loaded = await loadBoard(path.join(FIXTURES, file), nodeFileReader);
     if (typeof loaded === "string") throw new Error(loaded);
-    return runChecks(loaded.board).checks;
+    return runChecks(loaded.board, undefined, loaded.origin).checks;
   };
 
   it("finds the dangling vias, the co-located holes and the isolated fill of CM5 Minima", async () => {

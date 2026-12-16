@@ -444,9 +444,9 @@ export interface PcbDocLeftOut {
   /** Texts whose string names a value the board fills in, stated as stored. */
   specialStrings: number;
   /** Enabled width, clearance, differential pair, length and matched length rules the document cannot state. */
-  rules: number;
+  rules: string[];
   /** Enabled rules of those kinds that name only classes, nets or pairs the board does not have. */
-  danglingRules: number;
+  danglingRules: string[];
 }
 
 export interface PcbDocDocument {
@@ -997,8 +997,8 @@ export const readPcbDocDocument = (doc: PcbDoc): PcbDocDocument | string => {
     textsWithoutShapes: 0,
     wholePlaneAreas: 0,
     specialStrings: 0,
-    rules: 0,
-    danglingRules: 0,
+    rules: [],
+    danglingRules: [],
   };
 
   // Layer names: every layer number's, the outline's, and a keepout layer's per copper layer.

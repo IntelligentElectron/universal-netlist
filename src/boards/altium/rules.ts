@@ -16,10 +16,13 @@ type Target = readonly ["defaults"] | readonly ["netClasses" | "nets" | "diffPai
 
 export interface PcbDocRules {
   readonly rules: BoardRules | undefined;
-  /** Enabled rules of the kinds read whose scope or value the document cannot state. */
-  readonly unstated: number;
-  /** Enabled rules of those kinds whose scope names only classes, nets or pairs the board does not have. */
-  readonly dangling: number;
+  /** Enabled rules of the kinds read whose scope or value the document cannot state, each with why. */
+  readonly unstated: string[];
+  /**
+   * Enabled rules of those kinds whose scope names only classes, nets or pairs the board does
+   * not have, each with what it names.
+   */
+  readonly dangling: string[];
 }
 
 /** The members of a class record, `M0`, `M1` and on, in order. */
@@ -84,10 +87,21 @@ export const readRules = (
     diffPairs[NAME] = { positive, negative };
   }
 
-  /** What a scope names, or undefined for a query that is more than a list of names. */
-  const targetsOf = (expression: string | undefined): Target[] | "nothing" | undefined => {
+  const WORDS: Record<string, string> = {
+    net: "net",
+    netclass: "net class",
+    differentialpair: "differential pair",
+    differentialpairclass: "differential pair class",
+  };
+  /**
+   * What a scope names, the names it gives that the board does not have, or undefined for a
+   * query that is more than a list of names.
+   */
+  const targetsOf = (
+    expression: string | undefined
+  ): Target[] | { missing: string[] } | undefined => {
     const out: Target[] = [];
-    let missing = false;
+    const missing: string[] = [];
     for (const part of outerParentheses(expression ?? "").split(/\s+or\s+/i)) {
       const term = outerParentheses(part);
       if (/^all$/i.test(term)) {
@@ -112,13 +126,13 @@ export const readRules = (
           name === "all differential pairs"
             ? Object.keys(diffPairs)
             : (pairClasses.get(name) ?? []).flatMap((pair) => pairNames.get(key(pair)) ?? []);
-        if (!named.length) missing = true;
+        if (!named.length) missing.push(`${WORDS[kind]} ${quoted}`);
         out.push(...named.map((pair) => ["diffPairs", pair] as const));
-      } else if (kind) missing = true;
+      } else if (kind) missing.push(`${WORDS[kind]} ${quoted}`);
       else return undefined;
     }
     // a rule that names only what the board does not have governs nothing
-    return !out.length && missing ? "nothing" : out;
+    return !out.length && missing.length ? { missing } : out;
   };
 
   /**
@@ -186,9 +200,19 @@ export const readRules = (
           ? netClasses[target[1]]
           : diffPairs[target[1]];
 
-  let unstated = 0;
-  let dangling = 0;
-  const READ = new Set(["Width", "Clearance", "DiffPairsRouting", "Length", "MatchedLengths"]);
+  const unstated: string[] = [];
+  const dangling: string[] = [];
+  const KINDS: Record<string, string> = {
+    Width: "track width",
+    Clearance: "clearance",
+    DiffPairsRouting: "differential pair",
+    Length: "length",
+    MatchedLengths: "matched length",
+  };
+  const READ = new Set(Object.keys(KINDS));
+  /** A rule as a note names it: its kind and its name, then what it names or why it is left out. */
+  const named = (rule: TextRecord, detail: string) =>
+    `${KINDS[rule.RULEKIND]} rule ${rule.NAME ? `'${rule.NAME}'` : "with no name"} (${detail})`;
   // Among the rules of one kind the lowest priority number governs: it is applied first and kept.
   const enabled = ruleRecords
     .filter((rule) => READ.has(rule.RULEKIND) && rule.ENABLED !== "FALSE")
@@ -196,8 +220,8 @@ export const readRules = (
   for (const rule of enabled) {
     const targets = targetsOf(rule.SCOPE1EXPRESSION);
     const values = valuesOf(rule);
-    if (targets === "nothing") {
-      dangling++;
+    if (targets && !Array.isArray(targets)) {
+      dangling.push(named(rule, targets.missing.join(", ")));
       continue;
     }
     // a clearance is between two scopes: it is one target's own where the other is every object
@@ -205,14 +229,34 @@ export const readRules = (
       rule.RULEKIND === "Clearance" &&
       !/^all$/i.test(outerParentheses(rule.SCOPE2EXPRESSION ?? ""));
     if (!targets?.length || !values || between) {
-      unstated++;
+      unstated.push(
+        named(
+          rule,
+          !targets?.length
+            ? "its scope is a query"
+            : between
+              ? "a clearance between two scopes"
+              : rule.USEDELAYUNITS === "TRUE"
+                ? "its tolerance is a time"
+                : "it states no value of its kind"
+        )
+      );
       continue;
     }
     if (rule.RULEKIND === "MatchedLengths") {
       // the nets matched are those the scope names; a rule over every net names none
       const matched = targets.map(netsOf);
       if (!rule.NAME || Object.hasOwn(matchGroups, rule.NAME) || matched.includes(undefined)) {
-        unstated++;
+        unstated.push(
+          named(
+            rule,
+            matched.includes(undefined)
+              ? "it matches every net"
+              : rule.NAME
+                ? "another rule has its name"
+                : "a group of nets needs a name"
+          )
+        );
         continue;
       }
       matchGroups[rule.NAME] = { nets: [...new Set(matched.flat() as string[])], ...values };

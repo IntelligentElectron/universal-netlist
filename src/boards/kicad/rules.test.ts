@@ -59,7 +59,7 @@ describe("the rules of a KiCad board", () => {
     });
     // a class a net is assigned to and no one defines has members and no values
     expect(doc.rules?.netClasses?.Missing).toEqual({ nets: ["GND"] });
-    expect(rules).toMatchObject({ noProject: false, undefinedClasses: 1 });
+    expect(rules).toMatchObject({ noProject: false, undefinedClasses: ["Missing"] });
   });
 
   it("says a KiCad 6 board with no project file has no classes read", () => {

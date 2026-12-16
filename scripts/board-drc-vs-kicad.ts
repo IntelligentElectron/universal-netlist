@@ -18,7 +18,7 @@ const loaded = await loadBoard(boardPath, readOnce(nodeFileReader));
 if (typeof loaded === "string") throw new Error(loaded);
 const drc = JSON.parse(readFileSync(reportPath, "utf8"));
 const started = Date.now();
-const ours = runChecks(loaded.board);
+const ours = runChecks(loaded.board, undefined, loaded.origin);
 const seconds = (Date.now() - started) / 1000;
 
 interface Finding {

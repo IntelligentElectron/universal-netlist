@@ -65,9 +65,9 @@ describe("golden table: rules", () => {
         rules.nets !== undefined &&
         Object.keys(rules.netClasses!.BUS).length > 1 &&
         Object.keys(rules.diffPairs!.D).length > 2;
-      const outcome = read.unstated
+      const outcome = read.unstated.length
         ? "not stated"
-        : read.dangling
+        : read.dangling.length
           ? "governs nothing"
           : rules.matchGroups
             ? "match group"

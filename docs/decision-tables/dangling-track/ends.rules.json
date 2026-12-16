@@ -1,0 +1,75 @@
+{
+  "name": "ends",
+  "rules": [
+    {
+      "when": {
+        "reaches": [
+          "end"
+        ]
+      },
+      "outcome": "joins end",
+      "next": "",
+      "cells": 12
+    },
+    {
+      "when": {
+        "reaches": [
+          "neither"
+        ]
+      },
+      "outcome": "joins neither",
+      "next": "",
+      "cells": 12
+    },
+    {
+      "when": {
+        "reaches": [
+          "both"
+        ],
+        "board": [
+          "altium",
+          "other"
+        ]
+      },
+      "outcome": "joins both",
+      "next": "",
+      "cells": 8
+    },
+    {
+      "when": {
+        "copper": [
+          "other"
+        ],
+        "reaches": [
+          "both"
+        ]
+      },
+      "outcome": "joins both",
+      "next": "",
+      "cells": 2
+    },
+    {
+      "when": {
+        "copper": [
+          "track"
+        ],
+        "reaches": [
+          "both"
+        ],
+        "board": [
+          "kicad"
+        ],
+        "nearer": [
+          "end"
+        ]
+      },
+      "outcome": "joins end",
+      "next": "",
+      "cells": 1
+    }
+  ],
+  "default": {
+    "outcome": "joins start",
+    "next": ""
+  }
+}
