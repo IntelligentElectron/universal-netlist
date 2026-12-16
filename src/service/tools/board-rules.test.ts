@@ -681,3 +681,28 @@ describe("get_board_rules on IPC-2581 files", () => {
     expect(await queryConstraints(file)).toEqual({ error: "'other.xml' is not an IPC-2581 file" });
   });
 });
+
+describe("the rules a board holds and the answer leaves out", () => {
+  const FIXTURES = path.resolve(import.meta.dirname, "../../../test/fixtures");
+  const notes = async (file: string) => {
+    const result = await queryConstraints(path.join(FIXTURES, file));
+    if (isErrorResult(result)) throw new Error(result.error);
+    return (result as BoardRulesOverview).notes!.join(" ");
+  };
+
+  it("names each Altium rule left out, and the class it names that the board does not have", async () => {
+    const note = await notes("altium/fmc-dio-32chlvdsa/PCB-Layout/FMC_DIO_32ch_lvds_a.PcbDoc");
+    expect(note).toContain(
+      "2 rules of the kinds read cannot be stated: clearance rule 'Clearance_GNDP' (its scope is a query), clearance rule 'Poly' (its scope is a query)"
+    );
+    expect(note).toContain(
+      "7 rules name only classes, nets or pairs the board does not have, and so govern nothing: matched length rule 'DDR_CLK' (net class DDR_CLK), length rule 'DDR_CLK_L' (net class DDR_CLK)"
+    );
+  }, 60_000);
+
+  it("names each KiCad net class assigned to nets and defined nowhere", async () => {
+    expect(await notes("kicad/kicad-make-test-project/test_project.kicad_pcb")).toContain(
+      "1 net class is assigned to nets and defined nowhere, and is stated with members and no values: I2C."
+    );
+  });
+});

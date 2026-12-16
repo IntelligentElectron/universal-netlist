@@ -1,0 +1,17 @@
+{
+  "name": "ends",
+  "assumes": [
+    "one piece of copper that touches a track on the track's layer, whatever its net: the outcome is the ends of the track that piece joins. An end no piece joins is a dangling_track finding",
+    "a track on no net is not checked",
+    "copper is 'track' for another track or arc, 'other' for a pad, a via, a pour or copper a footprint draws",
+    "reaches is the ends of the track whose round end, a circle of half the track's width, touches the copper",
+    "board is where the document came from, as its origin states it: a KiCad board, an Altium board, or any other (Allegro, IPC-2581, ODB++, a board written as a Universal Board)",
+    "nearer is the end of the track that lies nearer one of the other track's own ends, the distance cut to whole nanometres as KiCad compares it; a tie counts as 'end'. It has no meaning for copper that is no track"
+  ],
+  "dimensions": {
+    "copper": ["track", "other"],
+    "reaches": ["start", "end", "both", "neither"],
+    "board": ["kicad", "altium", "other"],
+    "nearer": ["start", "end"]
+  }
+}

@@ -31,7 +31,7 @@ import {
   type Tree,
   type XY,
 } from "../../boards/shapes.js";
-import type { UniversalBoard } from "../../boards/universal-board.js";
+import type { UniversalBoard, UniversalBoardOrigin } from "../../boards/universal-board.js";
 import { pageEntries } from "../pagination.js";
 import type { ServiceContext } from "../context.js";
 
@@ -230,8 +230,31 @@ const offOutline = (
   );
 };
 
-/** The violations of a board, every check or those named. */
-export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): DrcResult => {
+/**
+ * The ends of a track one piece of copper touching it joins, as the golden table in
+ * docs/decision-tables/dangling-track states it. The copper joins the ends the track's round
+ * end reaches. Where `oneEndPerTrack` (a KiCad board), another track that reaches both ends
+ * joins one: the start if its own ends lie nearer the start, else the end.
+ */
+export const joinedEnds = (
+  isTrack: boolean,
+  atStart: boolean,
+  atEnd: boolean,
+  oneEndPerTrack: boolean,
+  nearerStart: boolean
+): [start: boolean, end: boolean] =>
+  isTrack && oneEndPerTrack && atStart && atEnd ? [nearerStart, !nearerStart] : [atStart, atEnd];
+
+/**
+ * The violations of a board, every check or those named. `origin` is where the document came
+ * from, as its metadata states it: a track lying on one other track is read as the board's own
+ * tool reads it.
+ */
+export const runChecks = (
+  board: UniversalBoard,
+  only?: readonly DrcCheck[],
+  origin?: UniversalBoardOrigin
+): DrcResult => {
   const run = new Set(only?.length ? only : DRC_CHECKS);
   const notes: string[] = [];
   const items = [...copperItems(board), ...planeHoles(board)];
@@ -350,36 +373,56 @@ export const runChecks = (board: UniversalBoard, only?: readonly DrcCheck[]): Dr
     );
 
   if (run.has("dangling_track")) {
-    for (const { on, owner, all } of trees) {
-      for (const k of on) {
-        const track = items[k];
-        // a track on no net (artwork, a logo) has no net to dangle from
-        if (track.kind !== "track" || !track.net) continue;
-        const ends = [track.path![0], track.path!.at(-1)!];
-        /** The copper of the net other than this track within reach of a circle at an end. */
-        const reached = (end: XY, r: number) =>
-          new Set(
-            [...around(all, end, r, SLACK)]
-              .map((s) => owner[s])
-              // a track on no net is joined by any copper it reaches, as KiCad joins it
-              .filter((o) => o !== k && items[o].net === track.net)
-          );
-        ends.forEach((end) => {
-          // the end point lies in copper of its net, or the round end reaches a pad, a via or
-          // a pour: a track is joined to a track where an end lies on it
-          const met =
-            reached(end, 0).size > 0 ||
-            [...reached(end, track.width! / 2)].some((o) => items[o].kind !== "track");
-          if (!met)
-            found.dangling_track.push({
-              check: "dangling_track",
-              net: track.net,
-              layer: track.layer,
-              at: point(end),
-            });
-        });
+    // an item's tree is built once: a pour may meet many track ends
+    const own = new Map<CopperItem, Tree>();
+    const reaches = (item: CopperItem, end: XY, r: number): boolean =>
+      around(own.get(item) ?? own.set(item, tree(item.shapes)).get(item)!, end, r, SLACK).size > 0;
+    const oneEndPerTrack = origin?.type === "vendor" && origin.source.vendor === "kicad";
+    items.forEach((track, k) => {
+      // a track on no net (artwork, a logo) has no net to dangle from
+      if (track.kind !== "track" || !track.net) return;
+      const [start, end] = [track.path![0], track.path!.at(-1)!];
+      const met = [false, false];
+      // Each piece of copper that touches the track joins the ends its round end reaches,
+      // whatever its net: an end on copper of another net is a short, not an end in nothing.
+      // On a KiCad board a track that reaches both ends joins one, the end nearer its own
+      // ends, so a short track lying on one other track still ends in nothing, as KiCad
+      // reports it (TestTrackEndpointDangling). Altium's own check reports no such track.
+      for (const o of touching[k]) {
+        const other = items[o];
+        const [atStart, atEnd] = [start, end].map((p) => reaches(other, p, track.width! / 2));
+        // in whole nanometres, as KiCad compares the two: ends a fraction of one apart tie
+        const far = (p: XY) =>
+          other.kind === "track"
+            ? Math.min(
+                ...[other.path![0], other.path!.at(-1)!].map((q) =>
+                  Math.trunc(
+                    Math.hypot(Math.round((p[0] - q[0]) * 1000), Math.round((p[1] - q[1]) * 1000))
+                  )
+                )
+              )
+            : 0;
+        const [joinsStart, joinsEnd] = joinedEnds(
+          other.kind === "track",
+          atStart,
+          atEnd,
+          oneEndPerTrack,
+          far(start) < far(end)
+        );
+        met[0] ||= joinsStart;
+        met[1] ||= joinsEnd;
+        if (met[0] && met[1]) break;
       }
-    }
+      [start, end].forEach((p, e) => {
+        if (!met[e])
+          found.dangling_track.push({
+            check: "dangling_track",
+            net: track.net,
+            layer: track.layer,
+            at: point(p),
+          });
+      });
+    });
   }
 
   if (run.has("dangling_via")) {
@@ -534,7 +577,7 @@ export const runDrc = async (
   const filePath = resolvePath(boardPath, context.root);
   const loaded = await loadBoard(filePath, readOnce(context.parser.files));
   if (typeof loaded === "string") return { error: loaded };
-  const { notes: found = [], ...result } = runChecks(loaded.board, checks);
+  const { notes: found = [], ...result } = runChecks(loaded.board, checks, loaded.origin);
   const page = pageEntries(result.violations, "violations", maxResults, offset);
   const notes = [
     ...found,

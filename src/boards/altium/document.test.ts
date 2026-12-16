@@ -846,8 +846,8 @@ describe("the note of an Altium board", () => {
     textsWithoutShapes: 0,
     wholePlaneAreas: 0,
     specialStrings: 0,
-    rules: 0,
-    danglingRules: 0,
+    rules: [],
+    danglingRules: [],
   };
   it("says what is not read yet, and adds what this board holds that cannot be stated", () => {
     expect(pcbDocNote({ ...none, cutouts: 4 })).toBe(

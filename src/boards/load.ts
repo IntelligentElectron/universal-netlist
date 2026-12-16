@@ -461,12 +461,14 @@ const PCBDOC_NOTE =
 
 /** The note of an Altium board: what is not read yet, and what this board holds that the document cannot state. */
 const pcbDocRuleParts = (leftOut: PcbDocLeftOut) => [
-  leftOut.rules &&
-    plural(leftOut.rules, "rule", "rules") +
-      " of the kinds read cannot be stated: a scope that is a query, a clearance between two scopes or a tolerance given as a time",
-  leftOut.danglingRules &&
-    plural(leftOut.danglingRules, "rule names", "rules name") +
-      " only classes, nets or pairs the board does not have",
+  leftOut.rules.length &&
+    plural(leftOut.rules.length, "rule", "rules") +
+      ` of the kinds read cannot be stated: ${leftOut.rules.join(", ")}`,
+  leftOut.danglingRules.length &&
+    plural(leftOut.danglingRules.length, "rule names", "rules name") +
+      " only classes, nets or pairs the board does not have, and so " +
+      (leftOut.danglingRules.length === 1 ? "governs" : "govern") +
+      ` nothing: ${leftOut.danglingRules.join(", ")}`,
 ];
 
 /** What the rules tool says of an Altium board's rules. */
@@ -709,8 +711,8 @@ const kicadRulesNote = (rules: KicadRules, hasCustomRules: boolean): string | un
     !rules.noProject &&
       !rules.projectUnreadable &&
       "The net class named Default is stated as `defaults`: its values, and the board's constraints.",
-    rules.undefinedClasses &&
-      `${plural(rules.undefinedClasses, "net class is", "net classes are")} assigned to nets and defined nowhere, and ${rules.undefinedClasses === 1 ? "is" : "are"} stated with members and no values.`,
+    rules.undefinedClasses.length &&
+      `${plural(rules.undefinedClasses.length, "net class is", "net classes are")} assigned to nets and defined nowhere, and ${rules.undefinedClasses.length === 1 ? "is" : "are"} stated with members and no values: ${rules.undefinedClasses.join(", ")}.`,
     !hasCustomRules && "No custom rules file (.kicad_dru) is beside this board.",
     rules.customRulesAsText &&
       `${rules.customRulesAsText} of ${plural(rules.customRules, "custom rule", "custom rules")} ${rules.customRulesAsText === 1 ? "is" : "are"} stated whole in \`defaults.properties\` under ${rules.customRulesAsText === 1 ? "its name" : "their names"}: ${rules.customRulesAsText === 1 ? "its" : "their"} condition or constraint has no rule key.`,

@@ -52,7 +52,7 @@ export interface KicadRules {
   /** Custom rules read. */
   readonly customRules: number;
   /** Net classes a net is assigned to that the project does not define, stated with members and no values. */
-  readonly undefinedClasses: number;
+  readonly undefinedClasses: string[];
 }
 
 const um = (mm: number): number => clean(mm * 1000) || 0;
@@ -166,7 +166,7 @@ export const readKicadRules = (
   const defaults: BoardRuleValues = {};
   const netClasses: NonNullable<BoardRules["netClasses"]> = {};
   const netRules: NonNullable<BoardRules["nets"]> = {};
-  let undefinedClasses = 0;
+  const undefinedClasses: string[] = [];
 
   const property = (values: BoardRuleValues, label: string, text: string): void => {
     (values.properties ??= {})[label] = text;
@@ -197,7 +197,7 @@ export const readKicadRules = (
     if (!name || name === "Default" || !boardNets.has(net)) return;
     if (!netClasses[name]) {
       netClasses[name] = { nets: [] };
-      undefinedClasses++;
+      undefinedClasses.push(name);
     }
     if (!netClasses[name].nets.includes(net)) netClasses[name].nets.push(net);
   };
